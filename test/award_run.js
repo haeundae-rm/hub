@@ -26,7 +26,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   await p.click('[data-ctab="award"]'); await sleep(200);
   let t = await p.innerText('#main');
   console.log('① 예산 · 이월');
-  ok(/11월 시상 예산 = 교육생 정비 유닛\s*20유닛/.test(t), '예산 = 교육생 20유닛 (10실 × 2일)');
+  ok(/11월 시상 예산 \(총알\)\s*20유닛\s*교육생 20 = 총 20/.test(t), '예산 = 교육생 20유닛 (10실 × 2일)');
   ok(/지난달\(10월\) 이월 1명: 다솜/.test(t), '지난달 이월 1명 안내');
   await p.click('[data-awcarry]'); await sleep(300);
   let c11 = await p.evaluate(() => window.__seed['jbr/cfg-2026-11']), c10 = await p.evaluate(() => window.__seed['jbr/cfg-2026-10']);
@@ -61,7 +61,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   ok(o.s.includes('시상 명단'), '시트: ' + o.s.slice(0, 7).join(', '));
   const flat = JSON.stringify(o.r);
   ok(/2026년 11월  룸메이드 시상 명단/.test(flat) && /"다솜","칭찬 VOC \(10월 이월\)",1,7,51800,"당월 지급 대상"/.test(flat) && /"가람","칭찬 VOC \+ 200,000원",2,14,303600/.test(flat), '명단 줄 (다솜 51,800 · 가람 303,600)');
-  ok(/당월 배정 예산 \(교육생 정비 유닛\)","20유닛"/.test(flat) && /잔  액 \(도급 수익\)","-1유닛"/.test(flat), '내부 관리용: 예산 20 · 잔액 -1');
+  ok(/당월 배정 예산 \(교육생\)","20유닛"/.test(flat) && /잔  액 \(도급 수익\)","-1유닛"/.test(flat), '내부 관리용: 예산 20 · 잔액 -1');
   ok(!errs.length, '오류 없음 ' + errs.join(' | '));
   await b.close(); console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })();

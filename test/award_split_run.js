@@ -37,7 +37,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   console.log('② 🏆 시상 탭 나눔표');
   await p.click('[data-ctab="award"]'); await sleep(200);
   let t = await p.innerText('#main');
-  ok(/교육생 유닛\s*20유닛/.test(t) && /시상 대상자에게 나눔\s*14유닛/.test(t) && /남음 → 교육생 줄 그대로 \(도급 수익\)\s*6유닛/.test(t), '교육생 20 · 나눔 14 · 남음 6');
+  ok(/재원 \(교육생\)\s*20유닛/.test(t) && /시상 대상자에게 나눔\s*14유닛/.test(t) && /남음 → 교육생 줄 그대로 \(도급 수익\)\s*6유닛/.test(t), '교육생 20 · 나눔 14 · 남음 6');
   ok(/날짜 · 호실 · 유닛 → 받은 분\s*\(14줄\)/.test(t), '날짜·호실·유닛 → 받은 분 14줄');
   const det = await p.$$eval('.aws details tbody tr', trs => trs.map(tr => [...tr.cells].map(c => c.innerText.trim())));
   ok(det.filter(x => x[3].startsWith('라온')).every(x => x[0] === '11/25'), '라온은 출근한 25일 방만');
