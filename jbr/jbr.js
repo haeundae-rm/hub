@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.11.29-16';
+const VER = '2026.11.29-20';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -116,6 +116,23 @@ function watch() {
   // 🏆 시상 (jbr/cfg-YYYY-MM.awards) — 이번 달 · 지난달 · 그 전 달 (이월 가져오기용)
   [ym(TODAY, 0), ym(TODAY, -1), ym(TODAY, -2)].forEach(m => unsub.push(S.listenDoc('jbr/cfg-' + m, x => { if (window.JBR && window.JBR.setCfg) window.JBR.setCfg(m, x); }, () => {})));
   unsub.push(S.listenQuery('rmsched_hk', [['date', '>=', from]], list => { hks = list.map(x => x.data); if (docs.length) push(); }, () => {}));
+}
+
+// 📅 근태현황 (11/29): 입사 · 퇴사일 = 📋 연차 관리 명단(leave_people) · 그 달 승인된 신청서(leave_apps) → 휴 칸에 미리 「연차」 — 소장 · 부소장 계정만 읽힘 (하우스키퍼는 안 읽고 손으로)
+const KTS = {};
+function ktSrc(m) {
+  if (KTS[m]) return KTS[m];
+  if (role && role.label === '하우스키퍼') return Promise.resolve({ ok: false, err: 'hk' });
+  const nm = v => String(v || '').replace(/\s+/g, ''), d10 = v => { const x = /^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(v || '')); return x ? x[1] + '-' + ('0' + x[2]).slice(-2) + '-' + ('0' + x[3]).slice(-2) : ''; };
+  const from = m + '-01', to = m + '-31';
+  return (KTS[m] = Promise.all([S.getQuery('leave_people', []), S.getQuery('leave_apps', [['end', '>=', from]])]).then(([pp, aa]) => {
+    const ppl = {}, lv = {};
+    pp.forEach(x => { const d = x.data || {}; if (!d.name || d.grp === 'hk') return; ppl[nm(d.name)] = { hire: d10(d.hire), quit: d10(d.quit), out: d.target === false }; });   // out = 연차 대상 아님 (외국인 · 유아이티)
+    aa.forEach(x => { const a = x.data || {}; if (a.deleted || a.status !== '승인' || !a.name) return; const s0 = d10(a.start), e0 = d10(a.end) || s0; if (!s0 || s0 > to) return;
+      const k = /반/.test(a.kind || '') ? '반차' : '연차', o = lv[nm(a.name)] = lv[nm(a.name)] || {};
+      for (let t = new Date(s0 + 'T00:00:00Z'); t.toISOString().slice(0, 10) <= e0; t.setUTCDate(t.getUTCDate() + 1)) { const ds = t.toISOString().slice(0, 10), w = t.getUTCDay(); if (ds.slice(0, 7) === m && w > 0 && w < 6) o[ds] = k; } });
+    return { ok: true, ppl, lv };
+  }, e => ({ ok: false, err: (e && (e.code || e.message)) || String(e) })));
 }
 
 // ---------- 지난 날짜 채우기: 정비보고서 엑셀(한 달 파일)을 이 브라우저에서 열어 1일~오늘까지 날짜마다 저장
@@ -279,6 +296,10 @@ const SV = {
   awards(m, list) { save('cfg-' + m, 'merge', { awards: list.map(a => ({ id: a.id, k: a.k || '', n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), c: Number(a.c) || 0, u: Number(a.u) || 0, x: Number(a.x) || 0, st: a.st || '당월 지급 대상', from: a.from || '', moved: a.moved || '' })), at: S.SERVER_TIME, by: by() }, { k: 'awards', n: list.length }); },
   // ➖ VOC 차감 (11/29 소장님): 심각한 위생·청결 VOC → 그 메이드 유닛 −1 (그달 한 날짜) → 그 유닛은 교육생처럼 시상 재원
   deduct(m, list) { save('cfg-' + m, 'merge', { deduct: list.map(a => ({ id: a.id, n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), u: Number(a.u) || 0, d: a.d || '', room: a.room || '' })), at: S.SERVER_TIME, by: by() }, { k: 'deduct', n: list.length }); },
+  // 📅 근태현황 (11/29 소장님): 연차 · 교육 등 손으로 넣은 글자 · 직원/유아이티 구분 · 입사 · 퇴사일 — 배열로 통째 저장 (지운 것도 사라짐)
+  kt(m, k, what) { const t = v => String(v == null ? '' : v).trim(), d10 = v => (/^\d{4}-\d{2}-\d{2}$/.test(t(v)) ? t(v) : '');
+    save('cfg-' + m, 'merge', { kt: { mk: (k.mk || []).filter(a => a && t(a[0]) && +a[1] >= 1 && +a[1] <= 31 && t(a[2])).map(a => [t(a[0]).slice(0, 20), +a[1], t(a[2]).slice(0, 12)]).slice(0, 2000),
+      gb: (k.gb || []).filter(a => a && t(a[0])).map(a => [t(a[0]).slice(0, 20), a[1] === '유아이티' ? '유아이티' : '직원']).slice(0, 200), io: (k.io || []).filter(a => a && t(a[0])).map(a => [t(a[0]).slice(0, 20), d10(a[1]), d10(a[2])]).slice(0, 200) }, at: S.SERVER_TIME, by: by() }, { k: 'kt', what: String(what || '').slice(0, 80) }); },
   canBack: ds => !!(docOf(ds) && docOf(ds).src === 'app') && !docOf(ds).r0,
   back(ds) { save(ds, 'merge', { src: 'excel', at: S.SERVER_TIME, by: by(), backAt: S.SERVER_TIME }, { k: 'back' }); window.JBR.toast('⚠ ' + ds + ' 엑셀로 돌아갔어요 — 정비보고서 연결 PC가 1~2분 안에 그날 엑셀을 다시 읽어요'); },
   async off(ds) {
@@ -301,7 +322,7 @@ const SV = {
       const fmt = c => Object.keys(c).sort().map(k => { const b = c[k].b || [], a = c[k].a || [];
         const d = FLD.map((f, i) => (String(b[i] || '') === String(a[i] || '') ? '' : i >= 4 ? f + (a[i] ? ' ✓' : ' 풀림') : f + ' 「' + esc(b[i] || '') + '」→「' + esc(a[i] || '') + '」')).filter(Boolean);
         return '<b>' + k + '</b> ' + d.join(', '); }).join('<br>');
-      const what = x => x.k === 'room' ? fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
+      const what = x => x.k === 'room' ? fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
       const t = x => { const d = seoul(Number(x.at || 0)); return hm(x.at) + ':' + ('0' + d.getUTCSeconds()).slice(-2); };
       box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');
     } catch (e) { box('<p style="color:#B23A48">기록을 읽지 못했어요: ' + esc(e && e.message || e) + '</p>'); }
@@ -337,7 +358,7 @@ const PRIOS = {
 };
 if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
-window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
+window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
 window.addEventListener('beforeunload', e => { if (sv.pend) { e.preventDefault(); e.returnValue = ''; } });
 
