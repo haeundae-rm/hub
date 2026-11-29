@@ -41,6 +41,11 @@ async function typeIn(p, sel, v) { const el = p.locator(sel); await el.fill(v); 
     ok((await chip(p, '정비 전')).n === 3 && (await lt(p, '정비 전')).n === 3, '정비 전 숫자 3 손으로 적음 → 화면 · 저장 3');
     await typeIn(p, '[data-lr="정비 전"]', '1203 1507');
     ok((await chip(p, '정비 전')).n === 3, '손으로 적은 3 은 호실 2개 적어도 그대로');
+    ok(!!(await chip(p, 'RC 미정비')) && await p.locator('[data-lr="RC 미정비"]').count() === 1, "'RC 미정비' 칸 · 적는 칸 있음");
+    await typeIn(p, '[data-lr="RC 미정비"]', '1601 1602');
+    ok((await chip(p, 'RC 미정비')).n === 2, 'RC 미정비 호실 2개 → 2');
+    await typeIn(p, '[data-lr="RC 미정비"]', '1601');
+    ok((await chip(p, 'RC 미정비')).n === 1 && (await lt(p, 'RC 미정비')).n === 1, 'RC 미정비 하나 지우면 → 1');
 
     console.log('② 기타: 호실 고치기 · 지우기');
     await typeIn(p, '[data-lr="기타"]', '1203, 1204, 1305');
@@ -63,7 +68,7 @@ async function typeIn(p, sel, v) { const el = p.locator(sel); await el.fill(v); 
     await typeIn(p, '[data-lr="미정비"]', '');
     ok((await chip(p, '미정비')).n === 5, '호실 지워도 손으로 적은 5 는 그대로');
     const sum = await p.evaluate(() => Number(document.querySelector('.lt.sum b').textContent));
-    ok(sum === 3 + 1 + 5, '합계 = 정비 전 3 + 기타 1 + 미정비 5 = ' + sum);
+    ok(sum === 3 + 1 + 1 + 5, '합계 = 정비 전 3 + RC 미정비 1 + 기타 1 + 미정비 5 = ' + sum);
     if (SHOT) { await p.locator('.lights-card').screenshot({ path: SHOT + '/1_지시등_정비전_고치는칸.png' }); }
     ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 1)); await ctx.close();
 
@@ -71,7 +76,7 @@ async function typeIn(p, sel, v) { const el = p.locator(sel); await el.fill(v); 
     for (const w of [1000, 1093, 1288, 1440]) {
       ({ p, ctx } = await open(browser, w));
       await p.evaluate(d => { }, 0);
-      await p.locator('.lt').first().click(); await typeIn(p, '[data-ln="정비 전"]', '2'); await typeIn(p, '[data-lr="기타"]', '1203 1204');
+      await p.locator('.lt').first().click(); await typeIn(p, '[data-ln="정비 전"]', '2'); await typeIn(p, '[data-lr="RC 미정비"]', '1601'); await typeIn(p, '[data-lr="기타"]', '1203 1204');
       await p.locator('[data-ltok]').click(); await p.waitForTimeout(100);
       const m = await p.evaluate(() => {
         const card = document.querySelector('.lights-card').getBoundingClientRect(), L = [...document.querySelectorAll('.lt')];
