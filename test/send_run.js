@@ -85,6 +85,9 @@ const HUB = `(() => { const esc = v => String(v == null ? '' : v).replace(/[&<>"
   const lat = await doc(p, 'uploads/latest'), rep = await doc(p, 'uploads/rep_' + T1);
   ok(lat && lat.date === T1 && lat.state === 'wait' && lat.rooms === named.length && /📱 보내기/.test(lat.file), 'uploads/latest = ' + T1 + ' · ' + (lat && lat.rooms) + '실 · 중계 기다림');
   ok(rep && rep.rooms.some(x => x.room === r0 && x.name === who1), '더티 배분 자료(rep)에도 고친 이름');
+  { const cnt = {}; rep.rooms.filter(x => x.name).forEach(x => { cnt[x.name] = (cnt[x.name] || 0) + (['3001', '3002', '3101', '3102'].includes(x.room) ? 2 : 1); });
+    const c1 = rep.cards.find(c => c.name === who1), c0 = rep.cards.find(c => c.name === who0);
+    ok(c1 && +c1.actual === cnt[who1] && c0 && +c0.actual === cnt[who0] && +c1.actual !== +c1.unit, '더티 기준 「실제」 = 격자 그대로 (' + who1 + ' 넣기 ' + (c1 && c1.unit) + ' → 실제 ' + (c1 && c1.actual) + ')'); }
   ok(/정비보고서 올리기|배정표를 올렸어요/.test(await p.frames()[1].evaluate(() => document.body.innerText)), '보내기 창에 올리기 진행 표시');
   await sleep(300); await p.click('[data-asgx]'); await sleep(200);
   ok(!(await p.$('#asgx')), '✕ 로 닫힘 (올리기 끝난 뒤)');
@@ -101,6 +104,13 @@ const HUB = `(() => { const esc = v => String(v == null ? '' : v).replace(/[&<>"
   await sleep(400);
   ok(/메이드 휴대폰에 보냄/.test(await p.innerText('.sndb.ok').catch(() => '')), '초록 띠 「📱 HH:MM 메이드 휴대폰에 보냄」 + 다시 보내기');
   await p.screenshot({ path: '/tmp/jbr_shots/send_2.png' });
+  console.log('⑤-2 보낸 뒤 격자에서 고침 → 20초 뒤 더티 배분 자료(rep) 따라감');
+  { const rx = Object.keys(d.r).find(k => d.r[k][1] && d.r[k][1] !== who1), cnt0 = (await doc(p, 'uploads/rep_' + T1)).cards.find(c => c.name === who1).actual;
+    await p.click('#days [data-d="' + T1 + '"]').catch(() => {}); await sleep(200);
+    const ci = await p.evaluate(r => [...document.querySelectorAll('.c[data-i]')].find(e => e.querySelector('.no').textContent.trim().startsWith(r)).dataset.i, rx);
+    await p.click('.c[data-i="' + ci + '"]'); await p.fill('#cmd', who1); await p.keyboard.press('Enter'); await sleep(22000);
+    const rp = await doc(p, 'uploads/rep_' + T1), c1 = rp.cards.find(c => c.name === who1);
+    ok(+c1.actual === +cnt0 + 1 && rp.rooms.some(x => x.room === rx && x.name === who1) && /자동/.test(rp.file), 'rep 자동 갱신: ' + who1 + ' 실제 ' + cnt0 + ' → ' + c1.actual + ' (' + rx + ')'); }
   console.log('⑥ 자동 배정 창 다시 열면: 보냄 표시 · 노쇼는 다시 보냄');
   await p.evaluate(async () => { const S = await import('../../rm/app/store.js'); const m = await import('../assignui.js'); m.openAssign(window.__mkHub(S)); });
   await p.waitForSelector('#asp [data-as="app"]'); await p.click('#asp [data-as="date"][data-v="' + T1 + '"]'); await p.click('#asp [data-as="app"]'); await sleep(600);

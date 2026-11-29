@@ -11,7 +11,7 @@
 //   11/28(LIVE_FROM) 전엔 지난 날짜만 「실제 저장 연습 켜기」 가능 (켤 때 r0 · g0 = 켜기 전 자료 보관 → 「연습 끝내기」로 되돌림)
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.11.28-31';
+const VER = '2026.11.29-1';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -101,7 +101,7 @@ function tag() {
 function watch() {
   unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; Object.keys(ltSub).forEach(k => delete ltSub[k]); Object.keys(prSub).forEach(k => delete prSub[k]);
   const from = ym(TODAY, -1) + '-01';
-  unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (규칙 v32 게시 전이면 이렇게 보여요)</p>'; }));
+  unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); if (!repOnce && docOf(TODAY) && !meta.fromCache) { repOnce = true; repLater(TODAY, 3000); } }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (규칙 v32 게시 전이면 이렇게 보여요)</p>'; }));
   unsub.push(S.listenDoc('meta/rsync', x => { hb = x; tag(); }, () => {}));
   unsub.push(S.listenDoc('meta/recur', x => { REC = ((x && x.list) || []).filter(r => r && r.room); REC_HIST = (x && x.hist) || []; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 📌 정기 표기 (11/28)
   unsub.push(S.listenDoc('meta/blocks', x => { BLK = ((x && x.list) || []).filter(b => b && b.from && b.to && Array.isArray(b.rooms)); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🚧 기간 작업 (11/28)
@@ -210,7 +210,20 @@ function track(p) {
 }
 const logOf = o => Object.assign({ at: S.SERVER_TIME, uid: me, by: (role && role.label) || '' }, o);   // 규칙: at = 서버 시각, uid = 로그인한 계정
 // 저장 + 기록을 한 묶음으로 (같이 되거나 같이 안 됨). store.batch 가 없는 옛 store 면 따로따로
+// 🧹 더티 배분 자료 따라가기 (11/29): 📱 보낸 날을 고치면 20초 뒤 uploads/rep_{날} 을 지금 격자 그대로 (메이드별 실제 배정수 포함) — 정비 지원 「더티 배분 만들기」가 늘 최신을 읽음
+const repT = {}; let repOnce = false;   // 창을 열 때 오늘 것도 한 번 (보낸 날이면)
+function repLater(ds, ms) {
+  const d = docOf(ds); if (!d || !d.asg || !d.asg.sentAt || ds < TODAY) return;
+  clearTimeout(repT[ds]); repT[ds] = setTimeout(async () => {
+    try { const v = new URLSearchParams(location.search).get('v') || VER;
+      const [E, A, cur] = await Promise.all([import('../../rm/app/engine.js?v=' + v), import('../assignui.js?v=' + v), S.get('jbr/' + ds)]);
+      if (!cur || !cur.r || !cur.asg || !cur.asg.sentAt) return;
+      await S.set('uploads/rep_' + ds, Object.assign(A.repDocOf(cur, E, by(), me), { at: S.SERVER_TIME }));
+    } catch (e) { console.warn('더티 배분 자료', e); }
+  }, ms == null ? 20000 : ms);
+}
 function save(ds, op, data, log) {
+  repLater(ds);
   const path = 'jbr/' + ds;
   if (S.batch) return track(S.batch([{ op, path, data }, { op: 'add', path: path + '/log', data: logOf(log) }]));
   track(op === 'merge' ? S.merge(path, data) : S.set(path, data)); return track(S.add(path + '/log', logOf(log)).done);

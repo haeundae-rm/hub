@@ -274,10 +274,27 @@ export async function sendJbr(hub, date) {
   });
 }
 // 정비보고서(앱) 한 날 → 메이드 휴대폰 · 더티 배분 (기존 '정비보고서 올리기' 길 그대로, 12/1부터)
-async function uploadDoc(d, file, after) {
-  const E = await import(new URL('../rm/app/engine.js?v=' + VER, import.meta.url).href);
+// 정비보고서(앱) 한 날 → { d2: 엔진 자료(카드 · 객실), rows: 메이드별 줄 } — 보내기 · 더티 배분 자료(uploads/rep_{날}) 같이 씀
+export function repOf(d, E) {
   const d2 = jbrToData(d); d2.cards = (d.cards || []).map((c, i) => ({ label: (i + 1) + '] ' + c.n, name: c.n, unit: c.u, actual: '' }));
   const { rows } = E._test.makeRows(d2, d.date);
+  // 🧹 더티 배분용 실제 배정수 (11/29 소장님: 초과정비자 5분 더티 지원이 안 붙음) — 카드 u 는 「넣기」 때 값이라 그 뒤 격자에서 고친 방이 안 들어감
+  //   → 지금 격자 그대로 메이드별 객실 합(로얄 2)을 '실제'(actual) 칸에. 정비 지원 더티 기준은 실제가 있으면 실제를 씀 (distcalc cardList). 카드에 없는 분은 카드 추가
+  { const per = {}; rows.forEach(x => { per[x[1]] = (per[x[1]] || 0) + (ROYAL.includes(x[2]) ? 2 : 1); });
+    d2.cards = d2.cards.map(c => Object.assign({}, c, { actual: per[c.name] != null ? per[c.name] : '' }));
+    Object.keys(per).filter(n => n && !d2.cards.some(c => c.name === n)).forEach(n => d2.cards.push({ label: (d2.cards.length + 1) + '] ' + n, name: n, unit: per[n], actual: per[n] })); }
+  return { d2, rows };
+}
+// 🧹 더티 배분 자료만 새로 (11/29 소장님: 보낸 뒤 격자에서 고친 것도 더티 배분에 — 정비보고서 창이 저장 20초 뒤 자동으로 부름)
+export function repDocOf(d, E, who, uid) {
+  const { d2 } = repOf(d, E), v = x => (x === null || x === undefined ? '' : x);
+  return { date: d.date, csv: '', kind: 'report', sheet: String(Number(d.date.slice(8))), file: '📋 정비보고서 앱 · 자동 (보낸 뒤 고친 것까지)', by: uid || '', who: who || '',
+    cards: d2.cards.map(c => ({ label: String(v(c.label)), name: String(v(c.name)), unit: v(c.unit), actual: v(c.actual) })),
+    rooms: d2.rooms.map(x => { const o = { room: String(x.room), st: v(x.st) }; if (x.name) o.name = String(x.name); return o; }) };
+}
+async function uploadDoc(d, file, after) {
+  const E = await import(new URL('../rm/app/engine.js?v=' + VER, import.meta.url).href);
+  const { d2, rows } = repOf(d, E);
   const csv = E._test.toCsv(rows), units = rows.reduce((s, x) => s + (ROYAL.includes(x[2]) ? 2 : 1), 0);
   H.upload({ date: d.date, file: file || '📋 정비보고서 앱', res: { csv, rows, sheet: String(Number(d.date.slice(8))), summary: { ok: true, maids: new Set(rows.map(x => x[1])).size, rooms: rows.length, units, checks: [], tags: {}, groups: [], due: [] }, data: d2 } }, after);
 }
