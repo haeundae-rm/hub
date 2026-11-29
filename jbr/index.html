@@ -341,7 +341,7 @@ td.x{color:var(--bad);font-weight:800;background:#FDECEC}td.trd{background:#FFF1
 .sug{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;min-height:26px}.sug button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:2px 8px;font-size:13px}.sug button.top{background:var(--navy);color:#fff;border-color:var(--navy)}.sug .off{color:var(--mute)}.sug .err{color:var(--bad);font-size:12.5px;font-weight:700}
 .c.typo{box-shadow:inset 0 0 0 2px var(--bad)}.c.typo .nm{color:var(--bad)}.c.typo::after{content:'명단 없음';position:absolute;right:2px;bottom:1px;font-size:9px;font-weight:800;color:#fff;background:var(--bad);border-radius:3px;padding:0 3px}
 .check a{color:var(--bad);font-weight:800;cursor:pointer;text-decoration:underline}
-.glist .grp{cursor:pointer;padding:4px;border-radius:8px}.glist .grp:hover{background:#F3F1EC}
+.glist .grp{cursor:pointer;padding:4px;border-radius:8px}.glist .grp:hover,.glist .grp.on{background:#F3F1EC}.gedb{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 7px;font-size:12px;margin-left:4px;cursor:pointer}.gedb:hover{border-color:var(--org)}.gdup{border-color:#F2C9A0;background:#FFF7EC;font-size:12.5px}
 
 /* 🖨 인쇄 · ⬇ PDF 저장 (11/26): A4 가로. #pv = 출력용 (화면엔 안 보임). PDF 저장은 같은 쪽을 그림으로 떠서 파일로 */
 #pv{display:none;font:9pt/1.25 'Noto Sans KR',sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1125,11 +1125,20 @@ function compress(rooms) {
   for (let i = 0; i < L.length; i++) { let j = i; while (j + 1 < L.length && L[j + 1] === L[j] + 1 && Math.floor(L[j + 1] / 100) === Math.floor(L[i] / 100)) j++; out.push(j > i ? L[i] + '-' + L[j] : String(L[i])); i = j; }
   return out.join(',');
 }
+// 11/30 소장님: 같은 단체를 「+ 새 단체」로 또 넣어 두 개가 됨 → 이름이 같으면(띄어쓰기 · 대소문자 무시) 한 묶음으로 알려 주고 합치기
+const gKey = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+function gDups(gs) { const m = {}; gs.forEach((g, k) => { const x = gKey(g.name); if (x) (m[x] = m[x] || []).push(k); }); return Object.values(m).filter(L => L.length > 1); }
+function gMerge(d, L) {   // 맨 앞 단체에 모음: 이름 · 시간은 앞의 것(빈 칸이면 뒤의 것), 호실은 겹침 없이 합침
+  const [k0, ...rest] = L, g0 = d.groups[k0];
+  rest.forEach(k => { const g = d.groups[k]; if (!g0.time && g.time) g0.time = g.time; g0.rooms = [...new Set(g0.rooms.concat(g.rooms))]; });
+  d.groups = d.groups.filter((g, k) => !rest.includes(k)); return g0;
+}
 function grpHtml(d) {
   let h = '<div class="box glist"><h3>단체 현황</h3>' + (d.groups.length ? d.groups.map((g, k) => {
     const idx = g.rooms.map(r => P.rooms.indexOf(r)).filter(i => i >= 0), a = idx.filter(i => d.rooms[i] && d.rooms[i].nm), f = a.filter(i => d.rooms[i].done);
-    return '<div class="grp" data-gk="' + k + '"><span class="sw" style="background:' + GCOL[k % 10] + '"></span><span><b>' + esc(g.name) + '</b> <small>' + esc(g.time) + '</small></span><span class="num">' + f.length + '/' + a.length + ' · ' + g.rooms.length + '실</span><span class="bar"><i style="width:' + (a.length ? f.length / a.length * 100 : 0) + '%"></i></span></div>';
-  }).join('') : '<p class="hint">이날은 단체가 없어요</p>') + '<div class="btns" style="margin-top:6px"><button data-gnew="1">+ 새 단체</button></div><p class="hint">단체를 누르면 고칠 수 있어요. 격자 위 색 띠는 이 표대로 자동</p></div>';
+    return '<div class="grp' + (gEdit && gEdit.k === k ? ' on' : '') + '" data-gk="' + k + '"><span class="sw" style="background:' + GCOL[k % 10] + '"></span><span><b>' + esc(g.name) + '</b> <small>' + esc(g.time) + '</small></span><span class="num">' + f.length + '/' + a.length + ' · ' + g.rooms.length + '실 <button class="gedb" data-gk="' + k + '">✏️ 고치기</button></span><span class="bar"><i style="width:' + (a.length ? f.length / a.length * 100 : 0) + '%"></i></span></div>';
+  }).join('') : '<p class="hint">이날은 단체가 없어요</p>') + '<div class="btns" style="margin-top:6px"><button data-gnew="1">+ 새 단체</button></div><p class="hint">「✏️ 고치기」로 이름 · 시간 · 호실을 바꿔요 (방배정 확인 뒤에도 돼요). 격자 위 색 띠는 이 표대로 자동</p></div>';
+  gDups(d.groups).forEach(L => { h += '<div class="box gdup"><b>⚠ 같은 단체가 ' + L.length + '개 있어요</b><br>' + L.map(k => esc(d.groups[k].name) + ' ' + d.groups[k].rooms.length + '실').join(' · ') + ' → 겹치는 방을 빼고 <b>' + new Set([].concat(...L.map(k => d.groups[k].rooms))).size + '실</b><div class="btns" style="margin-top:6px"><button class="pri" data-gmerge="' + L.join(',') + '">🔗 하나로 합치기</button></div></div>'; });
   if (gEdit) {
     h += '<div class="box gf"><h3>' + (gEdit.k < 0 ? '새 단체' : '단체 고치기') + '</h3><input class="inp" id="gname" placeholder="단체명 (예: 카이스트)" value="' + esc(gEdit.name) + '"><input class="inp" id="gtime" placeholder="입실 시간 (예: 16시)" value="' + esc(gEdit.time) + '">' +
       '<textarea id="grooms" placeholder="호실 — 프런트 명단을 그대로 붙여 넣기 (1512-1517, 1612 …)">' + esc(gEdit.txt) + '</textarea>' +
@@ -1433,7 +1442,7 @@ window.addEventListener('resize', () => document.documentElement.style.setProper
 
 // ---------- 이벤트
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,[data-i]'); if (!t) return;
+  const t = e.target.closest('button,[data-i],[data-gk]'); if (!t) return;   // 11/30: 단체 줄(div)은 button 이 아니라 눌러도 안 열렸음
   if (t.dataset.cp) { const k = t.dataset.cp; if (!CP) return;
     if (k === 'eng') Object.keys(CP.quota).forEach(ty => { for (const r of CP.order[ty] || []) { if (cpLeft(ty) <= 0) break; CP.sel.add(String(r)); } });
     if (k === 'clr') CP.sel.clear();
@@ -1479,11 +1488,20 @@ document.addEventListener('click', e => {
   if (t.dataset.gnew) { gEdit = { k: -1, name: '', time: '', txt: sel.size ? compress([...sel].map(i => P.rooms[i])) : '' }; draw(); return; }
   if (t.dataset.gsel) { gEdit.name = $('#gname').value; gEdit.time = $('#gtime').value; const cur0 = parseRooms($('#grooms').value).map(i => P.rooms[i]); gEdit.txt = compress(cur0.concat([...sel].map(i => P.rooms[i]))); draw(); return; }
   if (t.dataset.gcancel) { gEdit = null; draw(); return; }
+  if (t.dataset.gmerge) { const d = R(), L = t.dataset.gmerge.split(',').map(Number).filter(k => d.groups[k]); if (L.length < 2) return;
+    const n = new Set([].concat(...L.map(k => d.groups[k].rooms))).size;
+    if (!confirm('「' + d.groups[L[0]].name + '」 ' + L.length + '개를 하나로 합칠까요?\n\n' + L.map(k => '· ' + d.groups[k].name + ' ' + (d.groups[k].time || '시간 없음') + ' · ' + d.groups[k].rooms.length + '실').join('\n') + '\n→ 겹치는 방을 빼고 ' + n + '실 (이름 · 시간은 첫째 것)\n· 변경 기록에 남아요')) return;
+    const g = gMerge(d, L); saveGroups(d); gEdit = null; draw(); toast('「' + g.name + '」 하나로 합쳤어요 — ' + g.rooms.length + '실'); return; }
   if (t.dataset.gdel) { const d = R(); d.groups.splice(gEdit.k, 1); saveGroups(d); gEdit = null; draw(); toast('단체를 지웠어요'); return; }
   if (t.dataset.gsave) {
     const d = R(), name = $('#gname').value.trim(), time = $('#gtime').value.trim(), rooms = parseRooms($('#grooms').value).map(i => P.rooms[i]);
     if (!name) { toast('단체명을 적어 주세요'); return; } if (!rooms.length) { toast('호실을 넣어 주세요'); return; }
-    const g = { name, time, rooms: [...new Set(rooms)] }; if (gEdit.k < 0) d.groups.push(g); else d.groups[gEdit.k] = g;
+    let g = { name, time, rooms: [...new Set(rooms)] };
+    const same = d.groups.findIndex((x, k) => k !== gEdit.k && gKey(x.name) === gKey(name));   // 11/30: 같은 이름이 이미 있으면 새로 만들지 않고 그 단체에 호실을 더함
+    if (same >= 0 && confirm('「' + d.groups[same].name + '」 단체가 이미 있어요 (' + d.groups[same].rooms.length + '실).\n\n이 호실을 그 단체에 더해 하나로 둘까요?\n· 「취소」 = 저장 안 하고 돌아가기')) {
+      const x = d.groups[same]; x.rooms = [...new Set(x.rooms.concat(g.rooms))]; if (!x.time && time) x.time = time; if (gEdit.k >= 0) d.groups.splice(gEdit.k, 1); g = x;
+    } else if (same >= 0) return;
+    else if (gEdit.k < 0) d.groups.push(g); else d.groups[gEdit.k] = g;
     saveGroups(d); gEdit = null; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r))); draw(); toast('「' + name + '」 ' + g.rooms.length + '실 — 격자에 색 띠가 붙었어요'); return;
   }
   if (t.dataset.odiff) { onlyDiff = !onlyDiff; draw(); return; }
@@ -1894,7 +1912,7 @@ let X_ = null;
 async function xlOut(kind, btn, which) {
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.11.29-22'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.11.30-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -1980,6 +1998,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.29-22"></script>
+<script type="module" src="jbr.js?v=2026.11.30-1"></script>
 </body>
 </html>
