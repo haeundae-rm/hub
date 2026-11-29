@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.11.29-21';
+const VER = '2026.11.29-22';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -118,20 +118,25 @@ function watch() {
   unsub.push(S.listenQuery('rmsched_hk', [['date', '>=', from]], list => { hks = list.map(x => x.data); if (docs.length) push(); }, () => {}));
 }
 
-// 📅 근태현황 (11/29): 입사 · 퇴사일 = 📋 연차 관리 명단(leave_people) · 그 달 승인된 신청서(leave_apps) → 휴 칸에 미리 「연차」 — 소장 · 부소장 계정만 읽힘 (하우스키퍼는 안 읽고 손으로)
+// 📅 근태현황 (11/29): 입사 · 퇴사일 = 🧾 입퇴사 서류(staff, 룸메이드) → 📋 연차 관리 명단(leave_people) · 그 달 승인된 신청서(leave_apps) → 휴 칸에 미리 「연차」 — 소장 · 부소장 계정만 읽힘 (하우스키퍼는 안 읽고 손으로)
 const KTS = {};
 function ktSrc(m) {
   if (KTS[m]) return KTS[m];
   if (role && role.label === '하우스키퍼') return Promise.resolve({ ok: false, err: 'hk' });
   const nm = v => String(v || '').replace(/\s+/g, ''), d10 = v => { const x = /^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(v || '')); return x ? x[1] + '-' + ('0' + x[2]).slice(-2) + '-' + ('0' + x[3]).slice(-2) : ''; };
   const from = m + '-01', to = m + '-31';
-  return (KTS[m] = Promise.all([S.getQuery('leave_people', []), S.getQuery('leave_apps', [['end', '>=', from]])]).then(([pp, aa]) => {
+  // 🧾 입퇴사 서류 (11/29 소장님): staff (HrStaff 가 매일 보냄 — 룸메이드만) 입사일 hired · 퇴사일 left → 신입 교육 칸 · 퇴사일 점검용. 못 읽어도 연차 관리 것은 그대로
+  const hrQ = S.getQuery('staff', [['job', '==', '룸메이드']]).then(xs => { const hr = {}, seen = {};
+    xs.forEach(x => { const d = x.data || {}, k = nm(d.name); if (!k) return; const v = { name: String(d.name).trim(), hire: d10(d.hired), quit: d10(d.left), st: String(d.status || '') };
+      if (seen[k] && (seen[k].hire !== v.hire || seen[k].quit !== v.quit)) { hr[k] = { dup: true, name: v.name }; return; } if (!hr[k] || !hr[k].dup) hr[k] = seen[k] = v; });
+    return hr; }, () => null);
+  return (KTS[m] = Promise.all([S.getQuery('leave_people', []), S.getQuery('leave_apps', [['end', '>=', from]]), hrQ]).then(([pp, aa, hr]) => {
     const ppl = {}, lv = {};
     pp.forEach(x => { const d = x.data || {}; if (!d.name || d.grp === 'hk') return; ppl[nm(d.name)] = { hire: d10(d.hire), quit: d10(d.quit), out: d.target === false }; });   // out = 연차 대상 아님 (외국인 · 유아이티)
     aa.forEach(x => { const a = x.data || {}; if (a.deleted || a.status !== '승인' || !a.name) return; const s0 = d10(a.start), e0 = d10(a.end) || s0; if (!s0 || s0 > to) return;
       const k = /반/.test(a.kind || '') ? '반차' : '연차', o = lv[nm(a.name)] = lv[nm(a.name)] || {};
       for (let t = new Date(s0 + 'T00:00:00Z'); t.toISOString().slice(0, 10) <= e0; t.setUTCDate(t.getUTCDate() + 1)) { const ds = t.toISOString().slice(0, 10), w = t.getUTCDay(); if (ds.slice(0, 7) === m && w > 0 && w < 6) o[ds] = k; } });
-    return { ok: true, ppl, lv };
+    return { ok: true, ppl, lv, hr: hr || {}, hrOk: !!hr };
   }, e => ({ ok: false, err: (e && (e.code || e.message)) || String(e) })));
 }
 
