@@ -314,6 +314,8 @@ table.kt td.kc{cursor:pointer}table.kt td.kc:hover{box-shadow:inset 0 0 0 2px va
 table.kt td.kh{color:#9AA7B4;background:#F4F6F8}table.kt tr.we td.kh{background:#FDF2F2}table.kt td.kx{background:#FFF0DA;color:#9C5A11;font-weight:800;font-size:11px}table.kt td.kx.ka::before{content:'📋';font-size:9px;margin-right:1px}table.kt td.ko{background:repeating-linear-gradient(135deg,#F4F6F8 0 4px,#fff 4px 8px)}
 table.kt tfoot td{font-weight:800;background:#EAF0F6}table.kt td.tp{color:#1E6B47;background:#E3F4EA}table.kt td.tm{color:#B3261E;background:#FDECEC}
 .kleg{display:inline-block;padding:0 5px;border-radius:4px}.kleg.kh{color:#9AA7B4;background:#F4F6F8}.kleg.kx{background:#FFF0DA;color:#9C5A11;font-weight:800}
+.kti{margin-bottom:10px;border-color:#E8D9A8;background:#FFFDF5}.kti h3{margin:0 0 6px}.kti h3 small{color:var(--mute);font-weight:500}.ktir{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 2px 6px 30px;position:relative;border-top:1px solid #F0E6C8;font-size:13px}.ktir .st{position:absolute;left:2px;top:7px;width:22px;text-align:center;font-weight:800;color:#B07A00}.ktir.ok .st{color:var(--ok)}.ktir .tg{padding:1px 7px;border-radius:6px;font-weight:700;font-size:12px}.ktir .tg.i{background:#E7F3EC;color:#1E6B47}.ktir .tg.o{background:#FBE9E7;color:#B3261E}.ktir .df{color:#B3261E;font-weight:800}.ktir .ex{color:#9a5200;font-size:12px}.ktir button{padding:3px 10px;font-size:12.5px}.ktir button.pri{background:#FFF2C2;border-color:#E0B93B;font-weight:800}
+table.kt td.ksg{background:#FFF8D6;color:#A57A00;font-weight:700;font-size:11px;outline:1px dashed #E0B93B;outline-offset:-3px}table.kt tr.we td.ksg{background:#FFF3C4}.kleg.ksg{background:#FFF8D6;color:#A57A00;font-weight:700;outline:1px dashed #E0B93B;outline-offset:-2px}table.kt th.ktn small.ext{color:#9a5200}
 .ktm{background:#FFF7F6;border-color:#F4C7C3;margin-bottom:10px}.ktchip{display:inline-block;margin:2px 8px 2px 0;padding:3px 8px;border-radius:8px;background:#fff;border:1px solid #F4C7C3;font-size:12.5px}.ktchip b{color:#B3261E}
 #ktpop{position:fixed;z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0e1e3640;padding:8px;width:290px}#ktpop .kph{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}#ktpop .kph small{color:var(--mute)}#ktpop .kph button{margin-left:auto;border:0;background:none;font-size:15px;cursor:pointer}
 #ktpop .kpb{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#ktpop .kpb button{border:1px solid #F5C58A;background:#FFF8EE;color:#9C5A11;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer}#ktpop .kpb button.on{background:#9C5A11;color:#fff}#ktpop .kpb button.del{border-color:#F4A3A3;background:#FDECEC;color:#B3261E}#ktpop .kpb input{border:1px solid var(--line);border-radius:7px;padding:3px 6px}
@@ -558,9 +560,14 @@ function ktCalc(m, ds, C, names) {
   for (let d = 1; d <= nd; d++) cal.push(m + '-' + String(d).padStart(2, '0'));
   const K = ktCfg(m), S0 = KT_SRC[m] && KT_SRC[m].ok ? KT_SRC[m] : null, at = {}; ds.forEach((x, k) => { at[x] = k; });
   const io = {}; if (S0) Object.keys(S0.ppl).forEach(n => { io[n] = { hire: S0.ppl[n].hire || '', quit: S0.ppl[n].quit || '', src: '연차 관리' }; });
+  const HR = (S0 && S0.hr) || {}, dupN = [];   // 🧾 입퇴사 서류 (룸메이드) — 연차 관리보다 먼저 (같은 이름 두 분은 안 씀)
+  Object.keys(HR).forEach(n => { const h = HR[n]; if (h.dup) { dupN.push(n); return; } const o = io[n] || {};
+    if (h.hire || h.quit) io[n] = { hire: h.hire || o.hire || '', quit: h.quit || o.quit || '', src: '입퇴사 서류' }; });
   K.io.forEach(([n, a, b]) => { io[n] = { hire: a || '', quit: b || '', src: '직접' }; });   // 직접 넣은 날짜가 먼저
   const mk = {}; K.mk.forEach(([n, d, t]) => { (mk[n] = mk[n] || {})[d] = t; });
-  const all = names.filter(n => n !== TRAINEE), gN = {}, gP = {}; K.gb.forEach(([n, g]) => { gN[n] = g; }); ktCfg(prevM(m)).gb.forEach(([n, g]) => { gP[n] = g; });
+  const inM = x => !!x && x >= cal[0] && x <= cal[nd - 1];
+  const extra = Object.keys(HR).filter(n => !HR[n].dup && !names.includes(n) && io[n] && (inM(io[n].hire) || inM(io[n].quit)));   // 정비보고서 명단에 없는 이번 달 입사 · 퇴사자 (교육만 받고 그만둔 분 등)
+  const all = names.filter(n => n !== TRAINEE).concat(extra), gN = {}, gP = {}; K.gb.forEach(([n, g]) => { gN[n] = g; }); ktCfg(prevM(m)).gb.forEach(([n, g]) => { gP[n] = g; });
   const gb = {}; all.forEach(n => { gb[n] = gN[n] ? { g: gN[n], src: '' } : gP[n] ? { g: gP[n], src: '지난달' } : S0 ? { g: S0.ppl[n] && S0.ppl[n].out ? '유아이티' : '직원', src: '추정' } : { g: '직원', src: '추정' }; });
   const list = all.filter(n => gb[n].g !== '유아이티');
   const unitAt = (n, x) => { const k = at[x]; return k == null ? null : (C[k].per[n] || 0) + ((C.ded[n] || [])[k] || 0); };   // 실제 정비 유닛 (차감 · 나눔 전)
@@ -574,13 +581,18 @@ function ktCalc(m, ds, C, names) {
       if (u > 0) return { k: 'n', u };
       if (!inn) return { k: 'o' };   // 입사 전 · 퇴사 뒤 (빗금 휴 · 휴무일수에 셈 — 엑셀처럼)
       return u === 0 ? { k: 'h' } : { k: 'e' }; });
+    // 🧾 신입 교육 칸 (11/29 소장님: 입사하면 3~4일 교육 — 정비 기록은 없지만 출근) — 입사일 ~ 첫 정비 전날의 휴 칸 = 「교육?」 (누르기 전엔 저장 안 함)
+    const iH = inM(e.hire) ? cal.indexOf(e.hire) : -1, uI = cells.map(c => (c.u || 0) > 0), fw = uI.indexOf(true), lw = uI.lastIndexOf(true);
+    const fwA = iH >= 0 ? uI.indexOf(true, iH) : -1, sug = [];
+    if (iH >= 0) for (let i = iH; i < (fwA >= 0 ? fwA : nd) && cal[i] <= l; i++) if (cells[i].k === 'h') { cells[i].sug = true; sug.push(i); }
+    const edu = iH >= 0 ? cells.filter((c, i) => i >= iH && (fwA < 0 || i < fwA) && c.k === 't' && c.t === '교육').length : 0;
     const work = cells.filter(c => c.k === 'n' || c.k === 't').length, off = cells.filter(c => c.k === 'h' || c.k === 'o').length, man = cal.filter(isW).length;
     const sum = cells.reduce((a, c) => a + (c.u || 0), 0);
-    return { n, e, f, l, cells, work, off, man, tk: work - man, sum, avg: work ? sum / work : '', txL: cells.map((c, i) => c.k === 't' ? (+cal[i].slice(5, 7)) + '/' + (i + 1) + ' ' + c.t : '').filter(Boolean) };
+    return { n, e, f, l, cells, sug, edu, fw: fw >= 0 ? cal[fw] : '', lw: lw >= 0 ? cal[lw] : '', ext: extra.includes(n), work, off, man, tk: work - man, sum, avg: work ? sum / work : '', txL: cells.map((c, i) => c.k === 't' ? (+cal[i].slice(5, 7)) + '/' + (i + 1) + ' ' + c.t : '').filter(Boolean) };
   });
   const dayT = cal.map((x, i) => rows.reduce((a, r) => a + (r.cells[i].u || 0), 0)), dayN = cal.map((x, i) => rows.filter(r => (r.cells[i].u || 0) > 0).length);
   const sd = ds.slice().sort();
-  return { m, cal, rows, all, gb, ex: all.filter(n => gb[n].g === '유아이티'), io, dayT, dayN, manM: cal.filter(isW).length, wk: cal.filter(x => ktWd(x) === 0 || ktWd(x) === 6).length, hol: [], lastD: sd[sd.length - 1] || '', src: KT_SRC[m] || {} };
+  return { m, cal, rows, all, gb, dupN: dupN.filter(n => names.includes(n)), hrOk: !!(S0 && S0.hrOk), ex: all.filter(n => gb[n].g === '유아이티'), io, dayT, dayN, manM: cal.filter(isW).length, wk: cal.filter(x => ktWd(x) === 0 || ktWd(x) === 6).length, hol: [], lastD: sd[sd.length - 1] || '', src: KT_SRC[m] || {} };
 }
 function ktHtml(T) {
   ktLast = T;
@@ -594,16 +606,36 @@ function ktHtml(T) {
   if (!T.lastD || T.lastD < end) h += '<div class="warnbox">⏳ 이 달 자료는 ' + (T.lastD ? dd(T.lastD) + '까지' : '아직 없어요') + ' — 남은 날은 빈칸이에요. 만근 기준은 한 달 전체라 달이 끝나야 만근 미달이 맞아요.</div>';
   if (T.src.busy) h += '<p class="hint">📋 연차 관리 자료 (입사 · 퇴사일 · 승인된 연차) 읽는 중…</p>';
   else if (T.src.ok === false) h += '<p class="hint">📋 연차 관리 자료(입사 · 퇴사일 · 승인된 연차)는 소장 · 부소장 계정에서만 불러와요' + (T.src.err && T.src.err !== 'hk' ? ' (' + esc(T.src.err) + ')' : '') + ' — 지금은 손으로 넣은 것만 보여요.</p>';
+  // 🧾 확인할 사람 (11/29 소장님): 이번 달 입사자 = 교육 칸 · 퇴사자 = 서류 퇴사일 vs 마지막 정비일
+  const inM = x => !!x && x >= T.cal[0] && x <= end, CK = R.filter(r => inM(r.e.hire) || inM(r.e.quit));
+  if (CK.length || T.dupN.length) { let nOk = 0;
+    const li = CK.map(r => { const e = r.e, pi = [], so = e.src ? ' <small style="color:var(--mute)">(' + esc(e.src) + ')</small>' : ''; let done = true;
+      if (inM(e.hire)) { pi.push('<span class="tg i">입사 ' + dd(e.hire) + '</span>' + so);
+        if (r.fw && r.fw < e.hire) { pi.push('<span class="df">첫 정비 ' + dd(r.fw) + '가 입사일보다 빨라요 — 입사일 확인</span>'); done = false; }
+        if (r.sug.length) { done = false; pi.push('「교육?」 ' + r.sug.length + '일 (' + r.sug.map(i => dd(T.cal[i])).join(' · ') + ')' + (r.fw > e.hire ? ' · 첫 정비 ' + dd(r.fw) : ' · 아직 정비 없음'), '<button class="pri" data-ktedu="' + esc(r.n) + '">교육으로 채우기</button>'); }
+        else if (r.edu) pi.push('교육 ' + r.edu + '일 들어감' + (r.fw > e.hire ? ' · 첫 정비 ' + dd(r.fw) : ''));
+        else if (!(r.fw && r.fw < e.hire)) pi.push(r.fw === e.hire ? '입사 날부터 정비 — 교육 칸 없음' : '교육 칸 없음'); }
+      if (inM(e.quit)) { pi.push('<span class="tg o">퇴사 ' + dd(e.quit) + '</span>' + (inM(e.hire) ? '' : so));
+        if (e.src === '직접') pi.push('직접 정함' + (r.lw ? ' · 마지막 정비 ' + dd(r.lw) : ''));
+        else if (r.lw === e.quit) pi.push('마지막 정비 ' + dd(r.lw) + ' — 같아요');
+        else { done = false; pi.push('<span class="df">다름</span> 마지막 정비 ' + (r.lw ? dd(r.lw) : '없음 (이번 달 정비 기록 없음)'));
+          if (r.lw) pi.push('<button data-ktqlw="' + esc(r.n) + '">마지막 정비일 ' + dd(r.lw) + '로</button>'); pi.push('<button data-ktqok="' + esc(r.n) + '">서류 날짜 ' + dd(e.quit) + ' 맞음</button>'); } }
+      if (r.ext) pi.push('<span class="ex">정비보고서 명단에 없는 분 — 입퇴사 서류로 표에 줄을 넣었어요</span>');
+      if (done) nOk++;
+      return '<div class="ktir' + (done ? ' ok' : '') + '"><span class="st">' + (done ? '✓' : '●') + '</span><b>' + esc(r.n) + '</b>' + pi.join('') + '</div>'; }).join('');
+    h += '<div class="box kti"><h3>🧾 확인할 사람 — 이번 달 입사 · 퇴사 ' + CK.length + '명 <small>' + (CK.length ? '✓ ' + nOk + ' / ' + CK.length + ' · ' : '') + '입사자는 입사일 ~ 첫 정비 전날 「교육?」 칸 · 퇴사자는 서류 퇴사일과 마지막 정비일을 맞춰 봐요</small></h3>' + li +
+      (T.dupN.length ? '<div class="ktir"><span class="st">⚠</span>입퇴사 서류에 같은 이름이 두 분 있어서 날짜를 안 가져왔어요: <b>' + T.dupN.map(esc).join(', ') + '</b> — 아래 👥 칸에서 직접 넣어 주세요</div>' : '') + '</div>'; }
+  if (T.src.ok && !T.hrOk) h += '<p class="hint">🧾 입퇴사 서류 자료를 못 읽었어요 — 📋 연차 관리 날짜만 써요.</p>';
   if (minus.length) h += '<div class="box ktm"><h3 style="margin:0 0 6px;color:#B3261E">만근 미달 ' + minus.length + '명 <small style="color:var(--mute);font-weight:500">— 연차를 넣을 분은 아래 표의 「휴」 칸을 누르세요 (연차 · 교육 등을 넣으면 출근으로 셈)</small></h3>' +
     minus.map(r => '<span class="ktchip"><b>' + esc(r.n) + '</b> ' + r.tk + '일 <small>(근무 ' + r.work + ' / 만근 ' + r.man + (r.txL.length ? ' · ' + esc(r.txL.join(', ')) : '') + ')</small></span>').join('') + '</div>';
-  h += '<div class="scroll"><table class="kt"><thead><tr><th class="n">일자</th><th>요일</th>' + R.map(r => '<th class="ktn" title="' + esc(r.n + (r.e.hire ? ' · 입사 ' + r.e.hire : '') + (r.e.quit ? ' · 퇴사 ' + r.e.quit : '')) + '">' + esc(r.n) + (r.f > T.cal[0] ? '<small>입사 ' + dd(r.f) + '</small>' : '') + (r.l < end ? '<small>퇴사 ' + dd(r.l) + '</small>' : '') + '</th>').join('') + '<th>총 정비수</th><th>투입 인원</th><th>인당 평균</th></tr></thead><tbody>';
+  h += '<div class="scroll"><table class="kt"><thead><tr><th class="n">일자</th><th>요일</th>' + R.map(r => '<th class="ktn" title="' + esc(r.n + (r.e.hire ? ' · 입사 ' + r.e.hire : '') + (r.e.quit ? ' · 퇴사 ' + r.e.quit : '')) + '">' + esc(r.n) + (r.f > T.cal[0] ? '<small>입사 ' + dd(r.f) + '</small>' : '') + (r.l < end ? '<small>퇴사 ' + dd(r.l) + '</small>' : '') + (r.ext ? '<small class="ext">명단 밖</small>' : '') + '</th>').join('') + '<th>총 정비수</th><th>투입 인원</th><th>인당 평균</th></tr></thead><tbody>';
   T.cal.forEach((x, i) => { const w = ktWd(x), we = w === 0 || w === 6;
     h += '<tr class="' + (we ? 'we' : '') + (T.hol.includes(x) ? ' hol' : '') + '"><td class="n b">' + dd(x) + '</td><td class="' + (w === 0 ? 'sun' : w === 6 ? 'sat' : '') + '">' + W[w] + '</td>' +
       R.map((r, j) => { const c = r.cells[i], on = ktPop && ktPop.n === r.n && ktPop.i === i ? ' on' : '';
         if (c.k === 'o') return '<td class="ko" title="입사 전 · 퇴사 뒤 (교육일자는 소장님이 체크)">휴</td>';
         const a = ' data-kc="' + j + ':' + i + '"';
         if (c.k === 'n') return '<td class="kc' + on + '"' + a + '>' + nf(c.u) + '</td>';
-        if (c.k === 'h') return '<td class="kc kh' + on + '"' + a + '>휴</td>';
+        if (c.k === 'h') return c.sug ? '<td class="kc ksg' + on + '"' + a + ' title="입사일 ~ 첫 정비 전날 — 교육이면 위 「교육으로 채우기」 (아직 휴로 셈)">교육?</td>' : '<td class="kc kh' + on + '"' + a + '>휴</td>';
         if (c.k === 't') return '<td class="kc kx' + (c.auto ? ' ka' : '') + on + '"' + a + ' title="' + (c.auto ? '📋 연차 관리에서 승인된 신청서' : '손으로 넣음') + '">' + (c.u ? nf(c.u) + ' ' : '') + esc(c.t) + '</td>';
         return '<td class="kc ke' + on + '"' + a + '></td>'; }).join('') +
       '<td class="num b">' + (T.dayT[i] ? nf(T.dayT[i]) : '') + '</td><td class="num">' + (T.dayN[i] || '') + '</td><td class="num">' + (T.dayN[i] ? (T.dayT[i] / T.dayN[i]).toFixed(2) : '') + '</td></tr>'; });
@@ -612,13 +644,13 @@ function ktHtml(T) {
   h += '</tbody><tfoot>' + foot('근무일수', r => r.work) + foot('휴무일수', r => r.off) + foot('만근 기준', r => r.man) + foot('특근 (±)', r => (r.tk > 0 ? '+' : '') + r.tk, r => r.tk > 0 ? 'tp' : r.tk < 0 ? 'tm' : '') +
     foot('연차 · 교육 등', r => r.txL.length || '') + foot('총 정비수', r => nf(r.sum)) + foot('일평균', r => r.work ? (r.sum / r.work).toFixed(2) : '') +
     '<tr class="tot"><td class="n" colspan="2">합계</td><td colspan="' + R.length + '"></td><td class="num b">' + nf(S) + '</td><td class="num b">' + N + '</td><td class="num">' + (N ? (S / N).toFixed(2) : '') + '</td></tr></tfoot></table></div>';
-  h += '<p class="hint">숫자 = 그날 정비 유닛 (출근) · <span class="kleg kh">휴</span> = 정비 기록 없음 (휴무) · <span class="kleg kx">연차 · 교육 등</span> = 출근으로 셈 (그날 정비 유닛이 있으면 「3 TF팀」처럼 유닛도 셈) · <span class="kleg kx ka">📋</span> = 연차 관리 승인 신청서에서 미리 채움 · 특근(±) = 근무일수 − 만근 기준 (+ 초록 = 특근 · − 빨강 = 만근 미달) · 출근은 정비보고서에 실제 기록된 유닛으로 판단 (🔀 교육생 유닛 나눔 · ➖ VOC 차감은 출근일에 영향 없음) · 투입 인원 = 그날 정비한 분 · 국공휴 수당은 계산하지 않아요 (유니에스 처리)</p>';
+  h += '<p class="hint">숫자 = 그날 정비 유닛 (출근) · <span class="kleg kh">휴</span> = 정비 기록 없음 (휴무) · <span class="kleg kx">연차 · 교육 등</span> = 출근으로 셈 (그날 정비 유닛이 있으면 「3 TF팀」처럼 유닛도 셈) · <span class="kleg kx ka">📋</span> = 연차 관리 승인 신청서에서 미리 채움 · <span class="kleg ksg">교육?</span> = 입사일 ~ 첫 정비 전날 (넣기 전엔 휴로 셈) · 특근(±) = 근무일수 − 만근 기준 (+ 초록 = 특근 · − 빨강 = 만근 미달) · 출근은 정비보고서에 실제 기록된 유닛으로 판단 (🔀 교육생 유닛 나눔 · ➖ VOC 차감은 출근일에 영향 없음) · 투입 인원 = 그날 정비한 분 · 국공휴 수당은 계산하지 않아요 (유니에스 처리)</p>';
   // 👥 사람별 설정
   const rowsAll = T.all.map(n => { const e = T.io[n] || {}, g = T.gb[n];
     return '<tr' + (g.g === '유아이티' ? ' class="awc"' : '') + '><td class="n b">' + esc(n) + '</td><td><select data-ktgb="' + esc(n) + '"><option' + (g.g === '직원' ? ' selected' : '') + '>직원</option><option' + (g.g === '유아이티' ? ' selected' : '') + '>유아이티</option></select>' + (g.src ? ' <small style="color:' + (g.src === '추정' ? '#9a5200' : 'var(--mute)') + '">' + (g.src === '추정' ? '추정 — 확인해 주세요' : '지난달 그대로') + '</small>' : '') + '</td><td><input type="date" data-ktio="' + esc(n) + ':0" value="' + esc(e.hire || '') + '"></td><td><input type="date" data-ktio="' + esc(n) + ':1" value="' + esc(e.quit || '') + '"></td><td>' + (e.src ? '<small>' + e.src + '</small>' : '') + '</td></tr>'; }).join('');
   const nGuess = T.all.filter(n => T.gb[n].src === '추정').length;
   h += '<details class="box ktset" style="margin-top:10px"' + (ktOpen ? ' open' : '') + '><summary><b>👥 구분 (직원 · 유아이티) · 입사 · 퇴사일</b> <small style="color:' + (nGuess ? '#9a5200' : 'var(--mute)') + '">— ' + (nGuess ? '구분 추정 ' + nGuess + '명 확인해 주세요 · ' : '') + '유아이티(외국인)는 이 표에서 빠져요 (수기 출근부로 따로)' + '</small></summary>' +
-    '<p class="hint">구분은 이번 달에 고친 것 → 없으면 지난달 구분 그대로 → 처음이면 📋 연차 관리 명단의 「연차 대상 아님」(외국인) = 유아이티 · 나머지 = 직원으로 추정해요. 고치면 이번 달 명단 전체가 저장되고 다음 달로 이어져요. 입사 · 퇴사일은 표시만 해요 (이름 아래 · 그 전후 칸 빗금) — 만근 기준은 모두 같은 ' + T.manM + '일, 교육일자는 소장님이 칸을 눌러 넣어요.</p>' +
+    '<p class="hint">구분은 이번 달에 고친 것 → 없으면 지난달 구분 그대로 → 처음이면 📋 연차 관리 명단의 「연차 대상 아님」(외국인) = 유아이티 · 나머지 = 직원으로 추정해요. 고치면 이번 달 명단 전체가 저장되고 다음 달로 이어져요. 입사 · 퇴사일은 직접 넣은 것 → 🧾 입퇴사 서류(룸메이드) → 📋 연차 관리 순서로 써요. 표시만 해요 (이름 아래 · 그 전후 칸 빗금) — 만근 기준은 모두 같은 ' + T.manM + '일, 교육은 위 「확인할 사람」에서 한 번에 넣거나 칸을 눌러 넣어요.</p>' +
     '<table class="awt"><thead><tr><th class="n">성함</th><th>구분</th><th>입사일</th><th>퇴사일</th><th>날짜 출처</th></tr></thead><tbody>' + rowsAll + '</tbody></table></details>';
   if (ktPop) { const r = R.find(z => z.n === ktPop.n), c = r && r.cells[ktPop.i];
     if (c) { const x = T.cal[ktPop.i];
@@ -1424,6 +1456,10 @@ document.addEventListener('click', e => {
   if (t.dataset.unasg) { unassign([...sel]); focusCmd(); return; }
   if (t.dataset.ctab) { closeTab = t.dataset.ctab; ktPop = null; draw(); return; }
   if (t.dataset.ktx) { ktPop = null; draw(); return; }
+  if (t.dataset.ktedu || t.dataset.ktqlw || t.dataset.ktqok) { const m = monOf(day), T = ktLast, n = t.dataset.ktedu || t.dataset.ktqlw || t.dataset.ktqok, r = T && T.rows.find(z => z.n === n); if (!r) return;   // 🧾 확인할 사람
+    const K = ktCfg(m), mo = +m.slice(5);
+    if (t.dataset.ktedu) { const ds = r.sug.map(i => i + 1); K.mk = K.mk.filter(a => !(a[0] === n && ds.includes(+a[1]))); ds.forEach(d => K.mk.push([n, d, '교육'])); ktSave(m, K, n + ' 교육 ' + ds.map(d => mo + '/' + d).join(',')); toast(n + ' 님 ' + ds.map(d => mo + '/' + d).join(' · ') + ' 「교육」 넣었어요 (출근으로 셈)'); return; }
+    const q = t.dataset.ktqlw ? r.lw : r.e.quit; K.io = K.io.filter(a => a[0] !== n); K.io.push([n, r.e.hire || '', q || '']); ktSave(m, K, n + ' 퇴사일 ' + q); toast(n + ' 님 퇴사일 ' + (+q.slice(5, 7)) + '/' + (+q.slice(8)) + '로 정했어요'); return; }
   if (t.dataset.ktset != null && ktPop) { const m = monOf(day), T = ktLast, r = T && T.rows.find(z => z.n === ktPop.n), i = ktPop.i, c = r && r.cells[i]; if (!c) return;   // 📅 근태현황 칸에 연차 · 교육 등
     let v = t.dataset.ktset; if (v === '?') { v = (($('#ktother') || {}).value || '').trim().slice(0, 12); if (!v) { toast('넣을 글자를 적어 주세요'); return; } }
     const K = ktCfg(m), d = i + 1, src = KT_SRC[m], hasAuto = !!(src && src.ok && (src.lv[r.n] || {})[T.cal[i]]);
@@ -1858,7 +1894,7 @@ let X_ = null;
 async function xlOut(kind, btn, which) {
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.11.29-21'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.11.29-22'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -1944,6 +1980,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.29-21"></script>
+<script type="module" src="jbr.js?v=2026.11.29-22"></script>
 </body>
 </html>
