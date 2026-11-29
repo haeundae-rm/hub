@@ -81,9 +81,9 @@ const asp = p => p.innerText('#asp');
 
   console.log('⑤ 📦 미정비 남기기 (타입별 수량 · 11/29 되살림)');
   await p.click('#asp [data-as="carry"]'); await sleep(200);
-  t = await asp(p); const need = +((t.match(/([\d.]+)유닛을 남기면 딱 맞아요/) || [])[1] || -1);
-  ok(need > 0, '「' + need + '유닛을 남기면 딱 맞아요」');
-  ok(/타입별 수량/.test(t) && /미리 적어 뒀어요/.test(t) && /적은 합 \d+실 · [\d.]+유닛 ✅/.test(t), '타입별 수량 칸 · 엔진 수량 미리 적기 · 합 ✅');
+  t = await asp(p); const need = +((t.match(/([\d.]+)유닛을 더 남기면 딱 맞아요/) || [])[1] || -1);
+  ok(need > 0, '「' + need + '유닛을 더 남기면 딱 맞아요」');
+  ok(/타입별 수량/.test(t) && /미리 적어 뒀어요/.test(t) && /오늘 미정비 \d+실 · [\d.]+유닛 ✅/.test(t), '타입별 수량 칸 · 엔진 수량 미리 적기 · 합 ✅');
   const q0 = await p.$$eval('#asp [data-cq]', L => Object.fromEntries(L.map(x => [x.dataset.cq, +x.value])));
   ok(!(await p.$('#asp [data-cq="RYH"]')) && Object.values(q0).reduce((a, b) => a + b, 0) === need, '로얄은 수량 칸 없음 · 미리 적은 합 = ' + need + ' ' + JSON.stringify(q0));
   await p.fill('#asp [data-cq="HTL"]', '0'); await sleep(50);
