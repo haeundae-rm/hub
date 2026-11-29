@@ -198,6 +198,16 @@ const asp = p => p.innerText('#asp');
   await cell('507').click(); await p.click('[data-memo="회수"]'); await p.fill('#mpin', '가습기'); await p.keyboard.press('Enter'); await sleep(300); ok((await doc0('507'))[2] === '회수(가습기)', '직접 → 회수(가습기)');
   await cell('508').click(); await p.click('[data-memo="회수"]'); await p.keyboard.press('Enter'); await sleep(300); ok((await doc0('508'))[2] === '회수', '비우고 Enter = 「회수」만');
   await cell('508').click(); await p.click('[data-memo="회수"]'); await p.click('#mpop [data-mpx="del"]'); await sleep(300); ok((await doc0('508'))[2] === '', '지우기 → 빈 칸');
+  console.log('⑧-2 VIP = 르씨엘과 같은 색 · 톤 (💧 없이)');
+  await cell('509').click(); await p.click('[data-memo="VIP"]'); await sleep(300);
+  await cell('510').click(); await p.click('[data-memo="르씨엘"]'); await sleep(300);
+  await cell('511').click(); await p.click('[data-memo="회수"]'); await p.click('#mpop [data-mpv="VIP린넨"]'); await sleep(300);
+  { const st = r => cell(r).locator('.mm span').first().evaluate(e => ({ loud: e.classList.contains('loud'), bg: getComputedStyle(e).backgroundColor, fg: getComputedStyle(e).color, t: e.textContent }));
+    const v = await st('509'), l = await st('510'), q = await st('511');
+    ok(v.loud && v.bg === l.bg && v.fg === l.fg && v.bg === 'rgb(140, 182, 229)', 'VIP 바탕 · 글씨 = 르씨엘 (' + v.bg + ')');
+    ok(v.t === 'VIP' && /💧/.test(l.t), 'VIP 는 💧 없음 · 르씨엘은 💧 그대로');
+    ok(!q.loud && q.t === '회수(VIP린넨)', '「회수(VIP린넨)」은 VIP 색 아님');
+    { await cell('505').scrollIntoViewIfNeeded(); const bx = await cell('505').boundingBox(); await p.screenshot({ path: '/tmp/vip_color.png', clip: { x: 0, y: bx.y - 8, width: 1000, height: bx.height + 16 } }); } }
   console.log('⑨ 테트리스 (1000 · 1093 · 1288 · 1440px · 오른쪽 목록 닫힘 / 열림)');
   const tet = () => p.evaluate(() => { const e = document.querySelector('.eb2'), bs = [...e.querySelectorAll('button')], f = document.getElementById('fmemo').getBoundingClientRect();
     return { rows: new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size, tall: bs.filter(b => b.getBoundingClientRect().height > 40).length, over: e.scrollWidth > e.clientWidth + 1, fw: Math.round(f.width), fh: Math.round(f.height) }; });
