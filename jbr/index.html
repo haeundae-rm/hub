@@ -308,7 +308,7 @@ input[type=range]{width:100%}
 /* 결산 */
 .scroll{overflow-x:auto}
 /* 📅 근태현황 (엑셀 조건부 서식 색: 토·일 연분홍 · 휴 회색 · 연차·교육 주황 · 특근 초록/빨강) */
-table.kt{font-size:12px}table.kt th,table.kt td{padding:3px 4px;text-align:center;min-width:34px}table.kt th.ktn{font-size:11.5px;line-height:1.15;max-width:52px;white-space:normal;vertical-align:bottom}table.kt th.ktn small{display:block;font-size:9.5px;color:#9a5200;font-weight:600}
+table.kt{font-size:12px}table.kt th,table.kt td{padding:3px 4px;text-align:center;min-width:34px}table.kt th.ktn{font-size:11.5px;line-height:1.15;white-space:nowrap;vertical-align:middle;min-width:44px}table.kt th.ktn small{display:block;font-size:9.5px;color:#9a5200;font-weight:600}
 table.kt td.n{text-align:center}table.kt tr.we td{background:#FDF2F2}table.kt tr.we td.n{background:#FDF2F2}table.kt td.sat{color:#1D4ED8;font-weight:800}table.kt td.sun{color:#B3261E;font-weight:800}
 table.kt td.kc{cursor:pointer}table.kt td.kc:hover{box-shadow:inset 0 0 0 2px var(--navy)}table.kt td.kc.on{box-shadow:inset 0 0 0 2px var(--org)}
 table.kt td.kh{color:#9AA7B4;background:#F4F6F8}table.kt tr.we td.kh{background:#FDF2F2}table.kt td.kx{background:#FFF0DA;color:#9C5A11;font-weight:800;font-size:11px}table.kt td.kx.ka::before{content:'📋';font-size:9px;margin-right:1px}table.kt td.ko{background:repeating-linear-gradient(135deg,#F4F6F8 0 4px,#fff 4px 8px)}
@@ -1838,7 +1838,7 @@ function shAtt(R) {
     [{ v: '특근 (±) = 근무일수 − 만근 기준   ·   양수 = 특근 · 음수 = 만근 미달   ·   만근 기준 = 평일(월~금) 수, 공휴일 안 뺌 (국공휴 수당은 유니에스 처리)', s: 'sub' }],
     [{ v: '달 중간 입사 · 퇴사: ' + (L.filter(r => r.f > T.cal[0] || r.l < T.cal[T.cal.length - 1]).map(r => r.n + (r.f > T.cal[0] ? ' 입사 ' + dd(r.f) : '') + (r.l < T.cal[T.cal.length - 1] ? ' 퇴사 ' + dd(r.l) : '')).join(' · ') || '없음'), s: 'sub' }],
     [{ v: '출근은 정비보고서에 실제 기록된 유닛으로 판단 (교육생 유닛 시상 나눔 · VOC 차감은 출근일에 영향 없음)', s: 'sub' }]);
-  const sh1 = { name: '근태현황', rows, merge, heights: Object.assign(H.heights, { [hr - 1]: 30 }), cols: [7, 5].concat(L.map(() => 6.4), [9, 8, 8]), freeze: hr, freezeCol: 2, rowH: 18 };
+  const sh1 = { name: '근태현황', rows, merge, heights: Object.assign(H.heights, { [hr - 1]: 30 }), cols: [7, 5].concat(L.map(() => 8), [9, 8, 8]), freeze: hr, freezeCol: 2, rowH: 18 };
   // 근태 요약 (원래 「요약」 시트: 인원별 결산 + 일자별 실적)
   const top = T.dayT.reduce((b, v, i) => (v > T.dayT[b] ? i : b), 0);
   const H2 = clHead(R, '룸메이드 근태 결산 요약', [['총 정비 유닛', +S.toFixed(2)], ['근무 연인원', N], ['인당 일평균', N ? +(S / N).toFixed(2) : ''], ['결산 대상', L.length + '명'], ['만근 기준일', T.manM + '일'], ['최다 정비일', S ? dd(T.cal[top]) : '']], 1);
@@ -1858,7 +1858,7 @@ let X_ = null;
 async function xlOut(kind, btn, which) {
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.11.29-20'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.11.29-21'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -1944,6 +1944,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.29-20"></script>
+<script type="module" src="jbr.js?v=2026.11.29-21"></script>
 </body>
 </html>
