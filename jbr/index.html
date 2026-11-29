@@ -649,7 +649,7 @@ function drawGrid() {
       if (rc && !memos.some(m => /^🏨/.test(m))) memos = memos.concat(['🏨 ' + (rc.memo || '장기 투숙') + (rc.clean ? ' · 재실' : '')]);   // 앞날(흐린 날) · 메모가 지워진 날도 보이게
       if (rc) cls.push('rc');   // 🚧 기간 작업 표시 (메모가 없을 때만 — 초안을 만들면 「시설(작업명)」 메모가 들어감)
       if (bk) cls.push('bk');
-      const cpw = cpOn() ? CP.fix[room] ? CP.fix[room] + ' — 이미 미정비로 표시한 방 (수량에 들어감)' : (CP.ok[room] ? CP.ok[room] + ' — 누르면 ' + (CP.sel.has(room) ? '풀기' : '미정비로 고르기') : '남길 수 없음' + (CP.why[room] ? ' (' + CP.why[room] + ')' : '')) : '';
+      const cpw = cpOn() ? CP.fix[room] ? CP.fix[room] + ' — 이미 미정비로 정해진 방 (미정비 메모 · 🚧 기간 작업, 수량에 들어감)' : (CP.ok[room] ? CP.ok[room] + ' — 누르면 ' + (CP.sel.has(room) ? '풀기' : '미정비로 고르기') : '남길 수 없음' + (CP.why[room] ? ' (' + CP.why[room] + ')' : '')) : '';
       if (cpOn()) { if (CP.fix[room]) cls.push('cpon', 'cpfix'); else { if (!CP.ok[room]) cls.push('cpoff'); if (CP.sel.has(room)) cls.push('cpon'); } }
       g += '<div class="' + cls.join(' ') + '" data-i="' + i + '"' + jdStyle + (cpw || memos.length ? ' title="' + esc(room + ' ' + (cpw ? cpw + ' / ' : '') + memos.join(' / ')) + '"' : '') + '>' + (room in gi ? '<div class="gb" style="background:' + GCOL[gi[room] % 10] + '"></div>' : '') + 
         '<div class="no">' + room + (x.done ? '<b class="dn">✓</b>' : '') + '</div><div class="nm">' + esc(nmShort(room, x)) + '</div>' +
@@ -1645,7 +1645,7 @@ function cpHtml() {
     '<button class="go" data-cp="ok"' + (done ? '' : ' disabled') + '>✅ 확정 — ' + n + '실 더 남기기</button></div></div>';
 }
 function cpTap(room) {
-  if (CP.fix[room]) { toast(room + '호는 이미 \'미정비\'로 표시한 방이에요 (수량에 들어가 있어요) — 풀려면 확정 뒤 메모를 지우세요'); return; }
+  if (CP.fix[room]) { toast(room + '호는 이미 미정비로 정해진 방이에요 (\'미정비\' 메모 · 🚧 기간 작업 — 수량에 들어가 있어요)'); return; }
   const t = CP.ok[room]; if (!t) { toast(room + '호는 남길 수 없어요' + (CP.why[room] ? ' — ' + CP.why[room] : ' — 수량을 안 적은 타입이에요')); return; }
   if (CP.sel.has(room)) CP.sel.delete(room); else if (cpLeft(t) <= 0) { toast(t + ' 은(는) ' + CP.quota[t] + '개 다 골랐어요 — 다른 ' + t + ' 방을 풀고 고르세요'); return; } else CP.sel.add(room);
   draw();
@@ -1671,6 +1671,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.29-11"></script>
+<script type="module" src="jbr.js?v=2026.11.29-12"></script>
 </body>
 </html>

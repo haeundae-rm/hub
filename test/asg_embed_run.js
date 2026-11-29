@@ -18,6 +18,7 @@ const MAIDS = ['가람', '나래', '다솜', '라온'];
 const SEED = {
   'meta/rsync': { on: true, at: Date.now() },
   ['jbr/' + Y1]: { date: Y1, src: 'excel', rooms: ROOMS, r: Object.fromEntries(ROOMS.map(r => [r, ['1', '가람', '', '', 1, 0]])), xl: {}, cards: [], groups: [], roster: MAIDS, at: Date.now() },
+  'meta/blocks': { list: [{ id: 'b1', name: '타일교체', from: T1, to: T1, rooms: ['408'] }] },   // 🚧 기간 작업 = 미정비 숫자에 들어감 (11/29)
   ['meta/late_' + T1]: { date: T1, rooms: { '403': { at: '13:00', out: false } } },   // 🟣 늦은퇴실 · 🟠 우선정비 → 미정비로 못 남김 (11/29)
   ['meta/prio_' + T1]: { date: T1, list: [{ id: 'p1', name: '시험', rooms: ['404'], until: '14:00', rank: 1 }] },
   ['rmsched_hk/' + T1]: { date: T1, rm: MAIDS.map(n => ({ n, u: 9, up: false })), all: MAIDS.map(n => ({ n, d: '', out: false })), mon: T1, sum: {}, note: '', helpers: [] }
@@ -68,15 +69,15 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   ok(/타입별 수량/.test(await fr.locator('#asp').innerText()), '앱에서도 타입별 수량 창');
   const q0 = await fr.locator('#asp [data-cq]').evaluateAll(L => Object.fromEntries(L.map(x => [x.dataset.cq, +x.value])));
   const ct = await fr.locator('#asp').innerText();
-  ok(/이미 '미정비' 표시한 1실 포함/.test(ct) && /이미 1/.test(ct) && /오늘 미정비 \d+실 = 이미 표시 1 \+ 더 남길/.test(ct), '이미 표시한 406 = 수량에 같이 셈 (오늘 미정비 = 이미 표시 1 + 더 남길 …)');
-  ok(await fr.locator('#asp [data-cq="HTL"]').getAttribute('min') === '1', 'HTL 수량은 1(이미 표시)보다 적게 못 적음');
+  ok(/이미 '미정비' 표시 · 🚧 기간 작업 2실 포함/.test(ct) && /이미 2/.test(ct) && /오늘 미정비 \d+실 = 이미 표시 2 \+ 더 남길/.test(ct), '이미 표시한 406 · 🚧 기간 작업 408 = 수량에 같이 셈 (오늘 미정비 = 이미 표시 2 + 더 남길 …)');
+  ok(await fr.locator('#asp [data-cq="HTL"]').getAttribute('min') === '2', 'HTL 수량은 2(이미 표시)보다 적게 못 적음');
   await fr.locator('#asp [data-as="cqman"]').click(); await sleep(300);
   ok(await p.locator('#asgx.cphide').count() === 1 && await p.locator('#cpbar').count() === 1, '겹창이 숨고 정비보고서 격자 위에 패널 (겹창은 지우지 않음)');
 
   const cell = async r => p.locator('.c[data-i]:has(> .no:text-is("' + r + '"))');
   const cpSel = () => p.$$eval('.c.cpon:not(.cpfix) .no', L => L.map(x => x.textContent.trim()));
   ok(await (await cell('403')).evaluate(x => x.classList.contains('cpoff')) && await (await cell('404')).evaluate(x => x.classList.contains('cpoff')) && await (await cell('3001')).evaluate(x => x.classList.contains('cpoff')), '늦은퇴실 403 · 우선정비 404 · 로얄 3001 = 흐림 (못 고름)');
-  ok(await (await cell('406')).evaluate(x => x.classList.contains('cpfix')) && /이미 표시 1/.test(await p.locator('#cpbar').innerText()), '406 = 📌 이미 표시 (칠해져 있고 수량에 들어감)');
+  ok(await (await cell('406')).evaluate(x => x.classList.contains('cpfix')) && await (await cell('408')).evaluate(x => x.classList.contains('cpfix')) && /이미 표시 2/.test(await p.locator('#cpbar').innerText()), '406 · 408(기간 작업) = 📌 이미 미정비 (칠해져 있고 수량에 들어감)');
   await (await cell('406')).click(); await sleep(80);
   ok(await (await cell('406')).evaluate(x => x.classList.contains('cpfix')), '406 은 눌러도 안 풀림');
   ok((await cpSel()).length === 0 && /개 남았어요/.test(await p.locator('#cpbar').innerText()), '처음엔 아무것도 안 골라짐 · 타입별 「n개 남았어요」');
