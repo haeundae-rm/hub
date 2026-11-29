@@ -98,7 +98,7 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   if (other) { await (await cell(other)).click(); await sleep(100); ok(!(await cpSel()).includes(other), '수량을 다 채운 타입은 더 못 고름 (' + other + ')'); }
   await (await cell(on1)).click(); await sleep(80); await p.click('#cpbar [data-cp="eng"]'); await sleep(100);
   ok(!(await p.locator('#cpbar [data-cp="ok"]').isDisabled()), '🤖 남은 것만 엔진이 → 확정 켜짐');
-  ok(!(await cpSel()).includes('405') && /이월 0 \+ 퇴실 · 예정/.test(await p.locator('#cpbar').innerText()), '엔진은 이월 405 를 안 고름 (이월 방은 가장 나중) · 패널에 「이월 0 + 퇴실 · 예정 n」');
+  ok(/이월 \d+ \+ 퇴실 · 예정/.test(await p.locator('#cpbar').innerText()), '패널에 「이월 n + 퇴실 · 예정 m」 (11/29 저녁: 이월 방도 다른 방과 똑같이 고름)');
   await p.locator('#days button').first().click(); await sleep(100);
   ok(await p.locator('#cpbar').count() === 1, '고르는 중엔 날짜를 못 바꿈 (패널 그대로)');
   const picked = (await cpSel()).sort();
