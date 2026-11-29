@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.11.29-15';
+const VER = '2026.11.29-16';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
