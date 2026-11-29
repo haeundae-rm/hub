@@ -8,6 +8,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') };
 const BASE = 'https://haeundae-rm.github.io/';
 let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
+const SHOT = process.env.SHOT || '/tmp/jbr_shots'; require('fs').mkdirSync(SHOT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const T1 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
@@ -17,10 +18,12 @@ const MAIDS = ['가람', '나래', '다솜', '라온'];
 const SEED = {
   'meta/rsync': { on: true, at: Date.now() },
   ['jbr/' + Y1]: { date: Y1, src: 'excel', rooms: ROOMS, r: Object.fromEntries(ROOMS.map(r => [r, ['1', '가람', '', '', 1, 0]])), xl: {}, cards: [], groups: [], roster: MAIDS, at: Date.now() },
+  ['meta/late_' + T1]: { date: T1, rooms: { '403': { at: '13:00', out: false } } },   // 🟣 늦은퇴실 · 🟠 우선정비 → 미정비로 못 남김 (11/29)
+  ['meta/prio_' + T1]: { date: T1, list: [{ id: 'p1', name: '시험', rooms: ['404'], until: '14:00', rank: 1 }] },
   ['rmsched_hk/' + T1]: { date: T1, rm: MAIDS.map(n => ({ n, u: 9, up: false })), all: MAIDS.map(n => ({ n, d: '', out: false })), mon: T1, sum: {}, note: '', helpers: [] }
 };
 async function open(browser) {
-  const ctx = await browser.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: 1500, height: 950 } });
+  const ctx = await browser.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: +(process.env.W || 1500), height: 950 } });
   await ctx.addInitScript(s => { let ps = null; try { if (window.parent !== window) ps = window.parent.__seed; } catch (e) {} window.__seed = ps || (sessionStorage.getItem('__seedKeep') ? JSON.parse(sessionStorage.getItem('__seedKeep')) : s);   // 겹창(iframe)은 정비보고서 창과 같은 가짜 저장소
  window.__live = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'unieshaeundae+hk@gmail.com' })); }, SEED);
   await ctx.route('**/*', async route => {
@@ -58,11 +61,49 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   console.log('② 불러오기 → 미정비 → 자동 배정 → 확정');
   await fr.locator('#asp [data-as="date"][data-v="' + T1 + '"]').click(); await fr.locator('#asp [data-as="app"]').click(); await sleep(600);
   ok(/HK 전파.*4명 · 36유닛/.test(await fr.locator('#asp').innerText()), '출근자 = HK 전파 4명 · 36유닛');
-  await fr.locator('#asp [data-as="carry2"]').click(); await sleep(200); await fr.locator('#asp [data-as="c2eng"]').click(); await sleep(200); await fr.locator('#asp [data-as="c2done"]').click(); await sleep(200);
+  console.log('②-1 📦 미정비 남기기: 타입별 수량 → 👆 직접 선택 = 정비보고서 격자 위 패널');
+  await fr.locator('#asp [data-as="carry"]').click(); await sleep(200);
+  await p.screenshot({ path: SHOT + '/cp_0_타입별수량_' + (process.env.W || 1500) + '.png' });
+  ok(/타입별 수량/.test(await fr.locator('#asp').innerText()), '앱에서도 타입별 수량 창');
+  const q0 = await fr.locator('#asp [data-cq]').evaluateAll(L => Object.fromEntries(L.map(x => [x.dataset.cq, +x.value])));
+  await fr.locator('#asp [data-as="cqman"]').click(); await sleep(300);
+  ok(await p.locator('#asgx.cphide').count() === 1 && await p.locator('#cpbar').count() === 1, '겹창이 숨고 정비보고서 격자 위에 패널 (겹창은 지우지 않음)');
+
+  const cell = async r => p.locator('.c[data-i]:has(> .no:text-is("' + r + '"))');
+  const cpSel = () => p.$$eval('.c.cpon .no', L => L.map(x => x.textContent.trim()));
+  ok(await (await cell('403')).evaluate(x => x.classList.contains('cpoff')) && await (await cell('404')).evaluate(x => x.classList.contains('cpoff')) && await (await cell('3001')).evaluate(x => x.classList.contains('cpoff')), '늦은퇴실 403 · 우선정비 404 · 로얄 3001 = 흐림 (못 고름)');
+  ok((await cpSel()).length === 0 && /개 남았어요/.test(await p.locator('#cpbar').innerText()), '처음엔 아무것도 안 골라짐 · 타입별 「n개 남았어요」');
+  const on1 = await p.$$eval('.gridbox.cpm .c[data-i]:not(.cpoff)', L => L.map(x => x.querySelector('.no').textContent.trim()).find(r => /^5\d\d$/.test(r)));
+  await (await cell(on1)).click(); await sleep(80);
+  ok((await cpSel()).includes(on1), '격자 방을 누르면 고름 (' + on1 + ' 📦)');
+  await p.evaluate(() => { window.scrollTo(0, 0); const L = document.getElementById('left'); if (L) L.scrollTop = 0; });
+  await p.screenshot({ path: SHOT + '/cp_1_격자패널_' + (process.env.W || 1500) + '.png' });
+  await p.click('#cpbar [data-cp="eng"]'); await sleep(80);
+  ok(/다 골랐어요/.test(await p.locator('#cpbar').innerText()) && (await cpSel()).includes(on1), '🤖 남은 것만 엔진이 → 다 골랐어요 · 직접 고른 방은 그대로');
+  const ty = (await (await cell(on1)).getAttribute('title')).split(' ')[1];
+  await (await cell(on1)).click(); await sleep(100);
+  ok(new RegExp(ty + '[^\\n]*1개 남았어요').test(await p.locator('#cpbar').innerText()) && await p.locator('#cpbar [data-cp="ok"]').isDisabled(), on1 + ' 풀면 「' + ty + ' … 1개 남았어요」 · 확정 꺼짐');
+  await (await cell('403')).click(); await sleep(100);
+  ok(!(await cpSel()).includes('403'), '흐린 방(늦은퇴실)은 눌러도 안 골라짐');
+  await (await cell(on1)).click(); await sleep(100);
+  const other = await p.$$eval('.gridbox.cpm .c[data-i]:not(.cpoff):not(.cpon)', (L, t) => { const c = L.find(x => (x.title || '').split(' ')[1] === t); return c ? c.querySelector('.no').textContent.trim() : ''; }, ty);
+  if (other) { await (await cell(other)).click(); await sleep(100); ok(!(await cpSel()).includes(other), '수량을 다 채운 타입은 더 못 고름 (' + other + ')'); }
+  await (await cell(on1)).click(); await sleep(80); await p.click('#cpbar [data-cp="eng"]'); await sleep(100);
+  ok(!(await p.locator('#cpbar [data-cp="ok"]').isDisabled()), '🤖 남은 것만 엔진이 → 확정 켜짐');
+  await p.locator('#days button').first().click(); await sleep(100);
+  ok(await p.locator('#cpbar').count() === 1, '고르는 중엔 날짜를 못 바꿈 (패널 그대로)');
+  const picked = (await cpSel()).sort();
+  await p.click('#cpbar [data-cp="ok"]'); await sleep(300);
+  ok(await p.locator('#asgx.cphide').count() === 0 && await p.locator('#cpbar').count() === 0, '「✅ 확정」 → 패널 닫힘 · 자동 배정 겹창 다시 보임');
+  const ft = await fr.locator('#asp').innerText();
+  await p.screenshot({ path: SHOT + '/cp_2_확정뒤_' + (process.env.W || 1500) + '.png' });
+  ok(new RegExp('📦 미정비 ' + picked.length + '실 · [\\d.]+유닛 남겼어요 \\(직접 선택\\)').test(ft) && /HK 전파/.test(ft), '겹창에 「미정비 ' + picked.length + '실 남겼어요 (직접 선택)」 · 출근자 그대로 · 합 ' + JSON.stringify(q0));
+  ok(/✅ 정비할 방 \d+유닛 = 출근자 유닛 합/.test(ft), '차이 0 → 자동 배정 켜짐');
   await fr.locator('#asp [data-as="run"]').click(); await sleep(200); await fr.locator('#asp [data-as="askyes"]').click();
   await fr.locator('#asp [data-as="send"]').waitFor({ timeout: 120000 });
   await fr.locator('#asp [data-as="send"]').click(); await sleep(1500);
   const d = await doc(p, 'jbr/' + T1); const named = Object.keys(d.r).filter(k => d.r[k][1]);
+  ok(picked.every(k => /미정비/.test(d.r[k][3]) && !d.r[k][1]) && !/미정비/.test(d.r['403'][3] + d.r['404'][3]), '직접 고른 방 = 메모 「미정비」 · 이름 없음 · 403 · 404 는 미정비 아님');
   ok(named.length > 30 && d.asg, '확정 → 정비보고서에 이름 ' + named.length + '실 (같은 저장소)');
   ok(!d.asg.sentAt && !(await doc(p, 'uploads/latest')), '넣기만 — 메이드 휴대폰 올리기 안 함 (11/28 A안)');
   console.log('③ 닫기');
