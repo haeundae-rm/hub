@@ -39,6 +39,10 @@ function carryBlock(x) {
   if (/\d{1,2}\s*시/.test(m)) return '시간 지정';
   if (/당직/.test(m)) return '당직';
   if (String(x.st).trim() === '2') return '재실';
+  // 11/29 소장님 (미정비 남기기 고도화): 늦은퇴실(손님 계심) · 우선정비 · 보수 끝 우선정비(14시까지) · 장기 투숙도 남기지 않음
+  if (A.late && A.late[r] && !A.late[r].out) return '늦은퇴실';
+  if ((A.prioSet && A.prioSet.has(r)) || /우선/.test(m) || (A.bprio && A.bprio[r])) return '우선정비';
+  if (A.recur && recOn(A.recur, A.date)[r]) return '장기 투숙';
   return '';
 }
 // 타입별 수량만큼 고르기 (11/15 사용자): 저층 먼저 (가급적), 담당(A·B키) 출근 층은 뒤로. 어제 이월(3)도 그대로 남겨도 됨
@@ -53,11 +57,15 @@ function keyOn(x) {
 // 11/15 하우스키퍼 실제(68실)와 대조: '담당 쉬는 층 먼저'는 27/68 + 14개 층에 흩어짐, '저층 먼저'는 47/68.
 //   → 저층 먼저, 담당이 출근한 층의 방은 3개 층 높은 것처럼 봄 (48/68)
 const KEY_ON_FLOORS = 3;
+// 그 타입에서 남길 수 있는 방을 엔진 순서대로 (저층 먼저 · 담당 출근 층은 3개 층 높은 것처럼)
+function carryOrder(t) {
+  return A.data.rooms.filter(x => isTarget(x) && !blk(x.room) && typeOf(x.room) === t && !carryBlock(x))
+    .map(x => Object.assign({ sc: x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room);
+}
 function carryPick(qty) {
   const out = new Set(), short = [];
   Object.keys(qty).forEach(t => { const q = Number(qty[t]) || 0; if (q <= 0) return;
-    const c = A.data.rooms.filter(x => isTarget(x) && !blk(x.room) && typeOf(x.room) === t && !carryBlock(x))
-      .map(x => Object.assign({ sc: x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room);
+    const c = carryOrder(t);
     c.slice(0, q).forEach(x => out.add(String(x.room)));
     if (c.length < q) short.push(t + ' ' + c.length + '실만'); });
   return { set: out, short };
@@ -166,11 +174,13 @@ export function jbrToData(d) {
 async function pickApp() {
   A.busy = '정비보고서 앱에서 불러오는 중…'; A.err = ''; A.res = null; A.cmp = null; A.ask = false; draw();
   try {
-    const [d, hk] = await Promise.all([H.S.get('jbr/' + A.date), H.S.get('rmsched_hk/' + A.date).catch(() => null)]);
+    const [d, hk, lt, pr] = await Promise.all([H.S.get('jbr/' + A.date), H.S.get('rmsched_hk/' + A.date).catch(() => null), H.S.get('meta/late_' + A.date).catch(() => null), H.S.get('meta/prio_' + A.date).catch(() => null)]);
     if (!d || !d.r) throw new Error(H.md(A.date) + ' 정비보고서가 앱에 아직 없어요 — 정비보고서 창에서 「🌙 ' + H.md(A.date) + ' 초안 만들기」를 먼저 눌러 주세요');
     if (!A) return;
     A.data = jbrToData(d); A.sheet = String(Number(A.date.slice(8))); A.file = '📋 정비보고서 앱'; A.src = 'app'; A.buf = null;
     A.carry = new Set(); A.cq = null; A.bChoice = {}; A.done = null; A.force = false;
+    A.late = {}; Object.keys((lt && lt.rooms) || {}).forEach(k => { if (lt.rooms[k]) A.late[k] = lt.rooms[k]; });   // 🟣 늦은퇴실 · 🟠 우선정비 = 미정비로 안 남김
+    A.prioSet = new Set(); ((pr && pr.list) || []).forEach(q => (q.rooms || []).forEach(r => A.prioSet.add(String(r))));
     const cards = {}; ((hk && hk.rm) || []).forEach(x => { const u = Number(x.u); if (x.n && u > 0) cards[String(x.n).replace(/\s+/g, '')] = u; });
     A.fromHk = Object.keys(cards).length ? { n: Object.keys(cards).length, u: Object.values(cards).reduce((a, b) => a + b, 0) } : null;
     A.fromCards = null;
@@ -345,30 +355,9 @@ function diffHtml() {
 }
 const gapOk = () => { const g = gapInfo(); return !g || Math.abs(g.d) < 1; };
 
-// ---------- 📦 미정비 남기기 — 유닛 기준 (11/27 소장님): [본인이 대상 선택] 층 격자에서 클릭 · [엔진이 고릅니다]
+// 📦 미정비 남기기 도움 (11/27 유닛 기준 창은 11/29 타입별 수량 창으로 합침)
 const unitsOf = set => [...set].reduce((s, r) => s + unitOf(roomInfo()[r] || { room: r }), 0);
-function c2Open() { const g = gapInfo(); A.c2 = { goal: Math.max(0, Math.round((g ? g.d : 0) + unitsOf(A.carry) * 1)), prev: new Set(A.carry), mode: '' }; A.view = 'carry2'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0; }
 const canCarry = x => isTarget(x) && !blk(x.room) && !carryBlock(x);
-function c2Engine() {   // 남은 유닛만큼만 저층부터 (담당 출근 층은 3개 층 높은 것처럼) — 이미 고른 방은 그대로
-  let rem = A.c2.goal - unitsOf(A.carry);
-  const C = A.data.rooms.filter(x => canCarry(x) && !A.carry.has(String(x.room))).map(x => Object.assign({ sc: x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) }, x)).sort((p, q) => p.sc - q.sc || p.room - q.room);
-  for (const x of C) { if (rem <= 0) break; const u = unitOf(x); if (u > rem + 1e-9) continue; A.carry.add(String(x.room)); rem -= u; }
-}
-function carry2Html() {
-  const esc = H.esc, c = A.c2, got = unitsOf(A.carry), rem = Math.round((c.goal - got) * 10) / 10;
-  let h = '<div class="card" style="position:sticky;top:0;z-index:3;background:var(--card,#fff)"><h2>📦 미정비 남기기 <small>유닛 기준 · 로얄은 2유닛</small></h2>' +
-    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>남길 유닛 <input type="number" min="0" inputmode="numeric" style="width:70px" id="c2goal" value="' + c.goal + '"></label>' +
-    '<b style="font-size:17px;' + (rem < 0 ? 'color:var(--warn)' : '') + '">' + (got === 0 ? c.goal + '유닛만큼 미정비로 남길 객실을 선택해 주세요' : rem > 0 ? rem + '유닛 남았어요' : rem === 0 ? '다 골랐어요' : (-rem) + '유닛 넘었어요') + '</b></div>' +
-    '<div class="btn2" style="margin-top:8px"><button class="big-btn sec" data-as="c2eng">🤖 엔진이 고릅니다' + (rem > 0 ? ' (' + rem + '유닛)' : '') + '</button><button class="big-btn" data-as="c2done"' + (rem === 0 ? '' : ' disabled') + '>✅ 완료</button></div>' +
-    (A.carry.size ? '<p style="margin:8px 0 0">' + [...A.carry].sort((a, b) => a - b).map(r => '<button class="asg-chip" data-as="c2x" data-v="' + esc(r) + '">' + esc(r) + '</button>').join(' ') + '</p>' : '') +
-    '<p class="note" style="margin:6px 0 0">방을 누르면 고르기 / 다시 누르면 풀기 · <b>층 번호</b>를 누르면 그 층 전체 · 회색은 남길 수 없는 방(연박 · 공실 · 로얄 · 2901 · VIP · 단체 · 시간 지정 · 당직 · 재실) · <button class="asg-chip" data-as="c2esc">↩ 들어오기 전으로</button></p></div>';
-  const by = {}; A.data.rooms.forEach(x => { (by[x.floor] = by[x.floor] || []).push(x); });
-  h += '<div class="card" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px">' + Object.keys(by).map(Number).sort((a, b) => b - a).map(f =>
-    '<tr><th><button class="asg-chip" data-as="c2fl" data-v="' + f + '" style="min-width:42px">' + f + 'F</button></th>' + by[f].sort((a, b) => a.room - b.room).map(x => { const r = String(x.room), ok = canCarry(x), on = A.carry.has(r);
-      return '<td style="padding:1px"><button data-as="c2c" data-v="' + esc(r) + '"' + (ok ? '' : ' disabled') + ' style="width:46px;height:34px;border-radius:6px;border:1px solid ' + (on ? '#B26A00' : '#ccd') + ';background:' + (on ? '#FFD9A6' : ok ? '#fff' : '#eee') + ';color:' + (ok ? '#123' : '#aab') + ';font-weight:' + (on ? 800 : 500) + ';font-size:12px;padding:0">' + esc(r.slice(-2)) + (unitOf(x) > 1 ? '<sup>2</sup>' : '') + '</button></td>'; }).join('') + '</tr>').join('') + '</table></div>';
-  return h;
-}
-
 // ---------- 돌리기 (백그라운드)
 function run(again) {
   if (!A.data || A.worker) return;
@@ -626,36 +615,106 @@ function cfgHtml() {
   return h;
 }
 
-// ---------- 📦 미정비 남기기
+// ---------- 📦 미정비 남기기 — 타입별 수량 (11/15 엑셀 때 기능 · 11/29 소장님: 앱에서도 되살리고 「👆 직접 선택」「🤖 엔진이 고르기」)
+//   직접 선택 = 정비보고서 창 안(?embed=asg)이면 겹창을 잠깐 숨기고 정비보고서 격자 위 패널에서 고름 (jbr/index.html cpStart) · 허브에서 바로 열었으면 이 창 안 층 격자
+const cqUnits = q => Object.keys(q || {}).reduce((s, t) => s + (Number(q[t]) || 0) * (t === 'RYH' || t === 'RYL' ? 2 : 1), 0);
+function carryNeed() { const g = gapInfo(); return g ? Math.max(0, Math.round((g.d + unitsOf(A.carry)) * 10) / 10) : 0; }   // 남겨야 딱 맞는 유닛 (이미 남긴 방 포함)
+// 수량 미리 적기 (11/29 추천안): 넘치는 유닛만큼 엔진이 고를 방을 셈해서 타입별 수량으로 — 프런트와 협의한 숫자로 고치면 됨
+function carrySuggest(goal) {
+  const q = {}; let rem = goal;
+  A.data.rooms.filter(canCarry).map(x => Object.assign({ sc: x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room)
+    .forEach(x => { if (rem <= 0) return; const u = unitOf(x); if (u > rem + 1e-9) return; const t = typeOf(x.room); q[t] = (q[t] || 0) + 1; rem -= u; });
+  return q;
+}
 function carryOpen() {
   const q = {}; TYPE_ORDER.forEach(t => { q[t] = 0; }); A.carry.forEach(r => { const t = typeOf(r); q[t] = (q[t] || 0) + 1; });
-  A.cq = q; A.cshort = []; A.view = 'carry'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0;
+  A.cqAuto = false;
+  if (!A.carry.size && A.cq && cqUnits(A.cq) > 0) Object.assign(q, A.cq);   // 적어 두고 안 고른 수량
+  else if (!A.carry.size && A.src === 'app') { const need = carryNeed(); if (need >= 1) { Object.assign(q, carrySuggest(need)); A.cqAuto = cqUnits(q) > 0; } }
+  A.cq = q; A.cshort = []; A.cerr = ''; A.view = 'carry'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0;
 }
 function carryRead() { document.querySelectorAll('#asp [data-cq]').forEach(el => { A.cq[el.getAttribute('data-cq')] = Math.max(0, Math.floor(Number(el.value) || 0)); }); }
+function carryCan() { const cnt = {}, ok = {}; A.data.rooms.filter(x => isTarget(x) && !blk(x.room)).forEach(x => { const t = typeOf(x.room); cnt[t] = (cnt[t] || 0) + 1; if (!carryBlock(x)) ok[t] = (ok[t] || 0) + 1; }); return { cnt, ok }; }
+function cqSumTxt(need) { const sumQ = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0), sumU = cqUnits(A.cq);
+  return '적은 합 <b>' + sumQ + '실 · ' + sumU + '유닛</b>' + (need >= 1 ? (Math.abs(sumU - need) < 1 ? ' ✅' : sumU < need ? ' (' + Math.round((need - sumU) * 10) / 10 + ' 모자람)' : ' (' + Math.round((sumU - need) * 10) / 10 + ' 넘침)') : ''); }
+document.addEventListener('input', e => {   // 수량을 적는 동안 합계 · 단추 켜기 (다시 그리지 않음 — 칸 포커스 유지)
+  if (!A || !A.cq || !e.target.matches || !e.target.matches('#asp [data-cq]')) return;
+  carryRead(); const el = document.getElementById('cqsum'); if (el) el.innerHTML = cqSumTxt(carryNeed());
+  const n = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0); document.querySelectorAll('#asp [data-as="cqman"],#asp [data-as="cqpick"]').forEach(b => { b.disabled = !n; });
+});
 function carryHtml() {
-  const esc = H.esc, all = A.data.rooms.filter(x => isTarget(x) && !blk(x.room)), cnt = {}, ok = {};
-  all.forEach(x => { const t = typeOf(x.room); cnt[t] = (cnt[t] || 0) + 1; if (!carryBlock(x)) ok[t] = (ok[t] || 0) + 1; });
-  const g = gapInfo(), sumQ = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0);
+  const esc = H.esc, { cnt, ok } = carryCan();
+  const g = gapInfo(), sumQ = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0), need = carryNeed();
   let h = '<div class="card"><h2>📦 미정비 남기기 <small>프런트와 협의한 타입별 수량</small></h2>' +
-    '<p class="note" style="margin:0 0 8px">수량을 적고 <b>고르기</b>를 누르면 <b>저층부터</b> 골라요. 담당이 출근한 층은 조금 뒤로 미뤄요 (그분께 배정). 로얄·2901·VIP·테마·단체·시간 지정·당직·재실은 남기지 않아요.' +
-    (g ? '<br>지금: 대상 <b>' + g.units + '유닛</b> / 인계 <b>' + g.ho + '유닛</b> → ' + (g.d > 0 ? '<b style="color:var(--warn)">' + g.d + ' 넘침</b>' : '넘침 없음') : '') + '</p>' +
+    '<p class="note" style="margin:0 0 8px">타입마다 남길 수량을 적고 <b>👆 직접 선택</b>(정비보고서 격자에서 누르기) 또는 <b>🤖 엔진이 고르기</b>(저층부터, 담당이 출근한 층은 뒤로)를 누르세요. 로얄 · 2901 · VIP · 테마 · 단체 · 시간 지정 · 당직 · 재실 · 늦은퇴실 · 우선정비 · 장기 투숙은 남기지 않아요.</p>' +
+    (g ? (need >= 1 ? '<p class="' + (Math.abs(cqUnits(A.cq) - need) < 1 ? 'okbox' : 'err') + '" style="margin:0 0 8px">정비할 방이 출근자 유닛보다 <b>' + need + '유닛</b> 많아요 → <b>' + need + '유닛</b>을 남기면 딱 맞아요' : '<p class="okbox" style="margin:0 0 8px">정비할 방과 출근자 유닛이 이미 맞아요 (남길 필요 없음)') + ' · <span id="cqsum">' + cqSumTxt(need) + '</span></p>' : '') +
+    (A.cqAuto ? '<p class="note" style="margin:0 0 8px;color:#1E6FB8">🤖 수량은 엔진이 저층부터 고를 때의 숫자로 미리 적어 뒀어요 — <b>프런트와 협의한 숫자로 고쳐 주세요</b></p>' : '') +
     '<div class="cf-grid" style="grid-template-columns:auto 1fr auto"><b>타입</b><b>대상 (남길 수 있는 방)</b><b>남길 수량</b>';
   TYPE_ORDER.filter(t => cnt[t]).forEach(t => { const can = ok[t] || 0;
     h += '<span class="cf-f">' + t + '</span><span>' + esc(TYPE_NAME[t]) + ' ' + cnt[t] + '실 <small style="color:var(--muted)">(' + can + ')</small></span>' +
       (can ? '<span><input type="number" min="0" max="' + can + '" inputmode="numeric" style="width:64px" data-cq="' + t + '" value="' + (A.cq[t] || 0) + '"></span>' : '<span style="color:var(--muted)">-</span>'); });
-  h += '</div><p class="note">입력 합계 ' + sumQ + '실</p>';
+  h += '</div>';
+  if (A.cerr) h += '<p class="err">' + esc(A.cerr) + '</p>';
   if (A.cshort && A.cshort.length) h += '<p class="err">남길 수 있는 방이 모자라요: ' + esc(A.cshort.join(', ')) + '</p>';
-  h += '<div class="btn2"><button class="big-btn sec" data-as="cqclear">모두 0</button><button class="big-btn" data-as="cqpick">고르기</button></div></div>';
+  h += '<div class="btn2"><button class="big-btn sec" data-as="cqman"' + (sumQ ? '' : ' disabled') + '>👆 직접 선택</button><button class="big-btn" data-as="cqpick"' + (sumQ ? '' : ' disabled') + '>🤖 엔진이 고르기</button></div>' +
+    '<p class="note" style="margin:4px 0 0">직접 선택: 정비보고서 격자로 돌아가 방을 눌러 고르고 「✅ 확정」 · 몇 개만 누르고 나머지는 엔진에게 맡길 수도 있어요 · <button class="asg-chip" data-as="cqclear">모두 0</button></p></div>';
   if (A.carry.size) {
     const by = {}; [...A.carry].sort((a, b) => a - b).forEach(r => { (by[typeOf(r)] = by[typeOf(r)] || []).push(r); });
     const fl = {}; A.carry.forEach(r => { const f = Math.floor(r / 100); fl[f] = (fl[f] || 0) + 1; });
-    h += '<div class="card"><h2>남길 객실 ' + A.carry.size + '실 <small>누르면 빼기</small></h2>' +
+    h += '<div class="card"><h2>남길 객실 ' + A.carry.size + '실 · ' + unitsOf(A.carry) + '유닛 <small>누르면 빼기</small></h2>' +
       Object.keys(by).map(t => '<p style="margin:6px 0"><b>' + t + '</b> ' + by[t].map(r => '<button class="asg-chip" data-as="cqx" data-v="' + esc(r) + '">' + esc(r) + '</button>').join(' ') + '</p>').join('') +
       '<p class="note">층별: ' + Object.keys(fl).sort((a, b) => a - b).map(f => f + 'F ' + fl[f]).join(' · ') + '</p>' +
-      '<p class="note">이대로 배정을 돌리면 이 객실은 빼고 배정해요. 엑셀을 받으면 이 객실 메모2에 <b>미정비</b>가 들어가요.</p></div>';
+      '<p class="note">이대로 배정을 돌리면 이 객실은 빼고 배정해요. ' + (A.src === 'app' ? '확정하면 정비보고서 이 객실 메모에 <b>미정비</b>가 들어가요.' : '엑셀을 받으면 이 객실 메모2에 <b>미정비</b>가 들어가요.') + '</p></div>';
   }
   h += '<button class="big-btn" data-as="cqdone">' + (A.carry.size ? '✅ ' + A.carry.size + '실 남기고 돌아가기' : '돌아가기') + '</button>';
   return h;
+}
+// 👆 직접 선택 시작: 수량 확인 → 정비보고서 창 격자(겹창 안) 또는 이 창 안 격자
+const inJbr = () => { try { return window.parent !== window && document.body.classList.contains('embed') && /embed=asg/.test(location.search); } catch (e) { return false; } };
+function carryMan() {
+  carryRead(); const { ok } = carryCan(), bad = Object.keys(A.cq).filter(t => (A.cq[t] || 0) > (ok[t] || 0));
+  if (bad.length) { A.cerr = '남길 수 있는 방보다 많이 적었어요: ' + bad.map(t => t + ' ' + A.cq[t] + ' (가능 ' + (ok[t] || 0) + ')').join(', '); draw(); return; }
+  A.cerr = '';
+  const quota = {}, order = {}, okr = {};
+  Object.keys(A.cq).forEach(t => { if (!(A.cq[t] > 0)) return; quota[t] = A.cq[t]; order[t] = carryOrder(t).map(x => String(x.room)); order[t].forEach(r => { okr[r] = t; }); });
+  const pre = [...A.carry].filter(r => okr[r]);
+  const why = {}; A.data.rooms.filter(x => isTarget(x) && !blk(x.room)).forEach(x => { const w = carryBlock(x); if (w) why[String(x.room)] = w; });
+  if (inJbr()) { window.parent.postMessage({ hub: 'carrypick', date: A.date, quota, order, ok: okr, pre, why, names: TYPE_NAME }, location.origin); return; }
+  A.cg = { quota, order, ok: okr, sel: new Set(pre), why }; A.view = 'carryg'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0;
+}
+function carryDone(rooms, how) {
+  A.carry = new Set(rooms.map(String)); const q = {}; TYPE_ORDER.forEach(t => { q[t] = 0; }); A.carry.forEach(r => { q[typeOf(r)]++; }); A.cq = q;
+  A.res = null; A.cmp = null; A.view = ''; A.cg = null;
+  A.saved = '📦 미정비 ' + A.carry.size + '실 · ' + unitsOf(A.carry) + '유닛 남겼어요' + (how ? ' (' + how + ')' : '') + ' — ' + Object.keys(q).filter(t => q[t]).map(t => t + ' ' + q[t]).join(' · ');
+  draw();
+}
+// 정비보고서 창 패널에서 「✅ 확정」 · 「↩ 취소」
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !A || !A.data) return;
+  if (e.data.hub === 'carrypicked' && e.data.date === A.date) carryDone(e.data.rooms || [], '직접 선택');
+});
+// 허브에서 바로 연 경우: 이 창 안 층 격자 + 타입별 남은 수
+const cgLeft = (c, t) => c.quota[t] - [...c.sel].filter(r => c.ok[r] === t).length;
+function carrygHtml() {
+  const esc = H.esc, c = A.cg, ts = Object.keys(c.quota), done = ts.every(t => cgLeft(c, t) === 0);
+  let h = '<div class="card" style="position:sticky;top:0;z-index:3;background:var(--card,#fff)"><h2>📦 미정비 남기기 — 👆 직접 선택</h2><p style="margin:0;display:flex;gap:6px;flex-wrap:wrap">' +
+    ts.map(t => { const l = cgLeft(c, t); return '<span class="asg-chip" style="' + (l === 0 ? 'background:#E3F4E8;color:#1F7A3A' : l < 0 ? 'background:#FDE2E2;color:#B42318' : '') + '"><b>' + t + '</b> ' + c.quota[t] + '개 중 ' + (l === 0 ? '다 골랐어요 ✔' : l > 0 ? l + '개 남음' : (-l) + '개 넘음') + '</span>'; }).join('') + '</p>' +
+    (A.cgMsg ? '<p class="err" style="margin:6px 0 0">' + esc(A.cgMsg) + '</p>' : '') +
+    '<div class="btn2" style="margin-top:8px"><button class="big-btn sec" data-as="cgeng">🤖 남은 것만 엔진이</button><button class="big-btn" data-as="cgok"' + (done ? '' : ' disabled') + '>✅ 확정</button></div>' +
+    '<p class="note" style="margin:6px 0 0">방을 누르면 고르기 / 다시 누르면 풀기 · 회색은 수량을 안 적은 타입이거나 남길 수 없는 방 · <button class="asg-chip" data-as="cgesc">↩ 취소</button></p></div>';
+  const by = {}; A.data.rooms.forEach(x => { (by[x.floor] = by[x.floor] || []).push(x); });
+  h += '<div class="card" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px">' + Object.keys(by).map(Number).sort((a, b) => b - a).map(f =>
+    '<tr><th style="padding:0 4px">' + f + 'F</th>' + by[f].sort((a, b) => a.room - b.room).map(x => { const r = String(x.room), ok = !!c.ok[r], on = c.sel.has(r);
+      return '<td style="padding:1px"><button data-as="cgc" data-v="' + esc(r) + '"' + (ok ? '' : ' disabled') + ' title="' + esc(r + ' ' + typeOf(r) + (c.why[r] ? ' · ' + c.why[r] : '')) + '" style="width:46px;height:34px;border-radius:6px;border:1px solid ' + (on ? '#B26A00' : '#ccd') + ';background:' + (on ? '#FFD9A6' : ok ? '#fff' : '#eee') + ';color:' + (ok ? '#123' : '#aab') + ';font-weight:' + (on ? 800 : 500) + ';font-size:12px;padding:0">' + esc(r.slice(-2)) + '</button></td>'; }).join('') + '</tr>').join('') + '</table></div>';
+  return h;
+}
+function cgClick(a, v) {
+  const c = A.cg; A.cgMsg = '';
+  if (a === 'cgc') { if (c.sel.has(v)) c.sel.delete(v); else if (c.ok[v]) { if (cgLeft(c, c.ok[v]) <= 0) { A.cgMsg = c.ok[v] + '는 다 골랐어요 — 다른 방을 풀고 고르세요'; } else c.sel.add(v); } }
+  if (a === 'cgeng') Object.keys(c.quota).forEach(t => { for (const r of c.order[t]) { if (cgLeft(c, t) <= 0) break; c.sel.add(r); } });
+  if (a === 'cgok') { carryDone([...c.sel], '직접 선택'); return; }
+  if (a === 'cgesc') { A.cg = null; A.view = 'carry'; }
+  draw();
 }
 
 // ---------- 🚧 장기 미정비 (보수 블럭) — blocks.js
@@ -748,7 +807,7 @@ function draw() {
   let h = '<div class="vp-in"><div class="vp-head"><h2>🧩 자동 배정 <small style="font-size:13px;color:var(--muted);font-weight:600">' + (A.view === 'cfg' ? '담당표·정량' : A.view === 'blocks' ? '🚧 기간 작업' : '시험 · 대조') + '</small></h2><button class="vp-x" data-as="' + (A.view === 'cfg' ? 'cfx' : 'close') + '" aria-label="닫기">✕</button></div>';
   if (A.view === 'cfg') { box.innerHTML = h + cfgHtml() + '</div>'; box.scrollTop = y; return; }
   if (A.view === 'carry') { box.innerHTML = h + carryHtml() + '</div>'; box.scrollTop = y; return; }
-  if (A.view === 'carry2') { box.innerHTML = h + carry2Html() + '</div>'; box.scrollTop = y; return; }
+  if (A.view === 'carryg') { box.innerHTML = h + carrygHtml() + '</div>'; box.scrollTop = y; return; }
   if (A.view === 'blocks') { box.innerHTML = h.replace('data-as="close"', 'data-as="' + (A.back === 'close' ? 'close' : 'bkback') + '"') + blocksHtml() + '</div>'; box.scrollTop = y; return; }
   if (A.saved) h += '<p class="okbox">' + esc(A.saved) + '</p>';
   h += '<div class="btn2" style="margin:0 0 12px"><button class="big-btn sec" data-as="cfg">⚙️ 담당표·정량</button><button class="big-btn sec" data-as="blocks">🚧 장기 미정비</button></div>';
@@ -769,7 +828,7 @@ function draw() {
     const bn = Object.values(bl).reduce((a, b) => a + b, 0), pr = A.data.rooms.filter(x => isTarget(x) && A.bprio && A.bprio[String(x.room)]).length;
     if (bn) h += '<p class="note">🚧 장기 미정비 <b>' + bn + '실</b> 자동 제외 (' + esc(Object.keys(bl).map(k => k + ' ' + bl[k]).join(' · ')) + ')</p>';
     if (pr) h += '<p class="note">🔔 보수 끝 우선정비 <b>' + pr + '실</b> (14시까지)</p>';
-    if (A.src === 'app') h += '<button class="big-btn sec" style="margin-top:8px" data-as="carry2">📦 미정비 남기기 (유닛 기준)' + (nc ? ' — ' + nc + '실 · ' + unitsOf(A.carry) + '유닛' : '') + '</button>';
+    if (A.src === 'app') h += '<button class="big-btn sec" style="margin-top:8px" data-as="carry">📦 미정비 남기기 (타입별 수량)' + (nc ? ' — ' + nc + '실 · ' + unitsOf(A.carry) + '유닛' : '') + '</button>';
     else if (!A.done) h += '<button class="big-btn sec" style="margin-top:8px" data-as="carry">📦 미정비 남기기 (타입별 수량)' + (nc ? ' — ' + nc + '실' : '') + '</button>';
     else h += '<button class="big-btn sec" style="margin-top:8px" disabled>📦 미정비 남기기 — 초안(이름 없는 파일)에서만</button>';
     if (A.src === 'app') h += asgdHtml();
@@ -922,20 +981,13 @@ document.addEventListener('click', e => {
   if (a === 'ns') { noShow(v); return; }
   if (a === 'askno') { A.ask = false; draw(); return; }
   if (a === 'askyes') { A.ask = false; run(true); return; }
-  if (a === 'carry2') { c2Open(); return; }
-  if (a && a.startsWith('c2')) { const gi = document.getElementById('c2goal'); if (gi) A.c2.goal = Math.max(0, Number(gi.value) || 0);
-    if (a === 'c2c') { A.carry.has(v) ? A.carry.delete(v) : A.carry.add(v); }
-    if (a === 'c2x') A.carry.delete(v);
-    if (a === 'c2fl') { const rs = A.data.rooms.filter(x => x.floor === Number(v) && canCarry(x)).map(x => String(x.room)); const all = rs.length && rs.every(r => A.carry.has(r)); rs.forEach(r => (all ? A.carry.delete(r) : A.carry.add(r))); }
-    if (a === 'c2eng') c2Engine();
-    if (a === 'c2esc') { A.carry = new Set(A.c2.prev); A.view = ''; }
-    if (a === 'c2done') A.view = '';
-    A.res = null; A.cmp = null; draw(); return; }
+  if (a && a.startsWith('cg') && A.cg) { cgClick(a, v); return; }
   if (a === 'blocks') { A.view = 'blocks'; A.back = ''; A.bk.ok = ''; A.bk.day = A.date; draw(); const bx = document.getElementById('asp'); if (bx) bx.scrollTop = 0; return; }
   if (a && a.startsWith('bk')) { bkClick(a, v, t); return; }
   if (a === 'carry') { carryOpen(); return; }
   if (a === 'cqclear') { Object.keys(A.cq).forEach(t => { A.cq[t] = 0; }); A.carry = new Set(); A.cshort = []; A.res = null; A.cmp = null; draw(); return; }
-  if (a === 'cqpick') { carryRead(); const r = carryPick(A.cq); A.carry = r.set; A.cshort = r.short; A.res = null; A.cmp = null; draw(); return; }
+  if (a === 'cqpick') { carryRead(); const r = carryPick(A.cq); A.carry = r.set; A.cshort = r.short; A.cqAuto = false; A.cerr = ''; A.res = null; A.cmp = null; draw(); return; }
+  if (a === 'cqman') { carryMan(); return; }
   if (a === 'cqx') { A.carry.delete(v); const t = typeOf(v); if (A.cq[t]) A.cq[t]--; A.res = null; A.cmp = null; draw(); return; }
   if (a === 'cqdone') { carryRead(); A.view = ''; draw(); return; }
   if (a === 'date') { if (A.date === v) return; A.date = v; A.tr = []; A.bChoice = {}; bmapUpd(); A.data = null; A.done = null; A.res = null; A.cmp = null; A.file = ''; draw(); return; }
