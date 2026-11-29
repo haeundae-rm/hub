@@ -279,6 +279,11 @@ async function uploadDoc(d, file, after) {
   const d2 = jbrToData(d); d2.cards = (d.cards || []).map((c, i) => ({ label: (i + 1) + '] ' + c.n, name: c.n, unit: c.u, actual: '' }));
   const { rows } = E._test.makeRows(d2, d.date);
   const csv = E._test.toCsv(rows), units = rows.reduce((s, x) => s + (ROYAL.includes(x[2]) ? 2 : 1), 0);
+  // 🧹 더티 배분용 실제 배정수 (11/29 소장님: 초과정비자 5분 더티 지원이 안 붙음) — 카드 u 는 「넣기」 때 값이라 그 뒤 격자에서 고친 방이 안 들어감
+  //   → 지금 격자 그대로 메이드별 객실 합(로얄 2)을 '실제'(actual) 칸에. 정비 지원 더티 기준은 실제가 있으면 실제를 씀 (distcalc cardList). 카드에 없는 분은 카드 추가
+  { const per = {}; rows.forEach(x => { per[x[1]] = (per[x[1]] || 0) + (ROYAL.includes(x[2]) ? 2 : 1); });
+    d2.cards = d2.cards.map(c => Object.assign({}, c, { actual: per[c.name] != null ? per[c.name] : '' }));
+    Object.keys(per).filter(n => n && !d2.cards.some(c => c.name === n)).forEach(n => d2.cards.push({ label: (d2.cards.length + 1) + '] ' + n, name: n, unit: per[n], actual: per[n] })); }
   H.upload({ date: d.date, file: file || '📋 정비보고서 앱', res: { csv, rows, sheet: String(Number(d.date.slice(8))), summary: { ok: true, maids: new Set(rows.map(x => x[1])).size, rooms: rows.length, units, checks: [], tags: {}, groups: [], due: [] }, data: d2 } }, after);
 }
 function asgdHtml() {
