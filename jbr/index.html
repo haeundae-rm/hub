@@ -88,6 +88,10 @@ main{padding:10px max(2vw,12px) 40px}
 .c{position:relative;border:1px solid #E4E1D8;border-radius:7px;background:#fff;min-height:58px;padding:3px 4px 3px 6px;font-size:11.5px;line-height:1.25;cursor:cell;overflow:hidden}
 .c.e{visibility:hidden}
 .c .no{font:700 11px Inter,sans-serif;color:#5b6474}
+/* 🏷 특수 객실 타입 약자 (11/29 소장님 · 룸넘버 오른쪽 · 메이드 휴대폰엔 안 나감) */
+.c .no{white-space:nowrap}.c .no .ty{font:800 8px/1 Inter,sans-serif;letter-spacing:-.3px;margin-left:2px;vertical-align:1px;color:#fff;background:var(--tyc,#1F3A60);border-radius:3px;padding:1px 1.5px}
+/* 약자 붙은 방은 완료 ✓ 를 오른쪽 아래로 (룸넘버 줄이 좁아서 겹침) */
+.gridbox .c.tyc.done::before{top:auto;bottom:2px}
 .c .nm{font-weight:700;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c .mm{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
 .c .mm span{font-size:10px;border-radius:3px;padding:0 2px;background:#eef0f3;color:#333;white-space:normal;word-break:break-all;letter-spacing:-.4px;line-height:1.2;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -546,6 +550,13 @@ function suggest(q) {   // 오늘 출근한 분 먼저, 그다음 명단 전체
   const L = all.map(n => [n, nameMatch(q, n), work.includes(n)]).filter(x => x[1]).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
   return { L, work };
 }
+// 🏷 특수 객실 타입 약자 (11/29 소장님 「417객실 타입기준표」) — 이 방들만 룸넘버 오른쪽에 상시 표시
+const RTYPE = (() => { const m = { 3101: 'RYH', 3102: 'RYL', 3001: 'RYH', 3002: 'RYL', 2901: 'PLT', 2909: 'HTT', 2910: 'HTT', 1707: 'FAW', 1708: 'FAW' };
+  for (let s = 7; s <= 11; s++) m[1800 + s] = 'FAK';
+  [23, 24].forEach(f => { for (let s = 1; s <= 17; s++) if (s !== 5 && s !== 11) m[f * 100 + s] = f === 24 && s <= 4 ? 'FQJ' : s <= 6 ? 'HTJ' : s <= 10 ? 'HTP' : 'FOB'; });
+  return m; })();
+const TYC = { RYH: '#A8781A', RYL: '#A8781A', PLT: '#7A3E9D', HTT: '#5B4FC4', FAK: '#D0487A', FAW: '#1E8A7A', FQJ: '#1F3A60', HTJ: '#1F3A60', HTP: '#1F3A60', FOB: '#1F3A60' };
+const tyTag = room => { const t = RTYPE[room]; return t ? '<span class="ty" style="--tyc:' + TYC[t] + '">' + t + '</span>' : ''; };
 const nmShort = (room, x) => { const ps = people(room, x).filter(Boolean); return ps.length > 1 ? ps[0] + ' +' + (ps.length - 1) : (x.nm || ''); };
 const typoOf = (room, x) => x && x.nm ? people(room, x).filter(n => n !== TRAINEE && !rosterOf(day).includes(n)) : [];
 function gIndex(d) { const m = {}; d.groups.forEach((g, k) => g.rooms.forEach(r => { m[r] = k; })); return m; }
@@ -645,6 +656,7 @@ function drawGrid() {
       if (sel.has(i)) cls.push('sel'); if (i === cur) cls.push('cur');
       if (focus && !people(room, x).includes(focus)) cls.push('dim');
       if (typoOf(room, x).length) cls.push('typo');
+      if (RTYPE[room]) cls.push('tyc');
       if (!x.done && ((pr[room] && pr[room].top) || x.m1 === '우선' || x.m2 === '우선' || /우선/.test(x.m1 + x.m2))) cls.push('pr');   // 우선정비 지정 · '우선' 메모 = 같은 주황 빛
       if (!x.done && lateOf(room) && !lateOf(room).out) cls.push('lt');   // 🟣 늦은 퇴실 (11/27)
       const bk = bkOn[room], dk = downKind(x), memos0 = dk ? [dk + ' · ' + x.m1].concat(x.m2 ? [x.m2.replace(/^미정비( · )?/, '')].filter(Boolean) : []) : [x.m1, x.m2].filter(Boolean);
@@ -656,7 +668,7 @@ function drawGrid() {
       const cpw = cpOn() ? CP.fix[room] ? CP.fix[room] + ' — 이미 미정비로 정해진 방 (미정비 메모 · 🚧 기간 작업, 수량에 들어감)' : (CP.ok[room] ? CP.ok[room] + ' — 누르면 ' + (CP.sel.has(room) ? '풀기' : '미정비로 고르기') : '남길 수 없음' + (CP.why[room] ? ' (' + CP.why[room] + ')' : '')) : '';
       if (cpOn()) { if (CP.fix[room]) cls.push('cpon', 'cpfix'); else { if (!CP.ok[room]) cls.push('cpoff'); if (CP.sel.has(room)) cls.push('cpon'); } }
       g += '<div class="' + cls.join(' ') + '" data-i="' + i + '"' + jdStyle + (cpw || memos.length ? ' title="' + esc(room + ' ' + (cpw ? cpw + ' / ' : '') + memos.join(' / ')) + '"' : '') + '>' + (room in gi ? '<div class="gb" style="background:' + GCOL[gi[room] % 10] + '"></div>' : '') + 
-        '<div class="no">' + room + (x.done ? '<b class="dn">✓</b>' : '') + '</div><div class="nm">' + esc(nmShort(room, x)) + '</div>' +
+        '<div class="no">' + room + tyTag(room) + (x.done ? '<b class="dn">✓</b>' : '') + '</div><div class="nm">' + esc(nmShort(room, x)) + '</div>' +
         (memos.length ? '<div class="mm' + (memos.length === 1 ? ' one' : '') + '">' + memos.map(mchip).join('') + '</div>' : '') +
         (/간단/.test(x.st) ? '<div class="smp">간단</div>' : '') + '</div>';
     }
@@ -1675,6 +1687,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.29-14"></script>
+<script type="module" src="jbr.js?v=2026.11.29-15"></script>
 </body>
 </html>
