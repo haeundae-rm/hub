@@ -1,4 +1,4 @@
-// 🗨 룸체 · 악취 자세히 · 메모 한 줄 시험 (2026-11-28) — node test/memo_run.js (가명)
+// 🗨 룸체 · 악취 · 시설 · 회수 자세히 · 메모 한 줄 시험 (2026-11-28, 11/29 시설 · 회수 단추) — node test/memo_run.js (가명)
 //   정비보고서 「🌙 초안 만들기」(전 객실 4) → 연박 · 공실 표시 → 🧩 자동 배정 「📋 정비보고서 앱에서 불러오기」(출근자 = HK 전파)
 //   → 차이 표시 · 자동 배정 꺼짐 → 📦 미정비 남기기(유닛 기준, 엔진이 고릅니다 / 층 누르기) → 차이 0 → 확인 창(초안 숫자) → 엔진 → ✅ 확정 → 정비보고서에 이름 · 미정비 · 카드 · 기록
 const { chromium } = require('playwright');
@@ -182,6 +182,34 @@ const asp = p => p.innerText('#asp');
     const bx = await p.locator('#mpop').boundingBox(); ok(bx.y >= 0 && bx.y + bx.height <= h + 1, w + '×' + h + ': 🟠 창이 화면 안 (위 ' + Math.round(bx.y) + ' · 아래 ' + Math.round(bx.y + bx.height) + ')');
     if (w === 1366) await p.screenshot({ path: '/tmp/pop_fit.png' });
     await p.keyboard.press('Escape'); await sleep(100); }
+  console.log('⑧ 시설 · 회수 단추 (11/29 소장님: 악취처럼 누르는 단추 + 메모 칸 그대로)');
+  await p.setViewportSize({ width: 1500, height: 950 }); await sleep(250); await p.evaluate(() => { window.scrollTo(0, 0); const L = document.getElementById('left'); if (L) L.scrollTop = 0; }); await sleep(150);
+  await cell('505').click(); await p.click('[data-memo="시설"]'); await sleep(150);
+  ok(await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent).join(',')) === '전등,영선,걸레받이,비데,샤워기,하수구캡', '시설 창 단추 6개 (전등 · 영선 · 걸레받이 · 비데 · 샤워기 · 하수구캡)');
+  ok(await p.locator('#mpin').count() === 1 && await p.locator('#mpop [data-mpraw="시설작업완료"]').count() === 1, '시설 메모 칸 · ✓ 완료 단추 그대로');
+  await p.click('#mpop [data-mpv="하수구캡"]'); await sleep(300); ok((await doc0('505'))[2] === '시설(하수구캡)', '하수구캡 → 시설(하수구캡)');
+  await cell('506').click(); await p.click('[data-memo="시설"]'); await p.fill('#mpin', '에어컨 고장'); await p.keyboard.press('Enter'); await sleep(300); ok((await doc0('506'))[2] === '시설(에어컨 고장)', '메모 칸 직접 → 시설(에어컨 고장)');
+  await cell('505').click(); await p.click('[data-memo="시설"]'); await sleep(150); ok(await p.inputValue('#mpin') === '하수구캡', '다시 열면 칸에 「하수구캡」'); await p.keyboard.press('Escape');
+  await cell('505').click(); await p.click('[data-memo="회수"]'); await sleep(150);
+  ok(/무엇을 회수하나요/.test(await p.innerText('#mpop')), '「무엇을 회수하나요?」 창');
+  ok(await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent).join(',')) === 'VIP린넨,온수매트,다리미,아기욕조,아기의자,추가이불,와인잔', '회수 창 단추 7개');
+  await p.click('#mpop [data-mpv="온수매트"]'); await sleep(300); { const x = await doc0('505'); ok(x[2] === '시설(하수구캡)' && x[3] === '회수(온수매트)', '505 = 시설(하수구캡) + 회수(온수매트) 둘 다'); }
+  ok(await cell('505').locator('.mm span', { hasText: '회수(온수매트)' }).count() === 1 && await p.locator('[data-memo="회수"].on').count() === 1, '칸에 회수 메모 · 회수 단추 켜짐');
+  await cell('507').click(); await p.click('[data-memo="회수"]'); await p.fill('#mpin', '가습기'); await p.keyboard.press('Enter'); await sleep(300); ok((await doc0('507'))[2] === '회수(가습기)', '직접 → 회수(가습기)');
+  await cell('508').click(); await p.click('[data-memo="회수"]'); await p.keyboard.press('Enter'); await sleep(300); ok((await doc0('508'))[2] === '회수', '비우고 Enter = 「회수」만');
+  await cell('508').click(); await p.click('[data-memo="회수"]'); await p.click('#mpop [data-mpx="del"]'); await sleep(300); ok((await doc0('508'))[2] === '', '지우기 → 빈 칸');
+  console.log('⑨ 테트리스 (1000 · 1093 · 1288 · 1440px · 오른쪽 목록 닫힘 / 열림)');
+  const tet = () => p.evaluate(() => { const e = document.querySelector('.eb2'), bs = [...e.querySelectorAll('button')], f = document.getElementById('fmemo').getBoundingClientRect();
+    return { rows: new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size, tall: bs.filter(b => b.getBoundingClientRect().height > 40).length, over: e.scrollWidth > e.clientWidth + 1, fw: Math.round(f.width), fh: Math.round(f.height) }; });
+  for (const side of [0, 1]) {
+    if ((await p.locator('.side').count()) !== side) { await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('.c.sel') && document.querySelector('.c.sel').click()); }
+    if (side && !(await p.locator('.side').count())) { await p.evaluate(() => { window.scrollTo(0, 0); }); await p.click('[data-memo="우선"]'); await sleep(200); if (await p.locator('#mpop').count()) { await p.click('#mpop [data-mpx="list"]'); await sleep(200); } }
+    if (!side && await p.locator('.side').count()) { await p.click('.side [data-drawer=""]'); await sleep(200); }
+    await cell('402').click(); await sleep(150);
+    for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(300);
+      const t = await tet(), sd = await p.locator('.side').count();
+      ok(sd === side && (side || t.rows === 1) && !t.tall && !t.over && t.fw >= 190 && t.fh < 40, w + 'px' + (side ? ' (목록 열림)' : '') + ': 단추 ' + t.rows + '줄 · 글자 안 꺾임 · 넘침 없음 · 메모 칸 ' + t.fw + 'px 한 줄'); } }
+  await p.setViewportSize({ width: 1500, height: 950 }); await sleep(200);
   ok(!p.errs.length, '오류 없음' + (p.errs.length ? ': ' + p.errs.join(' | ') : ''));
   await b.close();
   console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
