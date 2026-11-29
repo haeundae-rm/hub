@@ -128,10 +128,74 @@ export function docCheck(d) {
 const won = n => (+n ? (+n).toLocaleString('ko-KR') : '');
 const md = d => (d ? +d.slice(5, 7) + '/' + +d.slice(8, 10) : '');
 
+// ---------- 🔍 검색 · 비슷한 글 (2026-11-29 소장님: 이미 쓴 특이사항을 또 쓰지 않게) — 이미 읽어 둔 특이사항 전체(지난 달 것까지)에서 찾음 → 읽기 더 안 씀
+const normQ = v => String(v || '').toLowerCase().replace(/[\s.,·/()\-~:;'"!?]+/g, '');
+/** 이 건이 걸친 달 글: '2026년 9월' · '9월부터 3회' · '9월부터 매월(~12월)' */
+export function spanLabel(it) {
+  const y = it.start || '', yl = y ? y.slice(0, 4) + '년 ' + +y.slice(5, 7) + '월' : '';
+  if (it.kind === 'times') return yl + '부터 ' + Math.max(1, +it.n || 1) + '회';
+  if (it.kind === 'monthly') return yl + '부터 매월' + (it.end ? ' (~' + it.end.slice(0, 4) + '년 ' + +it.end.slice(5, 7) + '월)' : '');
+  return yl;
+}
+/** 지금까지 걸친 달이 다 완료면 '완료', 아니면 '미완료' (앞으로 올 달은 안 셈) */
+export function doneAll(it, nowYm) {
+  if (!it.start) return false;
+  const last = nowYm > it.start ? nowYm : it.start;
+  for (let y = it.start, k = 0; y <= last && k < 60; y = ymAdd(y, 1), k++) if (activeIn(it, y) && stOf(it, y) !== '완료') return false;
+  return true;
+}
+/** 글자로 찾기: 띄어쓴 낱말이 다 들어 있는 건 (이름 · 부서 · 유형 · 내용 · 비고 · 서류 · 달). 새 달 것부터 */
+export function searchItems(items, q) {
+  const ws = String(q || '').trim().split(/\s+/).map(normQ).filter(Boolean);
+  if (!ws.length) return [];
+  return (items || []).filter(it => {
+    if (!it || it.del) return false;
+    const hay = normQ([it.name, it.dept, it.type, it.text, it.memo, (it.docs || []).join(' '), spanLabel(it), it.start ? ymLabel(it.start) : ''].join(' '));
+    return ws.every(w => hay.indexOf(w) >= 0);
+  }).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')) || (+b.at || 0) - (+a.at || 0));
+}
+const bigr = t => { const n = normQ(t), m = new Map(); for (let i = 0; i < n.length - 1; i++) { const g = n.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+/** 두 글이 얼마나 비슷한가 0~1 (두 글자씩 겹침) */
+export function textSim(a, b) {
+  const A = bigr(a), B = bigr(b); let na = 0, nb = 0, x = 0;
+  A.forEach(v => { na += v; }); B.forEach(v => { nb += v; });
+  if (!na || !nb) return normQ(a) && normQ(a) === normQ(b) ? 1 : 0;
+  A.forEach((v, g) => { x += Math.min(v, B.get(g) || 0); });
+  return 2 * x / (na + nb);
+}
+const nameSet = v => String(v || '').split(/[\/,·\s]+/).map(x => x.trim()).filter(x => x.length > 1);
+/** 쓰는 중인 건과 비슷한 기존 건 (최대 3) — 내용이 많이 겹치거나, 같은 사람 · 같은 유형에 내용도 조금 겹치면 */
+export function similarItems(items, f) {
+  const text = String(f.text || '').trim(), names = nameSet(f.name);
+  if (normQ(text).length < 4 && !names.length) return [];
+  const out = [];
+  (items || []).forEach(it => {
+    if (!it || it.del || it.id === f.id) return;
+    const ts = normQ(text).length >= 4 ? textSim(text, it.text) : 0, inm = nameSet(it.name);
+    const same = names.length && inm.some(n => names.indexOf(n) >= 0), sameT = !!f.type && f.type === it.type;
+    const score = Math.min(1, ts + (same ? 0.25 : 0) + (same && sameT ? 0.15 : 0));
+    if (ts >= 0.55 || (same && sameT && (ts >= 0.2 || normQ(text).length < 4)) || (same && ts >= 0.35)) out.push({ it, score, ts, same });
+  });
+  return out.sort((a, b) => b.score - a.score).slice(0, 3);
+}
+
 export function setupClosing(c) {
   const { S, esc, ymd, PIN } = c;
   const thisYm = () => ymd().slice(0, 7);
-  const st = { ym: thisYm(), tenDone: {}, lp: null, items: null, staff: null, notes: {}, err: '', busy: false, form: null, hrForm: null, msg: '', filter: 'all', loadedAt: 0 };
+  const st = { ym: thisYm(), tenDone: {}, lp: null, items: null, staff: null, notes: {}, err: '', busy: false, form: null, hrForm: null, msg: '', filter: 'all', loadedAt: 0, q: null };   // q: 검색 글 (null = 검색 칸 닫힘)
+  // 검색 칸 · 내용 칸에 쓰는 중에 화면이 다시 그려져도 커서 그대로
+  const draw0 = c.draw;
+  c = Object.assign({}, c, { draw() {
+    const ae = document.activeElement, id = ae && ae.id, keep = /^cs-(q|ftext|fname)$/.test(id || '') ? { a: ae.selectionStart, b: ae.selectionEnd } : null;
+    draw0();
+    if (keep) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(keep.a, keep.b); } catch (e) {} } }
+  } });
+  if (!document.getElementById('cs-search-css')) { const css = document.createElement('style'); css.id = 'cs-search-css';
+    css.textContent = '.cs-qbtn{display:block;width:100%;box-sizing:border-box;border:1.5px dashed #93C5FD;background:#EFF6FF;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;font-weight:700;font-family:inherit;color:#1D4ED8;cursor:pointer;text-align:center}.cs-qbtn small{font-weight:600;color:var(--muted)}.cs-qbtn[aria-pressed=true]{border-style:solid;background:var(--surface);color:var(--muted)}' +
+      '.cs-qbox{border:1.5px solid #93C5FD;background:#EFF6FF;border-radius:14px;padding:10px 12px;margin:0 0 10px}.cs-qbox input{width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface)}' +
+      '.cs-qbox .cs-list{margin:8px 0 0}.cs-qn{font-size:12.5px;color:var(--muted);margin:6px 0 0}.cs-qy{background:#E0E7FF;color:#3730A3;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:800}.cs-qs{margin-left:auto;font-size:12px;font-weight:800;color:#B45309}.cs-qs.ok{color:#047857}.cs-qgo{margin-top:6px}' +
+      '.cs-it mark,.cs-sim mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 1px}.cs-sim{border:1.5px solid #FCD34D;background:#FFFBEB;border-radius:12px;padding:8px 12px;font-size:13.5px}.cs-sim>b{color:#92400E}.cs-sim ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.cs-sim li{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.cs-sim li div{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.cs-sim small{color:var(--muted)}';
+    document.head.appendChild(css); }
   const say = m => { st.msg = m; c.draw(); clearTimeout(say.t); say.t = setTimeout(() => { st.msg = ''; c.draw(); }, 3000); };
   const errTxt = e => String(e && (e.code || e.message) || e);
 
@@ -171,7 +235,9 @@ export function setupClosing(c) {
     if (st.hrForm) return h + hrFormHtml() + '</div>';
     // 특이사항
     const F = st.filter, shown = rows.filter(r => F === 'all' || (F === 'open' ? r.st !== '완료' : r.st === '완료'));
-    h += '<div class="cs-head"><h3>특이사항 ' + rows.length + '건</h3><div class="cs-fil">' + [['all', '전체'], ['open', '미완료'], ['done', '완료']].map(o => '<button data-cs="filter" data-v="' + o[0] + '" aria-pressed="' + (F === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>';
+    h += '<div class="cs-head"><h3>특이사항 ' + rows.length + '건</h3><div class="cs-fil">' + [['all', '전체'], ['open', '미완료'], ['done', '완료']].map(o => '<button data-cs="filter" data-v="' + o[0] + '" aria-pressed="' + (F === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>' +
+      '<button class="cs-qbtn" data-cs="search" aria-pressed="' + (st.q !== null) + '">' + (st.q !== null ? '✕ 검색 닫기' : '🔍 이미 쓴 특이사항 찾기 <small>지난 달 것까지</small>') + '</button>';
+    if (st.q !== null) h += '<div class="cs-qbox"><input id="cs-q" type="search" data-csq="1" maxlength="40" value="' + esc(st.q) + '" placeholder="이름 · 내용 · 유형 · 달 (예: 홍길순 인센티브, 9월 경조)" autocomplete="off"><div id="cs-sres">' + searchHtml() + '</div></div>';
     if (!locked()) h += '<button class="big-btn" data-cs="add">＋ 특이사항 추가</button>';
     h += shown.length ? '<ul class="cs-list">' + shown.map(rowHtml).join('') + '</ul>' : '<p class="note">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
     // 근속 도래
@@ -200,13 +266,36 @@ export function setupClosing(c) {
       '<button class="cs-body" data-cs="edit" data-id="' + esc(it.id) + '"><b>' + esc(it.name || '') + '</b> <small>' + esc(it.dept || '') + '</small><div>' + esc(it.text || '') + '</div>' +
       (nums || it.memo || (it.docs && it.docs.length) ? '<div class="cs-sub">' + esc(nums) + (it.docs && it.docs.length ? (nums ? ' · ' : '') + '📎 ' + esc(it.docs.join(', ')) : '') + (it.memo ? (nums || (it.docs && it.docs.length) ? ' · ' : '') + esc(it.memo) : '') + '</div>' : '') + '</button></li>';
   }
+  const mark = (txt, q) => {   // 찾은 낱말 노랗게 (띄어쓰기 그대로 맞는 것만)
+    let h = esc(txt || ''); const ws = String(q || '').trim().split(/\s+/).filter(w => w.length > 0).map(w => esc(w));
+    ws.sort((a, b) => b.length - a.length).forEach(w => { h = h.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => '\u0001' + m + '\u0002'); });
+    return h.replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
+  };
+  function searchHtml() {
+    const q = st.q || '';
+    if (!q.trim()) return '<p class="cs-qn">지난 달 것까지 모두 찾아요. 이미 쓴 건이 있으면 새로 넣지 말고 그 건을 고쳐 주세요.</p>';
+    const all = searchItems(st.items, q), xs = all.slice(0, 40), now = thisYm();
+    if (!all.length) return '<p class="cs-qn">「' + esc(q) + '」 들어간 특이사항이 없어요. 새로 넣어도 돼요.</p>';
+    return '<p class="cs-qn"><b>' + all.length + '건</b> 찾았어요' + (all.length > xs.length ? ' (새 것부터 ' + xs.length + '건만 보여요 · 낱말을 더 넣어 보세요)' : '') + '</p><ul class="cs-list">' + xs.map(it => {
+      const tc = TCOL[it.type] || '#4B5563', ok = doneAll(it, now);
+      return '<li class="cs-it"><div class="cs-top"><span class="cs-tag" style="--tc:' + tc + '">' + esc(it.type || '기타') + '</span><span class="cs-qy">' + esc(spanLabel(it)) + '</span><span class="cs-qs' + (ok ? ' ok' : '') + '">' + (ok ? '완료' : '미완료') + '</span></div>' +
+        '<button class="cs-body" data-cs="edit" data-id="' + esc(it.id) + '"><b>' + mark(it.name, q) + '</b> <small>' + mark(it.dept, q) + '</small><div>' + mark(it.text, q) + '</div>' + (it.memo ? '<div class="cs-sub">' + mark(it.memo, q) + '</div>' : '') + '</button>' +
+        (it.start && it.start !== st.ym ? '<button class="ref cs-qgo" data-cs="goym" data-v="' + esc(it.start) + '">' + esc(ymLabel(it.start)) + ' 결산 보기</button>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function simHtml() {
+    const f = st.form; if (!f || !st.items) return '';
+    const xs = similarItems(st.items, f); if (!xs.length) return '';
+    return '<div class="cs-sim"><b>⚠ 비슷한 특이사항이 이미 있어요</b> <small>같은 건이면 새로 넣지 말고 그 건을 고쳐 주세요</small><ul>' + xs.map(x => '<li><div><span class="cs-qy">' + esc(spanLabel(x.it)) + '</span> <b>' + esc(x.it.name || '') + '</b> <small>' + esc(x.it.type || '') + '</small><br>' + esc(x.it.text || '') + '</div><button class="ref" data-cs="edit" data-id="' + esc(x.it.id) + '">그 건 열기</button></li>').join('') + '</ul></div>';
+  }
   function formHtml() {
     const f = st.form, names = (st.staff || []).filter(p => p.status !== '퇴사' || (p.left && p.left >= ymAdd(st.ym, -3) + '-01')).map(p => p.name).filter(Boolean);
     const sel = (k, list) => '<select data-csf="' + k + '">' + list.map(x => '<option' + (x === f[k] ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
     return '<div class="cs-form"><h3>' + (f.id ? '특이사항 고치기' : '특이사항 추가') + '</h3>' +
-      '<label>대상자<input data-csf="name" list="cs-names" maxlength="40" value="' + esc(f.name) + '" placeholder="이름 (여러 명은 / 로) · 전 근무자"><datalist id="cs-names">' + Array.from(new Set(names)).sort().map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></label>' +
+      '<label>대상자<input id="cs-fname" data-csf="name" list="cs-names" maxlength="40" value="' + esc(f.name) + '" placeholder="이름 (여러 명은 / 로) · 전 근무자"><datalist id="cs-names">' + Array.from(new Set(names)).sort().map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></label>' +
       '<div class="cs-2"><label>부서' + sel('dept', DEPTS) + '</label><label>유형' + sel('type', TYPES) + '</label></div>' +
-      '<label>내용<textarea data-csf="text" rows="3" maxlength="400" placeholder="예: 10년 도래 임금 인상 적용 필요 (8월 누락분 지급 요망)">' + esc(f.text) + '</textarea></label>' +
+      '<label>내용<textarea id="cs-ftext" data-csf="text" rows="3" maxlength="400" placeholder="예: 10년 도래 임금 인상 적용 필요 (8월 누락분 지급 요망)">' + esc(f.text) + '</textarea></label>' +
+      '<div id="cs-simbox">' + simHtml() + '</div>' +
       '<div class="cs-3"><label>OT(시간)<input data-csf="ot" inputmode="decimal" value="' + esc(f.ot) + '"></label><label>특근(일)<input data-csf="days" inputmode="decimal" value="' + esc(f.days) + '"></label><label>금액(원)<input data-csf="amount" inputmode="numeric" value="' + esc(f.amount) + '"></label></div>' +
       '<div class="cs-seg">' + [['once', '이번 한 번'], ['times', '회차 (나눠서)'], ['monthly', '매월 반복']].map(o => '<button data-cs="kind" data-v="' + o[0] + '" aria-pressed="' + (f.kind === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
       '<div class="cs-2"><label>' + (f.kind === 'once' ? '적용 월' : '시작 월') + '<input type="month" data-csf="start" value="' + esc(f.start) + '"></label>' +
@@ -253,6 +342,13 @@ export function setupClosing(c) {
     const n = Math.round(numOr0(f.n));
     if (f.kind === 'times' && (n < 2 || n > 24)) { f.err = '회차는 2~24 사이로 넣어 주세요.'; c.draw(); return; }
     if ((st.notes[f.start] || {}).locked && !f.id) { f.err = ymLabel(f.start) + '은 마감됐어요. 다음 달로 넣어 주세요.'; c.draw(); return; }
+    if (!f.id && !f.simOk) {   // 거의 같은 글이 이미 있으면 한 번 물어봄
+      const top = similarItems(st.items, f)[0];
+      if (top && (top.ts >= 0.8 || (top.same && top.ts >= 0.5))) {
+        if (!confirm('비슷한 특이사항이 이미 있어요.\n\n' + spanLabel(top.it) + ' · ' + (top.it.name || '') + ' · ' + (top.it.type || '') + '\n' + (top.it.text || '') + '\n\n그래도 새로 넣을까요?')) return;
+        f.simOk = true;
+      }
+    }
     const old = f.id ? st.items.find(x => x.id === f.id) : null;
     const staff = (st.staff || []).find(p => p.name === name);
     const d = { name: name.slice(0, 40), staffId: staff ? staff.id : '', dept: f.dept, type: f.type, text: text.slice(0, 400), ot: numOr0(f.ot), days: numOr0(f.days), amount: Math.round(numOr0(f.amount)),
@@ -411,6 +507,8 @@ export function setupClosing(c) {
     if (k === 'reload') { st.notes = {}; st.staff = null; st.lp = null; load(true); }
     else if (k === 'prev' || k === 'next') { st.ym = ymAdd(st.ym, k === 'prev' ? -1 : 1); st.form = st.hrForm = null; c.draw(); await loadNote(st.ym); c.draw(); }
     else if (k === 'filter') { st.filter = t.getAttribute('data-v'); c.draw(); }
+    else if (k === 'search') { st.q = st.q === null ? '' : null; c.draw(); if (st.q !== null) { const el = document.getElementById('cs-q'); if (el) el.focus(); } }
+    else if (k === 'goym') { const y = t.getAttribute('data-v'); if (!/^\d{4}-\d{2}$/.test(y)) return; st.ym = y; st.q = null; st.form = st.hrForm = null; c.draw(); window.scrollTo(0, 0); await loadNote(y); c.draw(); }
     else if (k === 'add') openForm(null);
     else if (k === 'edit') { const it = st.items.find(x => x.id === id); if (!it) return; if (locked() && it.start === st.ym) { say('마감된 달이에요. 처리 상태만 바꿀 수 있어요.'); return; } openForm(it); }
     else if (k === 'kind' && st.form) { st.form.kind = t.getAttribute('data-v'); c.draw(); }
@@ -456,6 +554,8 @@ export function setupClosing(c) {
   });
   document.addEventListener('input', e => {
     const t = e.target;
+    if (t.matches && t.matches('[data-csq]')) { st.q = t.value; const box = document.getElementById('cs-sres'); if (box) box.innerHTML = searchHtml(); return; }
+    if (t.matches && t.matches('[data-csf="text"],[data-csf="name"]') && st.form) { st.form[t.getAttribute('data-csf')] = t.value; st.form.simOk = false; const box = document.getElementById('cs-simbox'); if (box) box.innerHTML = simHtml(); return; }
     if (t.matches && t.matches('[data-csf]') && st.form) st.form[t.getAttribute('data-csf')] = t.value;
     if (t.matches && t.matches('[data-csh]') && st.hrForm) st.hrForm[t.getAttribute('data-csh')] = t.value;
   });

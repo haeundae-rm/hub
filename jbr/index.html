@@ -70,6 +70,10 @@ main{padding:10px max(2vw,12px) 40px}
 .card.pre{border-style:dashed;background:#F7F8FA;color:#4B5563}.card.pre .u{color:#6B7280}.card.presum{border:1px solid #CBD5E1;background:#EEF2F7;color:#334155;font-size:12.5px}.card.presum b{color:var(--ink)}.card.presum .gup{color:#1C4E80}.card.presum .gdn{color:var(--bad)}.card.presum .gok{color:#1E7F4D}   /* 📣 HK 전파 출근 예정 (초안) */
 .card .hd{font:800 11px Inter,sans-serif;border-radius:6px;padding:0 5px;line-height:17px}.card .hd.up{background:#FDE3E5;color:#B3261E}.card .hd.dn{background:#DCEBFB;color:#1E5FA8}
 .card .pv{font:800 11px Inter,sans-serif;font-style:normal;display:none}.card .pv.on{display:inline;border-radius:6px;padding:0 5px;line-height:17px;outline:1.5px dashed currentColor}.card .pv.up{color:#B3261E;background:#FFF1F1}.card .pv.dn{color:#1E5FA8;background:#EEF5FD}.card .pv.ok{color:#1E7F4D;background:#E9F7EF}
+.cards .card.cfl{flex-direction:column;align-items:stretch;gap:1px;min-width:86px;padding:5px 10px 6px;text-align:left}   /* 🏢 담당층 두 줄 명찰 (11/29 시안 B · 소장님: 엑셀처럼 층이 이름 앞 = 윗줄) */
+.card.cfl .r1{display:flex;gap:6px;align-items:center}.card.cfl .r1 .u{margin-left:auto}
+.card.cfl .flr{font:600 10.5px Inter,'Noto Sans KR',sans-serif;color:#8A93A0;letter-spacing:.4px;border-bottom:1px solid #ECE8DF;padding-bottom:2px;white-space:nowrap}.card.cfl .flr b{color:var(--org);font-weight:800}.card.cfl .flr .no{color:#B4BAC2}.card.cfl .flr .bk{font:800 9px Inter,'Noto Sans KR',sans-serif;color:#1C4E80;background:#EAF1FA;border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}
+.card.off .flr,.card.quit .flr{color:#F3F4F6;border-color:#ffffff55}.card.off .flr b,.card.quit .flr b{color:#FFD7B0}.card.off .flr .no,.card.quit .flr .no{color:#E5E7EB}.card.in .flr{border-color:#BFE3CC}
 .card.off .hd,.card.quit .hd{display:none}.cards.odiff .card:not(.df){display:none}
 .pvl{flex-basis:100%;font:700 12.5px 'Noto Sans KR',sans-serif;padding:4px 2px 0;color:var(--mute)}.pvl span{margin-right:4px}.pvl .up{color:#B3261E}.pvl .dn{color:#1E5FA8}.pvl .ok{color:#1E7F4D}
 .dsum{border:1px dashed #9AA3B2;background:transparent;border-radius:10px;padding:5px 10px;font-size:12.5px;color:var(--mute);min-height:34px;cursor:pointer}.dsum.on{border-style:solid;border-color:var(--org);color:var(--ink)}.dsum .up{color:#B3261E}.dsum .dn{color:#1E5FA8}
@@ -589,6 +593,10 @@ function drawGrid() {
   const dif = d.cards.map(k => { const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : ''; const ho = handOf(k); return st || ho == null ? null : Math.round(((c.per[k.n] || 0) - ho) * 10) / 10; });
   const nUp = dif.filter(x => x > 0).length, nDn = dif.filter(x => x < 0).length;
   // 📣 아직 넣기 전인 날 (초안 · 앞날): HK 전파 출근 예정을 흐린 카드로 — 연박 · 공실을 표시하면서 정비할 방과 유닛 합을 바로 견줌 (11/28 소장님)
+  // 🏢 담당층 (11/29 소장님 · 시안 B 두 줄 명찰): 옛 엑셀처럼 카드 이름 아래에 — 층별 담당표(A키 · B키) 기준. 배정 때 참고용이라 그날 방과 상관없이 고정
+  const flOf = (window.JBR && window.JBR.floorsOf) ? window.JBR.floorsOf() : {};
+  const flTxt = n => { const x = flOf[String(n).replace(/\s+/g, '')]; if (!x || !(x.a.length + x.b.length)) return '<span class="no">담당층 없음</span>';
+    return '<b>▸</b> ' + (x.a.length ? x.a.join(' · ') + '층' : '') + (x.b.length ? (x.a.length ? ' ' : '') + x.b.join(' · ') + '층<span class="bk">B키</span>' : ''); };
   if (!d.cards.length) { const hk = (window.JBR && window.JBR.hkDay) ? window.JBR.hkDay(day) : {}, ns = Object.keys(hk).filter(n => hk[n] > 0), U = ns.reduce((a, n) => a + hk[n], 0);
     const T = d.rooms.reduce((a, x, i) => (x && !x.done && (['1', '2', '3', '4'].includes(x.st) || /간단/.test(x.st)) ? { n: a.n + 1, u: a.u + unitOf(P.rooms[i], x) } : a), { n: 0, u: 0 }), gap = Math.round((U - T.u) * 10) / 10;
     h += '<div class="cards pre">' + (ns.length ? '<span class="card presum">📣 HK 전파 출근 예정 <b>' + ns.length + '명 · ' + U + '</b> ／ 정비할 방 <b>' + T.n + '실 · ' + T.u + '</b>' + (Math.abs(gap) >= 1 ? ' <b class="' + (gap > 0 ? 'gup' : 'gdn') + '">' + (gap > 0 ? '유닛 ' + gap + ' 남음' : '유닛 ' + (-gap) + ' 모자람') + '</b>' : ' <b class="gok">✓ 맞음</b>') + '</span>' +
@@ -596,8 +604,8 @@ function drawGrid() {
       : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + '</div>'; }
   else h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
     const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : k.in ? 'in' : '';
-    const u = c.per[k.n] || 0, df = dif[i];
-    return '<button class="card ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em>' + (k.in ? '<i>IN</i>' : '') + '</button>';
+    const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n);
+    return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em>' + (k.in ? '<i>IN</i>' : '') + '</span></button>';
   }).join('') + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + '</div>';
   if (focus) { const k = d.cards.find(x => x.n === focus); if (k) { const ho = handOf(k), u = c.per[k.n] || 0, fl = [...new Set(d.rooms.map((x, i) => x && x.nm && people(P.rooms[i], x).includes(k.n) ? Math.floor(+P.rooms[i] / 100) : 0).filter(Boolean))].sort((a, b) => b - a);
     h += '<div class="ctip"><b>' + esc(k.n) + '</b> · ' + (ho == null ? '인계 —' : '인계 ' + ho) + ' → 배정 <b>' + u + '</b>' + (ho != null && Math.abs(u - ho) > 1e-9 ? ' <b class="' + (u > ho ? 'up' : 'dn') + '">(' + (u > ho ? '+' : '−') + Math.round(Math.abs(u - ho) * 10) / 10 + ')</b>' : '') + (fl.length ? ' · ' + fl.join('·') + 'F' : '') + '</div>'; } }
@@ -1647,6 +1655,10 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
+<<<<<<< ours
 <script type="module" src="jbr.js?v=2026.11.29-7"></script>
+=======
+<script type="module" src="jbr.js?v=2026.11.29-9"></script>
+>>>>>>> theirs
 </body>
 </html>

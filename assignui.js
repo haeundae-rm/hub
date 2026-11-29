@@ -3,10 +3,11 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.11.29-6';
+import { DEF_CFG, compare } from './assign.js?v=2026.11.29-7';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.11.29-7';
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.11.29-6';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.11.29-7';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -90,6 +91,7 @@ export async function openAssign(hub, o) {
   const box = document.createElement('div'); box.className = 'vp'; box.id = 'asp'; document.body.appendChild(box); document.body.classList.add('sb-lock');
   draw();
   try { const t = JSON.parse(lsGet('asg_tr') || 'null'); A.tr = t && t.date === A.date ? t.list : []; } catch (e) { A.tr = []; }
+  rqLoad();
   if (o && o.view === 'blocks') { A.view = 'blocks'; A.back = 'close'; }
   const [cfgDoc, staff, teams, bdoc, rdoc] = await Promise.all([S.get('meta/assign').catch(() => null), S.getQuery('staff', [['job', '==', '룸메이드']]).catch(() => []), S.get('meta/teams').catch(() => null), S.get('meta/blocks').catch(() => null), S.get('meta/recur').catch(() => null)]);
   if (!A) return;
@@ -138,6 +140,37 @@ function trHtml() {
     L.map((t, i) => '<div class="cf-q" style="grid-template-columns:1.3fr .7fr 1fr .7fr auto;margin-top:6px"><input data-tr="name:' + i + '" value="' + esc(t.name || '') + '" placeholder="이름"><input data-tr="n:' + i + '" type="number" min="1" max="15" inputmode="numeric" value="' + esc(t.n || 3) + '" title="객실 수"><input data-tr="fl:' + i + '" value="' + esc(t.fl || '') + '" placeholder="가능 층 예: 12 또는 10-12"><input data-tr="max:' + i + '" type="number" min="1" max="3" inputmode="numeric" value="' + esc(t.max || 1) + '" title="최대 층 수"><button class="vp-x" data-as="trdel" data-v="' + i + '" aria-label="빼기">✕</button></div>').join('') +
     (L.length ? '<p class="note" style="margin:4px 0 0">칸: 이름 · 객실 수 · 가능 층(비우면 아무 층) · 최대 층 수</p>' : '') +
     '<button class="big-btn sec" style="margin-top:6px" data-as="tradd">+ 교육생 추가</button></div>';
+}
+
+// 📣 오늘 요청 (11/29, 하우스키퍼 11/27 의견): 글 → AI 가 규칙 칩 → ✅ 확인한 칩만 엔진에. 이 휴대폰에 날짜별로 기억 (ls asg_req)
+function rqLoad() { try { const t = JSON.parse(lsGet('asg_req') || 'null'); A.rq = t && t.date === A.date ? { text: t.text || '', rules: t.rules || [], unknown: t.unknown || [] } : null; } catch (e) { A.rq = null; } if (!A.rq) A.rq = { text: '', rules: [], unknown: [] }; }
+function rqSave() { lsSet('asg_req', JSON.stringify({ date: A.date, text: A.rq.text, rules: A.rq.rules, unknown: A.rq.unknown })); }
+function rqRead() { const t = document.getElementById('asrqtext'); if (t && A.rq) A.rq.text = t.value; }
+const rqOn = () => ((A.rq && A.rq.rules) || []).filter(r => r.on);
+function rqHtml() {
+  const esc = H.esc, Q = A.rq, on = rqOn().length;
+  return '<div class="asg-tr"><b>📣 오늘 요청</b> <small style="color:var(--muted)">그날만 · 글로 적으면 AI가 규칙으로 바꿔요 · ✅ 누른 것만 배정에 들어가요</small>' +
+    '<textarea id="asrqtext" rows="4" maxlength="1500" style="margin-top:6px;width:100%;box-sizing:border-box;font:inherit;line-height:1.5;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px" placeholder="예) 24층은 노애영 전부, 남는 건 B키 / 23층은 박소연 7개, 정미감 7개 / 단체는 9유닛 이상 최대 5개, 8유닛 이하 최대 3개 / 홍길동 VIP·테마 빼기">' + esc(Q.text) + '</textarea>' +
+    '<button class="big-btn sec" style="margin-top:6px" data-as="rqai"' + (Q.busy ? ' disabled' : '') + '>' + (Q.busy ? 'AI가 읽는 중…' : '🤖 규칙으로 바꾸기') + '</button>' +
+    (Q.err ? '<p class="err">' + esc(Q.err) + '</p>' : '') +
+    (Q.rules.length ? '<div style="margin-top:8px">' + Q.rules.map((r, i) => '<div class="asg-rq' + (r.on ? ' on' : '') + '"><button data-as="rqon" data-v="' + i + '" aria-pressed="' + !!r.on + '">' + (r.on ? '✅' : '⬜') + '</button><span>' + esc(rqLabel(r)) + (r.warn ? '<small style="display:block;color:var(--warn)">⚠️ ' + esc(r.warn) + '</small>' : '') + '</span><button class="vp-x" data-as="rqdel" data-v="' + i + '" aria-label="빼기">✕</button></div>').join('') +
+      '<p class="note" style="margin:4px 0 0">' + (on ? '✅ ' + on + '개 들어가요' : '아직 들어간 규칙 없어요 — 맞는 것만 ⬜ 를 눌러 ✅ 로') + (Q.rules.length > 1 ? ' · <button class="asg-chip" data-as="rqall">모두 ✅</button>' : '') + '</p></div>' : '') +
+    (Q.unknown.length ? '<p class="note" style="margin:6px 0 0;color:#9A3412">AI가 규칙으로 못 바꾼 줄 (계산에 안 들어가요 — 고쳐 적거나 결과에서 손으로):<br>' + Q.unknown.map(u => '· ' + esc(u)).join('<br>') + '</p>' : '') + '</div>';
+}
+async function rqAi() {
+  rqRead(); const Q = A.rq, text = Q.text.trim();
+  if (!text) { Q.err = '요청을 적어 주세요.'; draw(); return; }
+  Q.busy = true; Q.err = ''; draw();
+  try { const c = cfg(), r = await readReq(H.S, text, { ho: ho(), aKey: c.aKey, bKey: c.bKey });
+    if (!A || A.rq !== Q) return;
+    Q.rules = r.rules; Q.unknown = r.unknown; if (!r.rules.length && !r.unknown.length) Q.err = 'AI가 규칙을 못 찾았어요. 조금 더 짧게 한 줄에 하나씩 적어 보세요.';
+  } catch (e) { console.warn('오늘 요청 AI', e); Q.err = 'AI가 읽지 못했어요 (' + String(e && (e.code || e.message) || e).slice(0, 120) + '). 잠시 뒤 다시 눌러 주세요.'; }
+  Q.busy = false; A.res = null; A.cmp = null; rqSave(); draw();
+}
+function rqNote() {
+  const L = A.res && A.res.stats && A.res.stats.req; if (!L || !L.length) return '';
+  const esc = H.esc;
+  return '<br>📣 오늘 요청: ' + L.map(x => '<span style="color:' + (x.ok ? '#1E7A46' : 'var(--warn)') + '">' + (x.ok ? '✓ ' : '✗ ') + esc(x.t) + '</span>').join(' · ');
 }
 
 // ---------- 파일
@@ -402,7 +435,7 @@ function run(again) {
     draw();
   };
   w.onerror = e => { if (!A) return; A.worker = null; A.running = false; A.err = '배정 계산을 못 했어요: ' + (e.message || e); draw(); };
-  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}) } };
+  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip) }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
   A.input = input;   // 📝 배정 의견 · asg_days 에 같이 남김 (나중에 같은 계산을 다시 돌려 보려고)
   w.postMessage(input);
 }
@@ -862,7 +895,7 @@ function draw() {
       '<div class="btn2"><button class="big-btn sec" data-as="all">' + (A.showAll ? '출근자만 보기' : '휴무자도 보기 (' + (A.rows.length - on.length) + ')') + '</button></div>' +
       (A.src === 'app' ? diffHtml() : '') +
       (() => { const g = gapInfo(); return A.src !== 'app' && g && g.over ? '<p class="err" style="margin-top:8px">⚠️ 정비 대상 <b>' + g.units + '유닛</b> / 인계 <b>' + g.ho + '유닛</b> → <b>' + g.over + '유닛 넘침</b> (한 분당 약 +' + g.per + '). 이월할 객실은 정비보고서 메모에 <b>미정비</b>를 적고 파일을 다시 넣어 주세요.</p>' : ''; })() +
-      trHtml() +
+      trHtml() + rqHtml() +
       '<label class="asg-prev"><span>전날 2901</span><input id="asprev" value="' + esc(A.prev) + '" placeholder="예: 이분남, 강태금, 박순자"></label>' +
       '<p class="note" style="margin-top:0">전날 2901 한 분은 연속 배정을 피해요. 대조 기록을 저장하면 다음 날 자동으로 채워져요.</p>' +
       (A.ask ? askHtml() : '<button class="big-btn" style="margin-top:6px" data-as="run"' + (A.running || (A.src === 'app' && !gapOk() && !A.force) ? ' disabled' : '') + '>' + (A.running ? '배정 계산 중…' : '🧩 자동 배정') + '</button>' +
@@ -903,7 +936,7 @@ function resultHtml() {
     (s.down.length ? '<br>유닛 다운: ' + esc(s.down.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.up.length ? '<br>+1: ' + esc(s.up.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.bMove && s.bMove.length ? '<br>B키 옮기기: ' + esc(s.bMove.map(m => m.b + ' ' + m.from.join('·') + 'F B ' + m.rooms.length + '실 → ' + m.a.join('·') + ((m.shared || []).length ? '(옆 분 ' + m.shared.length + '실)' : '') + ' / ' + m.b + ' 님은 ' + ((m.bFloors || []).length ? m.bFloors.join('·') + 'F' : m.to + 'F')).join(', ')) : '') +
-    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
+    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
     (A.edits && A.edits.length ? '<p class="note">✏️ 고친 것 ' + A.edits.length + '건: ' + esc(A.edits.slice(-5).join(' / ')) + (A.edits.length > 5 ? ' …' : '') + '</p>' : '') +
     '<button class="big-btn sec" style="margin-top:8px" data-as="note">📝 배정 의견 남기기 (이 결과와 같이 저장)</button>' +
     (A.done ? '<p class="note">완성본으로 대조하는 중이라 앱에는 올리지 않아요. 초안을 넣으면 확정 버튼이 생겨요.</p>'
@@ -976,6 +1009,7 @@ document.addEventListener('click', e => {
   const a = t.getAttribute('data-as'), v = t.getAttribute('data-v');
   const pv = document.getElementById('asprev'); if (pv) A.prev = pv.value;
   if (document.querySelector('#asp [data-tr]')) trRead();
+  rqRead();
   if (a === 'close') { close(); return; }
   A.saved = '';
   if (a === 'cfg') { cfgOpen(); return; }
@@ -1003,10 +1037,14 @@ document.addEventListener('click', e => {
   if (a === 'cqman') { carryMan(); return; }
   if (a === 'cqx') { A.carry.delete(v); const t = typeOf(v); if (A.cq[t]) A.cq[t]--; A.res = null; A.cmp = null; draw(); return; }
   if (a === 'cqdone') { carryRead(); A.view = ''; draw(); return; }
-  if (a === 'date') { if (A.date === v) return; A.date = v; A.tr = []; A.bChoice = {}; bmapUpd(); A.data = null; A.done = null; A.res = null; A.cmp = null; A.file = ''; draw(); return; }
+  if (a === 'date') { if (A.date === v) return; A.date = v; A.tr = []; A.bChoice = {}; rqLoad(); bmapUpd(); A.data = null; A.done = null; A.res = null; A.cmp = null; A.file = ''; draw(); return; }
   if (a === 'tog') { const r = A.rows.find(x => x.name === v); if (r) { r.on = !r.on; A.res = null; A.cmp = null; } draw(); return; }
   if (a === 'u-' || a === 'u+') { const r = A.rows.find(x => x.name === v); if (r) { r.unit = Math.max(1, Math.min(15, Number(r.unit) + (a === 'u+' ? 1 : -1))); A.res = null; A.cmp = null; } draw(); return; }
   if (a === 'all') { A.showAll = !A.showAll; draw(); return; }
+  if (a === 'rqai') { rqAi(); return; }
+  if (a === 'rqon') { const r = A.rq.rules[Number(v)]; if (r) r.on = !r.on; A.res = null; A.cmp = null; rqSave(); draw(); return; }
+  if (a === 'rqall') { A.rq.rules.forEach(r => { r.on = true; }); A.res = null; A.cmp = null; rqSave(); draw(); return; }
+  if (a === 'rqdel') { A.rq.rules.splice(Number(v), 1); A.res = null; A.cmp = null; rqSave(); draw(); return; }
   if (a === 'tradd') { A.tr.push({ name: '', n: 3, fl: '', max: 1 }); A.res = null; A.cmp = null; trRead(); draw(); return; }
   if (a === 'trdel') { A.tr.splice(Number(v), 1); A.res = null; A.cmp = null; trRead(); draw(); return; }
   if (a === 'run') { if (A.src === 'app') { A.ask = true; draw(); const el = document.getElementById('asgask'); if (el) el.scrollIntoView({ block: 'center' }); return; } run(); return; }

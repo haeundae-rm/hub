@@ -10,8 +10,13 @@
 //   ③ 저장 대기 n건 표시 (오프라인이면 브라우저에 보관했다가 연결되면 자동 전송 — store.js 오프라인 보관) ④ 대기 중엔 자동 새로고침 안 함
 //   11/28(LIVE_FROM) 전엔 지난 날짜만 「실제 저장 연습 켜기」 가능 (켤 때 r0 · g0 = 켜기 전 자료 보관 → 「연습 끝내기」로 되돌림)
 import * as S from '../../rm/app/store.js';
+import { DEF_CFG } from '../assign.js';
 
+<<<<<<< ours
 const VER = '2026.11.29-7';
+=======
+const VER = '2026.11.29-9';
+>>>>>>> theirs
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -27,6 +32,11 @@ const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.ge
 const ym = (d, n) => { const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1 + n; return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7); };
 const hm = t => { if (!t) return ''; const d = seoul(Number(t)); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); };
 
+// 🏢 담당층 (11/29 소장님): 카드 이름 아래에 「층별 담당표」(자동 배정 ⚙️ = meta/assign.cfg aKey · bKey, 없으면 엔진 기본값) — 그날 배정이 아니라 배정 때 참고하는 고정 담당
+let FLC = null;
+const floorsOf = () => { const c = FLC || {}, o = {}, nm = v => String(v || '').replace(/\s+/g, '');
+  [['a', c.aKey || DEF_CFG.aKey], ['b', c.bKey || DEF_CFG.bKey]].forEach(([k, M]) => Object.keys(M || {}).forEach(f => { const n = nm(M[f]); if (!n || !+f) return; const x = o[n] = o[n] || { a: [], b: [] }; if (!x[k].includes(+f)) x[k].push(+f); }));
+  Object.values(o).forEach(x => { x.a.sort((p, q) => q - p); x.b.sort((p, q) => q - p); }); return o; };
 let BLK = [], REC = [];   // 🚧 meta/blocks list · 📌 meta/recur list (정기 표기 11/28)
 // 🏨 장기 투숙 (11/28 소장님: 1405 총지배인 객실 — 매일 투숙(연박) + 매주 화 재실 청소) — meta/recur { list:[{ id, room, dows:[0~6 일~토 = 재실 청소 요일], memo, from, to, by, at }], hist }
 //   그 기간 매일: 재실 청소 요일이면 2(재실) + 연박, 아니면 연박(정비 없음). 끝 날짜가 비면 계속
@@ -104,6 +114,7 @@ function watch() {
   unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); if (!repOnce && docOf(TODAY) && !meta.fromCache) { repOnce = true; repLater(TODAY, 3000); } }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (규칙 v32 게시 전이면 이렇게 보여요)</p>'; }));
   unsub.push(S.listenDoc('meta/rsync', x => { hb = x; tag(); }, () => {}));
   unsub.push(S.listenDoc('meta/recur', x => { REC = ((x && x.list) || []).filter(r => r && r.room); REC_HIST = (x && x.hist) || []; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 📌 정기 표기 (11/28)
+  unsub.push(S.listenDoc('meta/assign', x => { FLC = (x && x.cfg) || null; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🏢 층별 담당표 (11/29 카드 담당층)
   unsub.push(S.listenDoc('meta/blocks', x => { BLK = ((x && x.list) || []).filter(b => b && b.from && b.to && Array.isArray(b.rooms)); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🚧 기간 작업 (11/28)
   // 👥 룸메이드 스케줄표 HK 전파 사본 (명단 · 앞으로 출근자 · 유닛) — 규칙 v30: 하우스키퍼 읽기 가능
   // 🏆 시상 (jbr/cfg-YYYY-MM.awards) — 이번 달 · 지난달 · 그 전 달 (이월 가져오기용)
@@ -326,7 +337,7 @@ const PRIOS = {
     PRL[ds] = L.map(p => Object.assign({}, p, { rooms: p.rooms.slice() }));
     track(S.set('meta/prio_' + ds, { date: ds, list: L, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); }
 };
-if (window.JBR) { window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
+if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
 window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
