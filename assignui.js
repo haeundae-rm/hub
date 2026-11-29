@@ -58,10 +58,18 @@ function keyOn(x) {
 //   → 저층 먼저, 담당이 출근한 층의 방은 3개 층 높은 것처럼 봄 (48/68)
 const KEY_ON_FLOORS = 3;
 // 그 타입에서 남길 수 있는 방을 엔진 순서대로 (저층 먼저 · 담당 출근 층은 3개 층 높은 것처럼)
+// 11/29 소장님: 이월(3) 방은 가장 나중에 남김 — 어제 남긴 방이 이틀 연속 미정비가 되지 않게
+const carrySc = x => x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) + (String(x.st).trim() === '3' ? 1000 : 0);
 function carryOrder(t) {
   return A.data.rooms.filter(x => isTarget(x) && !blk(x.room) && typeOf(x.room) === t && !carryBlock(x))
-    .map(x => Object.assign({ sc: x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room);
+    .map(x => Object.assign({ sc: carrySc(x) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room);
 }
+// 이미 '미정비' 메모를 붙인 방 (하우스맨이 초안에서 표시 · 이름 없음) = 오늘 미정비에 이미 들어감 → 수량에 같이 셈 (11/29 소장님 「추천안 모두」)
+function preMk() { const m = {}; if (!A || !A.data) return m; A.data.rooms.forEach(x => { const st = String(x.st == null ? '' : x.st).trim();
+  if ((['1', '3', '4'].includes(st) || /간단/.test(st)) && /미정비/.test((x.m1 || '') + (x.m2 || '')) && !x.name && !blk(x.room)) m[String(x.room)] = typeOf(x.room); }); return m; }
+function preCnt() { const c = {}; Object.values(preMk()).forEach(t => { c[t] = (c[t] || 0) + 1; }); return c; }
+const st3Of = () => (A.data.rooms.filter(x => String(x.st).trim() === '3').map(x => String(x.room)));
+const toPick = q => { const pc = preCnt(), o = {}; Object.keys(q || {}).forEach(t => { o[t] = Math.max(0, (Number(q[t]) || 0) - (pc[t] || 0)); }); return o; };
 function carryPick(qty) {
   const out = new Set(), short = [];
   Object.keys(qty).forEach(t => { const q = Number(qty[t]) || 0; if (q <= 0) return;
@@ -622,42 +630,42 @@ function carryNeed() { const g = gapInfo(); return g ? Math.max(0, Math.round((g
 // 수량 미리 적기 (11/29 추천안): 넘치는 유닛만큼 엔진이 고를 방을 셈해서 타입별 수량으로 — 프런트와 협의한 숫자로 고치면 됨
 function carrySuggest(goal) {
   const q = {}; let rem = goal;
-  A.data.rooms.filter(canCarry).map(x => Object.assign({ sc: x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room)
+  A.data.rooms.filter(canCarry).map(x => Object.assign({ sc: carrySc(x) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room)
     .forEach(x => { if (rem <= 0) return; const u = unitOf(x); if (u > rem + 1e-9) return; const t = typeOf(x.room); q[t] = (q[t] || 0) + 1; rem -= u; });
   return q;
 }
 function carryOpen() {
-  const q = {}; TYPE_ORDER.forEach(t => { q[t] = 0; }); A.carry.forEach(r => { const t = typeOf(r); q[t] = (q[t] || 0) + 1; });
+  const pc = preCnt(), q = {}; TYPE_ORDER.forEach(t => { q[t] = pc[t] || 0; }); A.carry.forEach(r => { const t = typeOf(r); q[t] = (q[t] || 0) + 1; });   // 수량 = 오늘 미정비 전체 (이미 표시 + 남길 방)
   A.cqAuto = false;
-  if (!A.carry.size && A.cq && cqUnits(A.cq) > 0) Object.assign(q, A.cq);   // 적어 두고 안 고른 수량
-  else if (!A.carry.size && A.src === 'app') { const need = carryNeed(); if (need >= 1) { Object.assign(q, carrySuggest(need)); A.cqAuto = cqUnits(q) > 0; } }
+  if (!A.carry.size && A.cq && cqUnits(toPick(A.cq)) > 0) Object.assign(q, A.cq);   // 적어 두고 안 고른 수량
+  else if (!A.carry.size && A.src === 'app') { const need = carryNeed(); if (need >= 1) { const sg = carrySuggest(need); Object.keys(sg).forEach(t => { q[t] = (q[t] || 0) + sg[t]; }); A.cqAuto = cqUnits(sg) > 0; } }
   A.cq = q; A.cshort = []; A.cerr = ''; A.view = 'carry'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0;
 }
 function carryRead() { document.querySelectorAll('#asp [data-cq]').forEach(el => { A.cq[el.getAttribute('data-cq')] = Math.max(0, Math.floor(Number(el.value) || 0)); }); }
-function carryCan() { const cnt = {}, ok = {}; A.data.rooms.filter(x => isTarget(x) && !blk(x.room)).forEach(x => { const t = typeOf(x.room); cnt[t] = (cnt[t] || 0) + 1; if (!carryBlock(x)) ok[t] = (ok[t] || 0) + 1; }); return { cnt, ok }; }
-function cqSumTxt(need) { const sumQ = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0), sumU = cqUnits(A.cq);
-  return '적은 합 <b>' + sumQ + '실 · ' + sumU + '유닛</b>' + (need >= 1 ? (Math.abs(sumU - need) < 1 ? ' ✅' : sumU < need ? ' (' + Math.round((need - sumU) * 10) / 10 + ' 모자람)' : ' (' + Math.round((sumU - need) * 10) / 10 + ' 넘침)') : ''); }
+function carryCan() { const cnt = {}, ok = {}, pre = preCnt(); A.data.rooms.filter(x => isTarget(x) && !blk(x.room)).forEach(x => { const t = typeOf(x.room); cnt[t] = (cnt[t] || 0) + 1; if (!carryBlock(x)) ok[t] = (ok[t] || 0) + 1; }); Object.keys(pre).forEach(t => { cnt[t] = (cnt[t] || 0) + pre[t]; }); return { cnt, ok, pre }; }
+function cqSumTxt(need) { const sumQ = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0), pk = toPick(A.cq), sumU = cqUnits(pk), np = Object.values(preCnt()).reduce((a, b) => a + b, 0);
+  return '오늘 미정비 <b>' + sumQ + '실</b>' + (np ? ' = 이미 표시 ' + np + ' + 더 남길 <b>' + Object.values(pk).reduce((a, b) => a + b, 0) + '실 · ' + sumU + '유닛</b>' : ' · ' + sumU + '유닛') + (need >= 1 ? (Math.abs(sumU - need) < 1 ? ' ✅' : sumU < need ? ' (' + Math.round((need - sumU) * 10) / 10 + ' 모자람)' : ' (' + Math.round((sumU - need) * 10) / 10 + ' 넘침)') : ''); }
 document.addEventListener('input', e => {   // 수량을 적는 동안 합계 · 단추 켜기 (다시 그리지 않음 — 칸 포커스 유지)
   if (!A || !A.cq || !e.target.matches || !e.target.matches('#asp [data-cq]')) return;
   carryRead(); const el = document.getElementById('cqsum'); if (el) el.innerHTML = cqSumTxt(carryNeed());
-  const n = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0); document.querySelectorAll('#asp [data-as="cqman"],#asp [data-as="cqpick"]').forEach(b => { b.disabled = !n; });
+  const n = Object.values(toPick(A.cq)).reduce((a, b) => a + (Number(b) || 0), 0); document.querySelectorAll('#asp [data-as="cqman"],#asp [data-as="cqpick"]').forEach(b => { b.disabled = !n; });
 });
 function carryHtml() {
-  const esc = H.esc, { cnt, ok } = carryCan();
-  const g = gapInfo(), sumQ = Object.values(A.cq).reduce((a, b) => a + (Number(b) || 0), 0), need = carryNeed();
+  const esc = H.esc, { cnt, ok, pre } = carryCan();
+  const g = gapInfo(), sumQ = Object.values(toPick(A.cq)).reduce((a, b) => a + (Number(b) || 0), 0), need = carryNeed(), np = Object.values(pre).reduce((a, b) => a + b, 0);
   let h = '<div class="card"><h2>📦 미정비 남기기 <small>프런트와 협의한 타입별 수량</small></h2>' +
-    '<p class="note" style="margin:0 0 8px">타입마다 남길 수량을 적고 <b>👆 직접 선택</b>(정비보고서 격자에서 누르기) 또는 <b>🤖 엔진이 고르기</b>(저층부터, 담당이 출근한 층은 뒤로)를 누르세요. 로얄 · 2901 · VIP · 테마 · 단체 · 시간 지정 · 당직 · 재실 · 늦은퇴실 · 우선정비 · 장기 투숙은 남기지 않아요.</p>' +
-    (g ? (need >= 1 ? '<p class="' + (Math.abs(cqUnits(A.cq) - need) < 1 ? 'okbox' : 'err') + '" style="margin:0 0 8px">정비할 방이 출근자 유닛보다 <b>' + need + '유닛</b> 많아요 → <b>' + need + '유닛</b>을 남기면 딱 맞아요' : '<p class="okbox" style="margin:0 0 8px">정비할 방과 출근자 유닛이 이미 맞아요 (남길 필요 없음)') + ' · <span id="cqsum">' + cqSumTxt(need) + '</span></p>' : '') +
+    '<p class="note" style="margin:0 0 8px">미정비 = 어제 이월(3) + 오늘 퇴실 · 퇴실 예정 중 배정 안 되는 방. 타입마다 <b>오늘 미정비 전체</b>(프런트가 말한 숫자' + (np ? ', 이미 \'미정비\' 표시한 ' + np + '실 포함' : '') + ')를 적고 <b>👆 직접 선택</b>(정비보고서 격자에서 누르기) 또는 <b>🤖 엔진이 고르기</b>(저층부터 · 담당이 출근한 층과 이월 방은 뒤로)를 누르세요. 로얄 · 2901 · VIP · 테마 · 단체 · 시간 지정 · 당직 · 재실 · 늦은퇴실 · 우선정비 · 장기 투숙은 남기지 않아요.</p>' +
+    (g ? (need >= 1 ? '<p class="' + (Math.abs(cqUnits(toPick(A.cq)) - need) < 1 ? 'okbox' : 'err') + '" style="margin:0 0 8px">정비할 방이 출근자 유닛보다 <b>' + need + '유닛</b> 많아요 → <b>' + need + '유닛</b>을 더 남기면 딱 맞아요' : '<p class="okbox" style="margin:0 0 8px">정비할 방과 출근자 유닛이 이미 맞아요 (남길 필요 없음)') + ' · <span id="cqsum">' + cqSumTxt(need) + '</span></p>' : '') +
     (A.cqAuto ? '<p class="note" style="margin:0 0 8px;color:#1E6FB8">🤖 수량은 엔진이 저층부터 고를 때의 숫자로 미리 적어 뒀어요 — <b>프런트와 협의한 숫자로 고쳐 주세요</b></p>' : '') +
-    '<div class="cf-grid" style="grid-template-columns:auto 1fr auto"><b>타입</b><b>대상 (남길 수 있는 방)</b><b>남길 수량</b>';
-  TYPE_ORDER.filter(t => cnt[t]).forEach(t => { const can = ok[t] || 0;
-    h += '<span class="cf-f">' + t + '</span><span>' + esc(TYPE_NAME[t]) + ' ' + cnt[t] + '실 <small style="color:var(--muted)">(' + can + ')</small></span>' +
-      (can ? '<span><input type="number" min="0" max="' + can + '" inputmode="numeric" style="width:64px" data-cq="' + t + '" value="' + (A.cq[t] || 0) + '"></span>' : '<span style="color:var(--muted)">-</span>'); });
+    '<div class="cf-grid" style="grid-template-columns:auto 1fr auto"><b>타입</b><b>대상 (남길 수 있는 방' + (np ? ' · 이미 표시' : '') + ')</b><b>오늘 미정비</b>';
+  TYPE_ORDER.filter(t => cnt[t]).forEach(t => { const can = ok[t] || 0, p0 = pre[t] || 0;
+    h += '<span class="cf-f">' + t + '</span><span>' + esc(TYPE_NAME[t]) + ' ' + cnt[t] + '실 <small style="color:var(--muted)">(' + can + (p0 ? ' · 이미 ' + p0 : '') + ')</small></span>' +
+      (can || p0 ? '<span><input type="number" min="' + p0 + '" max="' + (can + p0) + '" inputmode="numeric" style="width:64px" data-cq="' + t + '" value="' + (A.cq[t] || 0) + '"></span>' : '<span style="color:var(--muted)">-</span>'); });
   h += '</div>';
   if (A.cerr) h += '<p class="err">' + esc(A.cerr) + '</p>';
   if (A.cshort && A.cshort.length) h += '<p class="err">남길 수 있는 방이 모자라요: ' + esc(A.cshort.join(', ')) + '</p>';
   h += '<div class="btn2"><button class="big-btn sec" data-as="cqman"' + (sumQ ? '' : ' disabled') + '>👆 직접 선택</button><button class="big-btn" data-as="cqpick"' + (sumQ ? '' : ' disabled') + '>🤖 엔진이 고르기</button></div>' +
-    '<p class="note" style="margin:4px 0 0">직접 선택: 정비보고서 격자로 돌아가 방을 눌러 고르고 「✅ 확정」 · 몇 개만 누르고 나머지는 엔진에게 맡길 수도 있어요 · <button class="asg-chip" data-as="cqclear">모두 0</button></p></div>';
+    '<p class="note" style="margin:4px 0 0">직접 선택: 정비보고서 격자로 돌아가 방을 눌러 고르고 「✅ 확정」 · 몇 개만 누르고 나머지는 엔진에게 맡길 수도 있어요 · <button class="asg-chip" data-as="cqclear">' + (np ? '처음으로 (이미 표시만)' : '모두 0') + '</button></p></div>';
   if (A.carry.size) {
     const by = {}; [...A.carry].sort((a, b) => a - b).forEach(r => { (by[typeOf(r)] = by[typeOf(r)] || []).push(r); });
     const fl = {}; A.carry.forEach(r => { const f = Math.floor(r / 100); fl[f] = (fl[f] || 0) + 1; });
@@ -671,21 +679,24 @@ function carryHtml() {
 }
 // 👆 직접 선택 시작: 수량 확인 → 정비보고서 창 격자(겹창 안) 또는 이 창 안 격자
 const inJbr = () => { try { return window.parent !== window && document.body.classList.contains('embed') && /embed=asg/.test(location.search); } catch (e) { return false; } };
+// 수량 확인: 이미 표시한 방보다 적게 · 남길 수 있는 방보다 많이 적으면 멈춤
+function carryCheck() { const { ok, pre } = carryCan(), bad = [];
+  Object.keys(A.cq).forEach(t => { const q = A.cq[t] || 0, p0 = pre[t] || 0; if (q < p0) bad.push(t + ' ' + q + ' (이미 표시만 ' + p0 + ')'); else if (q - p0 > (ok[t] || 0)) bad.push(t + ' ' + q + ' (최대 ' + (p0 + (ok[t] || 0)) + ')'); });
+  A.cerr = bad.length ? '수량을 다시 봐 주세요: ' + bad.join(', ') : ''; if (bad.length) draw(); return !bad.length; }
 function carryMan() {
-  carryRead(); const { ok } = carryCan(), bad = Object.keys(A.cq).filter(t => (A.cq[t] || 0) > (ok[t] || 0));
-  if (bad.length) { A.cerr = '남길 수 있는 방보다 많이 적었어요: ' + bad.map(t => t + ' ' + A.cq[t] + ' (가능 ' + (ok[t] || 0) + ')').join(', '); draw(); return; }
-  A.cerr = '';
-  const quota = {}, order = {}, okr = {};
+  carryRead(); if (!carryCheck()) return;
+  const quota = {}, order = {}, okr = {}, fix = preMk();
   Object.keys(A.cq).forEach(t => { if (!(A.cq[t] > 0)) return; quota[t] = A.cq[t]; order[t] = carryOrder(t).map(x => String(x.room)); order[t].forEach(r => { okr[r] = t; }); });
-  const pre = [...A.carry].filter(r => okr[r]);
+  const pre = [...A.carry].filter(r => okr[r]), st3 = st3Of();
   const why = {}; A.data.rooms.filter(x => isTarget(x) && !blk(x.room)).forEach(x => { const w = carryBlock(x); if (w) why[String(x.room)] = w; });
-  if (inJbr()) { window.parent.postMessage({ hub: 'carrypick', date: A.date, quota, order, ok: okr, pre, why, names: TYPE_NAME }, location.origin); return; }
-  A.cg = { quota, order, ok: okr, sel: new Set(pre), why }; A.view = 'carryg'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0;
+  if (inJbr()) { window.parent.postMessage({ hub: 'carrypick', date: A.date, quota, order, ok: okr, pre, why, fix, st3, names: TYPE_NAME }, location.origin); return; }
+  A.cg = { quota, order, ok: okr, sel: new Set(pre), why, fix, st3: new Set(st3) }; A.view = 'carryg'; draw(); const b = document.getElementById('asp'); if (b) b.scrollTop = 0;
 }
 function carryDone(rooms, how) {
-  A.carry = new Set(rooms.map(String)); const q = {}; TYPE_ORDER.forEach(t => { q[t] = 0; }); A.carry.forEach(r => { q[typeOf(r)]++; }); A.cq = q;
+  A.carry = new Set(rooms.map(String)); const pc = preCnt(), q = {}; TYPE_ORDER.forEach(t => { q[t] = pc[t] || 0; }); A.carry.forEach(r => { q[typeOf(r)]++; }); A.cq = q;
   A.res = null; A.cmp = null; A.view = ''; A.cg = null;
-  A.saved = '📦 미정비 ' + A.carry.size + '실 · ' + unitsOf(A.carry) + '유닛 남겼어요' + (how ? ' (' + how + ')' : '') + ' — ' + Object.keys(q).filter(t => q[t]).map(t => t + ' ' + q[t]).join(' · ');
+  const np = Object.values(pc).reduce((a, b) => a + b, 0), s3 = new Set(st3Of()), all = [...A.carry].concat(Object.keys(preMk())), n3 = all.filter(r => s3.has(r)).length;
+  A.saved = '📦 미정비 ' + A.carry.size + '실 · ' + unitsOf(A.carry) + '유닛 남겼어요' + (how ? ' (' + how + ')' : '') + ' — 오늘 미정비 ' + all.length + '실' + (np ? ' (이미 표시 ' + np + ' 포함)' : '') + ' = 이월 ' + n3 + ' + 퇴실 · 예정 ' + (all.length - n3) + ' · ' + Object.keys(q).filter(t => q[t]).map(t => t + ' ' + q[t]).join(' · ');
   draw();
 }
 // 정비보고서 창 패널에서 「✅ 확정」 · 「↩ 취소」
@@ -694,17 +705,19 @@ window.addEventListener('message', e => {
   if (e.data.hub === 'carrypicked' && e.data.date === A.date) carryDone(e.data.rooms || [], '직접 선택');
 });
 // 허브에서 바로 연 경우: 이 창 안 층 격자 + 타입별 남은 수
-const cgLeft = (c, t) => c.quota[t] - [...c.sel].filter(r => c.ok[r] === t).length;
+const cgLeft = (c, t) => c.quota[t] - [...c.sel].filter(r => c.ok[r] === t).length - Object.keys(c.fix).filter(r => c.fix[r] === t).length;
+function cgBreak(c, t) { const L = [...c.sel].filter(r => c.ok[r] === t).concat(Object.keys(c.fix).filter(r => c.fix[r] === t)), n3 = L.filter(r => c.st3.has(r)).length, nf = Object.keys(c.fix).filter(r => c.fix[r] === t).length;
+  return '이월 ' + n3 + ' + 퇴실 · 예정 ' + (L.length - n3) + (nf ? ' · 이미 표시 ' + nf : ''); }
 function carrygHtml() {
   const esc = H.esc, c = A.cg, ts = Object.keys(c.quota), done = ts.every(t => cgLeft(c, t) === 0);
   let h = '<div class="card" style="position:sticky;top:0;z-index:3;background:var(--card,#fff)"><h2>📦 미정비 남기기 — 👆 직접 선택</h2><p style="margin:0;display:flex;gap:6px;flex-wrap:wrap">' +
-    ts.map(t => { const l = cgLeft(c, t); return '<span class="asg-chip" style="' + (l === 0 ? 'background:#E3F4E8;color:#1F7A3A' : l < 0 ? 'background:#FDE2E2;color:#B42318' : '') + '"><b>' + t + '</b> ' + c.quota[t] + '개 중 ' + (l === 0 ? '다 골랐어요 ✔' : l > 0 ? l + '개 남음' : (-l) + '개 넘음') + '</span>'; }).join('') + '</p>' +
+    ts.map(t => { const l = cgLeft(c, t); return '<span class="asg-chip" style="' + (l === 0 ? 'background:#E3F4E8;color:#1F7A3A' : l < 0 ? 'background:#FDE2E2;color:#B42318' : '') + '"><b>' + t + '</b> ' + '미정비 ' + c.quota[t] + '개 중 ' + (l === 0 ? '다 골랐어요 ✔' : l > 0 ? l + '개 남음' : (-l) + '개 넘음') + ' <small>(' + cgBreak(c, t) + ')</small></span>'; }).join('') + '</p>' +
     (A.cgMsg ? '<p class="err" style="margin:6px 0 0">' + esc(A.cgMsg) + '</p>' : '') +
     '<div class="btn2" style="margin-top:8px"><button class="big-btn sec" data-as="cgeng">🤖 남은 것만 엔진이</button><button class="big-btn" data-as="cgok"' + (done ? '' : ' disabled') + '>✅ 확정</button></div>' +
     '<p class="note" style="margin:6px 0 0">방을 누르면 고르기 / 다시 누르면 풀기 · 회색은 수량을 안 적은 타입이거나 남길 수 없는 방 · <button class="asg-chip" data-as="cgesc">↩ 취소</button></p></div>';
   const by = {}; A.data.rooms.forEach(x => { (by[x.floor] = by[x.floor] || []).push(x); });
   h += '<div class="card" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px">' + Object.keys(by).map(Number).sort((a, b) => b - a).map(f =>
-    '<tr><th style="padding:0 4px">' + f + 'F</th>' + by[f].sort((a, b) => a.room - b.room).map(x => { const r = String(x.room), ok = !!c.ok[r], on = c.sel.has(r);
+    '<tr><th style="padding:0 4px">' + f + 'F</th>' + by[f].sort((a, b) => a.room - b.room).map(x => { const r = String(x.room), ok = !!c.ok[r], on = c.sel.has(r) || !!c.fix[r];
       return '<td style="padding:1px"><button data-as="cgc" data-v="' + esc(r) + '"' + (ok ? '' : ' disabled') + ' title="' + esc(r + ' ' + typeOf(r) + (c.why[r] ? ' · ' + c.why[r] : '')) + '" style="width:46px;height:34px;border-radius:6px;border:1px solid ' + (on ? '#B26A00' : '#ccd') + ';background:' + (on ? '#FFD9A6' : ok ? '#fff' : '#eee') + ';color:' + (ok ? '#123' : '#aab') + ';font-weight:' + (on ? 800 : 500) + ';font-size:12px;padding:0">' + esc(r.slice(-2)) + '</button></td>'; }).join('') + '</tr>').join('') + '</table></div>';
   return h;
 }
@@ -985,8 +998,8 @@ document.addEventListener('click', e => {
   if (a === 'blocks') { A.view = 'blocks'; A.back = ''; A.bk.ok = ''; A.bk.day = A.date; draw(); const bx = document.getElementById('asp'); if (bx) bx.scrollTop = 0; return; }
   if (a && a.startsWith('bk')) { bkClick(a, v, t); return; }
   if (a === 'carry') { carryOpen(); return; }
-  if (a === 'cqclear') { Object.keys(A.cq).forEach(t => { A.cq[t] = 0; }); A.carry = new Set(); A.cshort = []; A.res = null; A.cmp = null; draw(); return; }
-  if (a === 'cqpick') { carryRead(); const r = carryPick(A.cq); A.carry = r.set; A.cshort = r.short; A.cqAuto = false; A.cerr = ''; A.res = null; A.cmp = null; draw(); return; }
+  if (a === 'cqclear') { const pc = preCnt(); Object.keys(A.cq).forEach(t => { A.cq[t] = pc[t] || 0; }); A.carry = new Set(); A.cshort = []; A.res = null; A.cmp = null; draw(); return; }
+  if (a === 'cqpick') { carryRead(); if (!carryCheck()) return; const r = carryPick(toPick(A.cq)); A.carry = r.set; A.cshort = r.short; A.cqAuto = false; A.cerr = ''; A.res = null; A.cmp = null; draw(); return; }
   if (a === 'cqman') { carryMan(); return; }
   if (a === 'cqx') { A.carry.delete(v); const t = typeOf(v); if (A.cq[t]) A.cq[t]--; A.res = null; A.cmp = null; draw(); return; }
   if (a === 'cqdone') { carryRead(); A.view = ''; draw(); return; }

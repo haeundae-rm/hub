@@ -40,7 +40,7 @@ async function open(browser) {
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load|404/.test(m.text())) p.errs.push(m.text()); });
   p.on('dialog', x => x.accept());
-  await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]', { timeout: 8000 });
+  await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]', { timeout: 8000 }).catch(e => { console.log(p.errs); throw e; });
   return p;
 }
 const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k] || null)), k);
@@ -49,6 +49,7 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await p.click('[data-jnew="' + T1 + '"]'); await sleep(400);
   await p.evaluate(async ([T1, ROOMS]) => { const S = await import('../../rm/app/store.js'); const r = {};
     ROOMS.forEach(k => { const f = Math.floor(k / 100); if (f >= 8 && k !== '3001') r[k] = (k % 2) ? ['', '', '', '', 0, 1] : ['', '', '', '', 0, 0]; });
+    r['405'] = ['3', '', '', '', 0, 0]; r['406'] = ['1', '', '', '미정비', 0, 0];   // 어제 이월(3) · 하우스맨이 미리 '미정비' 표시한 방 (11/29)
     await S.merge('jbr/' + T1, { r }); }, [T1, ROOMS]);
   await sleep(300);
   console.log('① 「🧩 자동 배정」 단추 → 겹창');
@@ -66,12 +67,18 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await p.screenshot({ path: SHOT + '/cp_0_타입별수량_' + (process.env.W || 1500) + '.png' });
   ok(/타입별 수량/.test(await fr.locator('#asp').innerText()), '앱에서도 타입별 수량 창');
   const q0 = await fr.locator('#asp [data-cq]').evaluateAll(L => Object.fromEntries(L.map(x => [x.dataset.cq, +x.value])));
+  const ct = await fr.locator('#asp').innerText();
+  ok(/이미 '미정비' 표시한 1실 포함/.test(ct) && /이미 1/.test(ct) && /오늘 미정비 \d+실 = 이미 표시 1 \+ 더 남길/.test(ct), '이미 표시한 406 = 수량에 같이 셈 (오늘 미정비 = 이미 표시 1 + 더 남길 …)');
+  ok(await fr.locator('#asp [data-cq="HTL"]').getAttribute('min') === '1', 'HTL 수량은 1(이미 표시)보다 적게 못 적음');
   await fr.locator('#asp [data-as="cqman"]').click(); await sleep(300);
   ok(await p.locator('#asgx.cphide').count() === 1 && await p.locator('#cpbar').count() === 1, '겹창이 숨고 정비보고서 격자 위에 패널 (겹창은 지우지 않음)');
 
   const cell = async r => p.locator('.c[data-i]:has(> .no:text-is("' + r + '"))');
-  const cpSel = () => p.$$eval('.c.cpon .no', L => L.map(x => x.textContent.trim()));
+  const cpSel = () => p.$$eval('.c.cpon:not(.cpfix) .no', L => L.map(x => x.textContent.trim()));
   ok(await (await cell('403')).evaluate(x => x.classList.contains('cpoff')) && await (await cell('404')).evaluate(x => x.classList.contains('cpoff')) && await (await cell('3001')).evaluate(x => x.classList.contains('cpoff')), '늦은퇴실 403 · 우선정비 404 · 로얄 3001 = 흐림 (못 고름)');
+  ok(await (await cell('406')).evaluate(x => x.classList.contains('cpfix')) && /이미 표시 1/.test(await p.locator('#cpbar').innerText()), '406 = 📌 이미 표시 (칠해져 있고 수량에 들어감)');
+  await (await cell('406')).click(); await sleep(80);
+  ok(await (await cell('406')).evaluate(x => x.classList.contains('cpfix')), '406 은 눌러도 안 풀림');
   ok((await cpSel()).length === 0 && /개 남았어요/.test(await p.locator('#cpbar').innerText()), '처음엔 아무것도 안 골라짐 · 타입별 「n개 남았어요」');
   const on1 = await p.$$eval('.gridbox.cpm .c[data-i]:not(.cpoff)', L => L.map(x => x.querySelector('.no').textContent.trim()).find(r => /^5\d\d$/.test(r)));
   await (await cell(on1)).click(); await sleep(80);
@@ -90,6 +97,7 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   if (other) { await (await cell(other)).click(); await sleep(100); ok(!(await cpSel()).includes(other), '수량을 다 채운 타입은 더 못 고름 (' + other + ')'); }
   await (await cell(on1)).click(); await sleep(80); await p.click('#cpbar [data-cp="eng"]'); await sleep(100);
   ok(!(await p.locator('#cpbar [data-cp="ok"]').isDisabled()), '🤖 남은 것만 엔진이 → 확정 켜짐');
+  ok(!(await cpSel()).includes('405') && /이월 0 \+ 퇴실 · 예정/.test(await p.locator('#cpbar').innerText()), '엔진은 이월 405 를 안 고름 (이월 방은 가장 나중) · 패널에 「이월 0 + 퇴실 · 예정 n」');
   await p.locator('#days button').first().click(); await sleep(100);
   ok(await p.locator('#cpbar').count() === 1, '고르는 중엔 날짜를 못 바꿈 (패널 그대로)');
   const picked = (await cpSel()).sort();
@@ -105,12 +113,22 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   const d = await doc(p, 'jbr/' + T1); const named = Object.keys(d.r).filter(k => d.r[k][1]);
   ok(picked.every(k => /미정비/.test(d.r[k][3]) && !d.r[k][1]) && !/미정비/.test(d.r['403'][3] + d.r['404'][3]), '직접 고른 방 = 메모 「미정비」 · 이름 없음 · 403 · 404 는 미정비 아님');
   ok(named.length > 30 && d.asg, '확정 → 정비보고서에 이름 ' + named.length + '실 (같은 저장소)');
+  ok(/미정비/.test(d.r['406'][3]) && !d.r['406'][1], '이미 표시한 406 은 그대로 미정비');
+  const mij = Object.keys(d.r).filter(k => !d.r[k][1] && ['1', '3', '4'].includes(d.r[k][0]) && k !== '2901').length;
+
   ok(!d.asg.sentAt && !(await doc(p, 'uploads/latest')), '넣기만 — 메이드 휴대폰 올리기 안 함 (11/28 A안)');
   console.log('③ 닫기');
   ok(await p.locator('#asgx').count() === 0, '넣기 → 겹창 저절로 닫힘 → 정비보고서 격자 (📱 보내기 띠)');
   // 가짜 저장소는 겹창이 쓴 것을 정비보고서 창 구독에 안 알려 줌 (실제 Firestore 는 알려 줌) → 다시 읽기
   await p.evaluate(() => { const s = window.__seed; sessionStorage.setItem('__seedKeep', JSON.stringify(s)); }); await p.reload(); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(300); await p.locator('#days button', { hasText: (+T1.slice(8)) + '일' }).first().click(); await sleep(300);
   ok(await p.locator('.sndb.wait [data-jsend]').count() === 1, '「📱 메이드 휴대폰 보내기」 단추');
+  { const tile = await p.evaluate(() => { const t = [...document.querySelectorAll('.tile')].find(x => /미정비/.test(x.innerText)); return t ? t.querySelector('b').innerText : ''; });
+    const one = await p.$$eval('.sum > *', L => new Set(L.map(x => Math.round(x.getBoundingClientRect().top))).size);
+    const ja = await p.evaluate(() => { const t = [...document.querySelectorAll('.tile')].find(x => /재실 청소 배정/.test(x.innerText)); return t ? t.querySelector('b').innerText : ''; });
+    const jaD = Object.keys(d.r).filter(k => d.r[k][0] === '2' && d.r[k][1]).length;
+    ok(one === 1 && ja !== '' && +ja === jaD, '위쪽 요약 한 줄 (' + one + '줄) · 「재실 청소 배정」 ' + ja + ' = 재실(2) 중 담당 있는 방 ' + jaD);
+    await p.screenshot({ path: SHOT + '/sum_한줄_' + (process.env.W || 1500) + '.png', clip: { x: 0, y: 0, width: +(process.env.W || 1500), height: 260 } });
+    ok(+tile === mij, '위쪽 「미정비」 칸 ' + tile + ' = 배정 안 된 1 퇴실 · 3 이월 · 4 퇴실 예정 ' + mij + '실'); }
   ok((await doc(p, 'jbr/' + T1)).cards.some(c => c.n === '가람'), '정비보고서 자료에 출근 카드');
   console.log('④ 그냥 닫기(✕) → 자동으로 정비보고서로');
   await p.click('#tabs [data-asgo="asg"]'); await p.frameLocator('#asgx iframe').locator('#asp [data-as="close"]').click({ timeout: 10000 }); await sleep(600);

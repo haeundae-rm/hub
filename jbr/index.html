@@ -36,7 +36,7 @@ h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px}
 .sndb.wait{background:#FFF1DC;border:2px solid #F08A24;color:#7A2E0B}.sndb.ok{background:#E3F4E8;border:1.5px solid #9BD3AE;color:#1F5E33}
 .sndb button{flex:none;border:0;border-radius:10px;background:#E8730C;color:#fff;font-weight:900;font-size:15px;padding:11px 18px;cursor:pointer}.sndb button.sec{background:#fff;color:#1F5E33;border:1.5px solid #9BD3AE;font-size:13px;padding:7px 12px}
 @media (max-width:760px){.sndb{flex-direction:column;align-items:stretch}}
-#asgx.cphide{display:none}.cpbar{position:sticky;top:0;z-index:15;background:#FFF7EC;border:2px solid var(--org);border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:0 4px 14px #0002}.cpbar h3{margin:0 0 6px;font-size:16px}.cpbar .cpq{display:flex;gap:6px;flex-wrap:wrap}.cpbar .cpq span{background:#fff;border:1.5px solid #F2B48A;border-radius:10px;padding:5px 10px;font-size:15px}.cpbar .cpq span.z{background:#E3F4E8;border-color:#9AD3AE;color:#1F7A3A}.cpbar .cpq span.ov{background:#FDE2E2;border-color:#F3A3A3;color:#B42318}.cpbar .cpq b{font-size:17px}.cpbar .cpb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}.cpbar .cpb button{border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:800;padding:7px 14px}.cpbar .cpb button.go{background:var(--org);border-color:var(--org);color:#fff}.cpbar .cpb button:disabled{opacity:.45;cursor:default}.gridbox.cpm .c.cpoff{opacity:.22;filter:grayscale(.8)}.gridbox.cpm .c:not(.cpoff):not(.e){cursor:pointer}.gridbox.cpm .c.cpon{box-shadow:inset 0 0 0 3px #B26A00!important;background-image:repeating-linear-gradient(135deg,#ffffff00 0 6px,#E8730C40 6px 9px)!important}.gridbox.cpm .c.cpon .no::after{content:' 📦'}
+#asgx.cphide{display:none}.cpbar{position:sticky;top:0;z-index:15;background:#FFF7EC;border:2px solid var(--org);border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:0 4px 14px #0002}.cpbar h3{margin:0 0 6px;font-size:16px}.cpbar .cpq{display:flex;gap:6px;flex-wrap:wrap}.cpbar .cpq span{background:#fff;border:1.5px solid #F2B48A;border-radius:10px;padding:5px 10px;font-size:15px}.cpbar .cpq span.z{background:#E3F4E8;border-color:#9AD3AE;color:#1F7A3A}.cpbar .cpq span.ov{background:#FDE2E2;border-color:#F3A3A3;color:#B42318}.cpbar .cpq b{font-size:17px}.cpbar .cpb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}.cpbar .cpb button{border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:800;padding:7px 14px}.cpbar .cpb button.go{background:var(--org);border-color:var(--org);color:#fff}.cpbar .cpb button:disabled{opacity:.45;cursor:default}.gridbox.cpm .c.cpoff{opacity:.22;filter:grayscale(.8)}.gridbox.cpm .c:not(.cpoff):not(.e){cursor:pointer}.gridbox.cpm .c.cpon{box-shadow:inset 0 0 0 3px #B26A00!important;background-image:repeating-linear-gradient(135deg,#ffffff00 0 6px,#E8730C40 6px 9px)!important}.gridbox.cpm .c.cpon .no::after{content:' 📦'}.gridbox.cpm .c.cpfix{box-shadow:inset 0 0 0 3px #8A5A00!important;cursor:not-allowed}.gridbox.cpm .c.cpfix .no::after{content:' 📌'}
 #asgx{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--bg,#F4F6FA);display:flex;flex-direction:column}#asgx .bar{flex:none;min-height:52px;display:flex;gap:8px;align-items:center;background:#10233F;color:#fff;padding:8px 14px}#asgx iframe{min-height:0}#asgx .bar b{flex:1;font-size:16px}#asgx .bar button{font:inherit;font-weight:700;border-radius:8px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;padding:7px 14px;cursor:pointer}#asgx .bar button.x{background:#fff;color:#10233F}#asgx iframe{flex:1;border:0;width:100%;background:#F4F6FA}
 .days button.jnewb{background:#F08A24;color:#1B1206;font-weight:800;border:0;box-shadow:0 0 0 2px #FFD3A3 inset}.days button.jnewb:hover{background:#FF9F3F}   /* 11/27 🌙 초안 버튼: 네이비 위 붉은 글씨가 안 보여서 주황 바탕 · 진한 글씨 */.mons{display:flex;gap:3px}.mons .mon{border:1px solid #ffffff40;background:transparent;color:#fff;font-weight:800;border-radius:8px;min-height:30px;padding:2px 10px}.mons .mon.on{background:#fff;color:var(--navy)}
 .tabs{display:flex;gap:4px;margin-left:auto}
@@ -45,6 +45,8 @@ h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px}
 .tabs button.on{background:var(--org);color:#fff}
 main{padding:10px max(2vw,12px) 40px}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:10px}
+@media (min-width:761px){.sum{grid-template-columns:repeat(10,minmax(0,1fr))}.sum .tile small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}   /* 11/29 소장님: 위쪽 요약 한 줄 (재실 청소 배정 칸 추가) */
+@media (min-width:761px) and (max-width:1350px){.sum{gap:6px}.sum .tile{padding:6px 8px}.sum .tile b{font-size:20px}.sum .tile small{font-size:11px}.sum .tile.ok b::after{font-size:12px}}
 .tile{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .tile b{display:block;font:800 24px/1.1 Inter,sans-serif}
 .tile small{color:var(--mute);font-size:12px}
@@ -482,12 +484,12 @@ function previewCards() {
   const sg = $('#sug'); if (sg && line.length) sg.insertAdjacentHTML('beforeend', '<div class="pvl">인계 대비 ' + line.join(' · ') + '</div>');
 }
 function calc(ds) {
-  const d = dayData(ds), per = {}; let fam = 0, roy = 0, asg = 0, fin = 0, mij = 0, jae = 0, gan = 0;
+  const d = dayData(ds), per = {}, appDay = (P.days[ds] || {}).src === 'app' && (d.xl || {})['미정비'] == null;   /* 엑셀 요약 숫자가 있는 날은 엑셀과 대조하므로 예전 기준(1 · 3) */ let fam = 0, roy = 0, asg = 0, fin = 0, mij = 0, jae = 0, gan = 0, jaeA = 0;
   d.rooms.forEach((x, i) => {
     if (!x) return; const room = P.rooms[i];
     if (x.st === '2') jae++; if (/간단/.test(x.st)) gan++;
-    if (!x.nm) { if ((x.st === '1' || x.st === '3') && room !== '2901') mij++; return; }   // 엑셀 미정비 = 퇴실·이월인데 배정 안 된 방 (2901 PLT 는 따로)
-    asg++; if (x.done) fin++;
+    if (!x.nm) { if ((x.st === '1' || x.st === '3' || (x.st === '4' && appDay)) && room !== '2901') mij++; return; }   // 엑셀 미정비 = 퇴실·이월인데 배정 안 된 방 (2901 PLT 는 따로) · 11/29 소장님: 앱 날은 4 퇴실 예정도 (엑셀 날은 엑셀 요약 칸과 대조하므로 그대로)
+    asg++; if (x.done) fin++; if (x.st === '2') jaeA++;   // 🧹 재실 청소 배정 (11/29 소장님: 엑셀처럼 — 재실(2)인데 담당이 들어간 방)
     const w = unitOf(room, x), ps = people(room, x);
     if (ROY.includes(room)) roy++; else fam += room === '2901' ? w * ps.length : w;
     ps.forEach(p => { per[p] = (per[p] || 0) + w; });
@@ -499,7 +501,7 @@ function calc(ds) {
   d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], g = ROY.includes(r) ? '로얄' : r === '2901' ? 'PLT' : '패밀리';
     if (x.nm) U['정비수:' + g]++; else if (/^[1-4]$/.test(x.st)) U['미정비:' + g]++;
     if (x.st === '2') U['재실청소:' + g]++; if (/간단/.test(x.st)) U['간단재실:' + g]++; });
-  return { fam, roy, ppl, per, asg, fin, mij, jae, gan, total, U, avg: ppl ? (fam + roy * 2) / ppl : 0 };
+  return { fam, roy, ppl, per, asg, fin, mij, jae, jaeA, gan, total, U, avg: ppl ? (fam + roy * 2) / ppl : 0 };
 }
 // 💧 생수 (11/26, 엑셀 각 날짜 시트 AS15 표): 객실 유형별 정비 객실 수 + 생수 = (정비 객실 − 로얄 − PLT) × 2병
 const WTYPES = [['FAQ', '아쿠아', '1~4호'], ['HTL', '호텔', '5~11호'], ['FOR', '오륙도', '12~17호'], ['RYL', '로얄', '30·31F 1~2호'], ['OTT', 'OTT', '2909·2910'], ['KIDS', '키즈', '1808·1809'], ['PLT', 'PLT', '2901']];
@@ -567,7 +569,7 @@ function drawGrid() {
   const okN = same.filter(s => s[3]).length;
   const typos = d.rooms.map((x, i) => [P.rooms[i], x]).filter(([r, x]) => typoOf(r, x).length);
   const tiles = [['금일 정비수', c.fam, same[0][3]], ['로얄', c.roy, same[1][3]], ['정비 인원', c.ppl, same[2][3]], ['인당', c.avg.toFixed(1)], ['미정비', c.mij, same[3][3]],
-    ['진행률', c.asg ? Math.round(c.fin / c.asg * 100) + '%' : '—'], ['재실', c.jae, same[4][3]], ['간단(유닛)', c.gan * 0.5, same[5][3]]];
+    ['진행률', c.asg ? Math.round(c.fin / c.asg * 100) + '%' : '—'], ['재실', c.jae, same[4][3]], ['재실 청소 배정', c.jaeA], ['간단(유닛)', c.gan * 0.5, same[5][3]]];
   const wa = waterOf(day);
   let h = '<div class="sum">' + tiles.map(t => '<div class="tile' + (t[2] && !d.edited ? ' ok' : '') + '"><small>' + t[0] + '</small><b class="num">' + t[1] + '</b></div>').join('') +
     '<button class="tile wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>💧 생수</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
@@ -624,8 +626,8 @@ function drawGrid() {
       if (rc && !memos.some(m => /^🏨/.test(m))) memos = memos.concat(['🏨 ' + (rc.memo || '장기 투숙') + (rc.clean ? ' · 재실' : '')]);   // 앞날(흐린 날) · 메모가 지워진 날도 보이게
       if (rc) cls.push('rc');   // 🚧 기간 작업 표시 (메모가 없을 때만 — 초안을 만들면 「시설(작업명)」 메모가 들어감)
       if (bk) cls.push('bk');
-      const cpw = cpOn() ? (CP.ok[room] ? CP.ok[room] + ' — 누르면 ' + (CP.sel.has(room) ? '풀기' : '미정비로 고르기') : '남길 수 없음' + (CP.why[room] ? ' (' + CP.why[room] + ')' : '')) : '';
-      if (cpOn()) { if (!CP.ok[room]) cls.push('cpoff'); if (CP.sel.has(room)) cls.push('cpon'); }
+      const cpw = cpOn() ? CP.fix[room] ? CP.fix[room] + ' — 이미 미정비로 표시한 방 (수량에 들어감)' : (CP.ok[room] ? CP.ok[room] + ' — 누르면 ' + (CP.sel.has(room) ? '풀기' : '미정비로 고르기') : '남길 수 없음' + (CP.why[room] ? ' (' + CP.why[room] + ')' : '')) : '';
+      if (cpOn()) { if (CP.fix[room]) cls.push('cpon', 'cpfix'); else { if (!CP.ok[room]) cls.push('cpoff'); if (CP.sel.has(room)) cls.push('cpon'); } }
       g += '<div class="' + cls.join(' ') + '" data-i="' + i + '"' + jdStyle + (cpw || memos.length ? ' title="' + esc(room + ' ' + (cpw ? cpw + ' / ' : '') + memos.join(' / ')) + '"' : '') + '>' + (room in gi ? '<div class="gb" style="background:' + GCOL[gi[room] % 10] + '"></div>' : '') + 
         '<div class="no">' + room + (x.done ? '<b class="dn">✓</b>' : '') + '</div><div class="nm">' + esc(nmShort(room, x)) + '</div>' +
         (memos.length ? '<div class="mm' + (memos.length === 1 ? ' one' : '') + '">' + memos.map(mchip).join('') + '</div>' : '') +
@@ -1596,10 +1598,12 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 //   CP = { date, quota:{타입:수}, order:{타입:[엔진 순서 호실]}, ok:{호실:타입}, why:{호실:못 남기는 까닭}, names:{타입:이름}, sel:Set }
 let CP = null;
 const cpOn = () => !!(CP && day === CP.date && tab === 'grid');
-const cpLeft = t => CP.quota[t] - [...CP.sel].filter(r => CP.ok[r] === t).length;
+const cpFix = t => Object.keys(CP.fix).filter(r => CP.fix[r] === t);   // 이미 '미정비' 메모를 붙인 방 (11/29: 수량 = 오늘 미정비 전체라 같이 셈 · 여기선 못 풂)
+const cpLeft = t => CP.quota[t] - [...CP.sel].filter(r => CP.ok[r] === t).length - cpFix(t).length;
+const cpBreak = t => { const L = [...CP.sel].filter(r => CP.ok[r] === t).concat(cpFix(t)), n3 = L.filter(r => CP.st3.has(r)).length; return '이월 ' + n3 + ' + 퇴실 · 예정 ' + (L.length - n3) + (cpFix(t).length ? ' · 이미 표시 ' + cpFix(t).length : ''); };
 function cpStart(m) {
   const o = document.getElementById('asgx'); if (!o || !m || !m.date || !P || !P.days[m.date]) { toast('그날 정비보고서를 찾지 못했어요'); return; }
-  CP = { date: m.date, quota: m.quota || {}, order: m.order || {}, ok: m.ok || {}, why: m.why || {}, names: m.names || {}, sel: new Set((m.pre || []).map(String)) };
+  CP = { date: m.date, quota: m.quota || {}, order: m.order || {}, ok: m.ok || {}, why: m.why || {}, names: m.names || {}, fix: m.fix || {}, st3: new Set((m.st3 || []).map(String)), sel: new Set((m.pre || []).map(String)) };
   o.classList.add('cphide'); day = m.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; draw();
   const L = $('#left'); if (L) L.scrollTop = 0;
 }
@@ -1610,13 +1614,14 @@ function cpEnd(okd) {
 }
 function cpHtml() {
   if (!cpOn()) return '';
-  const ts = Object.keys(CP.quota), done = ts.every(t => cpLeft(t) === 0), n = CP.sel.size;
-  return '<div class="cpbar" id="cpbar"><h3>📦 미정비 남기기 — 남길 방을 눌러 고르세요 <small style="font-weight:600;color:var(--mute)">' + (+CP.date.slice(5, 7)) + '/' + (+CP.date.slice(8)) + ' · 다시 누르면 풀기 · 흐린 방은 고를 수 없음</small></h3><div class="cpq">' +
-    ts.map(t => { const l = cpLeft(t); return '<span class="' + (l === 0 ? 'z' : l < 0 ? 'ov' : '') + '"><b>' + esc(t) + '</b> ' + esc(CP.names[t] || '') + ' ' + (l === 0 ? '다 골랐어요 ✔' : l > 0 ? '<b class="num">' + l + '</b>개 남았어요' : (-l) + '개 넘었어요') + ' <small>(' + CP.quota[t] + '개 중 ' + (CP.quota[t] - l) + ')</small></span>'; }).join('') + '</div>' +
+  const ts = Object.keys(CP.quota), done = ts.every(t => cpLeft(t) === 0), n = CP.sel.size, tot = ts.reduce((a, t) => a + CP.quota[t], 0), got = ts.reduce((a, t) => a + CP.quota[t] - cpLeft(t), 0);
+  return '<div class="cpbar" id="cpbar"><h3>📦 오늘 미정비 <span class="num">' + tot + '</span>실 <small style="font-weight:700">(지금 ' + got + '실)</small> — 남길 방을 눌러 고르세요 <small style="font-weight:600;color:var(--mute)">' + (+CP.date.slice(5, 7)) + '/' + (+CP.date.slice(8)) + ' · 다시 누르면 풀기 · 흐린 방은 고를 수 없음</small></h3><div class="cpq">' +
+    ts.map(t => { const l = cpLeft(t); return '<span class="' + (l === 0 ? 'z' : l < 0 ? 'ov' : '') + '"><b>' + esc(t) + '</b> ' + esc(CP.names[t] || '') + ' 미정비 <b class="num">' + CP.quota[t] + '</b>개 중 ' + (l === 0 ? '다 골랐어요 ✔' : l > 0 ? '<b class="num">' + l + '</b>개 남았어요' : (-l) + '개 넘었어요') + ' <small>(' + cpBreak(t) + ')</small></span>'; }).join('') + '</div>' +
     '<div class="cpb"><button data-cp="eng"' + (done ? ' disabled' : '') + ' title="고른 방은 그대로 두고 모자란 만큼만 저층부터">🤖 남은 것만 엔진이</button><button data-cp="clr"' + (n ? '' : ' disabled') + '>모두 풀기</button><button data-cp="esc">↩ 취소 (자동 배정으로)</button>' +
-    '<button class="go" data-cp="ok"' + (done ? '' : ' disabled') + '>✅ 확정 — ' + n + '실 남기기</button></div></div>';
+    '<button class="go" data-cp="ok"' + (done ? '' : ' disabled') + '>✅ 확정 — ' + n + '실 더 남기기</button></div></div>';
 }
 function cpTap(room) {
+  if (CP.fix[room]) { toast(room + '호는 이미 \'미정비\'로 표시한 방이에요 (수량에 들어가 있어요) — 풀려면 확정 뒤 메모를 지우세요'); return; }
   const t = CP.ok[room]; if (!t) { toast(room + '호는 남길 수 없어요' + (CP.why[room] ? ' — ' + CP.why[room] : ' — 수량을 안 적은 타입이에요')); return; }
   if (CP.sel.has(room)) CP.sel.delete(room); else if (cpLeft(t) <= 0) { toast(t + ' 은(는) ' + CP.quota[t] + '개 다 골랐어요 — 다른 ' + t + ' 방을 풀고 고르세요'); return; } else CP.sel.add(room);
   draw();
@@ -1642,6 +1647,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.29-5"></script>
+<script type="module" src="jbr.js?v=2026.11.29-7"></script>
 </body>
 </html>
