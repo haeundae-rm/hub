@@ -48,6 +48,9 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   const n = await row('나래'), tr = await row('교육생'), tot = await row('정비수');
   ok(n && +n[k] === 6 && /➖1/.test(n[0]), '나래 그날 7 → 6 (➖1)');
   ok(tot && tot[1] === '40' && tot[2] === '40', '청구 정비수 그대로 40 · 40');
+  const red = await p.$$eval('.box table tr', trs => { const r = trs.find(tr => tr.cells[0] && tr.cells[0].innerText.trim().startsWith('나래')); return [...r.cells].map(c => c.classList.contains('awd') ? getComputedStyle(c).backgroundColor : ''); });
+  ok(red[k] === 'rgb(251, 213, 213)' && red.filter(Boolean).length === 1, '차감한 날 칸만 붉은 색 (' + red[k] + ')');
+  await p.screenshot({ path: SH + '/6_차감한날_붉은칸.png', clip: { x: 0, y: 330, width: 900, height: 260 } });
   ok(tr && /➕차감 1/.test(tr[0]), '교육생 줄에 차감 1 더해짐');
   console.log('④ 지급 총액');
   const pay1 = await payT();
