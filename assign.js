@@ -71,6 +71,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const VIP_NO = new Set([...(opts.vipNo || []), ...STAGE, ...Object.keys(opts.trainees || {})]), VIP_NEW = opts.vipNew != null ? opts.vipNew : 120;
   const KEEP_PRI = opts.keepPri != null ? opts.keepPri : 10;
   const KEY_SPEC = opts.keySpec != null ? opts.keySpec : 200;
+  const ROY_MAX = opts.royMax != null ? opts.royMax : 2, ROY_SPREAD = opts.roySpread != null ? opts.roySpread : 80;
   const KEY_B = opts.keyB != null ? opts.keyB : 25, KEY_COVER = opts.keyCover != null ? opts.keyCover : 12;
   const EARLY_ON = opts.early !== false, EARLY_MAX = opts.earlyMax != null ? opts.earlyMax : 4, EARLY_PEN = opts.earlyPen != null ? opts.earlyPen : 20;
   const FOR_ON = opts.cookSpread !== false, FOR_MAX = opts.cookMax != null ? opts.cookMax : 3, FOR_PEN = opts.cookPen != null ? opts.cookPen : 15;
@@ -102,7 +103,9 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   for (const r of ROYAL) { const x = TX[r]; if (!x) continue;
     // 11/19 (11/16 의견 4번): 2인 1조는 로얄 가능자 중 맨 뒤로 — 로얄(30·31F)이 붙으면 부부 합계 층이 크게 늘어남
     const own = A_KEY[x.floor]; const c = [own, ...ROYAL_OK.filter(n => n !== own && !MATE[n]), ...ROYAL_OK.filter(n => n !== own && MATE[n])].filter(n => W[n] && can(n, x));
-    if (c.length) give(c[0], x, c[0] === own ? '로얄 · ' + x.floor + 'F 담당' : '로얄 · 가능자'); }
+    // 11/29 (하우스키퍼 의견): 로얄 4실을 한 분에게 몰지 않음 — 이미 로얄 ROY_MAX 실 맡은 분은 뒤로
+    const c2 = c.filter(n => royalN(n) < ROY_MAX).concat(c.filter(n => royalN(n) >= ROY_MAX));
+    if (c2.length) give(c2[0], x, c2[0] === own ? '로얄 · ' + x.floor + 'F 담당' : '로얄 · 가능자'); }
   // 1-1 교육생 먼저 (11/19): 가능 층 중 방이 많은 층부터, 정한 객실 수만큼 (담당 키보다 먼저 — 나중엔 가능 층에 빈 방이 없어짐)
   for (const n of Object.keys(TR)) { if (!W[n]) continue;
     const fl = (TR[n].floors || []).length ? TR[n].floors.map(Number) : [...new Set(T.map(x => x.floor))];
@@ -260,6 +263,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     if (VIP_ON) { const v = vipN(n); if (v >= 2) c += VIP2; if (v >= 3) c += (v - 2) * VIP3; if (v && VIP_NO.has(n)) c += v * VIP_NEW; }
     if (GRP_ON) { const sh = grpShort(n); if (sh) { const h = grpOf(n).h; c += sh * GRP_SHORT * (h <= 15 ? 1.5 : h <= 16 ? 1.25 : 1); } }
     // 11/15 로얄(14시까지 우선) 맡은 분은 테마·VIP·14시 같은 다른 우선정비를 가급적 안 받음
+    if (royalN(n) > ROY_MAX) c += (royalN(n) - ROY_MAX) * ROY_SPREAD;   // 11/29 로얄 분산
     if (m && royalN(n)) c += TEAM_ROY;   // 11/19: 2인 1조가 로얄(30·31F)을 맡으면 부부 합계 층이 늘어남
     if (ROY_ON && royalN(n)) c += W[n].rooms.filter(r => !ROYAL.includes(r) && TX[r] && (TX[r].late || TX[r].early)).length * ROY_PRI;
     // 11/19 (11/16 의견 3번): 14시까지 끝낼 방(로얄 · 테마 · VIP · 14시 메모 · 단체 입실 14시 이전) 한 분 EARLY_MAX 실 넘으면 1실마다 EARLY_PEN
