@@ -49,7 +49,7 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await p.click('[data-jnew="' + T1 + '"]'); await sleep(400);
   await p.evaluate(async ([T1, ROOMS]) => { const S = await import('../../rm/app/store.js'); const r = {};
     ROOMS.forEach(k => { const f = Math.floor(k / 100); if (f >= 8 && k !== '3001') r[k] = (k % 2) ? ['', '', '', '', 0, 1] : ['', '', '', '', 0, 0]; });
-    r['405'] = ['3', '', '', '', 0, 0]; r['406'] = ['1', '', '', '미정비', 0, 0];   // 어제 이월(3) · 하우스맨이 미리 '미정비' 표시한 방 (11/29)
+    r['405'] = ['3', '', '', '', 0, 0]; r['406'] = ['1', '', '', '미정비', 0, 0]; r['407'] = ['2', '', '', '', 0, 1];   // 어제 이월(3) · 하우스맨이 미리 '미정비' 표시한 방 (11/29)
     await S.merge('jbr/' + T1, { r }); }, [T1, ROOMS]);
   await sleep(300);
   console.log('① 「🧩 자동 배정」 단추 → 겹창');
@@ -124,10 +124,11 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   ok(await p.locator('.sndb.wait [data-jsend]').count() === 1, '「📱 메이드 휴대폰 보내기」 단추');
   { const tile = await p.evaluate(() => { const t = [...document.querySelectorAll('.tile')].find(x => /미정비/.test(x.innerText)); return t ? t.querySelector('b').innerText : ''; });
     const one = await p.$$eval('.sum > *', L => new Set(L.map(x => Math.round(x.getBoundingClientRect().top))).size);
-    const ja = await p.evaluate(() => { const t = [...document.querySelectorAll('.tile')].find(x => /재실 청소 배정/.test(x.innerText)); return t ? t.querySelector('b').innerText : ''; });
-    const jaD = Object.keys(d.r).filter(k => d.r[k][0] === '2' && d.r[k][1]).length;
-    ok(one === 1 && ja !== '' && +ja === jaD, '위쪽 요약 한 줄 (' + one + '줄) · 「재실 청소 배정」 ' + ja + ' = 재실(2) 중 담당 있는 방 ' + jaD);
-    await p.screenshot({ path: SHOT + '/sum_한줄_' + (process.env.W || 1500) + '.png', clip: { x: 0, y: 0, width: +(process.env.W || 1500), height: 260 } });
+    const jaD = Object.keys(d.r).filter(k => d.r[k][0] === '2');
+    await p.click('[data-jae]'); await sleep(150);
+    const jt = await p.locator('.jpop').innerText().catch(() => '');
+    ok(one === 1 && new RegExp('재실 청소 ' + jaD.length + '실').test(jt) && jaD.every(k => jt.includes(k)) && /완료/.test(jt), '위쪽 요약 한 줄 (' + one + '줄) · 「재실」 칸 누르면 재실 청소 목록 ' + jaD.join(','));
+    await p.screenshot({ path: SHOT + '/sum_한줄_' + (process.env.W || 1500) + '.png', clip: { x: 0, y: 0, width: +(process.env.W || 1500), height: 420 } }); await p.click('[data-jae]'); await sleep(100);
     ok(+tile === mij, '위쪽 「미정비」 칸 ' + tile + ' = 배정 안 된 1 퇴실 · 3 이월 · 4 퇴실 예정 ' + mij + '실'); }
   ok((await doc(p, 'jbr/' + T1)).cards.some(c => c.n === '가람'), '정비보고서 자료에 출근 카드');
   console.log('④ 그냥 닫기(✕) → 자동으로 정비보고서로');
