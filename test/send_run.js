@@ -102,7 +102,7 @@ const HUB = `(() => { const esc = v => String(v == null ? '' : v).replace(/[&<>"
   const logs = await p.evaluate(T1 => Object.keys(window.__seed).filter(k => k.startsWith('jbr/' + T1 + '/log/')).map(k => window.__seed[k].k), T1);
   ok(logs.includes('assign') && logs.filter(x => x === 'send').length === 2, '기록: assign → send (' + logs.join(',') + ')');
   await sleep(400);
-  ok(/메이드 휴대폰에 보냄/.test(await p.innerText('.sndb.ok').catch(() => '')), '초록 띠 「📱 HH:MM 메이드 휴대폰에 보냄」 + 다시 보내기');
+  ok(/휴대폰에 보냄/.test(await p.innerText('.sndb.ok.mini').catch(() => '')), '작은 초록 한 줄 「📱 HH:MM 휴대폰에 보냄」 + 비상용 다시 보내기');
   await p.screenshot({ path: '/tmp/jbr_shots/send_2.png' });
   console.log('⑤-2 보낸 뒤 격자에서 고침 → 20초 뒤 더티 배분 자료(rep) 따라감');
   { const rx = Object.keys(d.r).find(k => d.r[k][1] && d.r[k][1] !== who1), cnt0 = (await doc(p, 'uploads/rep_' + T1)).cards.find(c => c.name === who1).actual;
