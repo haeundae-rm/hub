@@ -25,7 +25,7 @@
 .daychips button small{display:block;font-size:11px;font-weight:500;opacity:.85}
 .daychips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .daychips button.past{background:#fff;color:var(--ink)}
-.glance{display:grid;grid-template-columns:1.1fr 1fr 2.6fr;gap:10px;margin-bottom:12px}
+.glance{display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,.85fr) 3.6fr;gap:10px;margin-bottom:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .k{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.2px}
 .big{font-size:20px;font-weight:800;margin-top:2px}.big small{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
@@ -87,6 +87,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .lted{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px}
 .lted label{display:grid;grid-template-columns:64px 54px 1fr;gap:4px;align-items:center;font-size:13px;font-weight:700}
 .lted input{border:1px solid var(--line);border-radius:8px;padding:5px 7px;min-width:0}
+.lted .row{grid-column:1/-1}   /* 11/29 정비 전 추가로 칸이 7개(홀수) → '다 됐어요' 줄은 늘 맨 아래 한 줄 통째로 */
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ni{position:relative}.ni .ed{position:absolute;top:6px;right:8px;font-size:12px;color:#8A6A1F;background:none;border:0;cursor:pointer;font-weight:700}
 .nform{display:grid;gap:6px;margin-top:8px;background:#FBF8F1;border:1px dashed #E2CF9F;border-radius:10px;padding:10px}
@@ -129,7 +130,7 @@ button,input,textarea,select{font:inherit;color:inherit}
  body{background:#fff;font-size:12px}.top,.daychips,.add,.quick,.foot .sp~span,.imp,.noprint,.nform,.ni .ed{display:none!important}
  .ph{display:block!important;font-size:18px;font-weight:900;margin:0 0 8px;border-bottom:3px solid var(--gold);padding-bottom:4px}
  .wrap{max-width:none;padding:0}.card{break-inside:avoid;border-color:#ccc}
- .cols{grid-template-columns:1fr 1fr}.glance{grid-template-columns:1fr 1fr 2.6fr}
+ .cols{grid-template-columns:1fr 1fr}.glance{grid-template-columns:1fr .85fr 3.6fr}
  .daychips button.today{animation:none}
 }
 .ph{display:none}
@@ -140,6 +141,6 @@ button,input,textarea,select{font:inherit;color:inherit}
 <div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
 <script src="../autoreload.js"></script>
-<script type="module" src="hkho.js?v=2026.11.26-2"></script>
+<script type="module" src="hkho.js?v=2026.11.29-1"></script>
 </body>
 </html>

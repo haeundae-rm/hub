@@ -1,21 +1,21 @@
 // hub/hkho/hkho.js — 🛎️ 하우스키핑 인수인계 (2026-11-26, 엑셀 '하우스키핑 인수인계서'를 앱으로)
 // 엑셀 11월 사용 분석: 객실·비고·근무자 칸은 거의 안 씀 → 없앰 / 상태는 완료·추후만 씀 → 진행·완료 두 가지
 //   진행 중인 일은 다음 날 주간 맨 위 '이어받은 일'로 자동으로 올라감 (매일 같은 줄 복사하던 것 없앰)
-//   난방 시간 · 당직 객실은 맨 위 고정 칸, 지시등은 숫자 + 호실 (미판매 · 정비 전은 안 써서 뺌 → 정비 전은 '기타'로)
+//   난방 시간 · 당직 객실은 맨 위 고정 칸, 지시등은 숫자 + 호실 (미판매는 안 써서 뺌. 정비 전은 11/29 소장님 요청으로 다시 넣음 — 손으로 적는 칸)
 //   특이사항 → 기간 공지 (기간이 끝나면 자동으로 안 보임)
 // 저장: hkho/{YYYY-MM-DD} = { date, heat, duty, lights:{이름:{n,r}}, day:[항목], night:[항목] } · hkho/notes = { list:[{id,title,from,to,body}] }
 //   항목 = { id, t, done, doneAt, at }   (규칙 v31: 읽기 관리자 · 하우스키퍼 · 파트장, 쓰기 관리자 · 하우스키퍼)
 // 작성자 이름은 안 받음 (11/26 소장님: 전체가 같이 보는 내용)
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.11.26-1';
+const VER = '2026.11.29-1';
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { k: 'boss', label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' },
   { k: 'insp', label: '파트장', email: 'unieshaeundae+insp@gmail.com', uid: '4sVIUKcXtYg28Lm7Qw41UqI6hRX2' }
 ];
-const LIGHTS = ['미정비', '시설하자', 'H/U', '악취', '당직', '기타'];
+const LIGHTS = ['미정비', '정비 전', '시설하자', 'H/U', '악취', '당직', '기타'];
 const SHIFTS = [['day', '☀️ 주간', 'p-day'], ['night', '🌙 야간', 'p-night']];
 const QUICK = { day: ['가입력', '무료 재실', '비품교체', '우선정비', '시설 신고', '습득물'], night: ['난방', '가입력', '무료 재실', '당직', '룸체인지 미정비', '지시'] };
 const QTXT = { '난방': '금일 난방 ~ 익일 가동', '가입력': '호 가입력 — 익일 전산 퇴실 예정', '무료 재실': '익일 호 무료 재실 배정 부탁', '비품교체': '단체 비품교체 : 실', '우선정비': '시까지 우선정비 부탁', '시설 신고': '호 시설 신고 — ', '습득물': '습득물 : 호 ', '당직': '금일 당직 객실 : 호', '룸체인지 미정비': '호 룸체인지 미정비 — 익일 배정 부탁', '지시': '지시 : ' };
@@ -222,7 +222,12 @@ document.addEventListener('change', e => {
   if (t.dataset.ln || t.dataset.lr) {
     const k = t.dataset.ln || t.dataset.lr, L = Object.assign({}, cur().lights || {}), o = Object.assign({ n: null, r: '' }, L[k] || {});
     if (t.dataset.ln) o.n = t.value.trim() === '' ? null : Number(t.value) || 0;
-    else { o.r = t.value.trim(); const rn = rooms(o.r).length; if (rn && (o.n == null || o.n < rn)) o.n = rn; }
+    else {
+      // 호실을 고치거나 지우면 숫자도 다시 셈 (11/29: 예전엔 늘기만 하고 줄지 않았음)
+      //   숫자가 비었거나 · 이전 호실 개수와 같았으면(= 자동으로 채운 숫자) → 새 호실 개수로. 손으로 더 크게 적은 숫자는 그대로 둠
+      const prev = rooms(o.r).length; o.r = t.value.trim(); const rn = rooms(o.r).length;
+      if (o.n == null || o.n === prev || o.n < rn) o.n = rn || (o.n === prev ? null : o.n);
+    }
     L[k] = o; save(D, { lights: L }); return;
   }
 });
