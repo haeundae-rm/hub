@@ -49,10 +49,10 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   await p.click('[data-ctab="ot"]'); await sleep(200);
   const row = n => p.$$eval('.box table tr', (trs, n) => { const r = trs.find(tr => tr.cells[0] && tr.cells[0].innerText.trim().startsWith(n)); return r ? [...r.cells].map(c => c.innerText.trim()) : null; }, n);
   const g = await row('가람'), d = await row('다솜');
-  ok(g && g[g.length - 2].startsWith('14') && /\+200,000원/.test(g[g.length - 2]), '가람 시상 14 +200,000원');
-  const gOT = +g[g.length - 4] || 0;
-  ok(+g[g.length - 1].replace(/,/g, '') === (gOT + 14) * 7400 + 200000, '가람 지급 금액 = (연장 ' + gOT + ' + 14) × 7,400 + 200,000 = ' + g[g.length - 1]);
-  ok(d && d[d.length - 2] === '7' && +d[d.length - 1].replace(/,/g, '') === ((+d[d.length - 4] || 0) + 7) * 7400, '다솜 9실 미만이어도 정확히 7실 (' + d[d.length - 1] + ')');
+  // 11/29: 교육생 유닛이 날짜 칸(초과정비)으로 옮겨 가고 '시상' 칸은 못 채운 나머지만 — 지급 금액은 예전과 같아야 함 (가람 303,600 · 다솜 51,800)
+  ok(g && (+g[g.length - 4] || 0) + parseFloat(g[g.length - 2]) === 14 && /\+200,000원/.test(g[g.length - 2]), '가람 연장(교육생에서 반영) ' + g[g.length - 4] + ' + 시상 칸 ' + g[g.length - 2] + ' = 14');
+  ok(+g[g.length - 1].replace(/,/g, '') === 14 * 7400 + 200000, '가람 지급 금액 그대로 = 14 × 7,400 + 200,000 = ' + g[g.length - 1]);
+  ok(d && (+d[d.length - 4] || 0) + (+d[d.length - 2] || 0) === 7 && +d[d.length - 1].replace(/,/g, '') === 7 * 7400, '다솜 9실 미만이어도 정확히 7실 — 날짜 칸으로 (' + d[d.length - 1] + ')');
   console.log('④ 정비보고서 방 기록은 그대로');
   ok(await p.evaluate(() => Object.values(window.__seed['jbr/2026-11-26'].r).filter(x => x[1] === '교육생').length === 10), '교육생 방 10실 그대로');
   console.log('⑤ 월 전체 엑셀 「시상 명단」');
