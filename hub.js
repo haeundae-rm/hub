@@ -951,7 +951,8 @@ function secHtml() {
   else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + staffHtml() +
     '<div class="card"><h2>🔒 화면 비밀번호</h2><p class="note" style="margin:0 0 12px">인사 · 연차·근무 화면에 들어갈 때 묻는 숫자 4자리예요. 한 번 넣으면 이 창에서 30분 동안 다시 안 물어요.</p><button class="big-btn sec" data-pinchg="1">비밀번호 바꾸기</button></div>';
   else if (sec === 'field') h += fieldHtml();
-  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); h += CLG.html() + CL.html(); }
+  else if (sec === 'close' && !PIN.passed('close')) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">결산 특이사항 · 입퇴사 현황 · 출역표 · 연차 대장이 있는 화면이에요.</p><button class="big-btn" data-unlock="close">비밀번호 넣고 보기</button></div>';   // 11/29 소장님: 결산 잠금
+  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); h += CLG.html() + CL.html() + (admin && !admin.hk ? '<div class="card"><button class="big-btn sec" data-pinchg="close">🔒 결산 비밀번호 바꾸기</button></div>' : ''); }
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
@@ -1021,9 +1022,10 @@ document.addEventListener('click', e => {
   if (t.matches('a[href="./insp/"]') && !PIN.passed('insp')) { e.preventDefault(); PIN.gate('🔍 인스펙션', 'insp').then(ok => { if (ok) location.href = './insp/'; }); return; }   // 11/28 소장님: 인스펙션도 4자리
   if (t.matches('a[href="./leave/"]') && !PIN.passed()) { e.preventDefault(); PIN.gate('룸메이드 연차 · 근무').then(ok => { if (ok) location.href = './leave/'; }); return; }
   if (t.matches('a[href="./leave/"]')) return;
-  if (t.hasAttribute('data-unlock')) { PIN.gate('인사').then(ok => { if (ok) draw(); }); return; }
+  if (t.hasAttribute('data-unlock')) { const uk = t.getAttribute('data-unlock') === 'close' ? 'close' : ''; PIN.gate(uk ? '📊 결산' : '인사', uk).then(ok => { if (ok) draw(); }); return; }
   if (t.hasAttribute('data-srvgo') || t.hasAttribute('data-srvmode')) { srvAct(t); return; }
-  if (t.hasAttribute('data-pinchg')) { PIN.change(t.getAttribute('data-pinchg') === 'insp' ? 'insp' : ''); return; }
+  if (t.hasAttribute('data-pinchg')) { PIN.change(['insp', 'close'].includes(t.getAttribute('data-pinchg')) ? t.getAttribute('data-pinchg') : ''); return; }
+  if (t.hasAttribute('data-go') && t.getAttribute('data-go').split('/')[0] === 'close' && !PIN.passed('close')) { PIN.gate('📊 결산', 'close').then(ok => { if (ok) goSec('close', ''); }); return; }
   if (t.hasAttribute('data-go') && t.getAttribute('data-go').split('/')[0] === 'people' && !PIN.passed()) { PIN.gate('인사').then(ok => { if (ok) goSec('people', ''); }); return; }
   if (t.hasAttribute('data-rm')) { openRm(t.getAttribute('data-rm')); return; }
   if (t.hasAttribute('data-rmclose')) { closeRm(); return; }
