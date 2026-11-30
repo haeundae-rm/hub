@@ -284,7 +284,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   const cols = await p.evaluate(() => getComputedStyle(document.querySelector('.hm-grid')).gridTemplateColumns.split(' ').length);
   ok(cols === 3, 'PC 는 한 줄에 3개');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
-  console.log('⑤-2 📊 결산: 정비보조 월 출역표');
+  console.log('⑤-2 📊 결산: 정비보조 근태현황');
   p = await open(b, phone, 'busy');
   await p.evaluate(D1 => {
     const S0 = window.__seed, t = (h, m) => Date.parse(D1 + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+09:00');
@@ -301,26 +301,18 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await pin(p, ['0000']); await sleep(200);
   ok(/맞지 않아요/.test(await p.innerText('.pn-box')), '틀린 숫자 → 「맞지 않아요」');
   await pin(p, ['1234']); await sleep(400);
-  ok(/#close/.test(p.url()) && /월 출역표/.test(await p.innerText('main')) && /연차 대장/.test(await p.innerText('main')), '결산 화면: 출역표 + 연차 대장');
+  ok(/#close/.test(p.url()) && /정비보조 근태현황/.test(await p.innerText('main')) && /연차 대장/.test(await p.innerText('main')), '결산 화면: 출역표 + 연차 대장');
+  // 12/1: 🧾 월 출역표 → 📅 정비보조 근태현황 (자세한 시험은 test/supatt_run.js)
   const cr0 = await p.evaluate(() => window.__reads);
-  await p.click('[data-cl="make"]'); await p.waitForSelector('[data-cl="xlsx"]', { timeout: 6000 });
+  await p.click('[data-sa="make"]'); await p.waitForSelector('[data-sa="xlsx"]', { timeout: 6000 });
   const cltxt = await p.innerText('main');
-  ok(/정비보조A/.test(cltxt) && /정비보조B/.test(cltxt) && /정비보조C/.test(cltxt) && !/메이드1/.test(cltxt), '출근한 정비보조만 (체크 줄은 안 셈)');
-  ok(await p.evaluate(() => window.__reads) - cr0 <= 31 + 8, '읽기: 그 달 날짜 수 + 근태 줄 정도 (' + (await p.evaluate(() => window.__reads) - cr0) + ')');
-  await shot(p, '14_결산_출역표.png');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-cl="xlsx"]')]);
-  const xf = path.join(OUT, 'test_출역.xlsx'); await dl.saveAs(xf);
-  const cp = require('child_process');
-  let cells = '';
-  try { cells = cp.execFileSync('python3', ['-c', 'import openpyxl,sys,json;ws=openpyxl.load_workbook(sys.argv[1]).active;print(json.dumps([[c for c in r] for r in ws.iter_rows(values_only=True)],ensure_ascii=False))', xf]).toString(); } catch (e) { cells = 'ERR ' + e.message; }
-  const G = /^\[/.test(cells) ? JSON.parse(cells) : [];
-  const rowOf = n => G.find(r => r[0] === n) || [];
-  ok(G.length && /출역표/.test(G[0][0]) && G[2][0] === '이름' && G[2][G[2].length - 1] === '출근일수', '엑셀: 제목 · 머리줄 (openpyxl 로 열림) ' + (G.length ? '' : cells.slice(0, 200)));
-  ok(rowOf('정비보조B')[1] === '08:00~*', '퇴근취소 → 퇴근 비움 + 관리자 표시 * (' + rowOf('정비보조B')[1] + ')');
-  ok(rowOf('정비보조C')[1] === '09:30~16:45*', '관리자가 정한 출근 시각 · 퇴근 (' + rowOf('정비보조C')[1] + ')');
-  ok(Number(rowOf('정비보조A')[rowOf('정비보조A').length - 1]) >= 1, '출근일수 칸');
-  await p.click('[data-cl="prev"]'); await sleep(200);
-  ok(!/\[data-cl="xlsx"\]/.test(await p.innerHTML('main')) && /출역표 만들기/.test(await p.innerText('main')), '이전 달로 가면 새로 만들기');
+  ok(/정비보조A/.test(cltxt) && /정비보조B/.test(cltxt) && /정비보조C/.test(cltxt) && !/메이드1/.test(cltxt), '출근한 정비보조만 (메이드 이름은 안 나옴)');
+  ok(await p.evaluate(() => window.__reads) - cr0 <= 2 * 31 + 12, '읽기: 그 달 날짜 × 2 + 줄 수 정도 (' + (await p.evaluate(() => window.__reads) - cr0) + ')');
+  await shot(p, '14_결산_근태현황.png');
+  const c1 = await p.evaluate(() => { const t = document.querySelector('td[data-sacell="정비보조C|0"]'); return t ? t.innerText.replace(/\n/g, ' ') : ''; });
+  ok(/09:30 16:45/.test(c1), '관리자가 정한 출근 시각 · 퇴근 (' + c1 + ')');
+  await p.click('[data-sa="prev"]'); await sleep(200);
+  ok(!/\[data-sa="xlsx"\]/.test(await p.innerHTML('main')) && /근태현황 만들기/.test(await p.innerText('main')), '이전 달로 가면 새로 만들기');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
   console.log('⑤-3 📋 결산마감 특이사항');
   const YM = DAY.slice(0, 7), PYM = (() => { const d = new Date(Date.UTC(+YM.slice(0, 4), +YM.slice(5, 7) - 2, 1)); return d.toISOString().slice(0, 7); })();
