@@ -26,6 +26,7 @@ import * as PIN from './pin.js?v=2026.12.01-2';
 import { setupClose } from './close.js?v=2026.12.01-2';
 import { setupSupAtt } from './supatt.js?v=2026.12.01-2';   // 📅 정비보조 근태현황 (12/1)
 import { setupClosing } from './closing.js?v=2026.12.01-2';
+import { setupHand } from './handatt.js?v=2026.12.01-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
 import { supProgress } from './supcalc.js?v=2026.12.01-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
 import * as XW from './xlsxw.js?v=2026.12.01-2';
 import { setupMeal } from './meal.js?v=2026.12.01-2';
@@ -730,8 +731,8 @@ function staffHtml() {
   return '<div class="card"><h2>👥 전 파트 직원 명단</h2><p class="note" style="margin:0 0 12px">룸메이드 · 정비보조 · 미화 · 사우나 · 하우스맨 · 오더테이커를 한곳에서 봐요. 입사일 · 근속 · 재직/퇴사.<br>파트별 관리는 각 앱에서 해도 되고, 여기서 고쳐도 같은 명단이에요.</p>' +
     '<button class="big-btn" data-staff="1">명단 열기</button></div>';
 }
-// ---------- 📊 결산 (2026-11-19): close.js — 연차 대장 길 · supatt.js — 📅 정비보조 근태현황(12/1, 예전 월 출역표). 하우스키퍼에겐 안 보임 (출퇴근 기록)
-let CL = null, CLG = null, CSA = null;   // CLG = 결산마감 특이사항 (closing.js · 2026-11-19)
+// ---------- 📊 결산 (2026-11-19): close.js — 연차 대장 길 · supatt.js — 📅 정비보조 근태현황(12/1, 예전 월 출역표) · handatt.js — 사우나 · 미화 근태. 하우스키퍼에겐 안 보임 (출퇴근 기록)
+let CL = null, CLG = null, CSA = null, HA = null;   // CLG = 결산마감 특이사항 (closing.js · 2026-11-19)
 // ---------- 첫 화면 · 안쪽 화면 (2026-11-18-4)
 // 주소 끝 # 로 어느 화면인지 나눔: '' 첫 화면 · #work(/now|up|dirty) · #quality · #people · #assign · #apps
 const SECS = {
@@ -756,7 +757,7 @@ const TILES = [
   { href: './lost/', ic: '🧳', t: '습득물', s: '습득물 관리대장 · 확인 · 조치 · 귀중품 · 엑셀' },
   { href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)' },
   { go: 'field', ic: '📱', t: '현장 관리', s: '공지 올리기 · 공지 확인 · 2인 1조 · 휴대폰 등록' },
-  { go: 'close', ic: '📊', t: '결산', s: '결산 특이사항 · 입퇴사 현황 · 정비보조 근태현황 · 연차 대장' },
+  { go: 'close', ic: '📊', t: '결산', s: '결산 특이사항 · 입퇴사 현황 · 정비보조 · 사우나 · 미화 근태 · 연차 대장' },
   { go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];
 const FIELD = ['../rm/', '../dirty/', '../unies-contract/'];
@@ -952,8 +953,8 @@ function secHtml() {
   else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + staffHtml() +
     '<div class="card"><h2>🔒 화면 비밀번호</h2><p class="note" style="margin:0 0 12px">인사 · 연차·근무 화면에 들어갈 때 묻는 숫자 4자리예요. 한 번 넣으면 이 창에서 30분 동안 다시 안 물어요.</p><button class="big-btn sec" data-pinchg="1">비밀번호 바꾸기</button></div>';
   else if (sec === 'field') h += fieldHtml();
-  else if (sec === 'close' && !PIN.passed('close')) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">결산 특이사항 · 입퇴사 현황 · 근태현황 · 연차 대장이 있는 화면이에요.</p><button class="big-btn" data-unlock="close">비밀번호 넣고 보기</button></div>';   // 11/29 소장님: 결산 잠금
-  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!CSA) CSA = setupSupAtt({ S, esc, ymd, XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); h += CLG.html() + CSA.html() + CL.html() + (admin && !admin.hk ? '<div class="card"><button class="big-btn sec" data-pinchg="close">🔒 결산 비밀번호 바꾸기</button></div>' : ''); }
+  else if (sec === 'close' && !PIN.passed('close')) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">결산 특이사항 · 입퇴사 현황 · 정비보조 · 사우나 · 미화 근태 · 연차 대장이 있는 화면이에요.</p><button class="big-btn" data-unlock="close">비밀번호 넣고 보기</button></div>';   // 11/29 소장님: 결산 잠금
+  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!CSA) CSA = setupSupAtt({ S, esc, ymd, XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!HA) HA = setupHand({ S, esc, ymd, xlsx: XW, draw: () => draw() }); h += CLG.html() + CSA.html() + HA.html() + CL.html() + (admin && !admin.hk ? '<div class="card"><button class="big-btn sec" data-pinchg="close">🔒 결산 비밀번호 바꾸기</button></div>' : ''); }
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
