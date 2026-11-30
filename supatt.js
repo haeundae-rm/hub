@@ -148,7 +148,7 @@ export function setupSupAtt(c) {
         if (T.firstRec > 0) h += '<div class="sa-warn">⚠ ' + dd(R.cal[0]) + ' ~ ' + dd(R.cal[T.firstRec - 1]) + '은 앱 출퇴근 기록이 하나도 없어요 (앱으로 옮기기 전 날일 수 있어요). 그날 일한 분이 있으면 칸을 눌러 넣어 주세요.</div>';
         if (T.todo.length) h += '<div class="sa-chk"><h3>🔎 확인할 칸 ' + T.todo.length + '개 <small>— 누르면 그 칸이 열려요</small></h3><div class="sa-chips">' +
           T.todo.map(t => '<button class="sa-chip' + (t.k === 'sg' ? ' sg' : '') + '" data-sacell="' + esc(t.n) + '|' + t.i + '"><b>' + esc(t.n) + '</b> ' + ddw(R.cal[t.i]) + ' · ' + (t.k === 'no' ? '퇴근 기록 없음' : '출근 기록 없음 (더티 ' + t.x.chk.n + '실)') + '</button>').join('') + '</div></div>';
-        h += '<div class="sa-bar"><span class="sa-seg" role="group" aria-label="칸에 보일 것"><button data-samode="time" aria-pressed="' + (st.mode === 'time') + '">출근~퇴근 시각</button><button data-samode="mark" aria-pressed="' + (st.mode === 'mark') + '">「출근」 글자만</button></span>' +
+        h += '<div class="sa-bar"><span class="note" style="margin:0">화면은 검수용으로 시각을 보여 드려요 · 엑셀엔 「출근」만 들어가요</span>' +
           '<span class="sa-add"><input id="sa-add" placeholder="이름 추가" maxlength="20" value="' + esc(st.add) + '"><button data-sa="add">+ 칸</button></span></div>';
         h += '<div class="sa-wrap"><table class="sa-t"><thead><tr><th class="sa-d">일자</th>' + T.names.map(n => '<th>' + esc(n) + '</th>').join('') + '<th>출근 인원</th></tr></thead><tbody>' +
           R.cal.map((d, i) => { const w = wd(d), we = w === 0 || w === 6;
@@ -159,7 +159,7 @@ export function setupSupAtt(c) {
           '</tbody><tfoot><tr><td class="sa-d">근무일수</td>' + T.per.map(p => '<td>' + p.work + '일</td>').join('') + '<td>' + man + '</td></tr></tfoot></table></div>' +
           '<p class="sa-leg"><i style="background:#EEF6F1;color:#14532D;font-weight:700">08:00 / 17:00</i> 출근 · 퇴근 시각 &nbsp; <i style="background:#FFF0DA;color:#9C5A11;font-weight:800">퇴근?</i> 퇴근 기록 없음 &nbsp; <i style="background:#FFF8D6;color:#A57A00;outline:1px dashed #E0B93B">출근?</i> 출근 기록은 없는데 더티 체크를 함 (넣기 전엔 엑셀에 안 들어가요) &nbsp; ✎ 관리자가 넣거나 고친 날 &nbsp; 빈칸 = 휴무</p>' +
           '<div class="sa-acts"><button class="big-btn" data-sa="xlsx">⬇ 엑셀로 받기</button></div>' +
-          (T.todo.length ? '<p class="note" style="margin:8px 0 0">확인할 칸이 남아 있어도 받을 수 있어요. 「퇴근?」 칸은 엑셀에 주황색으로, 「출근?」 칸은 빈칸으로 들어가요.</p>' : '');
+          (T.todo.length ? '<p class="note" style="margin:8px 0 0">확인할 칸이 남아 있어도 받을 수 있어요. 「퇴근?」 칸은 엑셀에 「출근」으로, 「출근?」 칸은 빈칸으로 들어가요.</p>' : '');
       }
     }
     h += '</div>';
@@ -209,38 +209,37 @@ export function setupSupAtt(c) {
 
   // ---------- ⬇ 엑셀 (결산 표들과 같은 틀)
   function sheets(R) {
-    const T = table(R), mode = st.mode, ym = (+R.ym.slice(0, 4)) + '년 ' + (+R.ym.slice(5)) + '월', made = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+    const T = table(R), mode = 'mark', ym = (+R.ym.slice(0, 4)) + '년 ' + (+R.ym.slice(5)) + '월', made = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
     const J = T.names.map((_, j) => j).filter(j => T.per[j].work > 0), L = J.map(j => T.names[j]), man = T.dayN.reduce((a, b) => a + b, 0), nNo = T.todo.filter(x => x.k === 'no').length, nSg = T.todo.filter(x => x.k === 'sg').length, nFx = T.per.reduce((s, p) => s + p.fx, 0);
     const head = (title, kp, w) => { const rows = [[{ v: ym + '  ' + title, s: 'title2' }], [{ v: '한화리조트 해운대 · 유니에스   |   ' + dd(R.cal[0]) + ' ~ ' + dd(R.cal[R.nd - 1]) + (R.last < R.nd ? ' (' + dd(R.cal[R.last - 1]) + '까지 기록)' : '') + '   |   정비 지원 앱 출퇴근 기록   |   만든 시각 ' + made, s: 'sub' }], []];
       const lab = [], val = [], merge = []; let k = 0;
       kp.forEach(([a, b]) => { lab[k] = { v: a, s: 'kl' }; val[k] = { v: b, s: 'kv' }; for (let i = 1; i < w; i++) { lab[k + i] = { v: '', s: 'kl' }; val[k + i] = { v: '', s: 'kv' }; } merge.push(XW.col(k) + '4:' + XW.col(k + w - 1) + '4', XW.col(k) + '5:' + XW.col(k + w - 1) + '5'); k += w + 1; });
       rows.push(lab, val, []); return { rows, merge, heights: { 0: 34, 1: 18, 3: 18, 4: 30 } }; };
-    const KP = [['근무 인원', L.length + '명'], ['근무 연인원', man], ['관리자 입력 · 수정', nFx + '칸'], ['확인 안 된 칸', nNo + nSg ? '퇴근 없음 ' + nNo + ' · 출근? ' + nSg : '없음']];
+    const KP = [['근무 인원', L.length + '명'], ['근무 연인원', man], ['관리자 입력 · 수정', nFx + '칸'], ['확인 안 된 칸 (출근?)', nSg ? nSg + '칸' : '없음']];
     const H = head('정비보조 근태현황', KP, Math.max(2, Math.min(4, Math.floor((L.length + 3) / 4)))), rows = H.rows;
     rows.push([{ v: '일자', s: 'hl' }, { v: '요일', s: 'hl' }].concat(L.map(n => ({ v: n, s: 'hl' })), [{ v: '출근 인원', s: 'hl' }]));
     const hr = rows.length;
     R.cal.forEach((d, i) => { const w = wd(d), q = w === 0 || w === 6 ? 'w' : '';
       rows.push([{ v: dd(d), s: 'kd' + q }, { v: W[w], s: w === 0 ? 'kdsun' : w === 6 ? 'kdsat' : 'kd' + q }].concat(J.map(j => { const x = T.grid[j][i], t = cellTxt(x, mode);
-        return { v: t, s: x.k === 'no' ? 'kt' + q : 'kn' + q }; }), [{ v: R.days[i] ? T.dayN[i] || '' : '', s: 'kn' + q }])); });
+        return { v: t, s: 'kn' + q }; }), [{ v: R.days[i] ? T.dayN[i] || '' : '', s: 'kn' + q }])); });
     const f0 = rows.length, foot = (lab, f) => rows.push([{ v: lab, s: 'tl' }, { v: '', s: 'tl' }].concat(L.map(p => ({ v: f(T.per.find(x => x.n === p)), s: 'tn' })), [{ v: '', s: 'tn' }]));
-    foot('근무일수', p => p.work); foot('퇴근 기록 없음', p => p.no || ''); foot('관리자 입력 · 수정', p => p.fx || '');
+    foot('근무일수', p => p.work); foot('관리자 입력 · 수정', p => p.fx || '');
     rows[f0][L.length + 2] = { v: man, s: 'tn' };
     const merge = H.merge.slice(); for (let k = f0; k < rows.length; k++) merge.push('A' + (k + 1) + ':B' + (k + 1));
     rows.push([], [{ v: '표기', s: 'sec' }],
-      [{ v: mode === 'mark' ? '출근 = 그날 출근 (시각은 「근태 요약」 시트)   ·   빈칸 = 휴무' : '칸 = 출근~퇴근 시각   ·   빈칸 = 휴무   ·   「08:00~」처럼 뒤가 비면 퇴근 기록 없음 (주황)', s: 'sub' }],
-      [{ v: '자료 = 정비 지원 앱 출퇴근 체크 · 관리자가 넣거나 고친 날은 「근태 요약」 시트에 날짜가 있어요 (원래 기록은 앱에 그대로 남아 있음)', s: 'sub' }]);
+      [{ v: mode === 'mark' ? '출근 = 그날 출근   ·   빈칸 = 휴무' : '칸 = 출근~퇴근 시각   ·   빈칸 = 휴무   ·   「08:00~」처럼 뒤가 비면 퇴근 기록 없음 (주황)', s: 'sub' }],
+      [{ v: '자료 = 정비 지원 앱 출퇴근 체크 · 관리자가 넣거나 고친 날은 「근태 요약」 시트에 날짜가 있어요', s: 'sub' }]);
     const tw = mode === 'mark' ? 7 : 11.5;
     const sh1 = { name: '근태현황', rows, merge, heights: Object.assign(H.heights, { [hr - 1]: 30 }), cols: [7, 5].concat(L.map(() => tw), [9]), freeze: hr, freezeCol: 2, rowH: 18 };
     // 근태 요약 (사람별)
     const H2 = head('정비보조 근태 요약', KP, 2), r2 = H2.rows;
     r2.push([{ v: '인원별', s: 'sec' }]);
-    r2.push(['순번', '성  명', '근무일수', '첫 출근', '마지막 출근', '보통 출근', '보통 퇴근', '퇴근 없음', '관리자 입력 · 수정한 날'].map(v => ({ v, s: 'hl' })));
+    r2.push(['순번', '성  명', '근무일수', '첫 출근', '마지막 출근', '관리자 입력 · 수정한 날'].map(v => ({ v, s: 'hl' })));
     const h2 = r2.length;
     J.map(j => T.per[j]).forEach((p, i) => { const k = i % 2; r2.push([{ v: i + 1, s: 'z' + k }, { v: p.n, s: 'nm' + k }, { v: p.work, s: 'em0' }, { v: p.first ? dd(p.first) : '', s: 'z' + k }, { v: p.lastD ? dd(p.lastD) : '', s: 'z' + k },
-      { v: p.inM, s: 'z' + k }, { v: p.outM, s: 'z' + k }, { v: p.no || '', s: p.no ? 'kt' : 'z' + k }, { v: p.fxL.join(' · '), s: 'nm' + k }]); });
-    r2.push([{ v: '합  계', s: 'tl' }, { v: L.length + '명', s: 'tn' }, { v: man, s: 'tn' }, { v: '', s: 'tn' }, { v: '', s: 'tn' }, { v: '', s: 'tn' }, { v: '', s: 'tn' }, { v: nNo || '', s: 'tn' }, { v: nFx ? nFx + '칸' : '', s: 'tn' }]);
-    r2.push([], [{ v: '보통 출근 · 퇴근 = 그 달 출퇴근 시각의 가운데 값', s: 'sub' }]);
-    const sh2 = { name: '근태 요약', rows: r2, merge: H2.merge, heights: Object.assign(H2.heights, { [h2 - 1]: 24 }), cols: [6, 12, 9, 9, 10, 9, 9, 9, 44], freeze: 0 };
+      { v: p.fxL.join(' · '), s: 'nm' + k }]); });
+    r2.push([{ v: '합  계', s: 'tl' }, { v: L.length + '명', s: 'tn' }, { v: man, s: 'tn' }, { v: '', s: 'tn' }, { v: '', s: 'tn' }, { v: nFx ? nFx + '칸' : '', s: 'tn' }]);
+    const sh2 = { name: '근태 요약', rows: r2, merge: H2.merge, heights: Object.assign(H2.heights, { [h2 - 1]: 24 }), cols: [6, 12, 9, 9, 10, 44], freeze: 0 };
     return [sh1, sh2];
   }
   function download(R) {

@@ -108,15 +108,11 @@ const cellOf = (p, n, day) => p.evaluate(([n, i]) => { const td = document.query
   ok(/출근취소/.test(await p.innerText('.sa-pop .his')), '창에 기록(이력) — 지운 것도 남음');
   await p.keyboard.press('Escape'); await sleep(100);
 
-  console.log('④ 이름 추가 · 「출근」 글자만');
+  console.log('④ 이름 추가');
   await p.fill('#sa-add', '사랑'); await p.click('[data-sa="add"]'); await sleep(200);
   ok(await p.locator('table.sa-t thead th', { hasText: '사랑' }).count() === 1, '이름 추가 → 빈 칸 열');
-  await p.click('[data-samode="mark"]'); await sleep(200);
-  ok(/^출근/.test((await cellOf(p, '가람', 6)).txt), '「출근」 글자만 보기');
-  await p.screenshot({ path: path.join(OUT, '3_출근글자만_1288.png') });
 
   console.log('⑤ 엑셀');
-  await p.click('[data-samode="time"]'); await sleep(100);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-sa="xlsx"]')]);
   const xf = path.join(OUT, '정비보조_근태현황_예시.xlsx'); await dl.saveAs(xf);
   let G = {};
@@ -124,11 +120,12 @@ const cellOf = (p, n, day) => p.evaluate(([n, i]) => { const td = document.query
   const A = G['근태현황'] || [], hi = A.findIndex(r => r && r[0] === '일자');
   ok(A.length && /정비보조 근태현황/.test(A[0][0]) && hi > 0 && A[hi][2] === '가람', '엑셀: 제목 · 머리줄 (openpyxl 로 열림)');
   const rowD = i => A[hi + i] || [];
-  ok(/^07:5\d~16:5\d$/.test(rowD(6)[2]) && (rowD(7)[2] == null || rowD(7)[2] === ''), '엑셀: 출근 = 시각 · 휴무 = 빈칸 (' + rowD(6)[2] + ')');
-  ok(rowD(18)[2 + NAMES.indexOf('다솜')] === '08:00~17:00', '엑셀: 넣은 출근 반영');
+  ok(rowD(6)[2] === '출근' && (rowD(7)[2] == null || rowD(7)[2] === ''), '엑셀: 출근한 날 = 「출근」 (시각 없음) · 휴무 = 빈칸 (' + rowD(6)[2] + ')');
+  ok(!JSON.stringify(G).match(/\d\d:\d\d~/), '엑셀 어디에도 출퇴근 시각 없음');
+  ok(rowD(18)[2 + NAMES.indexOf('다솜')] === '출근' && rowD(12)[2 + NAMES.indexOf('나래')] === '출근', '엑셀: 넣은 출근 · 고친 날도 「출근」');
   const foot = A.find(r => r && r[0] === '근무일수');
   ok(foot && Number(foot[2]) > 15, '엑셀: 근무일수 줄 (' + (foot && foot[2]) + ')');
-  ok((G['근태 요약'] || []).some(r => r && r[1] === '다솜' && /18/.test(String(r[8]))), '엑셀 요약: 관리자가 넣은 날');
+  ok((G['근태 요약'] || []).some(r => r && r[1] === '다솜' && /18/.test(String(r[5]))), '엑셀 요약: 관리자가 넣은 날');
   try { cp.execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', OUT, xf], { stdio: 'ignore', timeout: 90000 }); } catch (e) {}
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
 
