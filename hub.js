@@ -20,18 +20,18 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.11.30-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.11.30-2';
-import * as PIN from './pin.js?v=2026.11.30-2';
-import { setupClose } from './close.js?v=2026.11.30-2';
-import { setupClosing } from './closing.js?v=2026.11.30-2';
-import { supProgress } from './supcalc.js?v=2026.11.30-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.11.30-2';
-import { setupMeal } from './meal.js?v=2026.11.30-2';
-import * as BD from './bday.js?v=2026.11.30-2';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.11.30-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.11.30-3';
+import * as PIN from './pin.js?v=2026.11.30-3';
+import { setupClose } from './close.js?v=2026.11.30-3';
+import { setupClosing } from './closing.js?v=2026.11.30-3';
+import { supProgress } from './supcalc.js?v=2026.11.30-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.11.30-3';
+import { setupMeal } from './meal.js?v=2026.11.30-3';
+import * as BD from './bday.js?v=2026.11.30-3';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.11.30-2';
+const VER = '2026.11.30-3';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -951,7 +951,8 @@ function secHtml() {
   else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + staffHtml() +
     '<div class="card"><h2>🔒 화면 비밀번호</h2><p class="note" style="margin:0 0 12px">인사 · 연차·근무 화면에 들어갈 때 묻는 숫자 4자리예요. 한 번 넣으면 이 창에서 30분 동안 다시 안 물어요.</p><button class="big-btn sec" data-pinchg="1">비밀번호 바꾸기</button></div>';
   else if (sec === 'field') h += fieldHtml();
-  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); h += CLG.html() + CL.html(); }
+  else if (sec === 'close' && !PIN.passed('close')) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">결산 특이사항 · 입퇴사 현황 · 출역표 · 연차 대장이 있는 화면이에요.</p><button class="big-btn" data-unlock="close">비밀번호 넣고 보기</button></div>';   // 11/29 소장님: 결산 잠금
+  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); h += CLG.html() + CL.html() + (admin && !admin.hk ? '<div class="card"><button class="big-btn sec" data-pinchg="close">🔒 결산 비밀번호 바꾸기</button></div>' : ''); }
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
@@ -1021,9 +1022,10 @@ document.addEventListener('click', e => {
   if (t.matches('a[href="./insp/"]') && !PIN.passed('insp')) { e.preventDefault(); PIN.gate('🔍 인스펙션', 'insp').then(ok => { if (ok) location.href = './insp/'; }); return; }   // 11/28 소장님: 인스펙션도 4자리
   if (t.matches('a[href="./leave/"]') && !PIN.passed()) { e.preventDefault(); PIN.gate('룸메이드 연차 · 근무').then(ok => { if (ok) location.href = './leave/'; }); return; }
   if (t.matches('a[href="./leave/"]')) return;
-  if (t.hasAttribute('data-unlock')) { PIN.gate('인사').then(ok => { if (ok) draw(); }); return; }
+  if (t.hasAttribute('data-unlock')) { const uk = t.getAttribute('data-unlock') === 'close' ? 'close' : ''; PIN.gate(uk ? '📊 결산' : '인사', uk).then(ok => { if (ok) draw(); }); return; }
   if (t.hasAttribute('data-srvgo') || t.hasAttribute('data-srvmode')) { srvAct(t); return; }
-  if (t.hasAttribute('data-pinchg')) { PIN.change(t.getAttribute('data-pinchg') === 'insp' ? 'insp' : ''); return; }
+  if (t.hasAttribute('data-pinchg')) { PIN.change(['insp', 'close'].includes(t.getAttribute('data-pinchg')) ? t.getAttribute('data-pinchg') : ''); return; }
+  if (t.hasAttribute('data-go') && t.getAttribute('data-go').split('/')[0] === 'close' && !PIN.passed('close')) { PIN.gate('📊 결산', 'close').then(ok => { if (ok) goSec('close', ''); }); return; }
   if (t.hasAttribute('data-go') && t.getAttribute('data-go').split('/')[0] === 'people' && !PIN.passed()) { PIN.gate('인사').then(ok => { if (ok) goSec('people', ''); }); return; }
   if (t.hasAttribute('data-rm')) { openRm(t.getAttribute('data-rm')); return; }
   if (t.hasAttribute('data-rmclose')) { closeRm(); return; }

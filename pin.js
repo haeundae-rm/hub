@@ -8,7 +8,9 @@ import * as S from '../rm/app/store.js';
 const KEEP = 30 * 60e3, LOCK = 5 * 60e3;
 // 🔒 화면마다 따로 (11/28 소장님: 🔍 인스펙션도 4자리) — key '' = 인사 · 연차(예전 그대로), 'insp' = 인스펙션
 //   DEF = 저장소에 아직 없을 때 쓰는 처음 비밀번호 (소금 + SHA-256 만, 숫자는 코드에 없음). 「비밀번호 바꾸기」로 저장소에 새로 정하면 그걸 씀
-const KEYS = { '': { doc: 'uploads/hubpin', ok: 'hub_pin_ok', fail: 'hub_pin_fail' }, insp: { doc: 'uploads/hubpin_insp', ok: 'hub_pin_ok_insp', fail: 'hub_pin_fail_insp', def: { salt: 'c7e1a94b5d2f0836', h: '53a1f6e69f93c93cbe2f6ec501046a8d8dd9dc958f2ec7e8ab68479f8b819c10' } } };
+const KEYS = { '': { doc: 'uploads/hubpin', ok: 'hub_pin_ok', fail: 'hub_pin_fail' }, insp: { doc: 'uploads/hubpin_insp', ok: 'hub_pin_ok_insp', fail: 'hub_pin_fail_insp', def: { salt: 'c7e1a94b5d2f0836', h: '53a1f6e69f93c93cbe2f6ec501046a8d8dd9dc958f2ec7e8ab68479f8b819c10' } },
+  // 11/29 소장님: 📊 결산도 따로 4자리 (처음 값은 소장님이 정함, 숫자는 코드에 없음)
+  close: { doc: 'uploads/hubpin_close', ok: 'hub_pin_ok_close', fail: 'hub_pin_fail_close', def: { salt: '823b3866adc1f915', h: 'd0943b3716c8cfe35c00c81f079329da2b8a4acc660bfd8660d50247bf987070' } } };
 let K = KEYS[''], DOC = K.doc, OK_KEY = K.ok, FAIL_KEY = K.fail;
 const use = key => { K = KEYS[key || ''] || KEYS['']; DOC = K.doc; OK_KEY = K.ok; FAIL_KEY = K.fail; };
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
@@ -82,7 +84,7 @@ export async function gate(what, key) {
   }
   const lk = locked();
   if (lk) { alert('비밀번호를 여러 번 틀렸어요. ' + lk + '분 뒤에 다시 해 주세요.'); return false; }
-  const v = await ask([{ title: what + ' 화면 비밀번호', text: (key === 'insp' ? '관리자용 화면이에요.' : '개인정보가 있는 화면이에요.') + ' 숫자 4자리를 넣어 주세요.' }], async v => {
+  const v = await ask([{ title: what + ' 화면 비밀번호', text: (key === 'insp' ? '관리자용 화면이에요.' : key === 'close' ? '결산(금액 · 인사) 화면이에요.' : '개인정보가 있는 화면이에요.') + ' 숫자 4자리를 넣어 주세요.' }], async v => {
     if (await sha(d.salt + ':' + v[0]) === d.h) return '';
     const n = fail();
     if (n >= 5) return '5번 틀렸어요. 5분 뒤에 다시 해 주세요.';

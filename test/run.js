@@ -295,7 +295,12 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
     S0['sup/' + D1 + '/rows/a5'] = { tab: '근태', row: [null, D1, '정비보조C', '출근', '', '', '관리자', "'09:30"], at: t(10, 0) };
     S0['sup/' + D1 + '/rows/a6'] = { tab: '근태', row: [null, D1, '정비보조C', '퇴근', '', '', '본인', ''], at: t(16, 45) };
   }, DAY.slice(0, 8) + '01');
+  await p.evaluate(h => { window.__seed['uploads/hubpin_close'] = { csv: '', kind: 'hubpin', salt: 'tst0', h }; }, 'a79afebc0f318cc6bcd1bd6d3ab1acc57eefefd9cb8cda02e8f9030f757d2c92');   // 시험용 결산 비밀번호 1234 (진짜 값은 코드에 없음)
   await p.click('[data-go="close"]'); await sleep(300);
+  ok(await p.$('.pn-box') && !/#close/.test(p.url()), '📊 결산 누르면 비밀번호 먼저 (11/29 소장님)');
+  await pin(p, ['0000']); await sleep(200);
+  ok(/맞지 않아요/.test(await p.innerText('.pn-box')), '틀린 숫자 → 「맞지 않아요」');
+  await pin(p, ['1234']); await sleep(400);
   ok(/#close/.test(p.url()) && /월 출역표/.test(await p.innerText('main')) && /연차 대장/.test(await p.innerText('main')), '결산 화면: 출역표 + 연차 대장');
   const cr0 = await p.evaluate(() => window.__reads);
   await p.click('[data-cl="make"]'); await p.waitForSelector('[data-cl="xlsx"]', { timeout: 6000 });
@@ -319,7 +324,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
   console.log('⑤-3 📋 결산마감 특이사항');
   const YM = DAY.slice(0, 7), PYM = (() => { const d = new Date(Date.UTC(+YM.slice(0, 4), +YM.slice(5, 7) - 2, 1)); return d.toISOString().slice(0, 7); })();
-  ok(/비밀번호 넣고 열기/.test(await p.innerText('main')), '특이사항은 화면 비밀번호 먼저');
+  ok(!/비밀번호 넣고 열기/.test(await p.innerText('main')) && !!(await p.$('[data-cs="add"]')), '특이사항은 결산 비밀번호로 같이 열림 (인사 비밀번호 따로 안 물음)');
   await p.evaluate(() => { window.__seed['staff/s1'].docs = { c: 1, a: 2, i: 0, b: 1 }; });
   const ymOf = (n) => { const d = new Date(Date.UTC(+DAY.slice(0, 4), +DAY.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   await p.evaluate(([a, b2, c2, d2, e2]) => { const S = window.__seed;
@@ -332,7 +337,8 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
     S['leave_people/pA'] = { name: '연차가', hire: e2, quit: '' };                      // 연차 명단에만 → 이번 달 5년
     S['leave_people/pB'] = { name: '근속 가', hire: a, quit: '' }; },                    // 직원 명단과 같은 사람 → 한 번만
     [(+DAY.slice(0, 4) - 1) + DAY.slice(4, 8) + '05', (+ymOf(1).slice(0, 4) - 10) + ymOf(1).slice(4) + '-03', (+ymOf(-2).slice(0, 4) - 1) + ymOf(-2).slice(4) + '-10', (+ymOf(-1).slice(0, 4) - 3) + ymOf(-1).slice(4) + '-20', (+DAY.slice(0, 4) - 5) + DAY.slice(4, 8) + '01']);
-  await p.click('[data-cs="unlock"]'); await pin(p, ['1234', '1234']); await p.waitForSelector('[data-cs="add"]', { timeout: 6000 });
+  await p.click('[data-cs="reload"]'); await sleep(600);   // 위에서 넣은 자료로 다시 읽음 (예전엔 비밀번호 넣을 때 처음 읽었음)
+  await p.waitForSelector('[data-cs="add"]', { timeout: 6000 });
   const addItem = async (o) => {
     await p.click('[data-cs="add"]'); await p.waitForSelector('[data-csf="name"]');
     await p.fill('[data-csf="name"]', o.name); await p.selectOption('[data-csf="dept"]', o.dept); await p.selectOption('[data-csf="type"]', o.type);

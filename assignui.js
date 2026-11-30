@@ -59,8 +59,8 @@ function keyOn(x) {
 //   → 저층 먼저, 담당이 출근한 층의 방은 3개 층 높은 것처럼 봄 (48/68)
 const KEY_ON_FLOORS = 3;
 // 그 타입에서 남길 수 있는 방을 엔진 순서대로 (저층 먼저 · 담당 출근 층은 3개 층 높은 것처럼)
-// 11/29 소장님: 이월(3) 방은 가장 나중에 남김 — 어제 남긴 방이 이틀 연속 미정비가 되지 않게
-const carrySc = x => x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0) + (String(x.st).trim() === '3' ? 1000 : 0);
+// 11/29 17:48 소장님: 이월(3) 방을 꼭 정비해야 한다는 규칙은 없음 → 이월 방도 다른 방과 똑같이 봄 (낮에 넣었던 '이월은 가장 나중' 뺌)
+const carrySc = x => x.floor + (keyOn(x) ? KEY_ON_FLOORS : 0);
 function carryOrder(t) {
   return A.data.rooms.filter(x => isTarget(x) && !blk(x.room) && typeOf(x.room) === t && !carryBlock(x))
     .map(x => Object.assign({ sc: carrySc(x) }, x)).sort((p, q2) => p.sc - q2.sc || p.room - q2.room);
@@ -688,7 +688,7 @@ function carryHtml() {
   const esc = H.esc, { cnt, ok, pre } = carryCan();
   const g = gapInfo(), sumQ = Object.values(toPick(A.cq)).reduce((a, b) => a + (Number(b) || 0), 0), need = carryNeed(), np = Object.values(pre).reduce((a, b) => a + b, 0);
   let h = '<div class="card"><h2>📦 미정비 남기기 <small>프런트와 협의한 타입별 수량</small></h2>' +
-    '<p class="note" style="margin:0 0 8px">미정비 = 어제 이월(3) + 오늘 퇴실 · 퇴실 예정 중 배정 안 되는 방. 타입마다 <b>오늘 미정비 전체</b>(프런트가 말한 숫자' + (np ? ', 이미 \'미정비\' 표시 · 🚧 기간 작업 ' + np + '실 포함' : '') + ')를 적고 <b>👆 직접 선택</b>(정비보고서 격자에서 누르기) 또는 <b>🤖 엔진이 고르기</b>(저층부터 · 담당이 출근한 층과 이월 방은 뒤로)를 누르세요. 로얄 · 2901 · VIP · 테마 · 단체 · 시간 지정 · 당직 · 재실 · 늦은퇴실 · 우선정비 · 장기 투숙은 남기지 않아요.</p>' +
+    '<p class="note" style="margin:0 0 8px">미정비 = 어제 이월(3) + 오늘 퇴실 · 퇴실 예정 중 배정 안 되는 방. 타입마다 <b>오늘 미정비 전체</b>(프런트가 말한 숫자' + (np ? ', 이미 \'미정비\' 표시 · 🚧 기간 작업 ' + np + '실 포함' : '') + ')를 적고 <b>👆 직접 선택</b>(정비보고서 격자에서 누르기) 또는 <b>🤖 엔진이 고르기</b>(저층부터 · 담당이 출근한 층은 뒤로)를 누르세요. 로얄 · 2901 · VIP · 테마 · 단체 · 시간 지정 · 당직 · 재실 · 늦은퇴실 · 우선정비 · 장기 투숙은 남기지 않아요.</p>' +
     (g ? (need >= 1 ? '<p class="' + (Math.abs(cqUnits(toPick(A.cq)) - need) < 1 ? 'okbox' : 'err') + '" style="margin:0 0 8px">정비할 방이 출근자 유닛보다 <b>' + need + '유닛</b> 많아요 → <b>' + need + '유닛</b>을 더 남기면 딱 맞아요' : '<p class="okbox" style="margin:0 0 8px">정비할 방과 출근자 유닛이 이미 맞아요 (남길 필요 없음)') + ' · <span id="cqsum">' + cqSumTxt(need) + '</span></p>' : '') +
     (A.cqAuto ? '<p class="note" style="margin:0 0 8px;color:#1E6FB8">🤖 수량은 엔진이 저층부터 고를 때의 숫자로 미리 적어 뒀어요 — <b>프런트와 협의한 숫자로 고쳐 주세요</b></p>' : '') +
     '<div class="cf-grid" style="grid-template-columns:auto 1fr auto"><b>타입</b><b>대상 (남길 수 있는 방' + (np ? ' · 이미 표시' : '') + ')</b><b>오늘 미정비</b>';
