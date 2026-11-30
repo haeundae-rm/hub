@@ -3,11 +3,11 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.11.29-7';
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.11.29-7';
+import { DEF_CFG, compare } from './assign.js?v=2026.11.30-2';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.11.30-2';
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.11.29-7';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.11.30-2';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -480,7 +480,7 @@ function saveDay(extra) {
   const d = Object.assign({ date: A.date, at: H.S.SERVER_TIME, by: (H.admin() || {}).label || '' }, extra || {});
   if (!extra || !extra.hk) Object.assign(d, { engine: s.engine, final: s.final, edits: s.edits, nEdits: s.edits.length, stats: s.stats, input: s.input, ver: VER });
   else d.engineHk = s.engine;
-  H.S.merge('asg_days/' + A.date, d).catch(e => H.logErr && H.logErr('자동배정 매일 기록', e));
+  return H.S.merge('asg_days/' + A.date, d).catch(e => H.logErr && H.logErr('자동배정 매일 기록', e));
 }
 function openNote() {
   import(new URL('./asgnote.js?v=' + (new URL(import.meta.url).searchParams.get('v') || VER), import.meta.url).href).then(m => m.openNotes(H, { snap: snapshot() })).catch(e => { A.err = '배정 의견 화면을 못 불러왔어요: ' + (e && e.message || e); draw(); });
@@ -591,7 +591,8 @@ async function confirmApp() {
     const log = { at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: data.by, k: 'assign', n: Object.keys(ch).length, ch, cards: cards.map(c => c.n + ' ' + c.u).join(', ') };
     if (S.batch) await S.batch([{ op: 'merge', path: 'jbr/' + A.date, data }, { op: 'add', path: 'jbr/' + A.date + '/log', data: log }]);
     else { await S.merge('jbr/' + A.date, data); await S.add('jbr/' + A.date + '/log', log).done; }
-    saveDay({ sentAt: Date.now(), src: 'app', live });
+    // 11/30: 넣기 뒤 겹창이 바로 닫혀 매일 기록(asg_days)이 서버에 닿기 전에 끊기던 것 → 최대 5초 기다린 뒤 닫음
+    await Promise.race([saveDay({ sentAt: Date.now(), src: 'app', live }), new Promise(r => setTimeout(r, 5000))]);
     // 11/28 A안 (첫 실전: 확정 = 바로 휴대폰이라 하우스키퍼가 확정을 못 누르고 엑셀로 감): 넣기만 하고 닫음 → 격자에서 고친 뒤 「📱 메이드 휴대폰 보내기」
     close();
   } catch (e) { A.err = '확정하지 못했어요: ' + (e && e.message || e); draw(); }
