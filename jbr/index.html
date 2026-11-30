@@ -1736,20 +1736,70 @@ const stText = x => !x ? '' : x.yl && !x.st ? '연박' : /간단/.test(x.st) ? '
 const dlab = ds => (+ds.slice(5, 7)) + '월 ' + (+ds.slice(8)) + '일(' + '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()] + ')';
 const srcOf = ds => (P.days[ds] && P.days[ds].src === 'app' ? '앱' : '엑셀 사본');
 function sumLine(ds) { const c = calc(ds); return '금일 정비수 ' + c.fam + ' · 로얄 ' + c.roy + ' · 정비 인원 ' + c.ppl + ' · 인당 ' + c.avg.toFixed(1) + ' · 미정비 ' + c.mij + ' · 재실 ' + c.jae + ' · 간단 ' + c.gan * 0.5 + ' · 청구 정비수 ' + c.total + ' · 완료 ' + c.fin + '/' + c.asg + ' · 자료: ' + srcOf(ds); }
+// 11/30 소장님 「월 전체 엑셀도 당일 출력처럼 깔끔하게 (예전 엑셀 레포트처럼)」 → 날짜 시트 = 🖨 인쇄와 같은 3쪽 (A4 가로)
+//   1쪽 = 제목 · 요약 칸 · 위층 절반 / 2쪽 = 아래층 절반 / 3쪽 = 메이드별 배정 · 객실 유형별 · 생수 · 단체 · 휴무
+//   층마다 3줄 (호실 = 상태 색 · 정비자 = 굵게 · 메모 = 작게) · 층 칸은 3줄 합침 · 단체 = 호실 칸 위 굵은 색 선 · 완료 = 초록 ✓
+const XC = { s1: '#B6EAB6', s2: '#FFB257', s3: '#C4C4C4', s4: '#A9CDEE', yl: '#FFF27A', q6: '#E9E4F7', navy: '#1B2A4A', line: '#9AA3AF', ok: '#1E7F4D' };
 function gridSheet(ds, name) {
-  const d = dayData(ds), fl = {}, rows = [];
-  P.rooms.forEach((r, i) => { const f = +r.slice(0, -2); (fl[f] = fl[f] || {})[+r.slice(-2)] = i; });
-  rows.push([{ v: dlab(ds) + ' 정비보고서 · 한화리조트 해운대', s: 'title' }], [{ v: sumLine(ds), s: 'sub' }], []);
-  rows.push([{ v: '층', s: 'head' }].concat(Array.from({ length: 17 }, (_, k) => ({ v: String(k + 1).padStart(2, '0') + '호', s: 'head' }))));
-  Object.keys(fl).map(Number).sort((a, b) => b - a).forEach(f => {
-    const a = [{ v: f + 'F', s: 'cellb' }], b = [{ v: '정비자', s: 'foot' }], m = [{ v: '메모', s: 'foot' }];
-    for (let k = 1; k <= 17; k++) { const i = fl[f][k]; if (i == null) { a.push({ v: '', s: 'cell' }); b.push({ v: '', s: 'cell' }); m.push({ v: '', s: 'cell' }); continue; }
-      const x = d.rooms[i], r = P.rooms[i];
-      a.push({ v: r + ' ' + stText(x), s: x && x.done ? 'done' : 'num' }); b.push({ v: (x && x.nm) || '', s: 'cellb' });
-      m.push({ v: [x && x.m1, x && x.m2].filter(Boolean).join(' · ') + (x && x.done ? (x.m1 || x.m2 ? ' ' : '') + '✓완료' : ''), s: 'foot' }); }
-    rows.push(a, b, m); });
-  rows.push([], [{ v: '상태: 퇴실(1) · 재실(2) · 이월(3, 전일 미정비) · 예정(4, 금일 퇴실 예정) · 간단 · 연박 · 공실 / 초록 = 완료', s: 'foot' }]);
-  return { name, rows, cols: [7].concat(Array(17).fill(11.5)), freeze: 4 };
+  const d = dayData(ds), c = calc(ds), gi = gIndex(d), wa = waterOf(ds), N = 17, W = N + 1, L = XC.line;
+  const F = {}; P.rooms.forEach((r, i) => { const f = +r.slice(0, -2); (F[f] = F[f] || {})[+r.slice(-2)] = i; });
+  const floors = Object.keys(F).map(Number).sort((a, b) => b - a), half = Math.ceil(floors.length / 2);
+  const rows = [], merge = [], heights = {}, breaks = [], cl = X_.col, put = (ri, h) => { heights[ri] = h; };
+  const span = (ri, a, b) => { if (b > a) merge.push(cl(a) + (ri + 1) + ':' + cl(b) + (ri + 1)); };
+  const fillRow = (cells, s) => { for (let k = 0; k < W; k++) if (!cells[k]) cells[k] = { v: '', s }; return cells; };
+  const DW = '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()], made = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  const head = sub => { const ri = rows.length, s = { b: 1, sz: 14, c: XC.navy, bd: { b: ['medium', XC.navy] }, v: 'bottom' }, r = fillRow([{ v: '정비보고서 ' + ds + ' (' + DW + ')', s }], s);
+    r[7] = { v: sub, s: { sz: 8.5, c: '#555555', bd: { b: ['medium', XC.navy] }, v: 'bottom' } }; r[13] = { v: '출력 ' + made + ' · ' + srcOf(ds), s: { sz: 8, c: '#777777', h: 'right', bd: { b: ['medium', XC.navy] }, v: 'bottom' } };
+    span(ri, 0, 6); span(ri, 7, 12); span(ri, 13, W - 1); rows.push(r); put(ri, 24); rows.push([]); put(ri + 1, 5); };
+  // 요약 칸 (인쇄 위 줄과 같은 8개 · 생수는 3쪽)
+  const kpis = () => { const K = [['금일 정비수', c.fam], ['로얄', c.roy], ['정비 인원', c.ppl], ['인당', +c.avg.toFixed(1)], ['미정비', c.mij], ['재실', c.jae], ['간단(유닛)', c.gan * 0.5], ['완료', c.fin + ' / ' + c.asg]];
+    const ri = rows.length, a = [], b = [], ls = { sz: 7.5, c: '#555555', bg: '#F4F6FA', h: 'center', bd: { t: ['thin', L], l: ['thin', L], r: ['thin', L] } }, vs = { b: 1, sz: 12, c: XC.navy, bg: '#F4F6FA', h: 'center', bd: { b: ['thin', L], l: ['thin', L], r: ['thin', L] } };
+    K.forEach(([k, v], j) => { const x = 1 + j * 2; a[x] = { v: k, s: ls }; a[x + 1] = { v: '', s: ls }; b[x] = { v, s: vs }; b[x + 1] = { v: '', s: vs }; span(ri, x, x + 1); span(ri + 1, x, x + 1); });
+    rows.push(a, b, []); put(ri, 12); put(ri + 1, 18); put(ri + 2, 5); };
+  const cellOf = i => { const x = d.rooms[i], r = P.rooms[i];
+    const g = r in gi ? GCOL[gi[r] % 10] : '', top = g ? ['thick', g] : ['thin', L], side = { l: ['thin', L], r: ['thin', L] };
+    if (!x) return [{ v: r, s: { sz: 7, c: '#444444', h: 'center', bd: Object.assign({ t: top }, side) } }, { v: '', s: { bd: side } }, { v: '', s: { bd: Object.assign({ b: ['thin', L] }, side) } }];
+    const k = /^[1-4]$/.test(x.st) ? 's' + x.st : /간단/.test(x.st) ? 'q6' : x.yl ? 'yl' : '';
+    const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ');
+    return [{ v: r + (x.done ? ' ✓' : ''), s: Object.assign({ b: 1, sz: 7.5, c: x.done ? XC.ok : '#222222', h: 'center', bd: Object.assign({ t: top }, side) }, k ? { bg: XC[k] } : {}) },
+      { v: nmShort(r, x), s: { b: 1, sz: 10, h: 'center', shrink: 1, bd: side } },
+      { v: memo, s: { sz: 6.5, c: '#333333', h: 'center', v: 'top', wrap: 1, bd: Object.assign({ b: ['thin', L] }, side) } }]; };
+  const grid = fl => fl.forEach(f => { const ri = rows.length, a = [], b = [], m = [], fs = { b: 1, sz: 9, bg: '#EEF0F3', h: 'center', bd: 'all' };
+    a[0] = { v: f + 'F', s: fs }; b[0] = { v: '', s: fs }; m[0] = { v: '', s: fs }; merge.push('A' + (ri + 1) + ':A' + (ri + 3));
+    for (let k = 1; k <= N; k++) { const i = F[f][k]; if (i == null) continue; const [p, q, o] = cellOf(i); a[k] = p; b[k] = q; m[k] = o; }
+    rows.push(a, b, m); put(ri, 11); put(ri + 1, 13.5); put(ri + 2, 12); });
+  const legend = () => { const ri = rows.length, a = [], it = [['1 퇴실', XC.s1], ['2 재실', XC.s2], ['3 이월', XC.s3], ['4 예정', XC.s4], ['5 연박', XC.yl], ['6 간단', XC.q6]];
+    rows.push([]); put(ri, 4);
+    it.forEach(([t, bg], j) => { a[1 + j] = { v: t, s: { sz: 7.5, bg, h: 'center', bd: 'all' } }; });
+    a[7] = { v: '✓ 정비 완료', s: { b: 1, sz: 7.5, c: XC.ok, h: 'center' } };
+    d.groups.forEach((g, k) => { const j = 9 + k * 2; if (j + 1 >= W) return; a[j] = { v: g.name + (g.time ? ' ' + g.time : ''), s: { b: 1, sz: 7.5, c: '#FFFFFF', bg: GCOL[k % 10], h: 'center', shrink: 1 } }; a[j + 1] = { v: '', s: { bg: GCOL[k % 10] } }; span(ri + 1, j, j + 1); });
+    rows.push(a); put(ri + 1, 13); };
+  // ── 1 · 2쪽: 격자
+  head('1/3 · 객실 현황 ' + floors[0] + '~' + floors[half - 1] + '층'); kpis(); grid(floors.slice(0, half)); legend();
+  breaks.push(rows.length); head('2/3 · 객실 현황 ' + floors[half] + '~' + floors[floors.length - 1] + '층'); grid(floors.slice(half)); legend();
+  // ── 3쪽: 메이드별 배정 (인쇄 3쪽과 같은 표)
+  breaks.push(rows.length); head('3/3 · 메이드별 배정');
+  const mine = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { (mine[n] = mine[n] || []).push(i); }); });
+  const work = d.cards.filter(k => !/휴|퇴사|공란/.test(k.u)), off = d.cards.filter(k => /휴/.test(k.u)).map(k => k.n), gone = d.cards.filter(k => /퇴사/.test(k.u)).map(k => k.n);
+  const names = [...new Set(work.map(k => k.n).concat(Object.keys(mine)))];
+  const th = { b: 1, sz: 9, c: '#FFFFFF', bg: XC.navy, h: 'center', bd: 'all' }, td = (o = {}) => Object.assign({ sz: 9, h: 'center', bd: 'all' }, o);
+  const table = (cols, data, z) => {   // cols = [[제목, 시작열, 끝열, 모양]]
+    let ri = rows.length; const h = []; cols.forEach(([t, a, b]) => { h[a] = { v: t, s: th }; for (let k = a + 1; k <= b; k++) h[k] = { v: '', s: th }; span(ri, a, b); }); rows.push(h); put(ri, 16);
+    data.forEach((vals, n) => { ri = rows.length; const r = [], bg = z && n % 2 ? { bg: '#F7F9FC' } : {}; let lines = 1;
+      cols.forEach(([, a, b, o], j) => { const s = td(Object.assign({}, bg, o || {})); r[a] = { v: vals[j], s }; for (let k = a + 1; k <= b; k++) r[k] = { v: '', s }; span(ri, a, b);
+        if (o && o.wrap) lines = Math.max(lines, Math.ceil(String(vals[j]).length / ((b - a + 1) * 9))); });
+      rows.push(r); put(ri, 15 * lines); }); };
+  table([['#', 0, 0], ['이  름', 1, 2, { b: 1 }], ['카드', 3, 3], ['유닛', 4, 4, { b: 1 }], ['객실', 5, 5], ['완료', 6, 6], ['배정 객실', 7, W - 1, { h: 'left', wrap: 1, ind: 1 }]],
+    names.map((n, k) => { const L2 = mine[n] || [], card = d.cards.find(q => q.n === n);
+      return [k + 1, n + (card && card.in ? ' (IN)' : '') + (!card ? ' (카드 없음)' : ''), card ? (isNaN(+card.u) || card.u === '' ? card.u : +card.u) : '', c.per[n] || 0, L2.length, L2.filter(i => d.rooms[i].done).length, compress(L2.map(i => P.rooms[i]))]; }), 1);
+  const sec = t => { const ri = rows.length; rows.push([], [{ v: t, s: { b: 1, sz: 10.5, c: XC.navy } }]); put(ri, 8); put(ri + 1, 18); };
+  sec('객실 유형별 수량 · 생수 사용');
+  table(WTYPES.map((t, k) => [t[1] + ' (' + t[2] + ')', 1 + k * 2, 2 + k * 2]).concat([['생수 사용', 15, 16, { b: 1 }]]), [WTYPES.map(t => wa.n[t[0]]).concat([wa.total + '병'])]);
+  if (d.groups.length) { sec('단체');
+    table([['단체', 1, 4, { b: 1, h: 'left', ind: 1 }], ['입실 · 안내', 5, 7], ['실수', 8, 8], ['객실', 9, W - 1, { h: 'left', wrap: 1, ind: 1 }]], d.groups.map(g => [g.name, g.time || '', g.rooms.length, compress(g.rooms)])); }
+  if (off.length || gone.length) { sec('휴무 · 퇴사');
+    [off.length ? '휴무 ' + off.length + '명: ' + off.join(', ') : '', gone.length ? '퇴사: ' + gone.join(', ') : ''].filter(Boolean).forEach(t => { const ri = rows.length; rows.push([{ v: '', s: {} }, { v: t, s: { sz: 9, wrap: 1, v: 'top' } }]); span(ri, 1, W - 1); put(ri, 15 * Math.ceil(t.length / 150)); }); }
+  return { name, rows, merge, heights, breaks, cols: [5].concat(Array(N).fill(8)), scale: 76, margin: 0.3, center: 1 };
 }
 function listSheet(ds) {
   const d = dayData(ds), rows = [[{ v: dlab(ds) + ' 객실 목록', s: 'title' }], [{ v: sumLine(ds), s: 'sub' }], [],
@@ -1912,7 +1962,7 @@ let X_ = null;
 async function xlOut(kind, btn, which) {
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.11.30-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.01-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -1920,7 +1970,11 @@ async function xlOut(kind, btn, which) {
       const R = drawClose({ m }), ds = R.ds, src = ds.map(srcOf), nE = src.filter(x => x !== '앱').length, nA = src.length - nE;
       const sub = '한화리조트 해운대 · 앱 계산 (' + ds.length + '일: 엑셀 사본 ' + nE + '일' + (nA ? ' · 앱 ' + nA + '일' : '') + ') · 정비 단가 ' + OPT.rate.toLocaleString() + '원 · 연장 ' + OPT.otMin + ' 이상 −' + OPT.otBase + ' × ' + OPT.ot.toLocaleString() + '원 · 교육생 청구 ' + (OPT.trainee ? '포함' : '제외');
       const kp = [['정비수 (청구 기준)', R.S], ['청구 금액 (원)', R.S * OPT.rate], ['연장근로 유닛', R.OT], ['연장근로 금액 (원)', R.OT * OPT.ot], ['로얄 (실)', R.roy], ['패밀리 정비수', R.fam], ['교육생 유닛 (청구 포함분)', R.trS], ['명단 (명)', R.names.length], ['날짜 수', ds.length]];
-      const sum = { name: '요약', rows: [[{ v: ym + ' 객실 정비 결산', s: 'title' }], [{ v: sub, s: 'sub' }], []].concat(kp.map(([k, v]) => [{ v: k, s: 'kpil' }, { v, s: 'kpiv' }])).concat([[], [{ v: '날짜별 자료: ' + ds.map((x, i) => (+x.slice(8)) + '일 ' + src[i]).join(' · '), s: 'foot' }]]), cols: [26, 18] };
+      // 11/30: 요약도 표 모양 (선 · 천 단위 쉼표 · 금액 「원」 · 가운데 맞춤)
+      const kl = { sz: 10, c: '#374151', bg: '#F4F6FA', bd: 'all', ind: 1 }, kv = nf => ({ b: 1, sz: 13, c: '#1B2A4A', h: 'right', bd: 'all', ind: 1, nf });
+      const sum = { name: '요약', rows: [[{ v: ym + ' 객실 정비 결산', s: 'title2' }], [{ v: sub, s: 'sub' }], [], [{ v: '항  목', s: { b: 1, c: '#FFFFFF', bg: '#1B2A4A', h: 'center', bd: 'all' } }, { v: '값', s: { b: 1, c: '#FFFFFF', bg: '#1B2A4A', h: 'center', bd: 'all' } }]]
+        .concat(kp.map(([k, v]) => [{ v: k, s: kl }, { v, s: kv(/원/.test(k) ? '#,##0"원"' : /유닛/.test(k) ? '' : '#,##0') }]))
+        .concat([[], [{ v: '날짜별 자료: ' + ds.map((x, i) => (+x.slice(8)) + '일 ' + src[i]).join(' · '), s: 'foot' }]]), cols: [30, 22], merge: ['A' + (kp.length + 6) + ':B' + (kp.length + 6)], heights: Object.assign({ 0: 34, 3: 22, [kp.length + 5]: 15 * Math.ceil(ds.length / 6) }, Object.fromEntries(kp.map((_, i) => [4 + i, 24]))) };
       sheets = [sum, shRoom(R), shBill(R), shOt(R), shUnit(R)].concat(shAtt(R))
         .concat([awardSheet(m, R)]).concat(ds.map(x => gridSheet(x, (+x.slice(8)) + '일')));
       fn = '정비결산_' + m + '.xlsx';
@@ -1998,6 +2052,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.11.30-1"></script>
+<script type="module" src="jbr.js?v=2026.12.01-1"></script>
 </body>
 </html>
