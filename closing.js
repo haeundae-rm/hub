@@ -220,7 +220,7 @@ export function setupClosing(c) {
 
   // ---------- 화면
   function html() {
-    if (!PIN.passed()) return '<div class="card"><h2>📋 결산마감 특이사항</h2><p class="note" style="margin:0 0 12px">금액 · 인사 내용이 있어 화면 비밀번호를 물어요.</p><button class="big-btn" data-cs="unlock">🔒 비밀번호 넣고 열기</button></div>';
+    if (!PIN.passed('close')) return '<div class="card"><h2>📋 결산마감 특이사항</h2><p class="note" style="margin:0 0 12px">금액 · 인사 내용이 있어 화면 비밀번호를 물어요.</p><button class="big-btn" data-cs="unlock">🔒 비밀번호 넣고 열기</button></div>';
     if (!st.items && !st.busy && !st.err) setTimeout(() => load(false), 0);
     const M = st.ym;
     let h = '<div class="card cs"><h2>📋 결산마감 특이사항 <button class="ref" data-cs="reload">' + (st.busy ? '읽는 중…' : '↻') + '</button></h2>' +
@@ -502,8 +502,8 @@ export function setupClosing(c) {
   document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('[data-cs]'); if (!t || t.tagName === 'SELECT') return;
     const k = t.getAttribute('data-cs'), id = t.getAttribute('data-id');
-    if (k === 'unlock') { if (await PIN.gate('결산')) c.draw(); return; }
-    if (!PIN.passed()) { c.draw(); return; }
+    if (k === 'unlock') { if (await PIN.gate('📊 결산', 'close')) c.draw(); return; }
+    if (!PIN.passed('close')) { c.draw(); return; }
     if (k === 'reload') { st.notes = {}; st.staff = null; st.lp = null; load(true); }
     else if (k === 'prev' || k === 'next') { st.ym = ymAdd(st.ym, k === 'prev' ? -1 : 1); st.form = st.hrForm = null; c.draw(); await loadNote(st.ym); c.draw(); }
     else if (k === 'filter') { st.filter = t.getAttribute('data-v'); c.draw(); }
