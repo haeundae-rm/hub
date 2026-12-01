@@ -247,6 +247,12 @@ print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr
     await p.evaluate(() => { window.__deny = null; }); await p.click('[data-ha="done"]'); await sleep(400);
     const REC2 = await p.evaluate(k => window.__seed[k], RK);
     ok(/앱에도 기록했어요/.test(await p.innerText('#hap')) && REC2.hist.length === 2, '다시 확정 → 기록 덮어쓰기 · 기록 2번');
+    // 🗓️ 확정 스케줄 화면(다른 기기)에서 고친 게 더 새것 → 이 컴퓨터 창을 열면 받아 옴 (사진은 그대로)
+    const old0 = REC2.D.rows[0].v[0], nv = old0 === 'A' ? 'B' : 'A';
+    await p.evaluate(([k, v]) => { const r = window.__seed[k]; r.D.rows[0].v[0] = v; r.upd = '2099-01-01T00:00:00.000Z'; r.updBy = '부소장'; }, [RK, nv]);
+    await p.click('[data-ha="x"]'); await sleep(300); await p.evaluate(() => { location.hash = location.hash; }); 
+    await p.click('[data-ha="open"][data-k="mihwa"]'); await p.waitForSelector('table.ha-t'); await sleep(200);
+    ok(/받아왔어요/.test(await p.innerText('#hap')) && await p.$eval('#hap td[data-r="0"][data-i="0"]', t => t.innerText) === nv && await p.evaluate(() => document.querySelectorAll('.ha-pic').length) > 0, '다른 기기에서 고친 표 받아옴 (첫 칸 ' + old0 + '→' + nv + ') · 사진 그대로');
     ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ').slice(0, 200));
     // 크기별
     console.log('⑥ 크기별 (1000 · 1093 · 1288 · 1440 · 휴대폰)');

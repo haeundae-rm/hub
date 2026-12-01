@@ -299,6 +299,7 @@ async function dbPut(k, v) { MEM[k] = v; const db = await idb(); if (!db) return
 async function dbDel(k) { delete MEM[k]; const db = await idb(); if (!db) return; return new Promise(res => { try { const t = db.transaction('t', 'readwrite'); t.objectStore('t').delete(k); t.oncomplete = () => res(); t.onerror = () => res(); } catch (e) { res(); } }); }
 const KEY = (kind, ym) => kind + '_' + ym;
 const REC = (kind, ym) => 'close_rec/hand_' + kind + '_' + ym;
+const recStamp = r => String((r && (r.upd || r.done)) || '');   // 서버 확정본이 마지막으로 바뀐 때 (확정 · 🗓️ 화면에서 고침)
 // 서버에 올릴 확정본: 표 · 확인 안 끝난 칸 표시 · 종이 메모 · 검수 · 확정 시각만 (사진 · 칸 위치 · AI 원문 빼고)
 export function recOf(D) {
   const o = v => (v == null ? '' : v);
@@ -526,7 +527,7 @@ export function setupHand(c) {
       const s = sum[KEY(k, ym)];
       if (!r) return s && s.done ? '<small class="w">☁ 앱 기록 없음 — 창을 열고 「✅ 확정」을 다시 누르면 남아요</small>' : '';
       const same = s && s.done && s.done === r.done;
-      return '<small class="ok">☁ 앱 기록 · 확정 ' + esc(String(r.done || '').slice(5, 16).replace('T', ' ')) + (r.by ? ' · ' + esc(r.by) : '') + (s && s.done && !same ? ' (이 컴퓨터 확정과 다름)' : '') + '</small>'; };
+      return '<small class="ok">☁ 앱 기록 · 확정 ' + esc(String(r.done || '').slice(5, 16).replace('T', ' ')) + (r.by ? ' · ' + esc(r.by) : '') + (r.upd ? ' · 고침 ' + esc(String(r.upd).slice(5, 16).replace('T', ' ')) : '') + (s && s.done && !same && !r.upd ? ' (이 컴퓨터 확정과 다름)' : '') + '</small>'; };
     const line0 = k => { const s = sum[KEY(k, ym)], r = srv[KEY(k, ym)];
       if (!s && r && !r.err) return '<small class="ok">✅ 확정 · ' + ((r.D && r.D.rows) || []).length + '줄 (다른 컴퓨터)</small>';
       if (!s) return '<small>' + (sum.hasOwnProperty(KEY(k, ym)) ? '아직 없음 · 출근부 사진을 올려 주세요' : '…') + '</small>';
@@ -538,16 +539,26 @@ export function setupHand(c) {
     return '<div class="card ha-card"><h2>🧖 사우나 · 🧹 미화 근태현황</h2><p class="note" style="margin:0 0 12px">손으로 쓴 출근부 사진을 올리면 AI가 표로 옮겨요. 애매한 칸은 노란색으로 알려 주고, 고친 뒤 「다시 검수」로 한 번 더 대조해요. 엑셀로 받을 수 있어요.</p>' +
       '<div class="ha-ym"><button class="ref" data-ha="prev" aria-label="이전 달">‹</button><b>' + ymWord(ym) + '</b><button class="ref" data-ha="next" aria-label="다음 달"' + (ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
       '<div class="ha-two">' + Object.keys(KINDS).map(k => '<button data-ha="open" data-k="' + k + '"><b>' + KINDS[k].ic + ' ' + KINDS[k].t + '</b>' + line(k) + '</button>').join('') + '</div>' +
+      '<a class="big-btn sec linkbtn" href="./hand/view.html#' + ym + '" style="margin-top:10px">🗓️ 확정 스케줄 보기 · 고치기 <small>(어느 기기에서든)</small></a>' +
       '<p class="note">작업 중인 사진과 표는 이 컴퓨터에만 저장돼요. 「✅ 확정」한 표는 ☁ 앱에도 기록돼요 (사진은 빼고 · 소장 · 부소장만 봄) — 다른 컴퓨터에서도 보고 엑셀로 받을 수 있어요.</p></div>';
   }
 
   // ----- 창
   async function open(kind) {
-    let D = await dbGet(KEY(kind, ym)), ro = false;
-    if (!D) { let r = srv[KEY(kind, ym)]; if (r === undefined) { try { r = await S.get(REC(kind, ym)); } catch (e) { r = null; } }
-      if (r && r.D && (r.D.rows || []).length) { ro = true; D = Object.assign({ photos: [], ai: {}, flag: {}, notes: [] }, JSON.parse(JSON.stringify(r.D))); D.rows.forEach(x => { x.pts = null; }); } }
+    let D = await dbGet(KEY(kind, ym)), ro = false, pulled = '';
+    let r = srv[KEY(kind, ym)]; if (r === undefined || (r && r.err)) { try { r = await S.get(REC(kind, ym)); srv[KEY(kind, ym)] = r; } catch (e) { r = null; } }
+    if (!D) {
+      if (r && r.D && (r.D.rows || []).length) { ro = true; D = Object.assign({ photos: [], ai: {}, flag: {}, notes: [] }, JSON.parse(JSON.stringify(r.D))); D.rows.forEach(x => { x.pts = null; }); }
+    } else if (r && r.D && (r.D.rows || []).length && recStamp(r) > (D.syncAt || D.done || '')) {
+      // 12/1: 🗓️ 확정 스케줄 화면(hand/view.html · 다른 기기)에서 고친 게 더 새것 → 표는 그걸로, 사진 · 칸 위치(pts)는 이 컴퓨터 것 그대로
+      const pts = {}; D.rows.forEach(x => { pts[x.id] = x.pts; });
+      const R = JSON.parse(JSON.stringify(r.D));
+      D = Object.assign({}, D, { rows: R.rows.map(x => Object.assign(x, { pts: pts[x.id] || null })), flag: R.flag || {}, notes: R.notes || D.notes || [], done: R.done || D.done, syncAt: recStamp(r) });
+      await dbPut(KEY(kind, ym), JSON.parse(JSON.stringify(D)));
+      pulled = '☁ ' + (r.upd ? (r.updBy || '') + ' ' + String(r.upd).slice(5, 16).replace('T', ' ') + '에 확정 스케줄 화면에서 고친' : '다른 기기에서 확정한') + ' 표를 받아왔어요 (사진은 이 컴퓨터 것 그대로).';
+    }
     D = D || { photos: [], rows: [], flag: {}, ai: {}, notes: [] };
-    P = { kind, ym, D, ro, busy: '', err: '', msg: '', sel: null };
+    P = { kind, ym, D, ro, busy: '', err: '', msg: pulled, sel: null };
     document.body.classList.add('sb-lock'); draw();
     try { history.pushState(Object.assign({}, history.state, { hap: 1 }), ''); } catch (e) {}
   }
@@ -594,7 +605,7 @@ export function setupHand(c) {
     let h = P.ro ? '' : stepsHtml(D);
     if (P.err) h += '<div class="ha-err">' + esc(P.err) + '</div>';
     if (P.msg) h += '<div class="ha-busy" style="background:#E3F4EA;color:#1E6B47">' + esc(P.msg) + '</div>';
-    if (P.ro) h += '<div class="ha-box ha-ro"><h3>☁ 앱 기록 (다른 컴퓨터에서 확정한 표)</h3><p class="note" style="margin:0">확정 ' + esc(String(D.done || '').slice(5, 16).replace('T', ' ')) + ' · 사진은 확정한 컴퓨터에만 있어요. 여기선 보기 · 엑셀 받기만 돼요.</p>';
+    if (P.ro) h += '<div class="ha-box ha-ro"><h3>☁ 앱 기록 (다른 컴퓨터에서 확정한 표)</h3><p class="note" style="margin:0">확정 ' + esc(String(D.done || '').slice(5, 16).replace('T', ' ')) + ' · 사진은 확정한 컴퓨터에만 있어요. 여기선 보기 · 엑셀 받기만 돼요. 칸을 고치려면 <a href="./hand/view.html#' + P.ym + '"><b>🗓️ 확정 스케줄 보기 · 고치기</b></a>에서 하세요.</p>';
     else h += '<div class="ha-box"><h3>📷 ' + esc(K.paper) + ' 사진</h3>' + picsHtml(D) +
       (D.rows.length ? '' : '<p class="ha-tips">종이를 평평하게 두고 위에서, 그림자 없이 찍어 주세요. 사진은 ' + MAXPIC + '장까지 — 종이가 두 장이면 장마다 찍고, 칸이 작으면 가까이 나눠 찍어 같이 올리면 더 정확해요. 한 사람 줄(1일~말일)이 끊기지 않고 다 나온 사진이 하나는 있어야 확대 판독이 돼요.</p>');
     if (P.busy) h += '<div class="ha-busy" style="margin-top:10px">⏳ ' + esc(P.busy) + '<small>사진이 크면 1~3분 걸려요. 이 창을 닫지 말아 주세요.</small></div>';
@@ -801,7 +812,7 @@ export function setupHand(c) {
   async function done() {
     const s = stat(P.kind, P.D);
     if ((s.yel + s.red || s.sums) && !confirm('아직 ' + [s.yel + s.red ? '확인할 칸 ' + (s.yel + s.red) + '개' : '', s.sums ? '합계 다른 줄 ' + s.sums + '줄' : ''].filter(Boolean).join(' · ') + '가 남았어요. 그래도 확정할까요?\n(엑셀에는 남은 칸이 노란색으로 나와요)')) return;
-    P.D.done = new Date(Date.now() + 9 * 3600e3).toISOString(); await save();
+    P.D.done = new Date(Date.now() + 9 * 3600e3).toISOString(); P.D.syncAt = P.D.done; await save();
     P.msg = '✅ 확정했어요 · ☁ 앱에 기록하는 중…'; draw();
     const kind = P.kind, m = P.ym, D = P.D, k = KEY(kind, m), by = (c.who && c.who()) || '';
     try {
@@ -836,7 +847,7 @@ export function setupHand(c) {
     if (!P) return;
     if (P.busy && !['x', 'pclose'].includes(a)) return;
     if (a === 'x') { close(); return; }
-    if (P.ro && !['xlsx', 'pclose', 'nextflag'].includes(a)) { if (a === 'cell' || a === 'row' || a === 'paper') { P.msg = '☁ 앱 기록(다른 컴퓨터에서 확정한 표)은 보기 · 엑셀 받기만 돼요. 고치려면 확정한 컴퓨터에서 열어 주세요.'; draw(); } return; }
+    if (P.ro && !['xlsx', 'pclose', 'nextflag'].includes(a)) { if (a === 'cell' || a === 'row' || a === 'paper') { P.msg = '☁ 앱 기록(다른 컴퓨터에서 확정한 표)은 여기선 보기 · 엑셀만 돼요. 칸 고치기는 아래 「🗓️ 확정 스케줄 보기 · 고치기」에서 해요.'; draw(); } return; }
     if (a !== 'cell' && a !== 'set' && a !== 'setin' && a !== 'okcell' && a !== 'mv' && a !== 'nextflag') { P.msg = ''; }
     if (a === 'pick') pick();
     else if (a === 'rot') rotate(I);
