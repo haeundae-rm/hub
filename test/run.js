@@ -301,7 +301,11 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await pin(p, ['0000']); await sleep(200);
   ok(/맞지 않아요/.test(await p.innerText('.pn-box')), '틀린 숫자 → 「맞지 않아요」');
   await pin(p, ['1234']); await sleep(400);
-  ok(/#close/.test(p.url()) && /정비보조 근태현황/.test(await p.innerText('main')) && /연차 대장/.test(await p.innerText('main')), '결산 화면: 출역표 + 연차 대장');
+  const menu = await p.locator('main .hm-tile').allInnerTexts();
+  ok(/#close$/.test(p.url()) && menu.length === 5 && /결산마감 특이사항/.test(menu[0]) && /정비보조 근태현황/.test(menu[1]) && /사우나/.test(menu[2]) && /룸메이드 결산/.test(menu[3]) && /연차 대장/.test(menu[4]) && !(await p.$('[data-cs="add"]')), '결산 = 항목 목록 5개 (12/1 소장님) · 특이사항이 바로 뜨지 않음');
+  await shot(p, '14_결산_목록.png');
+  await p.click('[data-cmenu="sup"]'); await sleep(300);
+  ok(/#close\/sup$/.test(p.url()) && /정비보조 근태현황/.test(await p.innerText('main')) && !(await p.$('[data-cs="add"]')), '정비보조 근태현황만 따로');
   // 12/1: 🧾 월 출역표 → 📅 정비보조 근태현황 (자세한 시험은 test/supatt_run.js)
   const cr0 = await p.evaluate(() => window.__reads);
   await p.click('[data-sa="make"]'); await p.waitForSelector('[data-sa="xlsx"]', { timeout: 6000 });
@@ -315,6 +319,9 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(!/\[data-sa="xlsx"\]/.test(await p.innerHTML('main')) && /근태현황 만들기/.test(await p.innerText('main')), '이전 달로 가면 새로 만들기');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
   console.log('⑤-3 📋 결산마감 특이사항');
+  await p.click('[data-cback]'); await sleep(300);
+  ok(/#close$/.test(p.url()) && await p.locator('main .hm-tile').count() === 5, '‹ = 결산 목록으로');
+  await p.click('[data-cmenu="notes"]'); await sleep(300);
   const YM = DAY.slice(0, 7), PYM = (() => { const d = new Date(Date.UTC(+YM.slice(0, 4), +YM.slice(5, 7) - 2, 1)); return d.toISOString().slice(0, 7); })();
   ok(!/비밀번호 넣고 열기/.test(await p.innerText('main')) && !!(await p.$('[data-cs="add"]')), '특이사항은 결산 비밀번호로 같이 열림 (인사 비밀번호 따로 안 물음)');
   await p.evaluate(() => { window.__seed['staff/s1'].docs = { c: 1, a: 2, i: 0, b: 1 }; });

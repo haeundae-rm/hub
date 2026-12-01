@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.01-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.01-3';
-import * as PIN from './pin.js?v=2026.12.01-3';
-import { setupClose } from './close.js?v=2026.12.01-3';
-import { setupSupAtt } from './supatt.js?v=2026.12.01-3';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.01-3';
-import { setupHand } from './handatt.js?v=2026.12.01-3';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.01-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.01-3';
-import { setupMeal } from './meal.js?v=2026.12.01-3';
-import * as BD from './bday.js?v=2026.12.01-3';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.01-4';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.01-4';
+import * as PIN from './pin.js?v=2026.12.01-4';
+import { setupClose } from './close.js?v=2026.12.01-4';
+import { setupSupAtt } from './supatt.js?v=2026.12.01-4';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.01-4';
+import { setupHand } from './handatt.js?v=2026.12.01-4';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.01-4';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.01-4';
+import { setupMeal } from './meal.js?v=2026.12.01-4';
+import * as BD from './bday.js?v=2026.12.01-4';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.01-3';
+const VER = '2026.12.01-4';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -745,6 +745,15 @@ const SECS = {
   hk: { ic: '🛎️', t: '하우스키퍼' },
   apps: { ic: '🔗', t: '현장 앱 열기' }
 };
+// 📊 결산 안 항목 (12/1 소장님: 결산을 누르면 항목이 나열되고, 결산별로 골라 들어가게) — #close = 목록 · #close/<k> = 그 항목만
+const CLOSE_ITEMS = [
+  { k: 'notes', ic: '📋', t: '결산마감 특이사항', s: '특이사항 · 입퇴사 현황 · 근속 도래 · 마감' },
+  { k: 'sup', ic: '📅', t: '정비보조 근태현황', s: '정비 지원 앱 출퇴근 → 근태표 · 검수 · 엑셀' },
+  { k: 'hand', ic: '🧖', t: '사우나 · 미화 근태현황', s: '수기 출근부 사진 → 판독 · 확인 · 엑셀' },
+  { href: './jbr/', win: 1, ic: '📑', t: '룸메이드 결산', s: '정비보고서 결산 탭 · 객실정비현황 · 근태현황 · 시상' },
+  { href: './leave/', ic: '🗂️', t: '연차 대장', s: '룸메이드 연차 대장 (A4 가로) · 월별 잔여 안내' }
+];
+let closeFromMenu = false;
 const TILES = [
   { go: 'work', ic: BROOM, t: '오늘 정비', s: '메이드별 현황 · 보고서 올리기 · 더티 배분 · 활동판' },
   { href: './jbr/', win: 1, ic: '📑', t: '정비보고서', s: '객실 현황 · 입력 · 결산 · 시상 · 엑셀 (노트북은 새 창)' },   // 11/27 소장님: 하우스키퍼 안 → 메인 큰 버튼 (중요 · 자주 들어감)
@@ -757,7 +766,7 @@ const TILES = [
   { href: './lost/', ic: '🧳', t: '습득물', s: '습득물 관리대장 · 확인 · 조치 · 귀중품 · 엑셀' },
   { href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)' },
   { go: 'field', ic: '📱', t: '현장 관리', s: '공지 올리기 · 공지 확인 · 2인 1조 · 휴대폰 등록' },
-  { go: 'close', ic: '📊', t: '결산', s: '결산 특이사항 · 입퇴사 현황 · 정비보조 · 사우나 · 미화 근태 · 연차 대장' },
+  { go: 'close', ic: '📊', t: '결산', s: '특이사항 · 정비보조 · 사우나 · 미화 근태 · 룸메이드 결산 · 연차 대장' },
   { go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];
 const FIELD = ['../rm/', '../dirty/', '../unies-contract/'];
@@ -778,6 +787,7 @@ function parseRoute() {
   const sec = SECS[m[0]] && !((m[0] === 'people' || m[0] === 'close') && isHk()) ? m[0] : '';
   const tabs = sec && SECS[sec].tabs;
   let tab = tabs && tabs.some(t => t[0] === m[1]) ? m[1] : '';
+  if (sec === 'close' && CLOSE_ITEMS.some(x => x.k && x.k === m[1])) tab = m[1];   // 12/1 소장님: 결산 = 항목 목록 → 하나씩 골라 들어감
   if (tabs && !tab) tab = up ? 'up' : tabs[0][0];
   return { sec, tab };
 }
@@ -940,7 +950,8 @@ function homeHtml() {
 }
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
-  let h = '<div class="hm-sec"><button class="hm-back" data-home="1" aria-label="첫 화면으로">‹</button><b>' + S0.ic + ' ' + esc(S0.t) + '</b>' +
+  const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
+  let h = '<div class="hm-sec">' + (CI ? '<button class="hm-back" data-cback="1" aria-label="결산 목록으로">‹</button><b>' + CI.ic + ' ' + esc(CI.t) + '</b>' : '<button class="hm-back" data-home="1" aria-label="첫 화면으로">‹</button><b>' + S0.ic + ' ' + esc(S0.t) + '</b>') +
     (sec === 'work' || sec === 'people' ? '<button class="ref" data-ref="1">' + (view.busy || ex.busy ? '읽는 중…' : '↻ 새로 고침') + '</button>' : '') + '</div>';
   if (S0.tabs) h += '<div class="hm-tabs" role="tablist">' + S0.tabs.map(t => '<button role="tab" data-tab="' + t[0] + '" aria-pressed="' + (route.tab === t[0]) + '">' + esc(t[1]) + (t[0] === 'up' && up && !up.sent ? ' •' : '') + '</button>').join('') + '</div>';
   if (sec === 'work') {
@@ -954,7 +965,12 @@ function secHtml() {
     '<div class="card"><h2>🔒 화면 비밀번호</h2><p class="note" style="margin:0 0 12px">인사 · 연차·근무 화면에 들어갈 때 묻는 숫자 4자리예요. 한 번 넣으면 이 창에서 30분 동안 다시 안 물어요.</p><button class="big-btn sec" data-pinchg="1">비밀번호 바꾸기</button></div>';
   else if (sec === 'field') h += fieldHtml();
   else if (sec === 'close' && !PIN.passed('close')) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">결산 특이사항 · 입퇴사 현황 · 정비보조 · 사우나 · 미화 근태 · 연차 대장이 있는 화면이에요.</p><button class="big-btn" data-unlock="close">비밀번호 넣고 보기</button></div>';   // 11/29 소장님: 결산 잠금
-  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!CSA) CSA = setupSupAtt({ S, esc, ymd, XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!HA) HA = setupHand({ S, esc, ymd, xlsx: XW, draw: () => draw() }); h += CLG.html() + CSA.html() + HA.html() + CL.html() + (admin && !admin.hk ? '<div class="card"><button class="big-btn sec" data-pinchg="close">🔒 결산 비밀번호 바꾸기</button></div>' : ''); }
+  else if (sec === 'close') { if (!CL) CL = setupClose({ S, esc, ymd, draw: () => draw() }); if (!CLG) CLG = setupClosing({ S, esc, ymd, PIN, xlsx: XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!CSA) CSA = setupSupAtt({ S, esc, ymd, XW, draw: () => draw(), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); if (!HA) HA = setupHand({ S, esc, ymd, xlsx: XW, draw: () => draw() });
+    const it = CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
+    if (!it) h += '<div class="hm-grid">' + CLOSE_ITEMS.map(x => { const inner = '<span class="hm-ic">' + x.ic + '</span><span class="hm-tx"><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></span>';
+        return x.href ? '<a class="hm-tile" href="' + x.href + '"' + (x.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hm-tile" data-cmenu="' + x.k + '">' + inner + '</button>'; }).join('') + '</div>' +
+      (admin && !admin.hk ? '<div class="card"><button class="big-btn sec" data-pinchg="close">🔒 결산 비밀번호 바꾸기</button></div>' : '');
+    else h += it.k === 'notes' ? CLG.html() : it.k === 'sup' ? CSA.html() : HA.html(); }
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
@@ -1019,7 +1035,7 @@ document.addEventListener('click', e => {
       return;
     } }
   if (e.target.closest && e.target.closest('[data-hkleave]')) { import('./hkleave.js?v=' + VER).then(m => m.open()).catch(err => { console.warn(err); alert('연차 현황을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); }); return; }
-  const t = e.target.closest && e.target.closest('[data-who],[data-login],[data-ref],[data-staff],[data-logout],[data-up],[data-upd],[data-hdist],[data-voc],[data-vclose],[data-act],[data-sup],[data-actclose],[data-actlogin],[data-asg],[data-go],[data-tab],[data-home],[data-rm],[data-rmclose],[data-unlock],[data-pinchg],a[href="./leave/"],a[href="./insp/"],[data-srvgo],[data-srvmode]');
+  const t = e.target.closest && e.target.closest('[data-cmenu],[data-cback],[data-who],[data-login],[data-ref],[data-staff],[data-logout],[data-up],[data-upd],[data-hdist],[data-voc],[data-vclose],[data-act],[data-sup],[data-actclose],[data-actlogin],[data-asg],[data-go],[data-tab],[data-home],[data-rm],[data-rmclose],[data-unlock],[data-pinchg],a[href="./leave/"],a[href="./insp/"],[data-srvgo],[data-srvmode]');
   if (!t || (t.closest && t.closest('#dz'))) return;
   if (t.matches('a[href="./insp/"]') && !PIN.passed('insp')) { e.preventDefault(); PIN.gate('🔍 인스펙션', 'insp').then(ok => { if (ok) location.href = './insp/'; }); return; }   // 11/28 소장님: 인스펙션도 4자리
   if (t.matches('a[href="./leave/"]') && !PIN.passed()) { e.preventDefault(); PIN.gate('룸메이드 연차 · 근무').then(ok => { if (ok) location.href = './leave/'; }); return; }
@@ -1034,6 +1050,8 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-go')) { const g = t.getAttribute('data-go').split('/'); goSec(g[0], g[1] || ''); return; }
   if (t.hasAttribute('data-tab')) { goSec(route.sec, t.getAttribute('data-tab')); return; }
   if (t.hasAttribute('data-home')) { goHome(); return; }
+  if (t.hasAttribute('data-cmenu')) { closeFromMenu = true; location.hash = '#close/' + t.getAttribute('data-cmenu'); return; }   // 12/1 결산 항목 (뒤로 = 목록)
+  if (t.hasAttribute('data-cback')) { if (closeFromMenu) { closeFromMenu = false; history.back(); } else location.replace('#close'); return; }
   if (t.hasAttribute('data-voc')) { openVoc(); return; }
   if (t.hasAttribute('data-act')) { openAct('act'); return; }
   if (t.hasAttribute('data-sup')) { openAct('sup'); return; }
