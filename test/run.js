@@ -308,15 +308,18 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(/#close\/sup$/.test(p.url()) && /정비보조 근태현황/.test(await p.innerText('main')) && !(await p.$('[data-cs="add"]')), '정비보조 근태현황만 따로');
   // 12/1: 🧾 월 출역표 → 📅 정비보조 근태현황 (자세한 시험은 test/supatt_run.js)
   const cr0 = await p.evaluate(() => window.__reads);
-  await p.click('[data-sa="make"]'); await p.waitForSelector('[data-sa="xlsx"]', { timeout: 6000 });
+  await p.waitForFunction(() => !/읽는 중/.test(document.querySelector('main').innerText), null, { timeout: 6000 });
+  ok(!/근태현황 만들기/.test(await p.innerText('main')) && /\d+년 \d+월/.test(await p.innerText('.cl-ym')), '들어오면 바로 표 (「만들기」 안 눌러도) · 기본 = 지난달');
+  if (!/정비보조A/.test(await p.innerText('main'))) { await p.click('[data-sa="next"]'); }
+  await p.waitForSelector('[data-sa="xlsx"]', { timeout: 6000 });
   const cltxt = await p.innerText('main');
   ok(/정비보조A/.test(cltxt) && /정비보조B/.test(cltxt) && /정비보조C/.test(cltxt) && !/메이드1/.test(cltxt), '출근한 정비보조만 (메이드 이름은 안 나옴)');
   ok(await p.evaluate(() => window.__reads) - cr0 <= 2 * 31 + 12, '읽기: 그 달 날짜 × 2 + 줄 수 정도 (' + (await p.evaluate(() => window.__reads) - cr0) + ')');
   await shot(p, '14_결산_근태현황.png');
   const c1 = await p.evaluate(() => { const t = document.querySelector('td[data-sacell="정비보조C|0"]'); return t ? t.innerText + ' ' + t.title : ''; });
   ok(/출근/.test(c1) && /09:30~16:45/.test(c1), '관리자가 정한 출근 시각 · 퇴근 (' + c1 + ')');
-  await p.click('[data-sa="prev"]'); await sleep(200);
-  ok(!/\[data-sa="xlsx"\]/.test(await p.innerHTML('main')) && /근태현황 만들기/.test(await p.innerText('main')), '이전 달로 가면 새로 만들기');
+  const ym0 = await p.innerText('.cl-ym'); await p.click('[data-sa="prev"]'); await sleep(600);
+  ok((await p.innerText('.cl-ym')) !== ym0 && !/읽는 중|근태현황 만들기/.test(await p.innerText('main')), '이전 달로 가면 그 달 바로 읽음');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
   console.log('⑤-3 📋 결산마감 특이사항');
   await p.click('[data-cback]'); await sleep(300);
