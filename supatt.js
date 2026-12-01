@@ -6,15 +6,58 @@
 //     정비 지원 앱 「내 근무」에도 그대로 보임. 규칙 변경 없음 (sup/{날짜}/rows 는 관리자가 쓸 수 있음)
 //   🔎 확인할 칸: 퇴근 기록 없음(지난 날) · 출근 기록은 없는데 그날 더티 체크를 한 분(「출근?」 — 누르기 전엔 표 · 엑셀에 안 들어감)
 //   ⬇ 엑셀 = 결산 표들과 같은 틀 (xlsxw.js): 근태현황(날짜 × 사람) + 근태 요약(사람별)
+const hmSeoul = t => new Date(Number(t) + 9 * 3600e3).toISOString().slice(11, 16);
+const clean = v => String(v == null ? '' : v).replace(/^'/, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+const num = v => (typeof v === 'number' ? v : v instanceof Date ? v.getTime() : Date.parse(v) || 0);
+// ---------- 계산 (정비 지원 attReduce_ 와 같은 규칙) + 이력
+function reduce(rows) {
+  const out = {};
+  rows.forEach(r => {
+    const nm = clean(r[2]), kind = String(r[3] || '').trim(), by = String(r[6] || '').trim();
+    if (!nm || nm === '관리자') return;
+    const at = String(r[7] || '').replace(/^'/, '').trim() || r.__hm;
+    const a = out[nm] = out[nm] || { in: '', out: '', fixed: 0, his: [] };
+    if (by === '관리자') a.fixed++;
+    if (['출근', '퇴근', '퇴근취소', '출근취소'].includes(kind)) a.his.push({ k: kind, at, by, t: r.__t });
+    if (kind === '출근') a.in = at;
+    else if (kind === '퇴근') a.out = at;
+    else if (kind === '퇴근취소') a.out = '';
+    else if (kind === '출근취소') { a.in = ''; a.out = ''; }
+  });
+  return out;
+}
+const prep = docs => docs.map(x => x.data || {}).filter(x => Array.isArray(x.row))
+  .map(x => { const r = x.row.slice(); r.__t = num(x.at) || num(x.clientAt); r.__c = num(x.clientAt); r.__hm = r.__t ? hmSeoul(r.__t) : ''; return r; })
+  .sort((a, b) => (a.__t - b.__t) || (a.__c - b.__c));
+// 더티 체크 (출근 기록이 없는 날 「출근?」 알림용): 객실마다 마지막 줄이 완료면 그 사람 몫
+function checks(rows) {
+  const last = {}, out = {};
+  rows.forEach(r => { last[clean(r[2])] = r; });
+  Object.values(last).forEach(r => { if (String(r[5]) !== '완료') return; const w = clean(r[4]); if (!w) return;
+    const o = out[w] = out[w] || { n: 0, f: '', l: '' }; o.n++; if (!o.f || r.__hm < o.f) o.f = r.__hm; if (r.__hm > o.l) o.l = r.__hm; });
+  return out;
+}
+async function readDayOf(S, d) {
+  const [a, k] = await Promise.all([S.getQuery('sup/' + d + '/rows', [['tab', '==', '근태']]), S.getQuery('sup/' + d + '/rows', [['tab', '==', '체크']])]);
+  const ra = prep(a), rk = prep(k);
+  return { att: reduce(ra), chk: checks(rk), n: ra.length };
+}
+// 📈 초과정비수 (12/1 소장님): 정비보조 날마다 출근 인원 = 이 화면 표 아래 「출근 인원」과 같은 셈 (출근 기록이 있는 분 · 허브 검수로 넣고 고친 것 포함 · 「출근?」은 눌러 넣기 전엔 안 셈)
+//   → { ym, cal:[날짜], dayN:[인원], names:{날짜:[이름]}, rows } — 정비보고서 결산 「📈 초과정비수」 탭이 읽음
+export async function supAttDays(S, ym, upto) {
+  const nd = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+  const cal = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0')).filter(d => !upto || d <= upto);
+  const days = await Promise.all(cal.map(d => readDayOf(S, d)));
+  const names = {}, dayN = days.map((D, i) => { const L = Object.keys(D.att).filter(n => n && n !== '관리자' && D.att[n].in).sort((x, y) => x.localeCompare(y, 'ko')); names[cal[i]] = L; return L.length; });
+  return { ym, cal, dayN, names, rows: days.reduce((s, D) => s + D.n, 0) };
+}
+
 export function setupSupAtt(c) {
   const { S, esc, ymd, XW } = c;
   const thisYm = () => ymd().slice(0, 7);
   const st = { ym: thisYm(), busy: false, err: '', res: null, mode: 'time', pop: null, saving: false, msg: '', add: '' };
   const shiftYm = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
   const nDays = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
-  const hmSeoul = t => new Date(Number(t) + 9 * 3600e3).toISOString().slice(11, 16);
-  const clean = v => String(v == null ? '' : v).replace(/^'/, '').replace(/\s+/g, ' ').trim().slice(0, 20);
-  const num = v => (typeof v === 'number' ? v : v instanceof Date ? v.getTime() : Date.parse(v) || 0);
   const wd = d => new Date(d + 'T00:00:00Z').getUTCDay();
   const W = '일월화수목금토', dd = d => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)), ddw = d => dd(d) + '(' + W[wd(d)] + ')';
   const okT = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
@@ -63,39 +106,7 @@ export function setupSupAtt(c) {
       '.sa-pop .er{color:var(--warn);font-weight:700;font-size:13.5px;min-height:18px;margin:0 0 6px}';
     document.head.appendChild(css); }
 
-  // ---------- 계산 (정비 지원 attReduce_ 와 같은 규칙) + 이력
-  function reduce(rows) {
-    const out = {};
-    rows.forEach(r => {
-      const nm = clean(r[2]), kind = String(r[3] || '').trim(), by = String(r[6] || '').trim();
-      if (!nm || nm === '관리자') return;
-      const at = String(r[7] || '').replace(/^'/, '').trim() || r.__hm;
-      const a = out[nm] = out[nm] || { in: '', out: '', fixed: 0, his: [] };
-      if (by === '관리자') a.fixed++;
-      if (['출근', '퇴근', '퇴근취소', '출근취소'].includes(kind)) a.his.push({ k: kind, at, by, t: r.__t });
-      if (kind === '출근') a.in = at;
-      else if (kind === '퇴근') a.out = at;
-      else if (kind === '퇴근취소') a.out = '';
-      else if (kind === '출근취소') { a.in = ''; a.out = ''; }
-    });
-    return out;
-  }
-  const prep = docs => docs.map(x => x.data || {}).filter(x => Array.isArray(x.row))
-    .map(x => { const r = x.row.slice(); r.__t = num(x.at) || num(x.clientAt); r.__c = num(x.clientAt); r.__hm = r.__t ? hmSeoul(r.__t) : ''; return r; })
-    .sort((a, b) => (a.__t - b.__t) || (a.__c - b.__c));
-  // 더티 체크 (출근 기록이 없는 날 「출근?」 알림용): 객실마다 마지막 줄이 완료면 그 사람 몫
-  function checks(rows) {
-    const last = {}, out = {};
-    rows.forEach(r => { last[clean(r[2])] = r; });
-    Object.values(last).forEach(r => { if (String(r[5]) !== '완료') return; const w = clean(r[4]); if (!w) return;
-      const o = out[w] = out[w] || { n: 0, f: '', l: '' }; o.n++; if (!o.f || r.__hm < o.f) o.f = r.__hm; if (r.__hm > o.l) o.l = r.__hm; });
-    return out;
-  }
-  async function readDay(d) {
-    const [a, k] = await Promise.all([S.getQuery('sup/' + d + '/rows', [['tab', '==', '근태']]), S.getQuery('sup/' + d + '/rows', [['tab', '==', '체크']])]);
-    const ra = prep(a), rk = prep(k);
-    return { att: reduce(ra), chk: checks(rk), n: ra.length };
-  }
+  const readDay = d => readDayOf(S, d);
   async function make() {
     if (st.busy) return;
     const ym = st.ym, nd = nDays(ym), last = ym === thisYm() ? +ymd().slice(8, 10) : nd;

@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.01-7';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.01-7';
-import * as PIN from './pin.js?v=2026.12.01-7';
-import { setupClose } from './close.js?v=2026.12.01-7';
-import { setupSupAtt } from './supatt.js?v=2026.12.01-7';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.01-7';
-import { setupHand } from './handatt.js?v=2026.12.01-7';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.01-7';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.01-7';
-import { setupMeal } from './meal.js?v=2026.12.01-7';
-import * as BD from './bday.js?v=2026.12.01-7';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.01-8';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.01-8';
+import * as PIN from './pin.js?v=2026.12.01-8';
+import { setupClose } from './close.js?v=2026.12.01-8';
+import { setupSupAtt } from './supatt.js?v=2026.12.01-8';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.01-8';
+import { setupHand } from './handatt.js?v=2026.12.01-8';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.01-8';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.01-8';
+import { setupMeal } from './meal.js?v=2026.12.01-8';
+import * as BD from './bday.js?v=2026.12.01-8';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.01-7';
+const VER = '2026.12.01-8';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -751,6 +751,7 @@ const CLOSE_ITEMS = [
   { k: 'sup', ic: '📅', t: '정비보조 근태현황', s: '정비 지원 앱 출퇴근 → 근태표 · 검수 · 엑셀' },
   { k: 'hand', ic: '🧖', t: '사우나 · 미화 근태현황', s: '수기 출근부 사진 → 판독 · 확인 · 엑셀' },
   { href: './jbr/', win: 1, ic: '📑', t: '룸메이드 결산', s: '정비보고서 결산 탭 · 객실정비현황 · 근태현황 · 시상' },
+  { href: './jbr/?close=exc', win: 1, ic: '📈', t: '초과정비수', s: '정비수 · 룸메이드 · 정비보조 인원 → 일일 적정 · 초과 정비수 · 엑셀' },   // 12/1 소장님 10월 양식 (정비보고서 결산 「📈 초과정비수」 탭으로 바로)
   { href: './leave/', ic: '🗂️', t: '연차 대장', s: '룸메이드 연차 대장 (A4 가로) · 월별 잔여 안내' }
 ];
 let closeFromMenu = false;
@@ -766,7 +767,7 @@ const TILES = [
   { href: './lost/', ic: '🧳', t: '습득물', s: '습득물 관리대장 · 확인 · 조치 · 귀중품 · 엑셀' },
   { href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)' },
   { go: 'field', ic: '📱', t: '현장 관리', s: '공지 올리기 · 공지 확인 · 2인 1조 · 휴대폰 등록' },
-  { go: 'close', ic: '📊', t: '결산', s: '특이사항 · 정비보조 · 사우나 · 미화 근태 · 룸메이드 결산 · 연차 대장' },
+  { go: 'close', ic: '📊', t: '결산', s: '특이사항 · 정비보조 · 사우나 · 미화 근태 · 룸메이드 결산 · 초과정비수 · 연차 대장' },
   { go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];
 const FIELD = ['../rm/', '../dirty/', '../unies-contract/'];
