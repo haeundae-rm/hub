@@ -1,6 +1,6 @@
 // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30 소장님) — 수기 출근부 사진 → AI 판독 → 애매한 칸 노란색 → 소장님 수정 → 다시 검수 → 엑셀
 //   허브 📊 결산 안 카드. AI 는 식단표 · 인스펙션과 같은 Firebase AI Logic (Gemini) — API 키 · 규칙 변경 없음 (meta/insp_ai 설정 그대로)
-//   판독 = ① 사진 전체로 한 번 (표 + 사람마다 1일 · 마지막 날 칸 위치) ② 그 위치로 표를 왼쪽 반 · 오른쪽 반 잘라 확대해 한 번 더
+//   판독 = ① 사진 전체(8장까지 · 종이 여러 장 가능)로 한 번 (표 + 사람마다 잘 보이는 사진 번호 · 1일 · 마지막 날 칸 위치) ② 사진마다 그 사진의 줄을 왼쪽 반 · 오른쪽 반 잘라 확대해 한 번 더
 //          → 두 번 읽은 값이 다르면 노란 칸 (확대 쪽 값), AI 가 자신 없다고 한 칸도 노란 칸. 확대 반쪽이 너무 많이 다르면(줄이 어긋난 것) 그 반쪽은 버림
 //   다시 검수 = 지금 표(소장님이 고친 것 포함)를 사진과 다시 대조 → 다른 칸 빨간색 + 미화는 오른쪽 합계(주휴 · 연차 · 공휴 · 계)와 직접 센 값 비교
 //   저장 = 이 컴퓨터(브라우저 IndexedDB)에만 — 사진 · 표 (실명 출근부라 서버에 안 올림 · Firestore 규칙 변경 없음). 엑셀이 결산 기록
@@ -16,6 +16,7 @@ const HOL = {   // rmsched/core.js HOL_BASE 와 같은 날 (빨간 날 표시만
   2026: ['01-01', '02-16', '02-17', '02-18', '03-01', '05-01', '05-05', '05-24', '06-03', '06-06', '07-17', '08-15', '09-24', '09-25', '09-26', '10-03', '10-09', '12-25'],
   2027: ['01-01', '02-06', '02-07', '02-08', '03-01', '05-01', '05-05', '05-13', '06-06', '07-17', '08-15', '09-14', '09-15', '09-16', '10-03', '10-09', '12-25']
 };
+const MAXPIC = 8;   // 12/1 소장님: 미화는 종이 2장 + 확대 사진 → 8장까지
 export const KINDS = {
   sauna: { ic: '🧖', t: '사우나 근태현황', paper: '사우나 출근부', codes: ['A', 'B', 'C', '/', ''], rest: ['/'] },
   mihwa: { ic: '🧹', t: '미화 근태현황', paper: '미화 P/A 스케줄', codes: ['A', 'A1', 'A2', 'B', 'B1', 'C', 'C1', 'D', 'D1', 'E', 'E1', '주', '연', '공', '대휴', '병가', ''], rest: ['주', '연', '공', '대휴', '병가'] }
@@ -46,13 +47,14 @@ const pt = p => (Array.isArray(p) && p.length >= 2 && isFinite(+p[0]) && isFinit
 let rid = 0; const newId = () => 'r' + Date.now().toString(36) + (rid++).toString(36);
 
 // AI 답(전체 사진) → 표. 사우나: 사람마다 출근 줄 (+ 퇴근에 적힌 게 있으면 퇴근 줄). 미화: 사람마다 한 줄 + 종이 합계
-export function fromAI(kind, ym, j) {
+export function fromAI(kind, ym, j, nPics) {
   j = j && typeof j === 'object' ? j : {};
   const nd = nDays(ym), rows = [], flag = {}, map = [];
   (Array.isArray(j.people) ? j.people : []).slice(0, 40).forEach((p, pi) => {
     if (!p || typeof p !== 'object') return;
     const name = String(p.name || '').replace(/\s+/g, '').slice(0, 12), P = p.pts || {};
-    const pts = pt(P.a) && pt(P.b) ? { a: pt(P.a), b: pt(P.b) } : null;
+    const pic = Math.round(+p.pic) >= 0 && Math.round(+p.pic) < (nPics || 1) ? Math.round(+p.pic) : 0;
+    const pts = pt(P.a) && pt(P.b) ? { a: pt(P.a), b: pt(P.b), pic } : null;
     if (kind === 'sauna') {
       const a = { id: newId(), no: String(p.no || '').slice(0, 3), name, sub: '출근', v: arr(p.in, nd, x => norm(kind, x)), pts };
       rows.push(a); map.push({ pi, row: 'in', id: a.id });
@@ -134,6 +136,17 @@ export function stat(kind, D) {
 
 // ---------- 확대할 반쪽 계산: 사람마다 1일 · 마지막 날 칸 가운데(0~1000) → 사진 픽셀 → 돌아간 사각형
 //   반환 { cx, cy, ang, w, h } (가운데 · 날짜 방향 각도 · 날짜 방향 길이 · 줄 방향 길이, 원본 픽셀)
+// 사진별로 줄 나누기 (종이 2장 · 나눠 찍은 사진 → 줄마다 「잘 보이는 사진」 pts.pic). 사우나 퇴근 줄은 바로 위 출근 줄 따라감.
+//   pic -1 = 칸 위치 모름 (확대 못 함)
+export function picGroups(rows) {
+  const g = new Map(); let last = -1;
+  rows.forEach((r, i) => {
+    let k = r.pts && r.pts.a ? (+r.pts.pic || 0) : -1;
+    if (r.sub === '퇴근' && !r.pts) k = last; else last = k;
+    if (!g.has(k)) g.set(k, []); g.get(k).push(i);
+  });
+  return [...g.entries()].sort((a, b) => a[0] - b[0]).map(([pic, idx]) => ({ pic, idx }));
+}
 export function zoomBox(kind, rows, nd, W, H, d0, d1) {
   const R = rows.filter(r => r.pts && r.pts.a && r.pts.b);
   if (R.length < 2 || nd < 2) return null;
@@ -161,7 +174,7 @@ export function cellPt(r, nd, W, H, i) {
 // ---------- AI 부탁 글
 const head = (kind, ym, nd) => (kind === 'sauna' ? '사우나 파트 「출근부」' : '미화 「P/A 스케줄」') + ' 손글씨 표 사진입니다 (' + ymWord(ym) + ', 1~' + nd + '일). 칸 하나하나 확대해서 보듯 정확히 옮겨 적어 주세요. 사진이 옆으로 돌아가 있어도 표 방향대로 읽어 주세요.\n';
 export function prompt1(kind, ym, nPics) {
-  const nd = nDays(ym), many = nPics > 1 ? '- 사진이 ' + nPics + '장이면 같은 표를 나눠 찍거나 확대한 것입니다. 합쳐서 한 표로 읽고, pts 는 첫 사진 기준.\n' : '';
+  const nd = nDays(ym), many = nPics > 1 ? '- 사진이 ' + nPics + '장입니다 (0번부터). 종이가 여러 장이거나(예: 위 · 아래 표가 다른 종이), 같은 종이를 나눠 찍거나 확대한 사진일 수 있어요. 모두 합쳐 한 표로 읽되, 같은 사람이 여러 사진에 나오면 한 번만 넣기 (가장 크고 또렷한 사진 기준으로 읽고, 사진끼리 달라 보이면 unsure).\n- pic = 그 사람 줄 전체(1~' + nd + '일)가 다 보이는 사진 중 가장 크게 나온 사진 번호, pts 는 그 사진 기준. 줄 전체가 나온 사진이 없으면 pts 를 빼기.\n' : '';
   if (kind === 'sauna') return head(kind, ym, nd) +
 `표 모양: 한 사람이 3줄(출근 · 퇴근 · 서명). 왼쪽에 NO · 성명 · 구분. 가로로 1~${nd}일.
 칸 글자: A · B · C (근무조), / (사선 = 휴무), 빈칸. 다른 글자가 보이면 보이는 그대로.
@@ -173,7 +186,7 @@ export function prompt1(kind, ym, nPics) {
 - 표 밖 손글씨 메모(대체근무 등)는 notes 에 한 줄씩.
 - pts = 사람마다 출근 줄의 1일 칸 가운데(a)와 ${nd}일 칸 가운데(b) 위치 [x, y] (사진 왼쪽 위 0 · 오른쪽 아래 1000).
 ${many}JSON 하나만 답하세요:
-{"people":[{"no":"1","name":"홍길동","in":["A","B","/",""],"out":["","",""],"sign":[1,1,0],"pts":{"a":[120,210],"b":[960,215]}}],"unsure":[{"p":0,"row":"in","d":7,"read":"B","alt":"A","why":"흘려 써서 h처럼 보임"}],"notes":[]}`;
+{"people":[{"no":"1","name":"홍길동","in":["A","B","/",""],"out":["","",""],"sign":[1,1,0],"pic":0,"pts":{"a":[120,210],"b":[960,215]}}],"unsure":[{"p":0,"row":"in","d":7,"read":"B","alt":"A","why":"흘려 써서 h처럼 보임"}],"notes":[]}`;
   return head(kind, ym, nd) +
 `표 모양: 위 칸 · 아래 칸으로 나뉘어 있을 수 있음 (각각 날짜 머리줄이 있음). 맨 왼쪽 세로 글씨 = 조 (외부조 · 내부조 · 객실 · 지원 · 로비조 · 공조 등, 한 조가 여러 줄), 그 옆 성명. 가로로 1~${nd}일. 오른쪽 끝 합계 칸 = 병가 · 주휴 · 연차 · 공휴 · 계.
 칸 글자: A A1 A2 B B1 C C1 D D1 E E1 (근무조 — 숫자는 글자 오른쪽 아래에 작게 붙음. A 뒤 꼬리처럼 그은 짧은 가로획은 2, 세로획은 1), 주 (주휴), 연 (연차), 공 (공휴), 대휴, 병가, 빈칸.
@@ -185,12 +198,12 @@ ${many}JSON 하나만 답하세요:
 - 표 밖 손글씨 메모는 notes 에 한 줄씩. 아래 근무시간 안내 표는 옮기지 않기.
 - pts = 사람마다 1일 칸 가운데(a)와 ${nd}일 칸 가운데(b) 위치 [x, y] (사진 왼쪽 위 0 · 오른쪽 아래 1000).
 ${many}JSON 하나만 답하세요:
-{"xname":"","people":[{"grp":"외부조","name":"홍길동","codes":["A","주","A1",""],"sums":{"x":0,"주":5,"연":1,"공":2,"계":8},"pts":{"a":[100,150],"b":[880,150]}}],"unsure":[{"p":0,"d":26,"read":"A2","alt":"A1","why":"덧붙인 종이 위 흐린 글씨"}],"notes":[]}`;
+{"xname":"","people":[{"grp":"외부조","name":"홍길동","codes":["A","주","A1",""],"sums":{"x":0,"주":5,"연":1,"공":2,"계":8},"pic":0,"pts":{"a":[100,150],"b":[880,150]}}],"unsure":[{"p":0,"d":26,"read":"A2","alt":"A1","why":"덧붙인 종이 위 흐린 글씨"}],"notes":[]}`;
 }
 const lineOf = (kind, r, i) => (i + '. ' + (kind === 'sauna' ? r.name + ' ' + r.sub + ' 줄' : (r.grp ? r.grp + ' ' : '') + r.name));
-export function promptZoom(kind, ym, rows, d0, d1, withNames) {
+export function promptZoom(kind, ym, rows, d0, d1, withNames, only) {
   const nd = nDays(ym), L = [];
-  rows.forEach((r, i) => { if (kind === 'sauna' && r.sub !== '출근' && r.sub !== '퇴근') return; L.push(lineOf(kind, r, i)); });
+  rows.forEach((r, i) => { if (only && !only.includes(i)) return; L.push(lineOf(kind, r, i)); });
   return head(kind, ym, nd) +
 `이 사진은 같은 표에서 ${d0}~${d1}일 부분만 잘라 크게 확대한 것입니다.${withNames ? '' : ' (성명 칸은 잘려 있을 수 있어요 — 위에서 아래 줄 차례로 맞춰 주세요)'}
 읽을 줄 (위에서 아래 차례, 앞 숫자 = p — 줄마다 그 숫자 그대로):
@@ -199,9 +212,9 @@ ${kind === 'sauna' ? '사우나는 사람마다 출근 · 퇴근 · 서명 3줄 
 ${d0}~${d1}일 칸만, 보이는 그대로. 애매한 칸은 unsure 에 (why · alt).
 JSON 하나만: {"rows":[{"p":0,"row":"in","v":{"${d0}":"A","${d0 + 1}":"/"}}],"unsure":[{"p":0,"row":"in","d":${d0},"alt":"B","why":"흘려 씀"}]}`;
 }
-export function promptReview(kind, ym, D, d0, d1) {
+export function promptReview(kind, ym, D, d0, d1, only) {
   const nd = nDays(ym);
-  const L = D.rows.map((r, i) => lineOf(kind, r, i) + ': ' + r.v.slice(d0 - 1, d1).map((v, k) => (d0 + k) + '=' + (v || '빈칸')).join(' ')).join('\n');
+  const L = D.rows.map((r, i) => (only && !only.includes(i) ? null : lineOf(kind, r, i) + ': ' + r.v.slice(d0 - 1, d1).map((v, k) => (d0 + k) + '=' + (v || '빈칸')).join(' '))).filter(Boolean).join('\n');
   return head(kind, ym, nd) +
 `아래는 사람이 이 사진을 보고 옮겨 적은 표 중 ${d0}~${d1}일 부분입니다 (앞 숫자 = p). 사진과 칸마다 하나하나 대조해서, 사진과 다른 칸만 알려 주세요.
 ${L}
@@ -430,8 +443,8 @@ export function setupHand(c) {
     return '<div class="ha-steps">' + ['① 사진 올리기', '② AI 판독', '③ 확인 · 수정', '④ 다시 검수', '⑤ 확정 · 엑셀'].map((t, i) => '<span class="' + (i < step ? 'dn' : i === step ? 'on' : '') + '">' + t + '</span>').join('') + '</div>';
   }
   function picsHtml(D) {
-    return '<div class="ha-pics' + (D.rows.length ? ' sm' : '') + '">' + D.photos.map((p, i) => '<div class="ha-pic"><img src="' + p.src + '" alt="출근부 사진 ' + (i + 1) + '"><i>' + (i ? '추가 ' + i : '전체') + '</i><span class="bt"><button data-ha="rot" data-i="' + i + '" title="오른쪽으로 돌리기">↻</button><button data-ha="pview" data-i="' + i + '" title="크게 보기">🔍</button><button data-ha="pdel" data-i="' + i + '" title="빼기">✕</button></span></div>').join('') +
-      (D.photos.length < 4 ? '<button class="ha-add" data-ha="pick">📷<br>' + (D.photos.length ? (D.rows.length ? '사진 더' : '사진 더<br><small>(확대 · 나눠 찍은 것)</small>') : '사진 올리기') + '</button>' : '') + '</div>';
+    return '<div class="ha-pics' + (D.rows.length ? ' sm' : '') + '">' + D.photos.map((p, i) => '<div class="ha-pic"><img src="' + p.src + '" alt="출근부 사진 ' + (i + 1) + '"><i>' + (i + 1) + '</i><span class="bt"><button data-ha="rot" data-i="' + i + '" title="오른쪽으로 돌리기">↻</button><button data-ha="pview" data-i="' + i + '" title="크게 보기">🔍</button><button data-ha="pdel" data-i="' + i + '" title="빼기">✕</button></span></div>').join('') +
+      (D.photos.length < MAXPIC ? '<button class="ha-add" data-ha="pick">📷<br>' + (D.photos.length ? (D.rows.length ? '사진 더' : '사진 더<br><small>(' + D.photos.length + '/' + MAXPIC + '장)</small>') : '사진 올리기') + '</button>' : '') + '</div>';
   }
   function tableHtml(D) {
     const kind = P.kind, nd = nDays(P.ym), K = KINDS[kind];
@@ -464,7 +477,7 @@ export function setupHand(c) {
     if (P.err) h += '<div class="ha-err">' + esc(P.err) + '</div>';
     if (P.msg) h += '<div class="ha-busy" style="background:#E3F4EA;color:#1E6B47">' + esc(P.msg) + '</div>';
     h += '<div class="ha-box"><h3>📷 ' + esc(K.paper) + ' 사진</h3>' + picsHtml(D) +
-      (D.rows.length ? '' : '<p class="ha-tips">종이를 평평하게 두고 위에서, 그림자 없이 표 전체가 나오게 찍어 주세요. 칸이 작으면 왼쪽 반 · 오른쪽 반을 가까이 찍은 사진을 「사진 더」로 같이 올리면 더 정확해요.</p>');
+      (D.rows.length ? '' : '<p class="ha-tips">종이를 평평하게 두고 위에서, 그림자 없이 찍어 주세요. 사진은 ' + MAXPIC + '장까지 — 종이가 두 장이면 장마다 찍고, 칸이 작으면 가까이 나눠 찍어 같이 올리면 더 정확해요. 한 사람 줄(1일~말일)이 끊기지 않고 다 나온 사진이 하나는 있어야 확대 판독이 돼요.</p>');
     if (P.busy) h += '<div class="ha-busy" style="margin-top:10px">⏳ ' + esc(P.busy) + '<small>사진이 크면 1~3분 걸려요. 이 창을 닫지 말아 주세요.</small></div>';
     else if (D.photos.length) h += '<div class="ha-acts"><button class="big-btn' + (D.rows.length ? ' sec' : '') + '" data-ha="read">' + (D.rows.length ? '↻ 처음부터 다시 판독' : '🔎 AI 판독 시작') + '</button></div>';
     h += '</div>';
@@ -500,7 +513,7 @@ export function setupHand(c) {
     document.body.appendChild(inp); inp.click();
   }
   async function addPic(file) {
-    if (!P || P.D.photos.length >= 4) return;
+    if (!P || P.D.photos.length >= MAXPIC) return;
     P.err = ''; P.busy = '사진 준비 중…'; draw();
     try { const bmp = await decode(file); const cv = drawTo(bmp, 4000, 0); if (bmp.close) try { bmp.close(); } catch (e) {} const o = b64(cv); P.D.photos.push({ src: o.src, w: o.w, h: o.h }); await save(); }
     catch (e) { P.err = e && e.message || '사진을 못 읽었어요'; }
@@ -511,7 +524,7 @@ export function setupHand(c) {
     P.busy = '사진 돌리는 중…'; draw();
     const im = await imgOf(p.src), o = b64(drawTo(im, 4000, 90));
     P.D.photos[i] = { src: o.src, w: o.w, h: o.h };
-    if (i === 0) P.D.rows.forEach(r => { r.pts = null; });   // 위치가 바뀜 → 칸 확대 위치 다시 판독해야
+    P.D.rows.forEach(r => { if (r.pts && (+r.pts.pic || 0) === i) r.pts = null; });   // 그 사진 위치가 바뀜 → 칸 확대 위치 다시 판독해야
     P.busy = ''; await save(); draw();
   }
 
@@ -523,23 +536,28 @@ export function setupHand(c) {
     P.err = ''; P.msg = '';
     try {
       P.busy = 'AI가 사진 전체를 읽는 중… (1/3)'; draw();
-      const parts = []; for (const p of D.photos) parts.push(await small(p, 3072));
+      const edge = D.photos.length > 4 ? 2400 : 3072;   // 사진 많으면 조금 작게 (한 번에 보내는 크기 제한)
+      const parts = []; for (const p of D.photos) parts.push(await small(p, edge));
       const j = await callAI(S, parts, prompt1(kind, ymm, parts.length));
-      const R = fromAI(kind, ymm, j);
+      const R = fromAI(kind, ymm, j, parts.length);
       if (!R.rows.length) throw new Error('표에서 사람 줄을 못 찾았어요. 표 전체가 나오게, 정면에서 다시 찍어 올려 주세요.');
       const N = { rows: R.rows, flag: R.flag, notes: R.notes, xname: R.xname, ai: {}, photos: D.photos };
-      // 확대 판독 (왼쪽 반 · 오른쪽 반)
-      const ph = D.photos[0], half = Math.ceil(nd / 2), plan = [[1, half], [half, nd]];
-      let used = 0, drop = 0;
-      for (let k = 0; k < plan.length; k++) {
-        const [d0, d1] = plan[k], box = zoomBox(kind, N.rows.filter(r => r.pts), nd, ph.w, ph.h, d0, d1);
-        if (!box) break;
-        P.busy = 'AI가 ' + d0 + '~' + d1 + '일 부분을 확대해서 읽는 중… (' + (k + 2) + '/3)'; draw();
-        const crop = await cropRot(ph.src, box, 2600);
-        let z = null; try { z = await callAI(S, [crop], promptZoom(kind, ymm, N.rows, d0, d1, d0 === 1)); } catch (e) { console.warn('확대 판독', e); }
-        if (!z) continue;
-        const map = []; N.rows.forEach((r, i) => map.push({ pi: i, any: 1, id: r.id }));
-        if (mergeZoom(kind, N, map, z, [d0, d1])) used++; else drop++;
+      // 확대 판독 (사진마다 그 사진에 나온 줄만 · 왼쪽 반 · 오른쪽 반)
+      const half = Math.ceil(nd / 2), plan = [[1, half], [half, nd]];
+      const jobs = picGroups(N.rows).filter(g => g.pic >= 0 && D.photos[g.pic]), tot = 1 + jobs.length * plan.length;
+      let used = 0, drop = 0, step = 1;
+      for (const g of jobs) {
+        const ph = D.photos[g.pic], rows = g.idx.map(i => N.rows[i]);
+        for (let k = 0; k < plan.length; k++) {
+          const [d0, d1] = plan[k], box = zoomBox(kind, rows, nd, ph.w, ph.h, d0, d1);
+          step++; if (!box) continue;
+          P.busy = 'AI가 ' + (jobs.length > 1 ? (g.pic + 1) + '번 사진 ' : '') + d0 + '~' + d1 + '일 부분을 확대해서 읽는 중… (' + step + '/' + tot + ')'; draw();
+          const crop = await cropRot(ph.src, box, 2600);
+          let z = null; try { z = await callAI(S, [crop], promptZoom(kind, ymm, N.rows, d0, d1, d0 === 1, g.idx)); } catch (e) { console.warn('확대 판독', e); }
+          if (!z) continue;
+          const map = g.idx.map(i => ({ pi: i, any: 1, id: N.rows[i].id }));
+          if (mergeZoom(kind, N, map, z, [d0, d1])) used++; else drop++;
+        }
       }
       N.rows.forEach(r => r.v.forEach((v, i) => { N.ai[r.id + '|' + i] = v; }));
       P.D = N; await save();
@@ -555,14 +573,21 @@ export function setupHand(c) {
     const D = P.D, kind = P.kind, ymm = P.ym, nd = nDays(ymm);
     P.err = ''; P.msg = '';
     try {
-      const ph = D.photos[0]; if (!ph) throw new Error('사진이 없어요. 사진을 다시 올려 주세요.');
+      if (!D.photos.length) throw new Error('사진이 없어요. 사진을 다시 올려 주세요.');
       const half = Math.ceil(nd / 2), plan = [[1, half], [half + 1, nd]], all = [];
-      for (let k = 0; k < plan.length; k++) {
-        const [d0, d1] = plan[k], box = zoomBox(kind, D.rows.filter(r => r.pts), nd, ph.w, ph.h, d0, d1);
-        P.busy = 'AI가 고친 표를 사진과 다시 대조하는 중… (' + (k + 1) + '/2)'; draw();
-        const parts = box ? [await cropRot(ph.src, box, 2600)] : [await small(ph, 3072)];
-        const j = await callAI(S, parts, promptReview(kind, ymm, D, d0, d1));
-        (Array.isArray(j && j.diffs) ? j.diffs : []).forEach(x => { if (x && +x.d >= d0 && +x.d <= d1) all.push(x); });
+      // 할 일: 사진마다 그 사진의 줄을 확대해서 · 위치 모르는 줄은 사진 전체로 한 번에
+      const jobs = [], rest = [];
+      for (const g of picGroups(D.rows)) {
+        const ph = g.pic >= 0 && D.photos[g.pic], rows = g.idx.map(i => D.rows[i]);
+        plan.forEach(([d0, d1]) => { const box = ph && zoomBox(kind, rows, nd, ph.w, ph.h, d0, d1); if (box) jobs.push({ ph, box, d0, d1, idx: g.idx }); else rest.push({ d0, d1, idx: g.idx }); });
+      }
+      plan.forEach(([d0, d1]) => { const idx = rest.filter(x => x.d0 === d0).flatMap(x => x.idx).sort((a, b) => a - b); if (idx.length) jobs.push({ d0, d1, idx }); });
+      for (let k = 0; k < jobs.length; k++) {
+        const { ph, box, d0, d1, idx } = jobs[k];
+        P.busy = 'AI가 고친 표를 사진과 다시 대조하는 중… (' + (k + 1) + '/' + jobs.length + ')'; draw();
+        const parts = []; if (box) parts.push(await cropRot(ph.src, box, 2600)); else for (const p of D.photos) parts.push(await small(p, D.photos.length > 4 ? 2400 : 3072));
+        const j = await callAI(S, parts, promptReview(kind, ymm, D, d0, d1, idx));
+        (Array.isArray(j && j.diffs) ? j.diffs : []).forEach(x => { if (x && idx.includes(+x.p) && +x.d >= d0 && +x.d <= d1) all.push(x); });
       }
       const n = applyReview(kind, D, all);
       D.review = { at: new Date(Date.now() + 9 * 3600e3).toISOString(), n };
@@ -598,9 +623,10 @@ export function setupHand(c) {
     drawCrop(el.querySelector('canvas'), r, i);
   }
   async function drawCrop(cv, r, i) {
-    const ph = P && P.D.photos[0]; if (!ph || !cv) return;
+    if (!P || !cv) return;
+    const rr = r.pts ? r : P.D.rows.find(x => x.name === r.name && x.pts), ph = P.D.photos[rr && rr.pts && +rr.pts.pic || 0] || P.D.photos[0]; if (!ph) return;
     const g = cv.getContext('2d'), im = await imgOf(ph.src), nd = nDays(P.ym);
-    let q = cellPt(r.pts ? r : P.D.rows.find(x => x.name === r.name && x.pts), nd, ph.w, ph.h, i);
+    let q = cellPt(rr, nd, ph.w, ph.h, i);
     if (!q) { const s = Math.min(cv.width / ph.w, cv.height / ph.h); g.drawImage(im, (cv.width - ph.w * s) / 2, (cv.height - ph.h * s) / 2, ph.w * s, ph.h * s); return; }
     if (r.sub === '퇴근') q = Object.assign({}, q, { x: q.x - Math.sin(q.ang) * q.cw * 1.1, y: q.y + Math.cos(q.ang) * q.cw * 1.1 });   // 퇴근 = 출근 아래 줄 (대략)
     const span = q.cw * 7.5, s = cv.width / span;
@@ -681,7 +707,7 @@ export function setupHand(c) {
     if (a === 'pick') pick();
     else if (a === 'rot') rotate(I);
     else if (a === 'pview') viewPic(I);
-    else if (a === 'pdel') { if (!confirm('이 사진을 뺄까요?')) return; P.D.photos.splice(I, 1); save(); draw(); }
+    else if (a === 'pdel') { if (!confirm('이 사진을 뺄까요?')) return; P.D.photos.splice(I, 1); P.D.rows.forEach(r => { if (!r.pts) return; const k = +r.pts.pic || 0; if (k === I) r.pts = null; else if (k > I) r.pts.pic = k - 1; }); save(); draw(); }
     else if (a === 'read') read();
     else if (a === 'review') review();
     else if (a === 'cell') { popOpen(+t.getAttribute('data-r'), I, t); }
