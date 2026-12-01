@@ -3,9 +3,9 @@
 // 보여 주는 것: 확정된 달의 스케줄표(관리자 줄 포함) · 그 달 휴무신청(확정 전에도) · 사람별 합계 · E조·C조 월별 · 국공휴 출근 현황
 // 읽는 곳: hksched/cfg (누적 현황) · hksched/{YYYY-MM} (그 달)
 import * as DB from '../../rm/app/store.js';
-import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-11';
+import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-12';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
-import { tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-11';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
+import { tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-12';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -4,7 +4,7 @@
 // 인쇄 창에서 'PDF로 저장' → 글자가 깨지지 않는 벡터 PDF
 // 쓰는 곳: sched/sched.js · sched/view.js — printSchedule({ year, month, staff, managers, codeOf, mgr, mgrDefault, forced, notes, holidays, extra, state, leaveMode, autoOff })
 import { load as loadH2C, deliver, toast } from './snap.js?v=2026.11.22-15';
-import { tagOf, lineText } from './tag.js?v=2026.12.01-11';   // 🏷️ 12/1
+import { tagOf, lineText } from './tag.js?v=2026.12.01-12';   // 🏷️ 12/1
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const WORK = ['A', 'E', 'C', 'B', 'D'];
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
