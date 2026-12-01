@@ -5,8 +5,9 @@
 //       hksched/{YYYY-MM} = 그 달 휴무신청 · 직접 고정 · 관리자 칸 · 편성 결과 · 상태(작성중/확정)
 // 쓰는 사람: 소장·부소장만 (허브 첫 화면 '근무 스케줄 편성' 칸). 하우스키퍼·파트장 계정이 열면 보기 화면(view.html)으로 보냄 (11/22 기능 분리)
 import * as DB from '../../rm/app/store.js';
-import { printSchedule, exportSchedule } from './print.js?v=2026.11.22-15';
+import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-11';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
+import { TAGS, TAG_LONG, tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-11';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
 const $ = id => document.getElementById(id);
 const HOL = {2026:{1:[1],2:[16,17,18],3:[1],5:[1,5,24],6:[3,6],7:[17],8:[15],9:[24,25,26],10:[3,9],12:[25]},
              2027:{1:[1],2:[6,7,8,9],3:[1],5:[1,3,5,13],6:[6],7:[17,19],8:[15,16],9:[14,15,16],10:[3,4,9,11],12:[25,27]}};   // 2027부터 대체공휴일 넣음(11/29 소장님), 2026은 대체공휴일 없이 그대로
@@ -41,7 +42,7 @@ async function saveNow(){
   clearTimeout(saveT); if (!canEdit()) return;
   const key = ymKey(S.year, S.month); saving = true; setSave('저장 중…');
   try {
-    const month = { year:S.year, month:S.month, staff:S.staff, managers:S.managers, forced:S.forced, locks:S.locks, mgr:S.mgr, holidays:S.holidays, extra:S.extra, notes:S.notes || {}, autoOff:S.autoOff || {}, src:S.src || '',
+    const month = { year:S.year, month:S.month, staff:S.staff, managers:S.managers, forced:S.forced, locks:S.locks, mgr:S.mgr, holidays:S.holidays, extra:S.extra, notes:S.notes || {}, tags:S.tags || {}, autoOff:S.autoOff || {}, src:S.src || '',
       grid:S.grid || null, leaveMode:S.leaveMode, seed:S.seed, need:S.need, state:S.state || '작성중', by:role.label, at:DB.SERVER_TIME };
     await DB.set('hksched/' + key, month);
     if (key >= latestKey) {   // 지난 달을 고칠 때는 명단 원본(이월·누적)을 건드리지 않음
@@ -57,13 +58,13 @@ async function loadMonth(y, m){
   try { [cfg, md] = await Promise.all([DB.get('hksched/cfg'), DB.get('hksched/' + ymKey(y, m))]); }
   catch (e) { toast('불러오지 못했어요: ' + (e.code || e.message)); }
   const b = defaults(); b.year = y; b.month = m;
-  b.holidays = ((HOL[y]||{})[m]||[]).slice(); b.extra = []; b.forced = {}; b.locks = {}; b.mgr = {}; b.grid = null; b.state = '작성중'; b.notes = {}; b.autoOff = {}; b.src = '';
+  b.holidays = ((HOL[y]||{})[m]||[]).slice(); b.extra = []; b.forced = {}; b.locks = {}; b.mgr = {}; b.grid = null; b.state = '작성중'; b.notes = {}; b.tags = {}; b.autoOff = {}; b.src = '';
   if (cfg) { ['staff','managers','need','eDay','hist'].forEach(k => { if (cfg[k] != null) b[k] = cfg[k]; }); latestKey = cfg.cur || ''; }
-  if (md) ['staff','managers','forced','locks','mgr','holidays','extra','grid','leaveMode','seed','need','state','notes','autoOff','src'].forEach(k => { if (md[k] != null) b[k] = md[k]; });
+  if (md) ['staff','managers','forced','locks','mgr','holidays','extra','grid','leaveMode','seed','need','state','notes','tags','autoOff','src'].forEach(k => { if (md[k] != null) b[k] = md[k]; });
   // 지난 달(엑셀에서 가져온 달)의 명단에는 누적값이 없음 → 지금 명단(cfg)의 값, 없으면 기본값
   const cfgCum = {}; ((cfg && cfg.staff) || defaults().staff).forEach(s => { cfgCum[s.name] = s.cum; });
   b.staff = b.staff.map(s => s.cum ? s : Object.assign({}, s, { cum: cfgCum[s.name] || { m:0, C:10, E:7.5, work:.77, holW:0, holT:0 } }));
-  b.notes = b.notes || {}; b.autoOff = b.autoOff || {};
+  b.notes = b.notes || {}; b.tags = b.tags || {}; b.autoOff = b.autoOff || {};
   b.hist = b.hist || JSON.parse(JSON.stringify(HIST0)); b.hist.ec = b.hist.ec || {}; b.hist.hol = b.hist.hol || [];
   S = b; S._exists = !!md; S._cfg = !!cfg; S._pastDone = !!(cfg && cfg.pastImported);
   if (!cfg && canEdit()) { latestKey = ymKey(y, m); saveNow(); }
@@ -120,7 +121,8 @@ function render(){
     h += `<tr class="sep"><td class="nm" colspan="${N+9}">관리자 · 휴무만 표시 (나머지는 자동 A · 하우스맨 인원 집계 제외)</td></tr>`;
     S.managers.forEach((m,i) => {
       const r = Array.from({length:N}, (_,d) => mgrCode(m, d)), cnt = k => r.filter(c => c===k).length;
-      h += `<tr class="mg"><td class="nm">${esc(m)}<small>관리자</small></td>` + r.map((c,d) => `<td class="c m ${c==='연'||c==='대'?'L':c}" data-m="${i}" data-d="${d}">${c==='대'?'대휴':c}</td>`).join('') +
+      h += `<tr class="mg"><td class="nm">${esc(m)}<small>관리자</small></td>` + r.map((c,d) => { const tg = tagOf(S.tags, m, d+1), nt = ((S.notes||{})[m]||{})[d+1], tl = lineText(tg, nt);
+        return `<td class="c m ${c==='연'||c==='대'?'L':c} ${tg||nt?'tg':''} ${nt?'nt':''}" data-m="${i}" data-d="${d}"${tl?` title="${esc(tl)}"`:''}>${topHtml(tg, nt)}${c==='대'?'대휴':c}</td>`; }).join('') +
         `<td class="s first"><b>${cnt('A')+cnt('B')}</b></td><td class="s"><b>${cnt('E')}</b></td><td class="s"><b>${cnt('C')}</b></td><td class="s"><b>${cnt('O')}</b></td><td class="s">${r.filter(W).length}</td><td class="s">${r.some(c=>c)?wkEnd-cnt('O'):''}</td><td class="s">${S.holidays.length&&r.some(c=>c)?S.holidays.filter(d=>W(r[d-1])).length+'/'+S.holidays.length:'–'}</td><td class="s"></td></tr>`;
     });
     h += `<tr class="sep"><td class="nm" colspan="${N+9}">하우스맨 · 자동 편성</td></tr>`;
@@ -134,8 +136,8 @@ function render(){
     h += `<tr><td class="nm">${esc(s.name)}<small>${carryLbl(s.carry)}${s.nightKey?' · 방편성':''}</small></td>`;
     for (let d = 0; d < N; d++) {
       const c = r[d], f = (S.forced[s.name]||[]).includes(d+1), lk = !!(S.locks[s.name]||{})[d+1];
-      const nt = ((S.notes||{})[s.name]||{})[d+1], ho = ((S.autoOff||{})[s.name]||[]).includes(d+1) && c === 'O';
-      h += `<td class="c ${c==='연'?'L':c} ${f?'f':''} ${lk?'lk':''} ${ho?'ho':''} ${nt?'nt':''} ${badCells.has(p+'_'+(d+1))?'bad':''}" data-p="${p}" data-d="${d}"${nt||ho?` title="${esc((ho?'국공휴 휴무 (누적 출근율 순) ':'')+(nt||''))}"`:''}>${c||''}</td>`;
+      const nt = ((S.notes||{})[s.name]||{})[d+1], ho = ((S.autoOff||{})[s.name]||[]).includes(d+1) && c === 'O', tg = tagOf(S.tags, s.name, d+1), tl = lineText(tg, nt);
+      h += `<td class="c ${c==='연'?'L':c} ${f?'f':''} ${lk?'lk':''} ${ho?'ho':''} ${nt?'nt':''} ${tg||nt?'tg':''} ${badCells.has(p+'_'+(d+1))?'bad':''}" data-p="${p}" data-d="${d}"${tl||ho?` title="${esc((ho?'국공휴 휴무 (누적 출근율 순) ':'')+tl)}"`:''}>${topHtml(tg, nt)}${c||''}</td>`;
     }
     h += `<td class="s first"><b>${cnt('A')+cnt('B')}</b></td><td class="s"><b>${cnt('E')}</b></td><td class="s"><b>${cnt('C')}</b></td><td class="s"><b>${cnt('O')}</b></td><td class="s">${work}</td><td class="s">${wkEnd-cnt('O')}</td><td class="s">${S.holidays.length?holW+'/'+S.holidays.length:'–'}</td><td class="s">${nc?carryLbl(nc):''}</td></tr>`;
   });
@@ -150,6 +152,7 @@ function render(){
     h += '<td colspan="8"></td></tr>';
   });
   $('grid').innerHTML = h + '</tbody>';
+  renderMemo();
   renderSide(stats, full, X);
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -239,7 +242,9 @@ const closePop = () => pop.style.display = 'none';
 document.addEventListener('click', e => { if (!pop.contains(e.target) && !e.target.closest('td.c,th.day')) closePop(); });
 $('grid').addEventListener('click', e => {
   if (!canEdit()) return;
+  if (lpDone) { lpDone = false; return; }   // 꾹 누르기로 이미 표시 창을 열었으면 보통 누르기는 건너뜀
   const td = e.target.closest('td.c'), th = e.target.closest('th.day');
+  if (td && mode === 'tag') { tagPop(td, e.clientX, e.clientY); return; }
   if (th) { const d = +th.dataset.day;
     openPop(e.clientX, e.clientY, `<div class="t">${S.month}월 ${d}일</div><div class="row"><button data-dt="n">일반</button><button data-dt="h">국공휴일</button><button data-dt="x">인원 추가(+1 주간)</button></div>`);
     pop.onclick = ev => { const b = ev.target.closest('[data-dt]'); if (!b) return; const t = b.dataset.dt;
@@ -267,15 +272,58 @@ $('grid').addEventListener('click', e => {
     if (c && S.grid && S.grid[s.name]) S.grid[s.name][d] = c;
     closePop(); save(); render(); };
 });
+// ---------- 🏷️ 반차 · 연차 · 대휴(절반) · 대휴 표시 + 메모 (12/1) — 칸을 꾹 누르기(PC 는 오른쪽 클릭) 또는 '반차·연차·메모' 상태에서 누르기
+//   근무 글자는 안 바뀌고 칸 위쪽에 작은 글씨로만 붙음. 휴무(O) 칸에도 됨. 편성 계산 · 인원 집계에는 안 들어감
+let lpT = 0, lpDone = false, lpXY = null;
+const cellWho = td => td.classList.contains('m') ? S.managers[+td.dataset.m] : (S.staff[+td.dataset.p] || {}).name;
+function tagPop(td, x, y){
+  const n = cellWho(td), d = +td.dataset.d + 1; if (!n) return;
+  const cur = tagOf(S.tags, n, d), memo = ((S.notes||{})[n]||{})[d] || '';
+  openPop(x, y, `<div class="t">${esc(n)} · ${S.month}/${d} 표시 · 메모</div><div class="row">${TAGS.map(t => `<button data-tg="${t}" class="${t===cur?'pri':''}" aria-pressed="${t===cur}">${TAG_LONG[t]}</button>`).join('')}</div>` +
+    `<input type="text" id="tgMemo" maxlength="30" placeholder="메모 (예: 병원 · 오후 반차)" value="${esc(memo)}" style="width:100%;margin-top:8px">` +
+    `<div class="row" style="margin-top:8px;justify-content:space-between"><button data-tgx="clr">모두 지우기</button><button data-tgx="ok" class="pri">저장</button></div>`);
+  const inp = $('tgMemo');
+  const put = tag => {
+    const T = S.tags[n] = S.tags[n] || {}; if (tag) T[d] = tag; else delete T[d]; if (!Object.keys(T).length) delete S.tags[n];
+    const v = inp.value.trim(), N = S.notes[n] = S.notes[n] || {}; if (v) N[d] = v; else delete N[d]; if (!Object.keys(N).length) delete S.notes[n];
+    closePop(); save(); render();
+  };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') put(cur); };
+  pop.onclick = ev => { const b = ev.target.closest('[data-tg],[data-tgx]'); if (!b) return;
+    if (b.dataset.tg) return put(b.dataset.tg === cur ? '' : b.dataset.tg);   // 같은 표시를 다시 누르면 빼기
+    if (b.dataset.tgx === 'ok') return put(cur);
+    inp.value = ''; put(''); };
+}
+$('grid').addEventListener('pointerdown', e => {
+  lpDone = false;
+  const td = e.target.closest('td.c'); if (!td || !canEdit() || e.button > 0) return;
+  clearTimeout(lpT); lpXY = [e.clientX, e.clientY];
+  lpT = setTimeout(() => { lpT = 0; lpDone = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} tagPop(td, lpXY[0], lpXY[1]); }, 450);
+});
+const lpStop = () => { clearTimeout(lpT); lpT = 0; };
+$('grid').addEventListener('pointermove', e => { if (lpT && lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10) lpStop(); });
+['pointerup','pointercancel','pointerleave'].forEach(k => $('grid').addEventListener(k, lpStop));
+$('grid').addEventListener('contextmenu', e => {   // PC 오른쪽 클릭 · 휴대폰 꾹 누르기 메뉴 막기
+  const td = e.target.closest('td.c'); if (!td || !canEdit()) return; e.preventDefault();
+  if (lpDone) return;   // 꾹 누르기로 이미 열림
+  lpStop(); tagPop(td, e.clientX, e.clientY);
+});
+function renderMemo(){
+  const el = $('memoL'); if (!el) return;
+  const L = [], who = S.managers.concat(S.staff.map(s => s.name));
+  who.forEach(n => { const ds = new Set(Object.keys((S.tags||{})[n]||{}).concat(Object.keys((S.notes||{})[n]||{}))); ds.forEach(d => { if (+d <= nd()) L.push([+d, n, lineText(tagOf(S.tags, n, d), ((S.notes||{})[n]||{})[d])]); }); });
+  el.hidden = !L.length;
+  el.innerHTML = L.length ? '<b>표시 · 메모</b> ' + L.sort((a,b) => a[0]-b[0]).map(x => `<span>${S.month}/${x[0]}(${WD[dow(x[0])]}) <b>${esc(x[1])}</b> ${esc(x[2])}</span>`).join('') : '';
+}
 $('iss').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (!li) return; const i = issues[+li.dataset.k]; if (!i || !i.d) return;
   const sel = i.p != null ? `td.c[data-p="${i.p}"][data-d="${i.d-1}"]` : `td.c[data-d="${i.d-1}"]`;
   document.querySelectorAll(sel).forEach(td => { td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash'); td.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'}); }); });
-const setMode = m => { mode = m; $('mOff').classList.toggle('on', m==='off'); $('mEdit').classList.toggle('on', m==='edit'); };
+const setMode = m => { mode = m; $('mOff').classList.toggle('on', m==='off'); $('mEdit').classList.toggle('on', m==='edit'); $('mTag').classList.toggle('on', m==='tag'); };
 $('hEC').onclick = () => { hView='ec'; $('hEC').classList.add('on'); $('hHol').classList.remove('on'); renderHist(); };
 $('hHol').onclick = () => { hView='hol'; $('hHol').classList.add('on'); $('hEC').classList.remove('on'); renderHist(); };
 $('hY').onchange = renderHist;
 $('hSnap').onclick = () => snap($('histT'), `${$('hY').value || S.year}년 ${hView==='ec'?'E조·C조 월별':'국공휴 출근'} 현황`, hView==='ec' ? 'E조·C조 월별 현황 (로테이터 월평균: 붉은색 최다 · 초록 최소)' : '국공휴 출근 현황 (출근율: 붉은색 최고 · 초록 최저)');
-$('mOff').onclick = () => setMode('off'); $('mEdit').onclick = () => setMode('edit');
+$('mOff').onclick = () => setMode('off'); $('mEdit').onclick = () => setMode('edit'); $('mTag').onclick = () => setMode('tag');
 $('unlock').onclick = () => { S.locks = {}; save(); render(); toast('직접 고정한 칸을 모두 풀었습니다 (휴무신청은 유지)'); };
 
 // ---- 자동 편성 (화면이 멈추지 않도록 나눠서 실행)
@@ -308,7 +356,7 @@ function fillYM(){
   $('yy').innerHTML = [2026,2027,2028].map(y => `<option ${y===S.year?'selected':''}>${y}</option>`).join('');
   $('mm').innerHTML = Array.from({length:12}, (_,i) => `<option value="${i+1}" ${i+1===S.month?'selected':''}>${i+1}월</option>`).join('');
 }
-function resetMonth(){ S.state = '작성중'; S.notes = {}; S.autoOff = {}; S.mgr = {}; S.forced = {}; S.locks = {}; S.grid = null; S.extra = []; S.leaveMode = 'inO'; S.holidays = ((HOL[S.year]||{})[S.month]||[]).slice(); }
+function resetMonth(){ S.state = '작성중'; S.notes = {}; S.tags = {}; S.autoOff = {}; S.mgr = {}; S.forced = {}; S.locks = {}; S.grid = null; S.extra = []; S.leaveMode = 'inO'; S.holidays = ((HOL[S.year]||{})[S.month]||[]).slice(); }
 $('yy').onchange = () => goMonth(+$('yy').value, S.month);
 $('mm').onchange = () => goMonth(S.year, +$('mm').value);
 async function goMonth(y, m){ await saveNow(); location.hash = ymKey(y, m); }
@@ -423,6 +471,8 @@ $('xls').onclick = () => {
   });
   rows.push([]);
   [['A','09:00 ~ 18:00'],['E','11:30 ~ 22:00'],['C','22:00 ~ 09:00 (휴게 2시간)'],['B','09:00 ~ 22:00'],['O','휴무 (회색)'],['연','연차'],['빨간 테두리','신청 휴무']].forEach(([a,b]) => rows.push([cell(a,{font:font({bold:true})}), cell(b,{font:font()})]));
+  const ML = []; S.managers.concat(S.staff.map(s => s.name)).forEach(n => new Set(Object.keys((S.tags||{})[n]||{}).concat(Object.keys((S.notes||{})[n]||{}))).forEach(d => { if (+d <= N) ML.push([+d, n, lineText(tagOf(S.tags, n, d), ((S.notes||{})[n]||{})[d])]); }));
+  if (ML.length) { rows.push([]); rows.push([cell('표시 · 메모',{font:font({bold:true})})]); ML.sort((a,b) => a[0]-b[0]).forEach(x => rows.push([cell(`${S.month}/${x[0]}(${WD[dow(x[0])]})`,{font:font()}), cell(x[1],{font:font({bold:true})}), cell(x[2],{font:font()})])); }   // 🏷️ 12/1
   const ws = XLSX.utils.aoa_to_sheet(rows.map(r => r.map(c => c && c.v !== undefined ? c.v : (c && c.v === undefined ? '' : null))));
   rows.forEach((r,ri) => r.forEach((c,ci) => { if (!c) return; const a = XLSX.utils.encode_cell({r:ri,c:ci}); if (!ws[a]) ws[a] = {t:'s',v:''}; ws[a].s = c.s; }));
   ws['!merges'] = merges;
@@ -438,7 +488,7 @@ async function printOrExport(kind){
   if (saveT) await saveNow();   // 바뀐 게 있으면 먼저 저장 (인쇄물 확정 표시 = 저장된 상태와 같게)
   const N = nd(), G = S.staff.map((s,p) => Array.from({length:N}, (_,d) => cellCode(p,d)));
   if (!G.every(r => r.every(c => c))) { toast('먼저 편성을 완성해 주세요'); return; }
-  (kind ? o => exportSchedule(o, kind) : printSchedule)({ year:S.year, month:S.month, staff:S.staff, managers:S.managers, mgr:S.mgr, mgrDefault:'A', autoOff:S.autoOff, forced:S.forced, notes:S.notes, holidays:S.holidays, extra:S.extra, state:S.state, leaveMode:S.leaveMode,
+  (kind ? o => exportSchedule(o, kind) : printSchedule)({ year:S.year, month:S.month, staff:S.staff, managers:S.managers, mgr:S.mgr, mgrDefault:'A', autoOff:S.autoOff, forced:S.forced, notes:S.notes, tags:S.tags, holidays:S.holidays, extra:S.extra, state:S.state, leaveMode:S.leaveMode,
     codeOf:(n,d) => G[S.staff.findIndex(s => s.name===n)][d] });
 }
 // 휴대폰: 인쇄 창이 안 뜨므로 인쇄 버튼 대신 PDF · 이미지 내려받기

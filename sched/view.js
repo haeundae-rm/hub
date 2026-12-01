@@ -3,8 +3,9 @@
 // 보여 주는 것: 확정된 달의 스케줄표(관리자 줄 포함) · 그 달 휴무신청(확정 전에도) · 사람별 합계 · E조·C조 월별 · 국공휴 출근 현황
 // 읽는 곳: hksched/cfg (누적 현황) · hksched/{YYYY-MM} (그 달)
 import * as DB from '../../rm/app/store.js';
-import { printSchedule, exportSchedule } from './print.js?v=2026.11.22-15';
+import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-11';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
+import { tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-11';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,7 +48,7 @@ function draw() {
   const staff = (doc && doc.staff) || (cfg && cfg.staff) || [];
   const mgrs = (doc && doc.managers) || (cfg && cfg.managers) || [];
   const hol = (doc && doc.holidays) || [], extra = (doc && doc.extra) || [];
-  const forced = (doc && doc.forced) || {}, locks = (doc && doc.locks) || {}, mgr = (doc && doc.mgr) || {}, grid = (doc && doc.grid) || {}, notes = (doc && doc.notes) || {}, autoOff = (doc && doc.autoOff) || {};
+  const forced = (doc && doc.forced) || {}, locks = (doc && doc.locks) || {}, mgr = (doc && doc.mgr) || {}, grid = (doc && doc.grid) || {}, notes = (doc && doc.notes) || {}, tags = (doc && doc.tags) || {}, autoOff = (doc && doc.autoOff) || {};
   const code = (n, d) => (locks[n] || {})[d + 1] || ((forced[n] || []).includes(d + 1) ? 'O' : (grid[n] || [])[d] || '');
   const t = seoul(), today = t.getUTCFullYear() === Y && t.getUTCMonth() + 1 === M ? t.getUTCDate() : 0;
   let h = '<div class="card"><div class="mbar"><button data-m="-1" aria-label="이전 달">‹</button><div class="d"><b>' + Y + '년 ' + M + '월</b>' +
@@ -66,26 +67,27 @@ function draw() {
       const row = (n, sub, r, cls) => {
         const c = k => r.filter(x => x === k).length;
         let x = '<tr class="' + cls + (me && me === n ? ' me' : '') + '"><td class="nm">' + esc(n) + '<small>' + esc(sub) + '</small></td>';
-        r.forEach((v, d) => { const f = (forced[n] || []).includes(d + 1), nt = (notes[n] || {})[d + 1], ho = (autoOff[n] || []).includes(d + 1) && v === 'O';
-          x += '<td class="c ' + (v === '연' || v === '대' ? 'L' : v) + (f ? ' f' : '') + (ho ? ' ho' : '') + (nt ? ' nt' : '') + (d + 1 === today ? ' today' : '') + '"' + (nt || ho ? ' title="' + esc((ho ? '국공휴 휴무 ' : '') + (nt || '')) + '"' : '') + '>' + (v === '대' ? '대휴' : v) + '</td>'; });
+        r.forEach((v, d) => { const f = (forced[n] || []).includes(d + 1), nt = (notes[n] || {})[d + 1], ho = (autoOff[n] || []).includes(d + 1) && v === 'O', tg = tagOf(tags, n, d + 1), tl = lineText(tg, nt);
+          x += '<td class="c ' + (v === '연' || v === '대' ? 'L' : v) + (f ? ' f' : '') + (ho ? ' ho' : '') + (nt ? ' nt' : '') + (tg || nt ? ' tg' : '') + (d + 1 === today ? ' today' : '') + '"' + (tl || ho ? ' title="' + esc((ho ? '국공휴 휴무 ' : '') + tl) + '"' : '') + '>' + topHtml(tg, nt) + (v === '대' ? '대휴' : v) + '</td>'; });
         return x + '<td class="s"><b>' + (c('A') + c('B')) + '</b></td><td class="s"><b>' + c('E') + '</b></td><td class="s"><b>' + c('C') + '</b></td><td class="s"><b>' + c('O') + '</b></td><td class="s">' + r.filter(v => WORK.includes(v)).length + '</td></tr>';
       };
       if (mgrs.length) { h += '<tr class="sep"><td colspan="' + (nd + 6) + '">관리자</td></tr>'; mgrs.forEach(n => { h += row(n, '관리자', Array.from({ length: nd }, (_, d) => (mgr[n] || {})[d + 1] || 'A'), 'mg'); }); h += '<tr class="sep"><td colspan="' + (nd + 6) + '">하우스맨</td></tr>'; }
       staff.forEach(s => { h += row(s.name, carryLbl(s.carry) ? '전월 ' + carryLbl(s.carry) : '', Array.from({ length: nd }, (_, d) => code(s.name, d)), ''); });
       h += '</tbody></table></div>' +
         '<div class="legend"><span><i class="A">A</i>주간 09:00~18:00</span><span><i class="E">E</i>11:30~22:00</span><span><i class="C">C</i>야간 22:00~09:00</span><span><i class="B">B</i>09:00~22:00</span><span><i class="O">O</i>휴무</span><span><i class="L">연</i>연차</span><span><i class="O f">O</i>신청 휴무(빨간 테두리)</span></div>' +
-        memoHtml(staff, mgrs, notes, autoOff, dow) +
+        memoHtml(staff, mgrs, notes, autoOff, dow, tags) +
         (hol.length ? '<p class="note">국공휴일: ' + hol.slice().sort((a, b) => a - b).map(d => M + '/' + d).join(', ') + '</p>' : '') +
         (extra.length ? '<p class="note">인원 추가일(재고조사·행사 등): ' + extra.slice().sort((a, b) => a - b).map(d => M + '/' + d).join(', ') + '</p>' : '') + '</div>';
     }
   }
 
   if (tab === 'off') {
-    const rows = staff.map(s => ({ n: s.name, d: (forced[s.name] || []).slice().sort((a, b) => a - b), l: Object.keys(locks[s.name] || {}).filter(k => locks[s.name][k] === '연').map(Number).sort((a, b) => a - b) }));
+    const rows = staff.map(s => ({ n: s.name, d: (forced[s.name] || []).slice().sort((a, b) => a - b), l: Object.keys(locks[s.name] || {}).filter(k => locks[s.name][k] === '연').map(Number).sort((a, b) => a - b), t: Object.keys(tags[s.name] || {}).map(Number).sort((a, b) => a - b) }));
     const any = rows.some(r => r.d.length || r.l.length);
+    const T = (n, d) => (tags[n] || {})[d] === '대휴½' ? '대휴(절반)' : (tags[n] || {})[d];
     h += '<div class="card"><h2>' + M + '월 휴무신청</h2>' + (!doc ? '<p class="note" style="margin:0">아직 ' + M + '월 편성이 시작되지 않았어요.</p>' :
       '<ul class="offl">' + rows.map(r => '<li><b>' + esc(r.n) + '</b><span>' + (r.d.length ? r.d.map(d => '<i>' + d + '일(' + WD[dow(d)] + ')</i>').join('') : '<em>신청 없음</em>') +
-        (r.l.length ? r.l.map(d => '<i class="lv">' + d + '일 연차</i>').join('') : '') + '</span></li>').join('') + '</ul>' +
+        (r.l.length ? r.l.map(d => '<i class="lv">' + d + '일 연차</i>').join('') : '') + r.t.map(d => '<i class="lv">' + d + '일 ' + esc(T(r.n, d)) + '</i>').join('') + '</span></li>').join('') + '</ul>' +
       '<p class="note">' + (any ? '빨간 칸으로 표시된 날은 반드시 휴무로 편성돼요. ' : '') + '빠졌거나 틀린 날이 있으면 소장님께 말씀해 주세요.</p>') + '</div>';
   }
 
@@ -94,9 +96,9 @@ function draw() {
   const hb = document.getElementById('hBoard'); if (hb) hb.scrollLeft = hb.scrollWidth;   // 최근 달이 먼저 보이게
 }
 
-function memoHtml(staff, mgrs, notes, autoOff, dow) {
+function memoHtml(staff, mgrs, notes, autoOff, dow, tags) {
   const L = [];
-  staff.map(s => s.name).concat(mgrs).forEach(n => Object.keys(notes[n] || {}).forEach(d => L.push([+d, n, notes[n][d]])));
+  staff.map(s => s.name).concat(mgrs).forEach(n => new Set(Object.keys(notes[n] || {}).concat(Object.keys((tags || {})[n] || {}))).forEach(d => L.push([+d, n, lineText(tagOf(tags, n, d), (notes[n] || {})[d])])));
   const hd = {}; Object.keys(autoOff).forEach(n => autoOff[n].forEach(d => (hd[d] = hd[d] || []).push(n)));
   Object.keys(hd).forEach(d => L.push([+d, hd[d].join('·'), '국공휴 휴무 (누적 출근율 순)']));
   if (!L.length) return '';
@@ -104,7 +106,7 @@ function memoHtml(staff, mgrs, notes, autoOff, dow) {
 }
 function doPrint(kind) {
   const nd = new Date(Y, M, 0).getDate(), staff = doc.staff || [], forced = doc.forced || {}, locks = doc.locks || {}, grid = doc.grid || {};
-  (kind ? o => exportSchedule(o, kind) : printSchedule)({ year: Y, month: M, staff, managers: doc.managers || [], mgr: doc.mgr || {}, mgrDefault: 'A', autoOff: doc.autoOff || {}, forced, notes: doc.notes || {}, holidays: doc.holidays || [], extra: doc.extra || [], state: doc.state, leaveMode: doc.leaveMode,
+  (kind ? o => exportSchedule(o, kind) : printSchedule)({ year: Y, month: M, staff, managers: doc.managers || [], mgr: doc.mgr || {}, mgrDefault: 'A', autoOff: doc.autoOff || {}, forced, notes: doc.notes || {}, tags: doc.tags || {}, holidays: doc.holidays || [], extra: doc.extra || [], state: doc.state, leaveMode: doc.leaveMode,
     codeOf: (n, d) => (locks[n] || {})[d + 1] || ((forced[n] || []).includes(d + 1) ? 'O' : (grid[n] || [])[d] || '') });
 }
 

@@ -61,6 +61,10 @@ td.c.A{background:var(--A);color:var(--Af)}td.c.C{background:var(--C);color:var(
 td.c.B{background:var(--B);color:var(--Bf)}td.c.D{background:#DDF0EA;color:#1F7A5C}td.c.ho{box-shadow:inset 0 -3px 0 #8B2E3F}td.c.nt::before{content:"";position:absolute;left:3px;top:3px;width:5px;height:5px;border-radius:50%;background:#B4650B}td.c.L{background:var(--L);color:var(--Lf);font-size:11px}td.c.O{background:#A6A6A6;color:#A6A6A6;font-weight:700}
 td.c.f{box-shadow:inset 0 0 0 3px #E02020}td.c.f.O{color:#A6A6A6}
 td.c.lk::after{content:"";position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7}
+td.c{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+td.c.tg{padding-top:9px;line-height:1}td.c s.tp{position:absolute;left:1px;right:1px;top:3px;font-size:9px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:-.3px;opacity:.8;pointer-events:none}
+td.c s.tp.k{opacity:1;font-weight:800}td.c.O s.tp{color:#262626}td.c.tg.nt::before{top:auto;bottom:3px}
+.memo{margin:10px 2px 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}.memo>b{color:var(--ink)}.memo span b{color:var(--ink)}
 td.c.bad{outline:2px solid var(--amber);outline-offset:-3px}
 td.c.flash{animation:fl 1s 2}@keyframes fl{50%{background:#ffd54a}}
 td.s{padding:0 8px;font-variant-numeric:tabular-nums;color:var(--mut);min-width:40px}td.s.first{border-left:2px solid var(--line)}
@@ -132,7 +136,7 @@ table.st{border-collapse:collapse;font-size:14px;width:100%;min-width:820px}
     <select id="yy" aria-label="연도"></select>
     <select id="mm" aria-label="월"></select>
     <div class="seg edit" role="group" aria-label="입력 방식">
-      <button id="mOff" class="on">휴무신청 표시</button><button id="mEdit">근무 직접 수정</button>
+      <button id="mOff" class="on">휴무신청 표시</button><button id="mEdit">근무 직접 수정</button><button id="mTag" title="칸을 꾹 누르거나(PC는 오른쪽 클릭) 이 상태에서 누르면 반차 · 연차 · 대휴 표시와 메모">반차·연차·메모</button>
     </div>
     <span class="sp"></span>
     <button id="gen" class="pri edit">자동 편성</button>
@@ -155,8 +159,10 @@ table.st{border-collapse:collapse;font-size:14px;width:100%;min-width:820px}
     <span><i style="background:#A6A6A6;color:#A6A6A6">O</i>휴무</span>
     <span><i style="background:var(--L);color:var(--Lf)">연</i>연차</span>
     <span><i style="background:#A6A6A6;color:#A6A6A6;box-shadow:inset 0 0 0 2px #E02020">O</i>신청 휴무(빨간 테두리)</span>
+    <span><i style="background:var(--A);color:var(--Af);font-size:8px;line-height:9px;padding-top:1px">반차<br><b style="font-size:11px">A</b></i>칸 위 작은 글씨 = 반차·연차·대휴 표시나 메모 (칸을 꾹 누르기 · PC는 오른쪽 클릭)</span>
     <span>· E조는 최대 4일 연속 · 점 표시 = 직접 고정한 칸 · 날짜 머리글을 누르면 국공휴일/인원추가일 지정</span>
   </div>
+  <div class="memo" id="memoL" hidden></div>
   <div class="cols">
     <div class="card"><h2 id="issT">규칙 검사</h2><ul class="iss" id="iss"></ul></div>
     <div class="card bars" id="fair"><h2>형평성</h2></div>
@@ -193,6 +199,6 @@ table.st{border-collapse:collapse;font-size:14px;width:100%;min-width:820px}
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="./solver.js?v=2026.11.22-15"></script>
-<script type="module" src="./sched.js?v=2026.11.29-2"></script>
+<script type="module" src="./sched.js?v=2026.12.01-11"></script>
 </body>
 </html>
