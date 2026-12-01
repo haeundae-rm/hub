@@ -10,6 +10,7 @@
 //   meta/leave          옮기기 정보 (workUpto = 옛 달력을 옮긴 마지막 날)
 //   (11/21) 하우스키핑: leave_people.grp = 'hk' (없으면 룸메이드) · hkPin = 연차 현황 4자리 (소장이 정함, 관리자만 읽음)
 //   hk_leave/{SHA-256('hkleave|이름|4자리')} 하우스키퍼 연차 현황 한 사람 (입사일 · 첫해 빼기 · 달마다 사용) — 허브 '하우스키퍼 → 연차 현황'이 이름+4자리로 한 장만 읽음
+//   close_rec/ledger_{rm|hk}_{YYYY-MM} (12/1 소장님 「확정한 내용은 앱에 기록」) 연차관리대장 월 확정본 — 그때 대장 모양(html) 그대로 + 사람별 합계. 다시 확정하면 덮어쓰고 hist 에 남김 (규칙 v33 close_rec, 소장 · 부소장만)
 //   meta/hk_leave       { names: 하우스키퍼 이름 목록, sig } — 고를 이름 목록. 관리자가 연차 관리를 열거나 저장할 때 바뀐 게 있으면 다시 씀
 // 읽기 아끼기: 연차기록·신청서는 휴대폰(이 PC)에 보관해 두고 바뀐 것만 받음 (at · upd 시각 기준)
 import * as S from '../../rm/app/store.js';
@@ -253,6 +254,21 @@ async function devApprove(uids, asOf) {
 async function devRevoke(uid, asOf) { await S.del('leave_dev/' + uid); return after(asOf); }
 
 // ---------- 화면에서 부르는 입구 (옛 google.script.run 자리)
+// ---------- ✅ 연차관리대장 월 확정본 (12/1)
+const WHO = { iw2orXgIgPgTbLUQa0b41XJ9Dvd2: '소장', Fz4T5ZzIxShOdVkNpF9gzMmOLED2: '부소장' };
+async function ledgerKeep(x) {
+  const g = x.g === 'hk' ? 'hk' : 'rm', ym = String(x.ym || ''); if (!/^\d{4}-\d{2}$/.test(ym)) throw new Error('확정할 달이 이상해요: ' + ym);
+  const id = 'ledger_' + g + '_' + ym, old = await S.get('close_rec/' + id).catch(() => null), by = WHO[me && me.uid] || '관리자';
+  const rows = (x.rows || []).slice(0, 200).map(r => ({ name: String(r.name || '').slice(0, 20), used: +r.used || 0, gen: +r.gen || 0, remain: +r.remain || 0, yr: +r.yr || 0 }));
+  const done = new Date(Date.now() + 9 * 3600e3).toISOString();
+  const doc = { kind: 'ledger', g, ym, y: +x.y || +ym.slice(0, 4), asOf: String(x.asOf || ''), html: String(x.html || ''), rows, n: rows.length, by, done, hist: ((old && old.hist) || []).concat([{ done, by, asOf: String(x.asOf || ''), n: rows.length }]).slice(-20), at: S.SERVER_TIME };
+  await S.set('close_rec/' + id, doc);
+  return Object.assign({ id, again: !!old }, doc, { at: Date.now() });
+}
+async function ledgerList() {
+  const xs = await S.getQuery('close_rec', [['kind', '==', 'ledger']]);
+  return xs.map(x => Object.assign({ id: x.id }, x.data)).sort((a, b) => (a.ym < b.ym ? 1 : a.ym > b.ym ? -1 : a.g < b.g ? -1 : 1));
+}
 export async function call(fn, args) {
   args = args || [];
   check();
@@ -266,6 +282,8 @@ export async function call(fn, args) {
     case 'leaveFormPages': return formPages(args[1]);
     case 'devApprove': return devApprove(args[1], args[2]);
     case 'devRevoke': return devRevoke(args[1], args[2]);
+    case 'ledgerKeep': return ledgerKeep(args[1]);
+    case 'ledgerList': return ledgerList();
   }
   throw new Error('알 수 없는 요청이에요: ' + fn);
 }

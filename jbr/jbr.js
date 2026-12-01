@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.01-9';
+const VER = '2026.12.01-10';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -114,7 +114,7 @@ function watch() {
   unsub.push(S.listenDoc('meta/blocks', x => { BLK = ((x && x.list) || []).filter(b => b && b.from && b.to && Array.isArray(b.rooms)); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🚧 기간 작업 (11/28)
   // 👥 룸메이드 스케줄표 HK 전파 사본 (명단 · 앞으로 출근자 · 유닛) — 규칙 v30: 하우스키퍼 읽기 가능
   // 🏆 시상 (jbr/cfg-YYYY-MM.awards) — 이번 달 · 지난달 · 그 전 달 (이월 가져오기용)
-  [ym(TODAY, 0), ym(TODAY, -1), ym(TODAY, -2)].forEach(m => unsub.push(S.listenDoc('jbr/cfg-' + m, x => { if (window.JBR && window.JBR.setCfg) window.JBR.setCfg(m, x); }, () => {})));
+  [ym(TODAY, 0), ym(TODAY, -1), ym(TODAY, -2)].forEach(m => unsub.push(S.listenDoc('jbr/cfg-' + m, x => { if (window.JBR && window.JBR.setCfg) window.JBR.setCfg(m, ktIn(x)); }, () => {})));
   unsub.push(S.listenQuery('rmsched_hk', [['date', '>=', from]], list => { hks = list.map(x => x.data); if (docs.length) push(); }, () => {}));
 }
 
@@ -261,10 +261,17 @@ function repLater(ds, ms) {
     } catch (e) { console.warn('더티 배분 자료', e); }
   }, ms == null ? 20000 : ms);
 }
+// 📅 근태현황 저장본 {n,d,v} → 화면용 배열 [이름, 일, 글자] (12/1)
+function ktIn(x) {
+  const k = x && x.kt; if (!k) return x;
+  const A = (L, f) => (L || []).map(a => Array.isArray(a) ? a : f(a || {}));
+  return Object.assign({}, x, { kt: { mk: A(k.mk, a => [a.n, a.d, a.v]), gb: A(k.gb, a => [a.n, a.g]), io: A(k.io, a => [a.n, a.h || '', a.q || '']) } });
+}
 function save(ds, op, data, log) {
   repLater(ds);
   const path = 'jbr/' + ds;
-  if (S.batch) return track(S.batch([{ op, path, data }, { op: 'add', path: path + '/log', data: logOf(log) }]));
+  // 12/1: 저장소가 값 자체를 거절하면(바로 오류) 지금까지는 알림 없이 사라졌음 → 「❌ 저장 실패」로 보이게
+  if (S.batch) return track(Promise.resolve().then(() => S.batch([{ op, path, data }, { op: 'add', path: path + '/log', data: logOf(log) }])));
   track(op === 'merge' ? S.merge(path, data) : S.set(path, data)); return track(S.add(path + '/log', logOf(log)).done);
 }
 const by = () => (role && role.label) || '';
@@ -312,9 +319,10 @@ const SV = {
   // ➖ VOC 차감 (11/29 소장님): 심각한 위생·청결 VOC → 그 메이드 유닛 −1 (그달 한 날짜) → 그 유닛은 교육생처럼 시상 재원
   deduct(m, list) { save('cfg-' + m, 'merge', { deduct: list.map(a => ({ id: a.id, n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), u: Number(a.u) || 0, d: a.d || '', room: a.room || '' })), at: S.SERVER_TIME, by: by() }, { k: 'deduct', n: list.length }); },
   // 📅 근태현황 (11/29 소장님): 연차 · 교육 등 손으로 넣은 글자 · 직원/유아이티 구분 · 입사 · 퇴사일 — 배열로 통째 저장 (지운 것도 사라짐)
+  //   12/1 고침: Firestore 는 배열 안 배열을 못 받음 → 줄마다 {n,d,v} 묶음으로 저장 (ktIn 이 화면용 배열로 되돌림). 예전엔 저장이 안 되고 화면에만 남았다가 창을 닫으면 사라졌음
   kt(m, k, what) { const t = v => String(v == null ? '' : v).trim(), d10 = v => (/^\d{4}-\d{2}-\d{2}$/.test(t(v)) ? t(v) : '');
-    save('cfg-' + m, 'merge', { kt: { mk: (k.mk || []).filter(a => a && t(a[0]) && +a[1] >= 1 && +a[1] <= 31 && t(a[2])).map(a => [t(a[0]).slice(0, 20), +a[1], t(a[2]).slice(0, 12)]).slice(0, 2000),
-      gb: (k.gb || []).filter(a => a && t(a[0])).map(a => [t(a[0]).slice(0, 20), a[1] === '유아이티' ? '유아이티' : '직원']).slice(0, 200), io: (k.io || []).filter(a => a && t(a[0])).map(a => [t(a[0]).slice(0, 20), d10(a[1]), d10(a[2])]).slice(0, 200) }, at: S.SERVER_TIME, by: by() }, { k: 'kt', what: String(what || '').slice(0, 80) }); },
+    save('cfg-' + m, 'merge', { kt: { v: 2, mk: (k.mk || []).filter(a => a && t(a[0]) && +a[1] >= 1 && +a[1] <= 31 && t(a[2])).map(a => ({ n: t(a[0]).slice(0, 20), d: +a[1], v: t(a[2]).slice(0, 12) })).slice(0, 2000),
+      gb: (k.gb || []).filter(a => a && t(a[0])).map(a => ({ n: t(a[0]).slice(0, 20), g: a[1] === '유아이티' ? '유아이티' : '직원' })).slice(0, 200), io: (k.io || []).filter(a => a && t(a[0])).map(a => ({ n: t(a[0]).slice(0, 20), h: d10(a[1]), q: d10(a[2]) })).slice(0, 200) }, at: S.SERVER_TIME, by: by() }, { k: 'kt', what: String(what || '').slice(0, 80) }); },
   canBack: ds => !!(docOf(ds) && docOf(ds).src === 'app') && !docOf(ds).r0,
   back(ds) { save(ds, 'merge', { src: 'excel', at: S.SERVER_TIME, by: by(), backAt: S.SERVER_TIME }, { k: 'back' }); window.JBR.toast('⚠ ' + ds + ' 엑셀로 돌아갔어요 — 정비보고서 연결 PC가 1~2분 안에 그날 엑셀을 다시 읽어요'); },
   async off(ds) {

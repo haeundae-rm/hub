@@ -29,6 +29,7 @@ for (const d in OFF) { const ds = '2026-11-' + String(d).padStart(2, '0'); SEED[
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return r.fulfill({ status: 404, body: 'nf' });
     r.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) }); });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('dialog', d => d.accept());
+  const KT = () => p.evaluate(() => { const k = window.__seed['jbr/cfg-2026-11'].kt; if (!k) return null; const ar = (L, f) => (L || []).map(a => Array.isArray(a) ? 'NESTED' : f(a)); return { mk: ar(k.mk, a => [a.n, a.d, a.v]), gb: ar(k.gb, a => [a.n, a.g]), io: ar(k.io, a => [a.n, a.h, a.q]) }; });   // 저장본 {n,d,v} (12/1)
   const SH = process.env.SHOTS || '/tmp/att_hr_shots'; fs.mkdirSync(SH, { recursive: true });
   await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('[data-jwho="1"]', { timeout: 8000 });
   await p.click('[data-jwho="1"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');
@@ -58,13 +59,13 @@ for (const d in OFF) { const ds = '2026-11-' + String(d).padStart(2, '0'); SEED[
   await p.setViewportSize({ width: 1500, height: 950 }); await sleep(200);
   console.log('② 교육으로 채우기');
   await p.click('[data-ktedu="나래"]'); await sleep(300);
-  let cfg = await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].kt);
+  let cfg = await KT();
   ok(cfg && [4, 5, 6].every(d => cfg.mk.some(a => a[0] === '나래' && a[1] === d && a[2] === '교육')), '저장: 나래 11/4 · 5 · 6 교육');
   na = await col('나래'); ok(na.body[3] === '교육' && na.body[5] === '교육' && na.foot['근무일수'] === '7' && na.foot['연차 · 교육 등'] === '3', '나래 근무 4 → 7 (교육 3일 출근으로 셈)');
   L = await line('나래'); ok(L && L.ok && /교육 3일 들어감/.test(L.t), '나래 줄 ✓ 「교육 3일 들어감」');
   await p.click('[data-ktedu="바다"]'); await sleep(300); ba = await col('바다'); ok(ba.body[4] === '교육' && ba.foot['근무일수'] === '2', '바다 교육 2일 → 근무 2 (교육비 대상)');
   console.log('③ 퇴사일 맞추기');
-  await p.click('[data-ktqlw="다솜"]'); await sleep(300); cfg = await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].kt);
+  await p.click('[data-ktqlw="다솜"]'); await sleep(300); cfg = await KT();
   ok(cfg.io.some(a => a[0] === '다솜' && a[1] === '2020-01-01' && a[2] === '2026-11-07'), '다솜 퇴사일 → 마지막 정비일 11/7 저장 (입사일 그대로)');
   L = await line('다솜'); ok(L && L.ok && /직접 정함/.test(L.t), '다솜 ✓ 직접 정함');
   await p.click('[data-ktqok="바다"]'); await sleep(300); L = await line('바다'); ok(L && L.ok, '바다 「서류 날짜 맞음」 → ✓');

@@ -33,9 +33,9 @@ function truth() {
 function seed() {
   return { 'meta/relay': { ok: true, at: Date.now() }, 'sup_meta/relay': { ok: true, at: Date.now() }, 'uploads/hubpin_close': { csv: '', kind: 'hubpin', salt: 'tst0', h: 'a79afebc0f318cc6bcd1bd6d3ab1acc57eefefd9cb8cda02e8f9030f757d2c92' } };
 }
-async function open(browser, vp) {
+async function open(browser, vp, more) {
   const ctx = await browser.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', deviceScaleFactor: SHOT ? 2 : 1, acceptDownloads: true }, vp));
-  await ctx.addInitScript(s => { window.__seed = s; window.__hubFast = 1; }, seed());
+  await ctx.addInitScript(s => { window.__seed = s; window.__hubFast = 1; }, Object.assign(seed(), more || {}));
   await ctx.route('**/*', async route => {
     const u = route.request().url();
     if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
@@ -217,6 +217,36 @@ print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr
     ok(!(await p.$('#hap')) && /확정/.test(await p.innerText('.ha-card')), '닫으면 카드에 「✅ 확정」');
     await p.click('[data-ha="open"][data-k="mihwa"]'); await p.waitForSelector('table.ha-t');
     ok(await p.evaluate(() => document.querySelectorAll('#hap tbody tr').length) === 13, '다시 열면 표 그대로 (이 컴퓨터)');
+    console.log('⑤-2 ☁ 앱 기록 (12/1 소장님: 확정한 내용은 앱에 남게)');
+    const RK = 'close_rec/hand_mihwa_' + PREV, REC1 = await p.evaluate(k => window.__seed[k], RK);
+    ok(REC1 && REC1.D && REC1.D.rows.length === 13 && REC1.D.done && REC1.by === '소장' && REC1.hist.length === 1, '확정 → 서버 ' + RK + ' 에 13줄 · 확정 시각 · 누가(소장) · 기록 1번');
+    ok(REC1 && !JSON.stringify(REC1).includes('data:image') && !REC1.D.photos && !REC1.D.ai && REC1.D.rows.every(r => !r.pts), '서버엔 사진 · AI 원문 · 칸 위치 안 올림 (표만)');
+    ok(REC1 && REC1.D.rows[4].v[19] === T[4].codes[19] && REC1.D.rows[0].paper && REC1.D.rows[0].grp, '고친 값 · 종이 합계 · 조 그대로 저장');
+    await p.click('[data-ha="x"]'); await sleep(400);
+    ok(/☁ 앱 기록 · 확정/.test(await p.innerText('.ha-card')), '카드에 「☁ 앱 기록 · 확정 …」');
+    // 다른 컴퓨터 (이 컴퓨터엔 아무것도 없음) → 서버 기록으로 보기 · 엑셀
+    const q = await open(b, { viewport: { width: 1288, height: 900 } }, { [RK]: REC1 });
+    await q.waitForFunction(() => /다른 컴퓨터/.test(document.querySelector('.ha-card').innerText), null, { timeout: 5000 }).catch(() => {});
+    ok(/✅ 확정 · 13줄 \(다른 컴퓨터\)/.test(await q.innerText('.ha-card')), '다른 컴퓨터 카드: 「✅ 확정 · 13줄 (다른 컴퓨터)」');
+    await q.click('[data-ha="open"][data-k="mihwa"]'); await q.waitForSelector('table.ha-t');
+    ok(await q.evaluate(() => document.querySelectorAll('#hap tbody tr').length) === 13 && /☁ 앱 기록/.test(await q.innerText('#hap')) && !(await q.$('#hap [data-ha="done"], #hap [data-ha="wipe"], #hap [data-ha="pick"]')), '열면 표 13줄 · 보기 전용 (확정 · 초기화 · 사진 단추 없음)');
+    await q.click('#hap td[data-r="3"][data-i="5"]'); await sleep(200);
+    ok(!(await q.$('#hapop')) && /보기 · 엑셀 받기만/.test(await q.innerText('#hap')), '칸 눌러도 안 고쳐짐 → 안내');
+    if (SHOT) await shot(q, '12_다른컴퓨터_앱기록.png');
+    const [dl2] = await Promise.all([q.waitForEvent('download'), q.click('[data-ha="xlsx"]')]);
+    const fx2 = path.join(TMP, 'm2.xlsx'); await dl2.saveAs(fx2);
+    const X2 = JSON.parse(cp.execFileSync('python3', ['-c', "import openpyxl,json,sys\nwb=openpyxl.load_workbook(sys.argv[1]); a=wb.worksheets[1]\nprint(json.dumps({'s':wb.sheetnames,'n':len([1 for r in a.iter_rows(min_row=8,max_row=20) if r[1].value]),'r0':a.cell(8,2).value}))", fx2]).toString());
+    ok(X2.s.length === 3 && X2.n === 13 && X2.r0 === T[0].name, '다른 컴퓨터에서도 엑셀 3장 · 13줄 받기');
+    ok(!q.errs.length, '다른 컴퓨터 화면 오류 없음 ' + q.errs.join(' | ').slice(0, 200));
+    await q.context().close();
+    // 서버 규칙이 막으면 (규칙 게시 전) → 이 컴퓨터 확정은 되고 안내
+    await p.click('[data-ha="open"][data-k="mihwa"]'); await p.waitForSelector('table.ha-t');
+    await p.evaluate(() => { window.__deny = x => /^close_rec\//.test(x); }); p.dlgAns = true;
+    await p.click('[data-ha="done"]'); await sleep(400);
+    ok(/앱 기록은 못 했어요.*permission/.test(await p.innerText('#hap')), '서버가 막으면 「☁ 앱 기록은 못 했어요」 안내 (이 컴퓨터 확정은 됨)');
+    await p.evaluate(() => { window.__deny = null; }); await p.click('[data-ha="done"]'); await sleep(400);
+    const REC2 = await p.evaluate(k => window.__seed[k], RK);
+    ok(/앱에도 기록했어요/.test(await p.innerText('#hap')) && REC2.hist.length === 2, '다시 확정 → 기록 덮어쓰기 · 기록 2번');
     ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ').slice(0, 200));
     // 크기별
     console.log('⑥ 크기별 (1000 · 1093 · 1288 · 1440 · 휴대폰)');
