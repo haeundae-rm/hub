@@ -65,10 +65,10 @@ async function jbrOpen(ctx, who = 1) {
 // 기대값 (화면과 같은 규칙으로 따로 셈)
 function expect() {
   const S = seed(), ROY = ['3001', '3002', '3101', '3102'], out = {};
-  DAYS.forEach(i => { const d = D(i), r = S['jbr/' + d].r, u = [0, 0, 0], ppl = new Set();
-    Object.keys(r).forEach(k => { const x = r[k]; if (!x[1]) return; u[ROY.includes(k) ? 1 : k === '2901' ? 2 : 0]++; x[1].split(',').forEach(n => ppl.add(n.trim())); });
+  DAYS.forEach(i => { const d = D(i), r = S['jbr/' + d].r, u = [0, 0, 0], un = [0, 0, 0], ppl = new Set();
+    Object.keys(r).forEach(k => { const x = r[k]; if (!x[1]) return; const g = ROY.includes(k) ? 1 : k === '2901' ? 2 : 0, gan = /간단/.test(x[0]); u[g] += gan ? 0.5 : 1; if (!gan) un[g]++; x[1].split(',').forEach(n => ppl.add(n.trim())); });
     const sup = new Set(); Object.keys(S).filter(k => k.startsWith('sup/' + d + '/rows/')).map(k => S[k]).sort((a, b) => a.at - b.at).forEach(x => { const n = x.row[2], kd = x.row[3]; if (kd === '출근') sup.add(n); if (kd === '출근취소') sup.delete(n); });
-    out[i] = { u, tot: u[0] + u[1] + u[2], maid: ppl.size, sup: sup.size }; });
+    out[i] = { u, un, tot: u[0] + u[1] + u[2], maid: ppl.size, sup: sup.size }; });
   return out;
 }
 (async () => {
@@ -105,16 +105,20 @@ function expect() {
   ok(+tot(3).replace(/,/g, '') === TT && +tot(6) === TP && tot(9) === (TT - TP * 9 > 0 ? '+' : TT - TP * 9 < 0 ? '−' : '') + Math.abs(TT - TP * 9).toLocaleString(), '합계 정비수 ' + tot(3) + ' · 인원 ' + tot(6) + ' · 초과 ' + tot(9));
   await p.screenshot({ path: path.join(OUT, '2_초과정비수_1440.png') });
 
-  console.log('③ 1인 기준 유닛 · 간단 0.5');
+  console.log('③ 1인 기준 유닛 · 유닛누계 (간단 뺌)');
   await p.fill('#o_exb', '10'); await p.dispatchEvent('#o_exb', 'change'); await sleep(200);
   let fit5 = await p.evaluate(() => { const tr = document.querySelectorAll('table.ex tbody tr')[8]; return tr.innerText; });
   ok(new RegExp('\\b' + ((E[5].maid + E[5].sup) * 10) + '\\b').test(fit5), '기준 10유닛 → 적정 = 인원 × 10');
   await p.fill('#o_exb', '9'); await p.dispatchEvent('#o_exb', 'change'); await sleep(200);
-  await p.check('#o_exh'); await sleep(200);
-  const fam5 = await p.evaluate(nd => { const r = [...document.querySelectorAll('table.ex tbody tr')[0].querySelectorAll('td')].map(t => t.innerText); return r[r.length - nd - 1 + 4]; }, ND);
-  ok(/\.5$|^\d+$/.test(fam5) && +fam5 < E[5].u[0], '간단 0.5 켜면 FAM 이 줄어듦 (' + E[5].u[0] + ' → ' + fam5 + ')');
-  await p.uncheck('#o_exh'); await sleep(200);
-  const kept = await p.evaluate(() => localStorage.getItem('jbr_exc')); ok(/"base":9/.test(kept), '설정은 이 PC에 기억 ' + kept);
+  ok(!(await p.$('#o_exh')), '간단 0.5 = 고정 (체크 없음)');
+  ok(E[5].u[0] % 1 === 0.5 || E[5].u[0] !== E[5].un[0], '시험 자료에 간단 방 있음 (FAM ' + E[5].un[0] + ' + 간단 ' + (E[5].u[0] - E[5].un[0]) + ')');
+  const kept = await p.evaluate(() => localStorage.getItem('jbr_exc')); ok(/"base":9/.test(kept), '기준 유닛은 이 PC에 기억 ' + kept);
+  await p.click('[data-ctab="unit"]'); await sleep(200);
+  const un = await p.evaluate(() => { const rs = [...document.querySelectorAll('#main table tbody tr')].slice(0, 3); return rs.map(tr => [...tr.querySelectorAll('td')].map(t => t.innerText.trim())); });
+  const di = DAYS.indexOf(5) + 2;
+  ok(un.every((r, j) => +r[di] === E[5].un[j] || (r[di] === '' && E[5].un[j] === 0)), '유닛누계 정비수 ' + D(5).slice(5) + ' = 간단 뺀 배정 방 (' + un.map(r => r[di]).join('/') + ' · 기대 ' + E[5].un.join('/') + ')');
+  await p.screenshot({ path: path.join(OUT, '5_유닛누계_간단뺌.png') });
+  await p.click('[data-ctab="exc"]'); await sleep(200);
 
   console.log('④ ⬇ 이 표 엑셀 (10월 양식 배치 + 수식)');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlc="exc"]')]);
