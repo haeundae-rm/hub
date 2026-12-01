@@ -313,8 +313,8 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(/정비보조A/.test(cltxt) && /정비보조B/.test(cltxt) && /정비보조C/.test(cltxt) && !/메이드1/.test(cltxt), '출근한 정비보조만 (메이드 이름은 안 나옴)');
   ok(await p.evaluate(() => window.__reads) - cr0 <= 2 * 31 + 12, '읽기: 그 달 날짜 × 2 + 줄 수 정도 (' + (await p.evaluate(() => window.__reads) - cr0) + ')');
   await shot(p, '14_결산_근태현황.png');
-  const c1 = await p.evaluate(() => { const t = document.querySelector('td[data-sacell="정비보조C|0"]'); return t ? t.innerText.replace(/\n/g, ' ') : ''; });
-  ok(/09:30 16:45/.test(c1), '관리자가 정한 출근 시각 · 퇴근 (' + c1 + ')');
+  const c1 = await p.evaluate(() => { const t = document.querySelector('td[data-sacell="정비보조C|0"]'); return t ? t.innerText + ' ' + t.title : ''; });
+  ok(/출근/.test(c1) && /09:30~16:45/.test(c1), '관리자가 정한 출근 시각 · 퇴근 (' + c1 + ')');
   await p.click('[data-sa="prev"]'); await sleep(200);
   ok(!/\[data-sa="xlsx"\]/.test(await p.innerHTML('main')) && /근태현황 만들기/.test(await p.innerText('main')), '이전 달로 가면 새로 만들기');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));

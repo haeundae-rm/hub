@@ -57,77 +57,106 @@ async function open(b, opt) {
   await p.click('[data-sa="make"]'); await p.waitForSelector('table.sa-t', { timeout: 8000 });
   return p;
 }
-const cellOf = (p, n, day) => p.evaluate(([n, i]) => { const td = document.querySelector('td[data-sacell="' + n + '|' + i + '"]'); return td ? { cls: td.className, txt: td.innerText.replace(/\n/g, ' ') } : null; }, [n, day - 1]);
+const cellOf = (p, n, day) => p.evaluate(([n, i]) => { const td = document.querySelector('td[data-sacell="' + n + '|' + i + '"]'); return td ? { cls: td.className, txt: td.innerText.replace(/\n/g, ' '), tip: td.title || '' } : null; }, [n, day - 1]);
+const rowAmt = (p, n) => p.evaluate(n => { const tr = [...document.querySelectorAll('table.sa-p tbody tr')].find(r => r.querySelector('td.sa-n b').innerText === n); return tr ? Number(tr.querySelector('td.amt').innerText.replace(/,/g, '')) : null; }, n);
+const DAILY = 55728;
 (async () => {
   const b = await chromium.launch();
-  console.log('① PC 1288px: 지난달 표');
+  console.log('① PC 1288px: 지난달 출역표 (10월 양식 · 금액)');
   let p = await open(b, { viewport: { width: 1288, height: 900 } });
   const main = await p.innerText('main');
   ok(/#close\/sup/.test(p.url()) && /정비보조 근태현황/.test(main) && !/결산마감 특이사항/.test(main), '결산 목록 → 정비보조 근태현황만 따로 열림');
-  ok(await p.locator('table.sa-t thead th').count() === NAMES.length + 2, '가로 = 사람 ' + NAMES.length + '명 + 일자 + 출근 인원');
-  ok(await p.locator('table.sa-t tbody tr').count() === ND, '세로 = ' + ND + '일');
+  ok(await p.locator('table.sa-p tbody tr').count() === NAMES.length, '세로 = 사람 ' + NAMES.length + '명');
+  ok(await p.locator('table.sa-p thead th.dy').count() === ND, '가로 = ' + ND + '일');
   const c1 = await cellOf(p, '가람', 6);
-  ok(c1 && /\bw\b/.test(c1.cls) && /07:5\d 16:5\d/.test(c1.txt), '출근한 날 = 출근 · 퇴근 시각 (' + (c1 && c1.txt) + ')');
+  ok(c1 && /\bw\b/.test(c1.cls) && c1.txt === '출근' && /07:5\d~16:5\d/.test(c1.tip), '출근한 날 = 「출근」 (시각은 마우스 올리면) ' + (c1 && c1.tip));
   const off = await cellOf(p, '가람', 7);
   ok(off && /\be\b/.test(off.cls) && off.txt === '', '쉬는 날 = 빈칸');
   const no = await cellOf(p, '나래', 12);
-  ok(no && /\bno\b/.test(no.cls) && /퇴근\?/.test(no.txt), '퇴근 기록 없음 = 주황 「퇴근?」');
+  ok(no && /\bno\b/.test(no.cls) && no.txt === '출근' && /퇴근 없음/.test(no.tip), '퇴근 기록 없음 = 주황 출근 (출근으로 셈)');
   const sg = await cellOf(p, '다솜', 18);
-  ok(sg && /\bsg\b/.test(sg.cls) && /출근\?/.test(sg.txt), '출근 기록 없는데 더티 체크 = 「출근?」');
+  ok(sg && /\bsg\b/.test(sg.cls) && sg.txt === '?', '출근 기록 없는데 더티 체크 = 「?」');
   const fx = await cellOf(p, '라온', 20);
-  ok(fx && /\bfx\b/.test(fx.cls) && /17:30/.test(fx.txt), '앱에서 관리자가 고친 날 = ✎ + 고친 시각');
-  ok(/1\/5|11\/1 ~ 11\/4|1 ~ /.test(await p.innerText('.sa-warn')) || /기록이 하나도 없어요/.test(await p.innerText('.sa-warn')), '1~4일 기록 없음 안내');
+  ok(fx && /\bfx\b/.test(fx.cls) && /17:30/.test(fx.tip), '앱에서 관리자가 고친 날 = ✎');
+  ok(/기록이 하나도 없어요/.test(await p.innerText('.sa-warn')), '1~4일 기록 없음 안내');
   ok(/확인할 칸 2개/.test(await p.innerText('.sa-chk')), '🔎 확인할 칸 2개');
-  for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(200); await p.screenshot({ path: path.join(OUT, '1_근태현황_' + w + '.png') });
+  const att0 = await p.evaluate(() => [...document.querySelectorAll('table.sa-p tbody tr')].map(r => +r.children[r.children.length - 2].innerText));
+  const amt0 = await rowAmt(p, '가람');
+  ok(amt0 === att0[0] * DAILY, '지급 금액 = 출근일수 × 정시 일급 55,728 (' + amt0 + ')');
+  const tot0 = await p.evaluate(() => document.querySelector('.sa-kpi.pay b').innerText);
+  ok(tot0.replace(/[^\d]/g, '') == att0.reduce((a, b) => a + b, 0) * DAILY, '총 지급 금액 ' + tot0);
+  const foot = await p.evaluate(() => [...document.querySelectorAll('table.sa-p tfoot tr')].map(r => r.children[6].innerText));
+  ok(Number(foot[0]) === 4 && Number(foot[1]) === Math.round(4 * DAILY / 1000), '일자별 출근 인원 · 지급 금액(천원) ' + foot.join(' / '));
+  for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(200); await p.screenshot({ path: path.join(OUT, '1_출역현황_' + w + '.png') });
     const ov = await p.evaluate(() => { const c = document.querySelector('.sa-card').getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth + 1; }); ok(ov, w + 'px: 카드가 화면 안'); }
   await p.setViewportSize({ width: 1288, height: 900 });
 
-  console.log('② 「출근?」 칸 눌러 출근 넣기');
+  console.log('② 「?」 칸 눌러 출근 넣기');
   await p.click('td[data-sacell="다솜|17"]'); await p.waitForSelector('.sa-pop');
   const pv = await p.evaluate(() => [document.getElementById('sa-in').value, document.getElementById('sa-out').value]);
   ok(/더티 5실/.test(await p.innerText('.sa-pop')) && pv[0] && pv[1], '창: 더티 5실 체크 안내 + 평소 시각 미리 (' + pv.join('~') + ')');
-  await p.screenshot({ path: path.join(OUT, '2_출근넣기_창.png') });
   await p.fill('#sa-in', '08:00'); await p.fill('#sa-out', '17:00'); await p.click('[data-sa="save"]'); await sleep(500);
   const sg2 = await cellOf(p, '다솜', 18);
-  ok(sg2 && /\bw\b/.test(sg2.cls) && /\bfx\b/.test(sg2.cls) && /08:00 17:00/.test(sg2.txt), '저장 → 출근 칸 + ✎ (' + (sg2 && sg2.txt) + ')');
+  ok(sg2 && /\bw\b/.test(sg2.cls) && /\bfx\b/.test(sg2.cls) && /08:00~17:00/.test(sg2.tip), '저장 → 출근 칸 + ✎');
   const rows = await p.evaluate(d => Object.entries(window.__seed).filter(([k, v]) => k.startsWith('sup/' + d + '/rows/') && v.by === '관리자').map(([, v]) => v.row), D(18));
-  ok(rows.length === 2 && rows[0][3] === '출근' && rows[0][6] === '관리자' && rows[0][7] === "'08:00" && rows[1][3] === '퇴근' && rows[1][7] === "'17:00", '정비 지원 앱과 같은 모양 줄 (입력 관리자 · 지정시각) ' + JSON.stringify(rows));
+  ok(rows.length === 2 && rows[0][3] === '출근' && rows[0][6] === '관리자' && rows[0][7] === "'08:00" && rows[1][3] === '퇴근' && rows[1][7] === "'17:00", '정비 지원 앱과 같은 모양 줄 (입력 관리자 · 지정시각)');
 
-  console.log('③ 퇴근 없음 고치기 · 출근 지우기');
+  console.log('③ 시간제 · 금액 직접 · 추가 지급');
+  const b0 = await rowAmt(p, '바다');
+  await p.click('td[data-sacell="바다|5"]'); await p.waitForSelector('.sa-pop');
+  await p.click('[data-sapk="h"]'); await p.fill('#sa-pv', '2.25'); await p.screenshot({ path: path.join(OUT, '2_시간제_창.png') });
+  await p.click('[data-sa="save"]'); await sleep(400);
+  const h1 = await cellOf(p, '바다', 6);
+  ok(h1 && /\bvr\b/.test(h1.cls) && h1.txt === '2.25h', '시간제 칸 = 2.25h (노랑)');
+  ok(await rowAmt(p, '바다') === b0 - DAILY + Math.round(2.25 * 12384), '금액: 정시 대신 2.25 × 12,384');
+  await p.click('td[data-sacell="바다|6"]'); await p.waitForSelector('.sa-pop'); await p.click('[data-sapk="a"]'); await p.fill('#sa-pv', '70,000'); await p.click('[data-sa="save"]'); await sleep(400);
+  ok((await cellOf(p, '바다', 7)).txt === '7만' && await rowAmt(p, '바다') === b0 - 2 * DAILY + 27864 + 70000, '금액 직접 70,000 = 「7만」');
+  const pay = await p.evaluate(ym => window.__seed['uploads/suppay_' + ym], PREV);
+  ok(pay && pay.csv === '' && pay.cell['바다'][6] === 2.25 && pay.cell['바다'][7] === 70000 && pay.rate === 12384, '저장 uploads/suppay_' + PREV + ' (관리자만 읽는 곳)');
+  await p.click('td[data-saper="가람"]'); await p.waitForSelector('.sa-pop');
+  await p.click('[data-sasx="여"]'); await p.fill('#sa-ad', '27864'); await p.click('[data-sa="persave"]'); await sleep(200);
+  ok(/사유/.test(await p.innerText('.sa-pop .er')), '추가 지급엔 사유가 있어야');
+  await p.fill('#sa-wy', '1.5배 수당 적용'); await p.screenshot({ path: path.join(OUT, '3_사람설정_창.png') }); await p.click('[data-sa="persave"]'); await sleep(400);
+  ok(await rowAmt(p, '가람') === amt0 + 27864 && /여 · 재직/.test(await p.innerText('td[data-saper="가람"]')), '추가 지급 더함 · 성별 · 구분 표시');
+
+  console.log('④ 퇴근 없음 고치기 · 출근 지우기 · 단가');
   await p.click('.sa-chip'); await p.waitForSelector('.sa-pop');
   ok(/나래/.test(await p.innerText('.sa-pop h3')), '확인할 칸 누르면 그 칸 창');
   await p.fill('#sa-out', '07:00'); await p.click('[data-sa="save"]'); await sleep(200);
   ok(/빨라요/.test(await p.innerText('.sa-pop .er')), '퇴근이 출근보다 빠르면 막음');
   await p.fill('#sa-out', '17:10'); await p.click('[data-sa="save"]'); await sleep(500);
-  const no2 = await cellOf(p, '나래', 12);
-  ok(no2 && /\bw\b/.test(no2.cls) && /17:10/.test(no2.txt), '퇴근 넣음 → 정상 칸');
-  ok(!(await p.$('.sa-chk')) && /없음 ✓/.test(await p.innerText('.sa-kpis')), '확인할 칸 모두 끝 → 「없음 ✓」');
+  ok(/\bw\b/.test((await cellOf(p, '나래', 12)).cls) && !(await p.$('.sa-chk')), '퇴근 넣음 → 확인할 칸 끝');
   await p.click('td[data-sacell="마루|10"]'); await p.waitForSelector('.sa-pop'); await p.click('[data-sa="clear"]'); await sleep(500);
   const cl = await cellOf(p, '마루', 11);
   ok(cl && /\be\b/.test(cl.cls) && cl.txt === '', '이날 출근 지우기 → 빈칸 (휴무)');
-  await p.click('td[data-sacell="마루|10"]'); await p.waitForSelector('.sa-pop');
-  ok(/출근취소/.test(await p.innerText('.sa-pop .his')), '창에 기록(이력) — 지운 것도 남음');
-  await p.keyboard.press('Escape'); await sleep(100);
-
-  console.log('④ 이름 추가');
+  await p.fill('#sa-rate', '13000'); await p.click('[data-sa="rate"]'); await sleep(400);
+  ok(/58,500원/.test(await p.innerText('.sa-rate')), '단가 바꾸면 일급 13,000 × 4.5 = 58,500');
+  await p.fill('#sa-rate', '12384'); await p.click('[data-sa="rate"]'); await sleep(400);
   await p.fill('#sa-add', '사랑'); await p.click('[data-sa="add"]'); await sleep(200);
-  ok(await p.locator('table.sa-t thead th', { hasText: '사랑' }).count() === 1, '이름 추가 → 빈 칸 열');
+  ok(await p.locator('td[data-saper="사랑"]').count() === 1, '이름 추가 → 빈 줄');
+  await p.screenshot({ path: path.join(OUT, '4_고친뒤_1288.png') });
 
-  console.log('⑤ 엑셀');
+  console.log('⑤ 엑셀 (10월 출역현황 배치)');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-sa="xlsx"]')]);
-  const xf = path.join(OUT, '정비보조_근태현황_예시.xlsx'); await dl.saveAs(xf);
+  const xf = path.join(OUT, '정비보조_출역현황_예시.xlsx'); await dl.saveAs(xf);
   let G = {};
   try { G = JSON.parse(cp.execFileSync('python3', ['-c', 'import openpyxl,sys,json;wb=openpyxl.load_workbook(sys.argv[1]);print(json.dumps({ws.title:[[c for c in r] for r in ws.iter_rows(values_only=True)] for ws in wb},ensure_ascii=False,default=str))', xf]).toString()); } catch (e) { console.log(e.message); }
-  const A = G['근태현황'] || [], hi = A.findIndex(r => r && r[0] === '일자');
-  ok(A.length && /정비보조 근태현황/.test(A[0][0]) && hi > 0 && A[hi][2] === '가람', '엑셀: 제목 · 머리줄 (openpyxl 로 열림)');
-  const rowD = i => A[hi + i] || [];
-  ok(rowD(6)[2] === '출근' && (rowD(7)[2] == null || rowD(7)[2] === ''), '엑셀: 출근한 날 = 「출근」 (시각 없음) · 휴무 = 빈칸 (' + rowD(6)[2] + ')');
+  const A = G['출역현황'] || [], hi = A.findIndex(r => r && r[0] === '순번');
+  ok(A.length && /정비보조 출역 현황/.test(A[0][0]) && hi > 0 && A[hi][1] === '성    명' && A[hi][4] === 1 && A[hi + 1][4] && A[hi].includes('지 급 금 액'), '엑셀: 제목 · 머리줄 (순번 · 성명 · 성별 · 구분 · 1~' + ND + '일 · 금액 칸)');
+  const per = n => A.find(r => r && r[1] === n) || [];
+  ok(per('가람')[4 + 5] === 1 && (per('가람')[4 + 6] == null), '엑셀: 출근 = 1 (「출근」으로 보임) · 휴무 = 빈칸');
+  ok(per('바다')[4 + 5] === 2.25 && per('바다')[4 + 6] === 70000, '엑셀: 시간제 · 금액 칸');
+  ok(/^=?COUNT\(/.test(String(per('가람')[4 + ND])) && /SUMPRODUCT/.test(String(per('가람')[4 + ND + 4])), '엑셀: 합계 칸은 수식 (10월 파일처럼)');
+  ok(A.some(r => r && /일자별 출근 인원/.test(r[0])) && A.some(r => r && /일자별 지급 금액/.test(r[0])) && /총 지급 금액/.test(JSON.stringify(A[0])), '엑셀: 일자별 출근 인원 · 지급 금액 · 총 지급 금액');
+  ok(G['설정'] && G['설정'][3][1] === 12384 && G['설정'][4][1] === 4.5, '엑셀: 설정 시트 (시급 · 정시 시간)');
   ok(!JSON.stringify(G).match(/\d\d:\d\d~/), '엑셀 어디에도 출퇴근 시각 없음');
-  ok(rowD(18)[2 + NAMES.indexOf('다솜')] === '출근' && rowD(12)[2 + NAMES.indexOf('나래')] === '출근', '엑셀: 넣은 출근 · 고친 날도 「출근」');
-  const foot = A.find(r => r && r[0] === '근무일수');
-  ok(foot && Number(foot[2]) > 15, '엑셀: 근무일수 줄 (' + (foot && foot[2]) + ')');
-  ok((G['근태 요약'] || []).some(r => r && r[1] === '다솜' && /18/.test(String(r[5]))), '엑셀 요약: 관리자가 넣은 날');
   try { cp.execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', OUT, xf], { stdio: 'ignore', timeout: 90000 }); } catch (e) {}
+  // 엑셀 프로그램이 계산한 값 = 앱 값 (LibreOffice 로 다시 계산)
+  try { cp.execFileSync('soffice', ['--headless', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', path.join(OUT, 'calc'), xf], { stdio: 'ignore', timeout: 90000 });
+    const V = JSON.parse(cp.execFileSync('python3', ['-c', 'import openpyxl,sys,json;ws=openpyxl.load_workbook(sys.argv[1],data_only=True)["출역현황"];print(json.dumps([[c for c in r] for r in ws.iter_rows(values_only=True)],ensure_ascii=False,default=str))', path.join(OUT, 'calc', path.basename(xf))]).toString());
+    const tr = V.find(r => r && /일자별 출근 인원/.test(r[0])), appTot = Number((await p.evaluate(() => document.querySelector('.sa-kpi.pay b').innerText)).replace(/[^\d]/g, ''));
+    ok(tr && Math.round(tr[4 + ND + 7]) === appTot, '엑셀 수식으로 다시 계산한 총액 = 앱 총액 (' + (tr && tr[4 + ND + 7]) + ' / ' + appTot + ')');
+  } catch (e) { ok(false, '다시 계산 ' + e.message); }
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
 
   console.log('⑥ 휴대폰');
