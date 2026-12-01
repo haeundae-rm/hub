@@ -464,6 +464,7 @@ const CSS = `
 .ha-add{width:120px;height:120px;border:2px dashed var(--line);border-radius:10px;background:none;cursor:pointer;font:700 13px inherit;color:var(--muted)}
 .ha-pics.sm img{max-height:64px;max-width:120px}.ha-pics.sm .ha-add{width:84px;height:64px;font-size:11px}.ha-pics.sm .ha-pic .bt button{width:22px;height:22px;font-size:11px}.ha-pics.sm .ha-pic i{display:none}
 .ha-tips{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.ha-wipe{margin-top:10px;border:1.5px solid #F2C4C0;background:#FFF6F5;border-radius:12px;padding:12px}.ha-wipe b{display:block;color:#B3261E}.ha-wipe>small{color:var(--muted)}.ha-acts .ha-wbtn{flex:0 1 140px}.ha-acts .big-btn small{font-weight:500;font-size:12px;opacity:.8}
 .ha-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ha-acts .big-btn{width:auto;flex:1 1 180px;min-height:46px;font-size:15px}
 .ha-busy{padding:14px;border-radius:12px;background:#FFF8E1;color:#7A5B00;font-weight:700}.ha-busy small{display:block;font-weight:500;margin-top:4px}
 .ha-err{padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-weight:700;margin:8px 0}
@@ -573,7 +574,10 @@ export function setupHand(c) {
     h += '<div class="ha-box"><h3>📷 ' + esc(K.paper) + ' 사진</h3>' + picsHtml(D) +
       (D.rows.length ? '' : '<p class="ha-tips">종이를 평평하게 두고 위에서, 그림자 없이 찍어 주세요. 사진은 ' + MAXPIC + '장까지 — 종이가 두 장이면 장마다 찍고, 칸이 작으면 가까이 나눠 찍어 같이 올리면 더 정확해요. 한 사람 줄(1일~말일)이 끊기지 않고 다 나온 사진이 하나는 있어야 확대 판독이 돼요.</p>');
     if (P.busy) h += '<div class="ha-busy" style="margin-top:10px">⏳ ' + esc(P.busy) + '<small>사진이 크면 1~3분 걸려요. 이 창을 닫지 말아 주세요.</small></div>';
-    else if (D.photos.length) h += '<div class="ha-acts"><button class="big-btn' + (D.rows.length ? ' sec' : '') + '" data-ha="read">' + (D.rows.length ? '↻ 처음부터 다시 판독' : '🔎 AI 판독 시작') + '</button></div>';
+    else if (P.wipe) h += '<div class="ha-wipe"><b>🗑 초기화 — 무엇을 지울까요?</b><small>지운 것은 되돌릴 수 없어요.</small><div class="ha-acts">' +
+      (D.rows.length ? '<button class="big-btn sec" data-ha="wipe1">📋 판독한 표만 지우기<br><small>사진은 남겨요 → 사진 더 올리고 다시 판독</small></button>' : '') +
+      '<button class="big-btn sec" data-ha="wipe2" style="color:#B3261E">🗑 사진 · 표 모두 지우기<br><small>처음 상태로</small></button><button class="big-btn sec" data-ha="wipe0">취소</button></div></div>';
+    else if (D.photos.length) h += '<div class="ha-acts"><button class="big-btn' + (D.rows.length ? ' sec' : '') + '" data-ha="read">' + (D.rows.length ? '↻ 처음부터 다시 판독' : '🔎 AI 판독 시작') + '</button><button class="big-btn sec ha-wbtn" data-ha="wipe">🗑 초기화</button></div>';
     h += '</div>';
     if (!D.rows.length) return h;
     const left = s.yel + s.red;
@@ -595,7 +599,7 @@ export function setupHand(c) {
     const sc = el && el.querySelector('.ha-body') ? el.querySelector('.ha-body').scrollTop : 0, tw = el && el.querySelector('.ha-wrap'), tsl = tw ? tw.scrollLeft : 0, tst = tw ? tw.scrollTop : 0;
     if (!el) { el = document.createElement('div'); el.id = 'hap'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
     const K = KINDS[P.kind];
-    el.innerHTML = '<div class="ha-bar"><b>' + K.ic + ' ' + esc(K.t) + ' · ' + ymWord(P.ym) + '</b><span class="sp"></span>' + (P.D.photos.length || P.D.rows.length ? '<button data-ha="wipe" title="이 달 사진 · 표 지우기">🗑</button>' : '') + '<button data-ha="x">✕ 닫기</button></div><div class="ha-body">' + body() + '</div>';
+    el.innerHTML = '<div class="ha-bar"><b>' + K.ic + ' ' + esc(K.t) + ' · ' + ymWord(P.ym) + '</b><span class="sp"></span>' + (P.D.photos.length || P.D.rows.length ? '<button data-ha="wipe" title="이 달 사진 · 표 지우기">🗑 초기화</button>' : '') + '<button data-ha="x">✕ 닫기</button></div><div class="ha-body">' + body() + '</div>';
     const b = el.querySelector('.ha-body'); if (b) b.scrollTop = sc;
     const w2 = el.querySelector('.ha-wrap'); if (w2) { w2.scrollLeft = tsl; w2.scrollTop = tst; }
   }
@@ -816,7 +820,10 @@ export function setupHand(c) {
     else if (a === 'paper') paperEdit(+t.getAttribute('data-r'));
     else if (a === 'done') done();
     else if (a === 'xlsx') xlsx();
-    else if (a === 'wipe') { if (!confirm(ymWord(P.ym) + ' ' + KINDS[P.kind].t + ' 사진과 표를 이 컴퓨터에서 지울까요?')) return; dbDel(KEY(P.kind, P.ym)); P.D = { photos: [], rows: [], flag: {}, ai: {}, notes: [] }; draw(); }
+    else if (a === 'wipe') { P.wipe = 1; P.err = ''; P.msg = ''; draw(); const w = document.querySelector('#hap .ha-wipe'); if (w) w.scrollIntoView({ block: 'center' }); }   // 12/1 초기화 (표만 · 모두)
+    else if (a === 'wipe0') { P.wipe = 0; draw(); }
+    else if (a === 'wipe1') { P.wipe = 0; P.D = { photos: P.D.photos, rows: [], flag: {}, ai: {}, notes: [] }; P.msg = '판독한 표를 지웠어요. 사진을 더 올리고 「AI 판독 시작」을 눌러 주세요.'; save(); draw(); }
+    else if (a === 'wipe2') { P.wipe = 0; dbDel(KEY(P.kind, P.ym)); P.D = { photos: [], rows: [], flag: {}, ai: {}, notes: [] }; P.msg = '사진과 표를 모두 지웠어요.'; draw(); }
   });
   document.addEventListener('keydown', e => {
     if (!P || !P.sel || P.busy) return;

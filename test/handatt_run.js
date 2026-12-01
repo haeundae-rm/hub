@@ -292,6 +292,21 @@ print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr
     for (const w of [1000, 1440]) { await p.setViewportSize({ width: w, height: 860 }); await sleep(200);
       const ovf = await p.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#hap .ha-box, .ha-pic')].some(el => el.getBoundingClientRect().right > W + 1); });
       ok(!ovf, w + 'px: 사진 8장 넘치지 않음'); if (SHOT) await shot(p, '9_사진8장_' + w + 'px.png'); }
+    // 초기화 (12/1): 표만 지우기 → 사진 남음 · 다시 판독 / 모두 지우기
+    await p.setViewportSize({ width: 1288, height: 900 });
+    await p.click('.ha-bar [data-ha="wipe"]'); await p.waitForSelector('.ha-wipe'); await sleep(200);
+    ok(/초기화/.test(await p.innerText('.ha-bar')) && await p.$('[data-ha="wipe1"]') && await p.$('[data-ha="wipe2"]'), '「🗑 초기화」 → 표만 지우기 · 모두 지우기 · 취소 고르기');
+    await shot(p, '11_초기화_고르기.png');
+    await p.click('[data-ha="wipe0"]'); await sleep(150);
+    ok(!(await p.$('.ha-wipe')) && await p.$$eval('#hap tbody tr', a => a.length) === 13, '취소 → 표 그대로');
+    await p.click('.ha-acts [data-ha="wipe"]'); await p.click('[data-ha="wipe1"]'); await sleep(300);
+    ok(!(await p.$('table.ha-t')) && await p.$$eval('.ha-pic img', a => a.length) === 8 && /AI 판독 시작/.test(await p.innerText('[data-ha="read"]')), '표만 지우기 → 사진 8장 남고 「AI 판독 시작」');
+    await p.click('[data-ha="pdel"][data-i="7"]'); await sleep(300);
+    ok(await p.$('[data-ha="pick"]'), '사진 빼면 「사진 더」 다시 보임');
+    await p.click('[data-ha="read"]'); await p.waitForSelector('table.ha-t', { timeout: 20000 });
+    ok(await p.$$eval('#hap tbody tr', a => a.length) === 13, '다시 판독 → 13줄');
+    await p.click('.ha-bar [data-ha="wipe"]'); await p.click('[data-ha="wipe2"]'); await sleep(300);
+    ok(!(await p.$('.ha-pic img')) && !(await p.$('table.ha-t')), '모두 지우기 → 사진 · 표 없음');
     ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ').slice(0, 200));
     await p.close();
   } catch (e) { fail++; console.log('  ❌ 멈춤:', e && e.stack || e); }
