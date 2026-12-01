@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.01-1';
+const VER = '2026.12.01-8';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -116,6 +116,16 @@ function watch() {
   // 🏆 시상 (jbr/cfg-YYYY-MM.awards) — 이번 달 · 지난달 · 그 전 달 (이월 가져오기용)
   [ym(TODAY, 0), ym(TODAY, -1), ym(TODAY, -2)].forEach(m => unsub.push(S.listenDoc('jbr/cfg-' + m, x => { if (window.JBR && window.JBR.setCfg) window.JBR.setCfg(m, x); }, () => {})));
   unsub.push(S.listenQuery('rmsched_hk', [['date', '>=', from]], list => { hks = list.map(x => x.data); if (docs.length) push(); }, () => {}));
+}
+
+// 📈 초과정비수 (12/1 소장님): 정비보조 날마다 출근 인원 = 허브 📊 결산 「📅 정비보조 근태현황」과 같은 셈 (supatt.js supAttDays — 허브 검수로 넣고 고친 것 포함)
+//   한 달 = 날짜 수만큼 읽음 → 달마다 한 번만 (↻ 다시 읽기 = fresh). 하우스키퍼 계정은 출퇴근 기록을 안 읽음
+const SUPS = {};
+function supSrc(m, fresh) {
+  if (SUPS[m] && !fresh) return SUPS[m];
+  if (role && role.label === '하우스키퍼') return Promise.resolve({ ok: false, err: 'hk' });
+  const v = new URLSearchParams(location.search).get('v') || VER, upto = TODAY;
+  return (SUPS[m] = import('../supatt.js?v=' + v).then(mod => mod.supAttDays(S, m, upto)).then(r => Object.assign({ ok: true, at: Date.now() }, r), e => ({ ok: false, err: (e && (e.code || e.message)) || String(e) })));
 }
 
 // 📅 근태현황 (11/29): 입사 · 퇴사일 = 🧾 입퇴사 서류(staff, 룸메이드) → 📋 연차 관리 명단(leave_people) · 그 달 승인된 신청서(leave_apps) → 휴 칸에 미리 「연차」 — 소장 · 부소장 계정만 읽힘 (하우스키퍼는 안 읽고 손으로)
@@ -363,7 +373,7 @@ const PRIOS = {
 };
 if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
-window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
+window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
 window.addEventListener('beforeunload', e => { if (sv.pend) { e.preventDefault(); e.returnValue = ''; } });
 

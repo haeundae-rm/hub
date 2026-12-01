@@ -307,6 +307,11 @@ body.gm .wrap{height:100%}body.gm .left{height:100%;overflow-y:auto;padding:0 4p
 input[type=range]{width:100%}
 /* 결산 */
 .scroll{overflow-x:auto}
+/* 📈 초과정비수 (12/1 · 10월 엑셀 양식: 남색 머리 · 노란 = 가져온 값 · 계 줄 옅은 파랑 · 초과 빨강) */
+table.ex{font-size:12px}table.ex th,table.ex td{padding:3px 4px;text-align:center;min-width:34px}table.ex thead th{background:#1F3B57;color:#fff;font-size:11.5px;line-height:1.15}table.ex thead th small{display:block;font-size:9.5px;font-weight:500;opacity:.85}table.ex thead th.sat{background:#1D4ED8}table.ex thead th.sun{background:#B3261E}
+table.ex td.exg{font-weight:800;text-align:center;vertical-align:middle;background:#F7F9FC;min-width:86px}table.ex td.exs{font-weight:700;min-width:78px;background:#fff;position:sticky;left:0}table.ex td.yel{background:#FFF7E0}table.ex td.exn{background:#F4F6F8}table.ex td.ex0{background:#FFE7D6;color:#9C5A11;font-weight:800}
+table.ex tr.exsum td{background:#F5F8FB;font-weight:700}table.ex tr.exfit td{background:#EAF0F6}table.ex tr.exover td{font-weight:800;border-top:2px solid #1F3B57}table.ex td.exp{color:#C0392B}table.ex td.exm{color:#1E6B47}table.ex td.exT{background:#EEF2F8;min-width:56px}
+.exset{flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}.exset a{color:var(--navy);font-weight:700}.exset button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer}
 /* 📅 근태현황 (엑셀 조건부 서식 색: 토·일 연분홍 · 휴 회색 · 연차·교육 주황 · 특근 초록/빨강) */
 table.kt{font-size:12px}table.kt th,table.kt td{padding:3px 4px;text-align:center;min-width:34px}table.kt th.ktn{font-size:11.5px;line-height:1.15;white-space:nowrap;vertical-align:middle;min-width:44px}table.kt th.ktn small{display:block;font-size:9.5px;color:#9a5200;font-weight:600}
 table.kt td.n{text-align:center}table.kt tr.we td{background:#FDF2F2}table.kt tr.we td.n{background:#FDF2F2}table.kt td.sat{color:#1D4ED8;font-weight:800}table.kt td.sun{color:#B3261E;font-weight:800}
@@ -468,7 +473,7 @@ const STYLES = [
   ['ring', '초록 테두리', 'd-ring', '표시'], ['badge', '초록 원 배지', 'd-badge', '표시'], ['stamp', '완료 도장', 'd-stamp', '표시'], ['hatch', '사선 무늬', 'd-hatch', '표시']
 ];
 let gal = false, doneStyle = 'orig',   // 11/26 소장님 확정: 처음 버전 (흐림 + 초록 ✓)
- JD = {}, drawer = '', pendEnter = false, cmdVal = '', sideTab = 'edit', gEdit = null, clock = 10 * 60 + 30, PRIO = {}, LATE = {}, phMaid = '', OPT = { rate: 16300, ot: 7400, otMin: 9.5, otBase: 9, trainee: true }, closeTab = 'room';   // trainee: 교육생 방도 청구에 포함 (11/26 소장님: 도급비는 받아야 함)
+ JD = {}, drawer = '', pendEnter = false, cmdVal = '', sideTab = 'edit', gEdit = null, clock = 10 * 60 + 30, PRIO = {}, LATE = {}, phMaid = '', OPT = { rate: 16300, ot: 7400, otMin: 9.5, otBase: 9, trainee: true, exBase: 9, exHalf: false }, closeTab = 'room';   // trainee: 교육생 방도 청구에 포함 (11/26 소장님: 도급비는 받아야 함)
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const toMin = s => { const m = /(\d{1,2})\s*[:시]\s*(\d{0,2})/.exec(s || ''); return m ? +m[1] * 60 + (+m[2] || (/반/.test(s) ? 30 : 0)) : null; };
@@ -554,6 +559,54 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 const ktCfg = m => { const k = (AWC[m] && AWC[m].kt) || {}; return { mk: (k.mk || []).map(a => a.slice()), gb: (k.gb || []).map(a => a.slice()), io: (k.io || []).map(a => a.slice()) }; };
 function ktSave(m, k, what) { AWC[m] = Object.assign({}, AWC[m] || {}, { kt: k }); if (window.JBR && window.JBR.sv && window.JBR.sv.kt) window.JBR.sv.kt(m, k, what); draw(); }
 function ktLoad(m) { if (KT_SRC[m] || !(window.JBR && window.JBR.ktSrc)) return; KT_SRC[m] = { busy: true }; window.JBR.ktSrc(m).then(r => { KT_SRC[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+// 📈 초과정비수 (12/1 소장님 「26년 10월 초과정비수」 엑셀 양식): 날마다 정비수 ÷ 근무 인원 → 일일 적정 정비수(인원 × 1인 기준 유닛) · 초과 정비수(정비수 − 적정)
+//   정비수 = 유닛누계 탭 「정비수」 패밀리 · 로얄 · PLT (배정된 방) · 룸메이드 = 객실정비현황 「인원」 줄 · 보조 인원 = 허브 📅 정비보조 근태현황 「출근 인원」(허브 검수로 넣고 고친 것 포함)
+//   1인 기준 유닛 · 간단 0.5 = 이 PC에 기억 (jbr_exc)
+try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o) { if (+o.base > 0) OPT.exBase = +o.base; OPT.exHalf = !!o.half; } } catch (e) {}
+const excKeep = () => { try { localStorage.setItem('jbr_exc', JSON.stringify({ base: OPT.exBase, half: OPT.exHalf })); } catch (e) {} };
+let SUPX = {};
+function supLoad(m, fresh) { if ((SUPX[m] && !fresh) || !(window.JBR && window.JBR.supSrc)) return; SUPX[m] = { busy: true }; window.JBR.supSrc(m, fresh).then(r => { SUPX[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+const EXG = ['패밀리', '로얄', 'PLT'];
+function excCalc(m, ds, C, cnt) {
+  const nd = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), cal = Array.from({ length: nd }, (_, i) => m + '-' + String(i + 1).padStart(2, '0'));
+  const sp = SUPX[m] && SUPX[m].ok ? SUPX[m] : null, base = OPT.exBase, r2 = v => Math.round(v * 100) / 100;
+  const col = cal.map(d => { const k = ds.indexOf(d); if (k < 0) return null; const c = C[k], gan = { '패밀리': 0, '로얄': 0, 'PLT': 0 };
+    if (OPT.exHalf) dayData(d).rooms.forEach((x, i) => { if (x && x.nm && /간단/.test(x.st)) { const r = P.rooms[i]; gan[ROY.includes(r) ? '로얄' : r === '2901' ? 'PLT' : '패밀리']++; } });
+    const u = EXG.map(g => r2((c.U['정비수:' + g] || 0) - gan[g] * 0.5)), si = sp ? sp.cal.indexOf(d) : -1, sup = sp ? (si >= 0 ? sp.dayN[si] : 0) : null;
+    const tot = r2(u[0] + u[1] + u[2]), ppl = cnt[k] + (sup || 0), fit = ppl * base;
+    return { d, u, tot, maid: cnt[k], sup, ppl, avg: ppl ? tot / ppl : null, fit, over: r2(tot - fit), gan: gan['패밀리'] + gan['로얄'] + gan['PLT'], supNames: sp && si >= 0 ? sp.names[d] : [] }; });
+  const L = col.filter(Boolean), S = f => r2(L.reduce((a, x) => a + f(x), 0));
+  const T = { u: EXG.map((_, j) => S(x => x.u[j])), tot: S(x => x.tot), maid: S(x => x.maid), sup: S(x => x.sup || 0), ppl: S(x => x.ppl), fit: S(x => x.fit), over: S(x => x.over), gan: S(x => x.gan) };
+  T.avg = T.ppl ? T.tot / T.ppl : null;
+  const noSup = sp ? L.filter(x => x.maid > 0 && !x.sup).map(x => x.d) : [];
+  return { m, cal, col, T, base, half: OPT.exHalf, sp, st: SUPX[m] || {}, noSup, nDays: L.length };
+}
+function excHtml(E) {
+  const W = '일월화수목금토', wd = d => new Date(d + 'T00:00:00Z').getUTCDay(), dd = d => (+d.slice(5, 7)) + '/' + (+d.slice(8));
+  const f1 = v => v == null || v === '' ? '' : (+(+v).toFixed(2)).toLocaleString(), sg = v => v == null ? '' : v > 0 ? '+' + f1(v) : v < 0 ? '−' + f1(-v) : '0';
+  const th = E.cal.map(d => { const w = wd(d); return '<th class="exd' + (w === 6 ? ' sat' : w === 0 ? ' sun' : '') + '">' + (+d.slice(8)) + '<small>' + W[w] + '</small></th>'; }).join('');
+  const row = (a, b, f, tf, cls, tcls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + (b == null ? '<td class="n exg" colspan="2">' + a + '</td>' : (a != null ? '<td class="n exg" rowspan="' + a[1] + '">' + a[0] + '</td>' : '') + '<td class="n2 exs">' + b + '</td>') +
+    E.col.map(x => x ? '<td class="num ' + (tcls ? tcls(x) : '') + '">' + f(x) + '</td>' : '<td class="num exn"></td>').join('') + '<td class="num b exT">' + tf + '</td></tr>';
+  const st = E.st, supMsg = st.busy ? '정비보조 출근 기록 읽는 중…' : st.err === 'hk' ? '정비보조 인원은 소장 · 부소장 계정에서 보여요 (출퇴근 기록)' : st.ok === false ? '정비보조 기록을 못 읽었어요' + (st.err ? ' (' + esc(st.err) + ')' : '') + ' — ↻ 다시 읽기' : '';
+  let h = '<div class="kpis exk"><div class="kpi"><small>' + (+E.m.slice(5)) + '월 정비 객실수 (계)</small><b class="num">' + f1(E.T.tot) + '</b><span class="v">패밀리 ' + f1(E.T.u[0]) + ' · 로얄 ' + f1(E.T.u[1]) + ' · PLT ' + f1(E.T.u[2]) + (E.half && E.T.gan ? ' · 간단 ' + E.T.gan + '실 0.5' : '') + '</span></div>' +
+    '<div class="kpi"><small>근무 인원 (연인원)</small><b class="num">' + f1(E.T.ppl) + '</b><span class="v">룸메이드 ' + f1(E.T.maid) + ' · 정비보조 ' + (E.sp ? f1(E.T.sup) : '…') + '</span></div>' +
+    '<div class="kpi"><small>일평균 정비수 (1인)</small><b class="num">' + (E.T.avg == null ? '-' : E.T.avg.toFixed(1)) + '</b><span class="v">기준 ' + E.base + '유닛</span></div>' +
+    '<div class="kpi"><small>초과 정비수 (월 합계)</small><b class="num" style="color:' + (E.T.over > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + sg(E.T.over) + '</b><span class="v">정비수 ' + f1(E.T.tot) + ' − 적정 ' + f1(E.T.fit) + '</span></div></div>';
+  if (supMsg) h += '<div class="warnbox">' + supMsg + '</div>';
+  if (E.noSup.length) h += '<div class="warnbox">⚠ 정비보조 출근이 0명인 날 ' + E.noSup.length + '일: ' + E.noSup.map(dd).join(' · ') + ' — 실제로 일한 분이 있으면 허브 📊 결산 → 📅 정비보조 근태현황에서 칸을 눌러 넣고 ↻ 다시 읽기</div>';
+  h += '<div class="scroll"><table class="ex"><thead><tr><th class="n" colspan="2">구  분</th>' + th + '<th>합 계</th></tr></thead><tbody>' +
+    row(['정비 객실수', 4], 'FAM (15평)', x => f1(x.u[0]), f1(E.T.u[0]), '', () => 'yel') + row(null, 'RYL (30평)', x => f1(x.u[1]), f1(E.T.u[1]), '', () => 'yel') + row(null, 'PSR (PLT)', x => f1(x.u[2]), f1(E.T.u[2]), '', () => 'yel') +
+    row(null, '계', x => f1(x.tot), f1(E.T.tot), 'exsum') +
+    row(['근무 인원', 3], '룸메이드', x => f1(x.maid), f1(E.T.maid), '', () => 'yel') + row(null, '보조 인원', x => x.sup == null ? '…' : f1(x.sup), E.sp ? f1(E.T.sup) : '…', '', x => 'yel exsup' + (x.sup === 0 && x.maid ? ' ex0' : '')) +
+    row(null, '계', x => f1(x.ppl), f1(E.T.ppl), 'exsum') +
+    row('일평균 정비수', null, x => x.avg == null ? '' : x.avg.toFixed(1), E.T.avg == null ? '' : E.T.avg.toFixed(1)) +
+    row('일일 적정 정비수', null, x => f1(x.fit), f1(E.T.fit), 'exfit') +
+    row('초 과 정 비 수', null, x => sg(x.over), sg(E.T.over), 'exover', x => x.over > 0 ? 'exp' : x.over < 0 ? 'exm' : '') +
+    '</tbody></table></div>';
+  h += '<div class="row exset"><label>1인 기준 유닛 <input class="inp num" id="o_exb" value="' + E.base + '" style="width:60px"></label><label><input type="checkbox" id="o_exh"' + (E.half ? ' checked' : '') + '> 간단 재정비 0.5로 셈</label><button data-exr="1">↻ 정비보조 다시 읽기</button><a href="../#close/sup" target="_blank" rel="noopener">📅 정비보조 근태현황 열기 ↗</a></div>' +
+    '<p class="hint">노란 칸 = 자료에서 가져온 값 · 정비 객실수 = 「유닛누계」 탭 정비수(배정된 방) · 룸메이드 = 「객실정비현황」 인원 · 보조 인원 = 허브 📅 정비보조 근태현황 「출근 인원」(검수로 넣고 고친 것 포함 · 「출근?」은 눌러 넣은 뒤부터) · 일일 적정 = 인원 계 × ' + E.base + ' · 초과 = 정비수 계 − 적정 · 정비보조 기록을 고쳤으면 「↻ 정비보조 다시 읽기」</p>';
+  return h;
+}
 const ktWd = x => new Date(x + 'T00:00:00Z').getUTCDay();
 function ktCalc(m, ds, C, names) {
   const y = +m.slice(0, 4), mo = +m.slice(5, 7), nd = new Date(Date.UTC(y, mo, 0)).getUTCDate(), cal = [];
@@ -1333,7 +1386,7 @@ function drawClose(only) {
   AS.ref = {}; AS.un = {}; AS.order.forEach(n => { const mu = mvOf(n); AS.ref[n] = per(n).map((v, k) => otv(v + mu[k]) - otv(v)); AS.un[n] = mu.map((x, k) => x - AS.ref[n][k]); });
   const sum0 = a => a.reduce((p, q) => p + q, 0), refOf = n => AS.ref[n] || ds.map(() => 0); AS.refT = ds.map((_, k) => AS.order.reduce((a, n) => a + AS.ref[n][k], 0)); AS.refS = sum0(AS.refT); AS.unS = AS.moved - AS.refS;
   const awRest = n => Math.max(0, ((awByName(m)[n] || {}).u || 0) - (AS.got[n] || 0)) + sum0(AS.un[n] || []);   // '시상' 칸 = 교육생 유닛 모자란 만큼 + 미반영
-  const tabs = [['room', '객실정비현황'], ['bill', '청구금액'], ['ot', '연장근로'], ['unit', '유닛누계'], ['att', '📅 근태현황'], ['award', '🏆 시상'], ['smell', '🫧 악취']];
+  const tabs = [['room', '객실정비현황'], ['bill', '청구금액'], ['ot', '연장근로'], ['unit', '유닛누계'], ['exc', '📈 초과정비수'], ['att', '📅 근태현황'], ['award', '🏆 시상'], ['smell', '🫧 악취']];
   // 네 표를 모두 계산해서 다른 칸 수를 셈 (보이는 건 고른 표 하나)
   const html = {}, badOf = {};
   { let b0 = bad, h = '<table><thead>' + head + '<th>총정비수</th><th>정비일수</th><th>평균</th></tr></thead><tbody>';
@@ -1409,8 +1462,9 @@ function drawClose(only) {
     if (rep2.length) h += '<h3 style="margin:14px 0 4px;color:var(--bad)">같은 방 반복 — 시설 점검 후보</h3><table><thead><tr><th class="n">객실</th><th>횟수</th><th class="n">날짜 · 냄새</th></tr></thead><tbody>' + rep2.map(k => '<tr><td class="n b">' + k + '</td><td class="num">' + byR[k].length + '</td><td class="n">' + byR[k].map(r => esc(dd(r.d) + (r.what ? ' ' + r.what : '') + (r.stt ? ' ' + r.stt : ''))).join(' · ') + '</td></tr>').join('') + '</tbody></table>';
     html.smell = h + '<p class="hint">정비보고서 메모에 「악취」가 있던 방 (「악취(생선)」처럼 냄새를 적으면 함께 보여요) · 정비한 분 = 그날 정비자 이름</p>'; badOf.smell = 0; }
   html.att = ktHtml(KT); badOf.att = 0;
+  supLoad(m); const EX = excCalc(m, ds, C, cnt); html.exc = excHtml(EX); badOf.exc = 0;   // 📈 초과정비수 (12/1)
   const S = tot.reduce((a, b) => a + b, 0), OT = names.reduce((a, n) => a + per(n).map(otv).reduce((p, q) => p + q, 0), 0) + AS.refS, OT0 = names.reduce((a, n) => a + per(n).map((v, k) => otv(v + dedOf(n)[k])).reduce((p, q) => p + q, 0), 0);   // 🔀 시상으로 옮긴 교육생 유닛 중 초과정비에 반영된 만큼
-  if (only) return { m, html, KT, S, OT, trS, ds, names, C, per, perShow, AS, awRest, tot, cnt, otv, fam: C.reduce((a, c) => a + c.fam, 0), roy: C.reduce((a, c) => a + c.roy, 0) };   // ⬇ 엑셀 (화면과 같은 숫자)
+  if (only) return { m, html, KT, EX, S, OT, trS, ds, names, C, per, perShow, AS, awRest, tot, cnt, otv, fam: C.reduce((a, c) => a + c.fam, 0), roy: C.reduce((a, c) => a + c.roy, 0) };   // ⬇ 엑셀 (화면과 같은 숫자)
   let h = '<div class="kpis">';
   h += '<div class="kpi"><small>' + (+m.slice(5)) + '월 정비수 (청구 기준)</small><b class="num">' + S.toLocaleString() + '</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S, X.bill['합계']) ? '엑셀과 같음 ✓' : eq(S - trS, X.bill['합계']) ? '엑셀 ' + X.bill['합계'].toLocaleString() + ' + 교육생 ' + trS + ' (엑셀이 뺌)' : '엑셀 ' + X.bill['합계'].toLocaleString()) + '</span></div>';
   h += '<div class="kpi"><small>청구 금액 (× ' + OPT.rate.toLocaleString() + '원)</small><b class="num">' + (S * OPT.rate).toLocaleString() + '원</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S * OPT.rate, X.bill['금액합']) ? '엑셀과 같음 ✓' : eq((S - trS) * OPT.rate, X.bill['금액합']) ? '엑셀보다 ' + (trS * OPT.rate).toLocaleString() + '원 많음 (교육생 몫)' : '엑셀 ' + X.bill['금액합'].toLocaleString() + '원') + '</span></div>';
@@ -1420,7 +1474,7 @@ function drawClose(only) {
   if (tr) h += '<div class="warnbox">📘 <b>교육생</b> 배정 ' + tr + '유닛 — 청구에 <b>' + (OPT.trainee ? '포함' : '제외') + '</b> (기준: 도급비는 받아야 하므로 포함 · 수당은 시상금으로 다른 분 이름으로 옮김' + (AS.moved ? ' — <b style="color:#5B3FB0">🔀 시상 대상자 ' + AS.order.filter(n => AS.got[n] > 0).length + '명에게 ' + AS.moved + '유닛을 나눠 보여요</b> (보라 칸 · 🏆 시상 탭에 자세히)' : '') + '). 엑셀은 10월 27일만 넣고 나머지 날 · 11월은 빼고 있어서, 그 칸은 <span style="background:#FFF1DC;padding:0 4px;border-radius:4px">주황</span>으로 표시해요. <label style="white-space:nowrap"><input type="checkbox" id="o_tr"' + (OPT.trainee ? ' checked' : '') + '> 교육생도 청구에 포함</label></div>';
   h += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><div class="stabs ctabs" style="max-width:900px;margin:0">' + tabs.map(t => '<button data-ctab="' + t[0] + '"' + (closeTab === t[0] ? ' class="on"' : '') + '>' + t[1] + (badOf[t[0]] ? ' <b style="color:var(--bad)">✗' + badOf[t[0]] + '</b>' : ' ✓') + '</button>').join('') + '</div>' +
     (closeTab !== 'award' && closeTab !== 'smell' ? '<button class="pri" data-xlc="' + closeTab + '" title="지금 보는 표 하나만 엑셀로' + (closeTab === 'att' ? ' (근태현황 + 근태 요약)' : '') + '">⬇ 이 표 엑셀</button>' : '') + '<button class="pri" data-xlc="all" title="객실정비현황 · 청구금액 · 연장근로 · 유닛누계 4장을 한 파일로">⬇ 결산 4종 엑셀</button></div>';
-  h += closeTab === 'att' ? '<div class="box">' + html.att + '</div>' : '<div class="box"><div class="scroll">' + html[closeTab] + '</div><p class="hint">빨간 칸 = 엑셀 값과 다름 (마우스를 올리면 엑셀 값). 날짜를 고치면 이 표도 바로 다시 계산돼요.</p></div>';
+  h += closeTab === 'att' || closeTab === 'exc' ? '<div class="box">' + html[closeTab] + '</div>' : '<div class="box"><div class="scroll">' + html[closeTab] + '</div><p class="hint">빨간 칸 = 엑셀 값과 다름 (마우스를 올리면 엑셀 값). 날짜를 고치면 이 표도 바로 다시 계산돼요.</p></div>';
   h += '<div class="box" style="margin-top:10px"><h3>단가 설정</h3><div class="row" style="flex-wrap:wrap"><label>정비 단가 <input class="inp num" id="o_rate" value="' + OPT.rate + '" style="width:110px"></label><label>연장 단가 <input class="inp num" id="o_ot" value="' + OPT.ot + '" style="width:100px"></label><label>연장 기준 <input class="inp num" id="o_min" value="' + OPT.otMin + '" style="width:70px"></label></div></div>';
   h += '<p class="mark">' + (X.has === false ? '엑셀 결산 시트 값이 없는 달이라 앱 계산만 보여 줘요. 명단 = 정비보고서 「설정」 시트 (' + names.length + '명).' : '') + '</p>';
   const sc0 = document.querySelector('#main .scroll'), sl0 = sc0 ? sc0.scrollLeft : 0;   // 칸을 눌러도 옆으로 넘긴 자리 그대로
@@ -1559,6 +1613,7 @@ document.addEventListener('click', e => {
   if (t.dataset.xld) { xlOut('day', t); return; }
   if (t.dataset.xlm) { xlOut('month', t); return; }
   if (t.dataset.xlc) { xlOut('close', t, t.dataset.xlc); return; }
+  if (t.dataset.exr) { supLoad(monOf(day), true); draw(); return; }   // 📈 정비보조 다시 읽기
   if (t.dataset.reset) { window.JBR.reset(); toast('엑셀 자료로 되돌렸어요'); return; }
   if (t.dataset.jon) { if (confirm(day + ' 을(를) 실제 저장으로 켤까요?\n\n· 고치는 내용이 저장소에 바로 저장되고 기록이 남아요\n· 이 날은 이제 엑셀 사본이 덮지 않아요\n· 「연습 끝내기」로 켜기 전 자료로 되돌릴 수 있어요' + (R().edited ? '\n· 지금 연습으로 고친 내용은 버려요' : ''))) { delete ED[day]; window.JBR.sv.on(day); } return; }
   if (t.dataset.joff) { if (confirm(day + ' 저장 연습을 끝낼까요?\n\n켜기 전 엑셀 자료로 되돌리고 다시 보기 · 연습만 돼요. 변경 기록은 그대로 남아요.')) window.JBR.sv.off(day); return; }
@@ -1606,6 +1661,8 @@ document.addEventListener('change', e => {
     if (v === p.until) return; const was = p.until; p.until = v; p.upd = Date.now(); prioSave(); toast('「' + p.name + '」 ' + was + ' → ' + v + '까지로 바꿨어요 — 메이드 휴대폰에 알림'); return; }
   if (e.target.id === 'phm') { phMaid = e.target.value; draw(); return; }
   if (e.target.id === 'o_tr') { OPT.trainee = e.target.checked; draw(); return; }
+  if (e.target.id === 'o_exh') { OPT.exHalf = e.target.checked; excKeep(); draw(); return; }
+  if (e.target.id === 'o_exb') { const v = parseFloat(e.target.value); if (v > 0 && v < 100) { OPT.exBase = v; excKeep(); } draw(); return; }   // 📈 초과정비수 1인 기준 유닛
   if (/^o_/.test(e.target.id)) { const v = parseFloat(e.target.value); if (!isNaN(v)) { if (e.target.id === 'o_rate') OPT.rate = v; if (e.target.id === 'o_ot') OPT.ot = v; if (e.target.id === 'o_min') OPT.otMin = v; draw(); } }
 });
 document.addEventListener('input', e => { if (e.target.id === 'cmd') { cmdVal = e.target.value; const sg = $('#sug'); if (sg) sg.innerHTML = sugHtml(cmdVal); previewCards(); return; } if (e.target.id === 'clk') { clock = +e.target.value; draw(); const k = $('#clk'); if (k) k.focus(); } });
@@ -1918,6 +1975,37 @@ function shUnit(R) {
   rows.push([], [{ v: '노란 칸 = 결산 양식에 그대로 붙여 넣는 칸 (엑셀 유닛누계와 같은 배치) · 정비수 = 배정된 방 · 미정비 = 퇴실 · 이월 · 예정인데 배정 없는 방', s: 'sub' }]);
   return { name: '유닛누계', rows, merge, heights: Object.assign(H.heights, { [hr - 1]: 30 }), cols: [11, 8].concat(R.ds.map(() => 4.6), [8]), freeze: hr, freezeCol: 2, rowH: 19 };
 }
+// 📈 초과정비수 엑셀 (12/1 소장님 「26년 10월 초과정비수」 양식 배치 그대로 + 다른 결산 표와 같은 머리) — 노란 칸 = 앱 값 · 나머지는 수식 (값을 고치면 계 · 적정 · 초과가 다시 셈) · 1인 기준 유닛 칸도 수식이 읽음
+function shExc(R) {
+  const E = R.EX, cal = E.cal, nd = cal.length, X = X_, L = i => X.col(i), C0 = 2, CT = C0 + nd;
+  const H = clHead(R, '객실 초과 정비수', [['정비 객실수 (계)', E.T.tot], ['근무 인원 (연인원)', E.T.ppl], ['일평균 정비수', E.T.avg == null ? '' : +E.T.avg.toFixed(1)], ['초과 정비수', E.T.over]]);
+  const rows = H.rows, merge = H.merge.slice(), bd = { t: ['thin', '#C9D3DF'], b: ['thin', '#C9D3DF'], l: ['hair', '#C9D3DF'], r: ['hair', '#C9D3DF'] };
+  const S = o => Object.assign({ sz: 9, h: 'center', bd }, o), INP = S({ c: '#202B36', bg: '#FFF7E0' }), SUM = S({ c: '#202B36', bg: '#F5F8FB' }), AVG = S({ c: '#202B36', bg: '#F5F8FB', nf: '0.0' }), FIT = S({ c: '#202B36', bg: '#EAF0F6' }),
+    OVR = S({ b: 1, c: '#C0392B', nf: '+General;-General;0' }), TOT = S({ b: 1, sz: 10, bg: '#EEF2F8' }), TAVG = S({ b: 1, sz: 10, bg: '#EEF2F8', nf: '0.0' }), TOVR = S({ b: 1, sz: 10, c: '#C0392B', bg: '#EEF2F8', nf: '+General;-General;0' }),
+    GRP = S({ b: 1, sz: 9.5, bg: '#F7F9FC', bd: 'all' }), SUB = S({ b: 1, h: 'center' }), BIG = S({ b: 1, sz: 9.5, bg: '#F7F9FC', bd: 'all' });
+  rows.push([{ v: '구    분', s: 'hl' }, { v: '', s: 'hl' }].concat(cal.map(d => ({ v: (+d.slice(8)) + '\n' + '일월화수목금토'[WD(d)], s: WD(d) === 6 ? 'hsat' : WD(d) === 0 ? 'hsun' : 'hl' })), [{ v: '합  계', s: 'hl' }]));
+  const hr = rows.length; merge.push('A' + hr + ':B' + hr);
+  const r0 = hr + 1, base = r0 + 12, R_ = k => r0 + k;   // Excel 행 번호 (1부터) — FAM r0 · RYL +1 · PSR +2 · 계 +3 · 룸메이드 +4 · 보조 +5 · 계 +6 · 일평균 +7 · 적정 +8 · 초과 +9 · (빈 줄) · 기준 설정 +11 · 1인 기준 유닛 +12
+  const sumT = (k, st) => ({ v: 0, f: 'SUM(' + L(C0) + R_(k) + ':' + L(CT - 1) + R_(k) + ')', s: st || TOT });
+  const line = (a, b, k, cell, tot, bst) => { const r = [a == null ? { v: '', s: GRP } : { v: a, s: b == null ? BIG : GRP }, { v: b == null ? '' : b, s: b == null ? BIG : SUB }];
+    cal.forEach((d, i) => { const x = E.col[i], c = L(C0 + i); r.push(x ? cell(x, c) : { v: '', s: bst || S({ bg: '#F4F6F8' }) }); }); r.push(tot); return r; };
+  rows.push(line('정비 객실수', 'FAM (15평)', 0, x => ({ v: x.u[0], s: INP }), Object.assign(sumT(0), { v: E.T.u[0] })));
+  rows.push(line(null, 'RYL (30평)', 1, x => ({ v: x.u[1], s: INP }), Object.assign(sumT(1), { v: E.T.u[1] })));
+  rows.push(line(null, 'PSR (PLT)', 2, x => ({ v: x.u[2], s: INP }), Object.assign(sumT(2), { v: E.T.u[2] })));
+  rows.push(line(null, '계', 3, (x, c) => ({ v: x.tot, f: 'SUM(' + c + R_(0) + ':' + c + R_(2) + ')', s: SUM }), Object.assign(sumT(3), { v: E.T.tot })));
+  rows.push(line('근무 인원', '룸메이드', 4, x => ({ v: x.maid, s: INP }), Object.assign(sumT(4), { v: E.T.maid })));
+  rows.push(line(null, '보조 인원', 5, x => ({ v: x.sup == null ? '' : x.sup, s: INP }), Object.assign(sumT(5), { v: E.T.sup })));
+  rows.push(line(null, '계', 6, (x, c) => ({ v: x.ppl, f: 'SUM(' + c + R_(4) + ':' + c + R_(5) + ')', s: SUM }), Object.assign(sumT(6), { v: E.T.ppl })));
+  rows.push(line('일평균 정비수', null, 7, (x, c) => ({ v: x.avg == null ? '' : x.avg, f: 'IFERROR(' + c + R_(3) + '/' + c + R_(6) + ',"")', s: AVG }), { v: E.T.avg == null ? '' : E.T.avg, f: 'IFERROR(' + L(CT) + R_(3) + '/' + L(CT) + R_(6) + ',"")', s: TAVG }));
+  rows.push(line('일일 적정 정비수', null, 8, (x, c) => ({ v: x.fit, f: c + R_(6) + '*$B$' + base, s: FIT }), Object.assign(sumT(8), { v: E.T.fit })));
+  rows.push(line('초 과 정 비 수', null, 9, (x, c) => ({ v: x.over, f: c + R_(3) + '-' + c + R_(8), s: OVR }), Object.assign(sumT(9, TOVR), { v: E.T.over })));
+  merge.push('A' + R_(0) + ':A' + R_(3), 'A' + R_(4) + ':A' + R_(6), 'A' + R_(7) + ':B' + R_(7), 'A' + R_(8) + ':B' + R_(8), 'A' + R_(9) + ':B' + R_(9));
+  rows.push([]);
+  rows.push([{ v: '기 준 설 정', s: S({ b: 1, sz: 10, c: '#FFFFFF', bg: '#3E6187', bd: 'all' }) }, { v: '', s: S({ bg: '#3E6187', bd: 'all' }) }]); merge.push('A' + R_(11) + ':B' + R_(11));
+  rows.push([{ v: '1인 기준 유닛', s: S({ b: 1, sz: 10, c: '#1F3B57', bg: '#EAF0F6', bd: 'all' }) }, { v: E.base, s: S({ b: 1, sz: 11, c: '#1F4E79', bg: '#FFF7E0', bd: 'all', nf: '0.##"유닛"' }) }]);
+  rows.push([], [{ v: '노란 칸 = 앱 값 (정비 객실수 = 유닛누계 정비수 · 룸메이드 = 객실정비현황 인원 · 보조 인원 = 정비보조 근태현황 출근 인원' + (E.half ? ' · 간단 재정비 0.5' : '') + ') · 일일 적정 = 근무 인원 계 × 1인 기준 유닛(B' + base + ') · 초과 = 정비 객실수 계 − 적정 · 노란 칸이나 기준 유닛을 고치면 다시 계산돼요', s: 'sub' }]);
+  return { name: '초과정비수', rows, merge, heights: Object.assign(H.heights, { [hr - 1]: 30, [R_(11) - 1]: 21, [R_(12) - 1]: 21 }), cols: [12, 11].concat(cal.map(() => 5.2), [9]), freeze: hr, freezeCol: 2, rowH: 19 };
+}
 // 📅 근태현황 엑셀 (11/29 소장님: 다른 결산 표처럼 세련되게) — 소장님 「룸메이드 근태현황」 양식 배치 그대로 (세로 = 날짜 · 가로 = 사람 · 아래 근무 · 휴무 · 만근 · 특근)
 //   색 = 원래 조건부 서식: 토 · 일 줄 연분홍 · 휴(0) 회색 글씨 · 연차 · 교육 등 글자 주황 · 특근 + 초록 / − 빨강. 휴 칸은 숫자 0 (보이기만 「휴」) → 합계 수식도 그대로 됨
 function shAtt(R) {
@@ -1957,12 +2045,13 @@ function shAtt(R) {
   const sh2 = { name: '근태 요약', rows: r2, merge: H2.merge, heights: Object.assign(H2.heights, { [h2 - 1]: 24 }), cols: [7, 12, 10, 9, 9, 9, 10, 9, 44, 9, 9], freeze: 0 };
   return [sh1, sh2];
 }
-const CL_SH = { room: shRoom, bill: shBill, ot: shOt, unit: shUnit, att: shAtt }, CL_NM = { room: '객실정비현황', bill: '청구금액', ot: '연장근로', unit: '유닛누계', att: '근태현황' };
+const CL_SH = { room: shRoom, bill: shBill, ot: shOt, unit: shUnit, exc: shExc, att: shAtt }, CL_NM = { room: '객실정비현황', bill: '청구금액', ot: '연장근로', unit: '유닛누계', exc: '초과정비수', att: '근태현황' };
 let X_ = null;
 async function xlOut(kind, btn, which) {
+  if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.01-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.01-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2040,6 +2129,9 @@ window.JBR = {
     const first = !P; P = j; P.days = {}; Object.values(j.months).forEach(M => Object.assign(P.days, M.days));
     Object.keys(ED).forEach(k => { if (!ED[k].edited || live(k)) delete ED[k]; });   // 저장 켜진 날은 늘 저장소 값으로 (내가 방금 쓴 것도 들어 있음)   // 연습으로 고친 날은 그대로, 나머지는 새 자료로
     if (first || !P.days[day]) { const ds = Object.keys(P.days).sort(), le = ds.filter(x => x <= TODAY); day = P.days[TODAY] ? TODAY : (le[le.length - 1] || ds[0]); }
+    // 📈 허브 📊 결산 → 「초과정비수」 (12/1): ?close=exc 로 열면 결산 탭의 그 표로 바로. 달 초(10일까지)는 지난달 결산이 보이게
+    if (first) { const q = new URLSearchParams(location.search).get('close'); if (q && /^(room|bill|ot|unit|exc|att|award|smell)$/.test(q)) { tab = 'close'; closeTab = q;
+      if (+TODAY.slice(8) <= 10) { const pm = new Date(Date.UTC(+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 2, 1)).toISOString().slice(0, 7), pd = Object.keys(P.days).filter(x => monOf(x) === pm && !P.days[x].virtual).sort(); if (pd.length) day = pd[pd.length - 1]; } } }
     draw();
   },
   edited: () => Object.values(ED).some(x => x.edited) || !!gEdit,
@@ -2052,6 +2144,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.01-1"></script>
+<script type="module" src="jbr.js?v=2026.12.01-8"></script>
 </body>
 </html>
