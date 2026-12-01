@@ -2,6 +2,7 @@
 // book([{ name, rows: [[{v, s}]], cols: [폭…], merge: ['A1:C1'], freeze: 머리줄 행 번호 }]) → Blob
 // s(모양) = (결산 4종 11/27) hsat · hsun · z0 · z1 · nm0 · nm1 · w0 · w1 · tl · tn · tw · yel · kl · kv · kvw · grp · em0 · em1 · d0 · d1 · td2 · title2 · note · hl / title · sub · head · cell · cellb · num · won · wrap · in · out · carry · done · kpil · kpiv · sec · subr · foot · tot
 // freezeCol: 왼쪽 고정 열 수 · rowH: 머리줄 아래 줄 높이 (11/27)
+// f: 수식 (예 'COUNTIF(D7:AH7,"주")', = 없이) — v 는 미리 셈한 값 (12/1)
 // heights: { 행번호(0부터): 높이 } — 합친 칸은 엑셀이 높이를 저절로 못 맞춰서 직접 줌
 const ST = ['', 'title', 'sub', 'head', 'cell', 'cellb', 'num', 'won', 'wrap', 'in', 'out', 'carry', 'done', 'kpil', 'kpiv', 'sec', 'subr', 'foot', 'tot',
   // 11/27 결산 4종 (통일 디자인): 머리 주말 · 줄무늬 · 이름 · 금액 · 합계 줄 · 노란 붙여넣기 칸 · 가로 KPI · 소수 2자리 · 강조(합계 열)
@@ -94,6 +95,7 @@ function sheetXml(sh) {
     const cells = (row || []).map((c, ci) => {
       if (c == null) return '';
       const v = c.v, s = c.s && typeof c.s === 'object' ? cusIdx(c.s) : ST.indexOf(c.s || 'cell'), ref = col(ci) + (ri + 1), sa = s > 0 ? ' s="' + s + '"' : '';
+      if (c.f) return '<c r="' + ref + '"' + sa + (typeof v === 'number' ? '' : ' t="str"') + '><f>' + x(c.f) + '</f>' + (v === '' || v == null ? '' : '<v>' + x(v) + '</v>') + '</c>';   // 12/1 수식 (f · v = 미리 셈한 값)
       if (v === '' || v == null) return sa ? '<c r="' + ref + '"' + sa + '/>' : '';
       if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + sa + '><v>' + v + '</v></c>';
       return '<c r="' + ref + '"' + sa + ' t="inlineStr"><is><t xml:space="preserve">' + x(v) + '</t></is></c>';

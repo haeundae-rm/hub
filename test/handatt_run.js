@@ -5,6 +5,8 @@
 //   ④ 다시 검수 → 빨간 칸 → 고치기 → 확정 → 엑셀(시트 2장 · 노란 칸 · 합계) · 닫았다 열어도 남음(이 컴퓨터)
 //   ⑤ 사우나: 출근 · 퇴근 줄 · 근무 · 휴무 셈
 //   ⑥ 1000 · 1093 · 1288 · 1440px + 휴대폰에서 넘치지 않음
+//   ④-2 미화 엑셀 첫 시트 = 소장님 10월 P/A 스케줄 구조 (위 · 아래 표 · 수식 · 시간표 · A4 한 장)
+//   ⑦ 미화 종이 2장 (사진마다 그 줄만 확대) · 사진 빼면 위치 정리 · 사진 8장까지
 // 준비: hub · rm 저장소 나란히. 이름은 모두 가명
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -101,7 +103,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage:
       D.rows[0].paper['주'] = 99; o.diff1 = M.sumDiff(D.rows[0]);
       o.rv = M.applyReview('mihwa', D, [{ p: 0, d: 1, photo: 'B', why: '사진은 B' }, { p: 0, d: 2, photo: D.rows[0].v[1] }]);
       o.st = M.stat('mihwa', D);
-      const s = M.sheets('mihwa', ym, D); o.sheets = s.map(x => x.name); o.head = s[0].rows[0][0].v;
+      const s = M.sheets('mihwa', ym, D); o.sheets = s.map(x => x.name); o.head = s[1].rows[0][0].v;
       // 사우나: 퇴근 줄은 적힌 게 있을 때만
       const sa = M.fromAI('sauna', ym, { people: [{ no: '1', name: '가가가', in: ['A', 'B', '/', 'C'], out: [] }, { no: '2', name: '나나나', in: ['', 'C'], out: ['', 'C'] }] });
       o.sa = sa.rows.map(r => r.name + r.sub); o.sac = M.counts('sauna', sa.rows[0]);
@@ -109,6 +111,13 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage:
       const bx = M.zoomBox('mihwa', [{ pts: { a: [100, 200], b: [900, 200] } }, { pts: { a: [100, 600], b: [900, 600] } }], 31, 1000, 1000, 1, 16);
       const by = M.zoomBox('mihwa', [{ pts: { a: [800, 100], b: [800, 900] } }, { pts: { a: [400, 100], b: [400, 900] } }], 31, 1000, 1000, 16, 31);
       o.bx = bx && [Math.round(bx.ang * 100) / 100, Math.round(bx.w), Math.round(bx.cx)]; o.by = by && [Math.round(by.ang * 100) / 100, Math.round(by.cy)];
+      // 사진 여러 장: 줄마다 사진 번호(pic) · 이상한 번호는 0 · 사진별 묶음 (사우나 퇴근 줄은 출근 줄 따라감)
+      const pj = { people: [0, 1, 2].map(i => ({ name: '가' + i, codes: ['A'], pic: [1, 0, 7][i], pts: { a: [100, 100], b: [900, 100] } })).concat([{ name: '라', codes: ['A'] }]) };
+      const PR = M.fromAI('mihwa', ym, pj, 2); o.pics = PR.rows.map(r => r.pts ? r.pts.pic : '-').join('');
+      o.pg = M.picGroups(PR.rows).map(g => g.pic + ':' + g.idx.join('.')).join(' ');
+      const sg = M.fromAI('sauna', ym, { people: [{ name: '사', in: ['A'], out: ['A'], pic: 1, pts: { a: [1, 1], b: [900, 1] } }] }, 2);
+      o.spg = M.picGroups(sg.rows).map(g => g.pic + ':' + g.idx.join('.')).join(' ');
+      o.zsub = M.promptZoom('mihwa', ym, PR.rows, 1, 16, true, [1, 3]);
       return o;
     }, [PREV, truth()]);
     ok(U.norm.join(',') === 'A,A2,/,/,주,연,E1,,', '글자 다듬기: ' + U.norm.join(','));
@@ -117,8 +126,10 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage:
     ok(U.z2 === false && U.same, '확대 반쪽이 거의 다 다르면 (줄 어긋남) 버리고 표 그대로');
     ok(U.diff0.length === 0 && U.diff1.includes('주'), '종이 합계 비교: 같으면 없음 · 주휴 다르면 「주」 (' + U.diff1.join(',') + ')');
     ok(U.rv === 1 && U.st.red === 1, '다시 검수: 사진과 다른 칸만 빨강 (같은 값은 무시)');
-    ok(U.sheets.join() === '미화 근태현황,확인 기록' && /미화 근태현황/.test(U.head), '엑셀 시트: 미화 근태현황 · 확인 기록');
+    ok(U.sheets.slice(1).join() === '미화 근태현황,확인 기록' && /스케줄/.test(U.sheets[0]) && /미화 근태현황/.test(U.head), '엑셀 시트: 미화 근태현황 · 확인 기록');
     ok(U.sa.join() === '가가가출근,나나나출근,나나나퇴근' && U.sac.work === 3 && U.sac.off === 1, '사우나: 퇴근은 적힌 사람만 · 근무 3 · 휴무 1');
+    ok(U.pics === '100-' && U.pg === '-1:3 0:1.2 1:0' && U.spg === '1:0.1', '사진 여러 장: 줄마다 사진 번호 · 없는 번호는 1번 사진 · 사진별 묶음 (' + U.pics + ' / ' + U.pg + ' / 사우나 ' + U.spg + ')');
+    ok(/\n1\. 가1\n3\. 라\n/.test(U.zsub) && !/0\. 가0/.test(U.zsub), '확대 판독 질문엔 그 사진의 줄만 (번호는 전체 표 그대로)');
     ok(U.bx && U.bx[0] === 0 && U.by && Math.abs(U.by[0] - 1.57) < 0.02 && U.by[1] > 500, '확대 자리: 똑바른 표 · 옆으로 누운 표 (각도 ' + (U.by && U.by[0]) + ')');
 
     console.log('② 미화: 사진 → 판독');
@@ -187,10 +198,17 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage:
     const fx = path.join(TMP, 'm.xlsx'); await dl.saveAs(fx);
     const X = JSON.parse(cp.execFileSync('python3', ['-c', `
 import openpyxl,json,sys
-wb=openpyxl.load_workbook(sys.argv[1]); a=wb.worksheets[0]; b=wb.worksheets[1]
+wb=openpyxl.load_workbook(sys.argv[1]); s=wb.worksheets[0]; a=wb.worksheets[1]; b=wb.worksheets[2]
 hdr=[c.value for c in a[7]]; rows=[[c.value for c in r] for r in a.iter_rows(min_row=8,max_row=20)]
-print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr[-7:],'r0':rows[0][:5],'tail':rows[0][-7:],'n':len([r for r in rows if r[1]]),'fill':a.cell(8,3).fill.fgColor.rgb,'b':[[c.value for c in r] for r in b.iter_rows(min_row=5,max_row=8)]},ensure_ascii=False,default=str))`, fx]).toString());
-    ok(X.sheets.join() === '미화 근태현황,확인 기록' && /미화 근태현황/.test(X.title), '엑셀: ' + X.sheets.join(' · ') + ' · ' + X.title);
+nd=int(sys.argv[2]); t0=3+nd+2
+print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr[-7:],'r0':rows[0][:5],'tail':rows[0][-7:],'n':len([r for r in rows if r[1]]),'fill':a.cell(8,3).fill.fgColor.rgb,'b':[[c.value for c in r] for r in b.iter_rows(min_row=5,max_row=8)],
+ 'pa':{'t':s['B1'].value,'k':s['B5'].value,'n7':s['C7'].value,'g7':s['B7'].value,'c7':[s.cell(7,4+i).value for i in range(nd)],'f7':s.cell(7,t0+1).value,'x7':s.cell(5,t0).value,'x16':s.cell(16,t0).value,'n18':s['C18'].value,'g18':s['B18'].value,'sum':s.cell(7,t0+4).value,'fit':s.page_setup.fitToHeight,'ori':s.page_setup.orientation,'leg':[s.cell(r,2).value for r in range(24,35)]}},ensure_ascii=False,default=str))`, fx, String(ND)]).toString());
+    ok(X.sheets.length === 3 && /P·A 스케줄/.test(X.sheets[0]) && X.sheets.slice(1).join() === '미화 근태현황,확인 기록' && /미화 근태현황/.test(X.title), '엑셀: ' + X.sheets.join(' · ') + ' · ' + X.title);
+    const PA = X.pa, PFX = String(+PREV.slice(2, 4)) + '년 P/A 스케줄';
+    ok(PA.t.startsWith(PFX) && PA.k.replace(/\s/g, '') === '성명' && PA.n7 === T[0].name && /^외/.test(PA.g7) && PA.c7.join() === T[0].codes.join(), 'P/A 스케줄 시트: 제목 · 성명 · 첫 줄 이름 · 1~' + ND + '일 글자 그대로');
+    ok(PA.x7.replace(/\s/g, '') === '대휴' && PA.x16.replace(/\s/g, '') === '병가' && PA.n18 === T[8].name && /^로/.test(PA.g18), '위 표(외부조~지원, 대휴) · 아래 표(로비조 · 공조, 병가) 종이 그대로 나눔');
+    ok(/^=COUNTIF\(D7:/.test(PA.f7) && /^=SUM\(/.test(PA.sum) && PA.fit === 1 && PA.ori === 'landscape', '합계 칸은 엑셀 수식 (고치면 다시 셈) · A4 가로 한 장 (' + PA.f7 + ')');
+    ok(PA.leg[0] && PA.leg.includes('A') && PA.leg.includes('E1'), '밑에 근무조 시간표 (A ~ E1)');
     ok(X.hdr[0] === '조' && X.hdr[1] === '성  명' && /^1\n/.test(X.hdr[2]) && X.hdr[X.hdr.length - 1] === '종이 합계', '엑셀 머리줄: 조 · 성명 · 1(요일) … 종이 합계');
     ok(X.n === 13 && X.r0[1] === T[0].name && X.tail[X.tail.length - 1] === '일치', '엑셀 13줄 · 첫 줄 ' + X.r0[1] + ' · 합계 ' + X.tail[X.tail.length - 1]);
     ok(X.b.some(r => r && r[0] === T[4].name && r[3] === 'C1' && r[4] === T[4].codes[19] && r[5] === '소장 고침'), '확인 기록: AI 값(C1)과 다른 최종 값 = 「소장 고침」');
@@ -228,6 +246,52 @@ print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr
     ok(SA.rows[0] === '가사우출근:' + work0 + '/' + (ND - work0) && /나사우출근/.test(SA.rows[1]) && /퇴근/.test(SA.rows[2]) && SA.y === 1, '사우나 표: ' + SA.rows.join(' · ') + ' · 노란 칸 ' + SA.y);
     ok(!SA.wide, '휴대폰: 상자가 화면 밖으로 안 넘침');
     await shot(p, '6_사우나_휴대폰.png');
+    ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ').slice(0, 200));
+    await p.close();
+
+    console.log('⑦ 미화 종이 2장 · 사진 8장까지');
+    p = await open(b, { viewport: { width: 1288, height: 900 } });
+    const T2 = truth(), A = T2.slice(0, 7), B2 = T2.slice(7), fa = path.join(TMP, 'pa.jpg'), fb = path.join(TMP, 'pb.jpg');
+    const pa = await makePhoto(p, A, fa), pb = await makePhoto(p, B2, fb);
+    await p.evaluate(([T, pa, pb]) => {
+      window.__ai = [];
+      window.__fakeAI = async (parts, pr) => {
+        const kind = /확대한 것/.test(pr) ? 'zoom' : /옮겨 적은 표/.test(pr) ? 'review' : 'full', ps = [...pr.matchAll(/^(\d+)\. /gm)].map(m => +m[1]);
+        window.__ai.push({ kind, n: parts.length, ps: ps.join('.') });
+        if (kind === 'review') return { diffs: [] };
+        if (kind === 'zoom') { const m = pr.match(/(\d+)~(\d+)일 부분/), d0 = +m[1], d1 = +m[2];
+          return { rows: ps.map(i => { const v = {}; for (let d = d0; d <= d1; d++) v[d] = i === 9 && d === 5 ? T[9].codes[4] : T[i].codes[d - 1]; return { p: i, row: 'in', v }; }) }; }
+        const people = T.map((r, i) => ({ grp: r.grp, name: r.name, codes: r.codes.slice(), sums: r.sums, pic: i < 7 ? 0 : 1, pts: i < 7 ? pa[i] : pb[i - 7] }));
+        people[9].codes[4] = 'Z';   // 둘째 종이 줄 — 확대에서 바로잡힘
+        return { people, unsure: [] };
+      };
+    }, [T2, pa, pb]);
+    await p.click('[data-ha="open"][data-k="mihwa"]'); await p.waitForSelector('#hap');
+    const [fc3] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-ha="pick"]')]); await fc3.setFiles([fa, fb]);
+    await p.waitForFunction(() => document.querySelectorAll('.ha-pic img').length === 2); await sleep(200);
+    ok(/2\/8장/.test(await p.innerText('.ha-add')) && (await p.$$eval('.ha-pic i', a => a.map(x => x.textContent).join())) === '1,2', '사진 번호 1 · 2 + 「사진 더 (2/8장)」');
+    await shot(p, '7_종이2장_사진.png');
+    await p.click('[data-ha="read"]'); await p.waitForSelector('table.ha-t', { timeout: 20000 }); await sleep(200);
+    const ai2 = await p.evaluate(() => window.__ai);
+    ok(ai2.map(x => x.kind).join() === 'full,zoom,zoom,zoom,zoom' && ai2[0].n === 2, 'AI 5번: 전체(사진 2장) 1 + 종이마다 반쪽 확대 2 (' + ai2.map(x => x.kind).join() + ')');
+    ok(ai2[1].ps === '0.1.2.3.4.5.6' && ai2[3].ps === '7.8.9.10.11.12', '확대: 1번 사진엔 1~7번째 줄만 · 2번 사진엔 8~13번째 줄만 (' + ai2.slice(1).map(x => x.ps).join(' | ') + ')');
+    const S7 = await p.evaluate(() => ({ rows: document.querySelectorAll('#hap tbody tr').length, y: document.querySelectorAll('#hap td.y').length, cell: document.querySelector('#hap td[data-r="9"][data-i="4"]').textContent }));
+    ok(S7.rows === 13 && S7.y === 1 && S7.cell === T2[9].codes[4], '13줄 한 표 · 둘째 종이 틀린 칸이 확대로 바로잡힘 (노란 칸 ' + S7.y + ')');
+    await p.click('#hap td[data-r="9"][data-i="4"]'); await p.waitForSelector('#hapop'); await sleep(400);
+    const ink = await p.evaluate(() => { const c = document.querySelector('#hapop canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90) n++; return n; });
+    ok(ink > 50, '둘째 종이 칸 누르면 2번 사진 그 부분 (' + ink + ')');
+    await shot(p, '8_종이2장_판독.png');
+    await p.keyboard.press('Escape');
+    p.dlgAns = true; await p.click('.ha-pic [data-ha="pdel"][data-i="0"]'); await sleep(400);
+    const left = await p.evaluate(() => new Promise(res => { const q = indexedDB.open('hub_handatt', 1); q.onsuccess = () => { const g = q.result.transaction('t').objectStore('t').get(Object.keys({})[0] || ''); g.onsuccess = () => {}; const all = q.result.transaction('t').objectStore('t').getAll(); all.onsuccess = () => { const D = all.result.find(x => x.rows && x.rows.length === 13); res(D && D.rows.map(r => r.pts ? r.pts.pic : '-').join('')); }; }; }));
+    ok(left === '-------000000', '1번 사진 빼면 그 줄들은 위치 지움 · 2번 사진 줄은 1번으로 당김 (' + left + ')');
+    const many = Array.from({ length: 8 }, (_, i) => { const f = path.join(TMP, 'm' + i + '.jpg'); fs.copyFileSync(fb, f); return f; });
+    const [fc4] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-ha="pick"]')]); await fc4.setFiles(many);
+    await p.waitForFunction(() => document.querySelectorAll('.ha-pic img').length >= 8, null, { timeout: 15000 }); await sleep(500);
+    ok(await p.$$eval('.ha-pic img', a => a.length) === 8 && !(await p.$('[data-ha="pick"]')), '사진 8장까지만 (9장째는 안 들어감) · 8장이면 「사진 더」 단추 숨김');
+    for (const w of [1000, 1440]) { await p.setViewportSize({ width: w, height: 860 }); await sleep(200);
+      const ovf = await p.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#hap .ha-box, .ha-pic')].some(el => el.getBoundingClientRect().right > W + 1); });
+      ok(!ovf, w + 'px: 사진 8장 넘치지 않음'); if (SHOT) await shot(p, '9_사진8장_' + w + 'px.png'); }
     ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ').slice(0, 200));
     await p.close();
   } catch (e) { fail++; console.log('  ❌ 멈춤:', e && e.stack || e); }
