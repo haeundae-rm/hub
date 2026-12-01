@@ -20,8 +20,8 @@ const HOL = {   // rmsched/core.js HOL_BASE 와 같은 날 (빨간 날 표시만
 };
 const MAXPIC = 8;   // 12/1 소장님: 미화는 종이 2장 + 확대 사진 → 8장까지
 export const KINDS = {
-  sauna: { ic: '🧖', t: '사우나 근태현황', paper: '사우나 출근부', codes: ['A', 'B', 'C', '/', ''], rest: ['/'] },
-  mihwa: { ic: '🧹', t: '미화 근태현황', paper: '미화 P/A 스케줄', codes: ['A', 'A1', 'A2', 'B', 'B1', 'C', 'C1', 'D', 'D1', 'E', 'E1', '주', '연', '공', '대휴', '병가', ''], rest: ['주', '연', '공', '대휴', '병가'] }
+  sauna: { ic: '🧖', t: '사우나 근태현황', paper: '사우나 출근부', codes: ['A', 'B', 'C', '/', '교A', '교B', '교C', '퇴사', ''], rest: ['/', '퇴사'] },
+  mihwa: { ic: '🧹', t: '미화 근태현황', paper: '미화 P/A 스케줄', codes: ['A', 'A1', 'A2', 'B', 'B1', 'C', 'C1', 'D', 'D1', 'E', 'E1', '주', '연', '공', '대휴', '병가', '교육', '퇴사', ''], rest: ['주', '연', '공', '대휴', '병가', '퇴사'] }
 };
 
 // ---------- 날짜
@@ -48,7 +48,7 @@ const num = v => { const n = Number(String(v == null ? '' : v).replace(/[^0-9.\-
 const pt = p => (Array.isArray(p) && p.length >= 2 && isFinite(+p[0]) && isFinite(+p[1]) ? [Math.max(0, Math.min(1000, +p[0])), Math.max(0, Math.min(1000, +p[1]))] : null);
 let rid = 0; const newId = () => 'r' + Date.now().toString(36) + (rid++).toString(36);
 
-// AI 답(전체 사진) → 표. 사우나: 사람마다 출근 줄 (+ 퇴근에 적힌 게 있으면 퇴근 줄). 미화: 사람마다 한 줄 + 종이 합계
+// AI 답(전체 사진) → 표. 사우나: 사람마다 출근 줄 하나 (퇴근 줄은 안 씀 · 12/1). 미화: 사람마다 한 줄 + 종이 합계
 export function fromAI(kind, ym, j, nPics) {
   j = j && typeof j === 'object' ? j : {};
   const nd = nDays(ym), rows = [], flag = {}, map = [];
@@ -60,8 +60,7 @@ export function fromAI(kind, ym, j, nPics) {
     if (kind === 'sauna') {
       const a = { id: newId(), no: String(p.no || '').slice(0, 3), name, sub: '출근', v: arr(p.in, nd, x => norm(kind, x)), pts };
       rows.push(a); map.push({ pi, row: 'in', id: a.id });
-      const out = arr(p.out, nd, x => norm(kind, x));
-      if (out.some(Boolean)) { const b = { id: newId(), no: a.no, name, sub: '퇴근', v: out, pts: null }; rows.push(b); map.push({ pi, row: 'out', id: b.id }); }
+      // 퇴근 줄은 표에 안 넣음 (12/1 소장님 「한 사람 한 줄 · 출근만」)
     } else {
       const s = p.sums || {};
       const r = { id: newId(), grp: String(p.grp || '').replace(/\s+/g, '').slice(0, 8), name, v: arr(p.codes, nd, x => norm(kind, x)), pts,
@@ -303,7 +302,7 @@ const recStamp = r => String((r && (r.upd || r.done)) || '');   // 서버 확정
 // 서버에 올릴 확정본: 표 · 확인 안 끝난 칸 표시 · 종이 메모 · 검수 · 확정 시각만 (사진 · 칸 위치 · AI 원문 빼고)
 export function recOf(D) {
   const o = v => (v == null ? '' : v);
-  return { rows: D.rows.map(r => { const x = { id: r.id, no: o(r.no), name: o(r.name), v: (r.v || []).map(o) }; if (r.sub != null) x.sub = r.sub; if (r.grp != null) x.grp = r.grp; if (r.paper) x.paper = Object.fromEntries(Object.entries(r.paper).map(([k, v]) => [k, o(v)])); return x; }),
+  return { rows: D.rows.filter(r => r.sub !== '퇴근').map(r => { const x = { id: r.id, no: o(r.no), name: o(r.name), v: (r.v || []).map(o) }; if (r.sub != null) x.sub = r.sub; if (r.grp != null) x.grp = r.grp; if (r.paper) x.paper = Object.fromEntries(Object.entries(r.paper).map(([k, v]) => [k, o(v)])); return x; }),
     flag: Object.fromEntries(Object.entries(D.flag || {}).map(([k, f]) => [k, { t: o(f && f.t), why: o(f && f.why) }])), notes: (D.notes || []).slice(0, 6), review: D.review ? { at: o(D.review.at), n: +D.review.n || 0 } : null, xname: o(D.xname), done: o(D.done) };
 }
 function col(i) { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; }
@@ -405,31 +404,31 @@ export function paSheet(ym, D) {
 }
 export function sheets(kind, ym, D) {
   const K = KINDS[kind], nd = nDays(ym), st = stat(kind, D), title = ymWord(ym) + '  ' + K.t;
-  const people = kind === 'sauna' ? D.rows.filter(r => r.sub === '출근') : D.rows;
-  const C = D.rows.map(r => counts(kind, r));
+  const RS = kind === 'sauna' ? D.rows.filter(r => r.sub !== '퇴근') : D.rows, people = RS;   // 사우나도 한 사람 한 줄 (옛 확정본의 퇴근 줄은 뺌)
+  const C = RS.map(r => counts(kind, r));
   const workSum = people.reduce((s, r) => s + counts(kind, r).work, 0);
   const kp = [['인원', people.length + '명'], ['근무 연인원', workSum + '일'], ['확인 필요 칸', st.yel + st.red ? (st.yel + st.red) + '칸 남음' : '없음']];
   if (kind === 'mihwa') kp.push(['합계 다른 줄', st.sums ? st.sums + '줄' : '없음 (모두 일치)']);
-  const lead = kind === 'sauna' ? 3 : 2, w = 6;
+  const lead = 2, w = 6;
   const rows = [[{ v: title, s: 'title2' }], [{ v: '한화리조트 해운대 · 유니에스   |   ' + K.paper + ' 사진 판독 (AI) → 소장 확인' + (D.done ? ' · 확정 ' + D.done.slice(5, 16).replace('T', ' ') : '') + '   |   만든 시각 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), s: 'sub' }], []];
   const lab = [], val = [], merge = []; let c = 0;
   kp.forEach(([k, v]) => { lab[c] = { v: k, s: 'kl' }; val[c] = { v, s: 'kv' }; for (let i = 1; i < w; i++) { lab[c + i] = { v: '', s: 'kl' }; val[c + i] = { v: '', s: 'kv' }; } merge.push(col(c) + '4:' + col(c + w - 1) + '4', col(c) + '5:' + col(c + w - 1) + '5'); c += w + 1; });
   rows.push(lab, val, []);
   const dh = Array.from({ length: nd }, (_, i) => { const wd = wdOf(ym, i + 1), red = wd === 0 || isHol(ym, i + 1); return { v: (i + 1) + '\n' + WD[wd], s: red ? 'hsun' : wd === 6 ? 'hsat' : 'hl' }; });
   const tail = kind === 'sauna' ? ['근무일수', '휴무(/)'] : ['근무', D.xname ? D.xname + '·병가' : '병가·대휴', '주휴', '연차', '공휴', '계', '종이 합계'];
-  rows.push((kind === 'sauna' ? ['NO', '성  명', '구분'] : ['조', '성  명']).map(v => ({ v, s: 'hl' })).concat(dh, tail.map(v => ({ v, s: 'hl' }))));
+  rows.push((kind === 'sauna' ? ['NO', '성  명'] : ['조', '성  명']).map(v => ({ v, s: 'hl' })).concat(dh, tail.map(v => ({ v, s: 'hl' }))));
   const hr = rows.length;
   const cellS = (r, i, k) => { const v = r.v[i], f = D.flag[r.id + '|' + i];
     if (f) return { v, s: 'yel' };
     if (!v) return { v: '', s: 'z' + k };
-    if (v === '/' || v === '주' || v === '공') return { v, s: 'kh' };
+    if (v === '/' || v === '주' || v === '공' || v === '퇴사') return { v, s: 'kh' };
     if (v === '연' || v === '대휴' || v === '병가') return { v, s: 'kt' };
     return { v, s: 'z' + k }; };
   let z = 0;
-  D.rows.forEach((r, ri) => {
-    const k = (kind === 'sauna' ? (r.sub === '출근' ? z++ : z - 1) : z++) % 2, cn = C[ri];
-    const lead = kind === 'sauna' ? [{ v: r.sub === '출근' ? r.no : '', s: 'z' + k }, { v: r.sub === '출근' ? r.name : '', s: 'nm' + k }, { v: r.sub, s: 'z' + k }] : [{ v: r.grp, s: 'z' + k }, { v: r.name, s: 'nm' + k }];
-    const t = kind === 'sauna' ? (r.sub === '출근' ? [{ v: cn.work, s: 'em0' }, { v: cn.off, s: 'z' + k }] : [{ v: cn.work || '', s: 'z' + k }, { v: '', s: 'z' + k }])
+  RS.forEach((r, ri) => {
+    const k = z++ % 2, cn = C[ri];
+    const lead = kind === 'sauna' ? [{ v: r.no, s: 'z' + k }, { v: r.name, s: 'nm' + k }] : [{ v: r.grp, s: 'z' + k }, { v: r.name, s: 'nm' + k }];
+    const t = kind === 'sauna' ? [{ v: cn.work, s: 'em0' }, { v: cn.off, s: 'z' + k }]
       : (() => { const sd = sumDiff(r); return [{ v: cn.work, s: 'em0' }, { v: cn.x, s: 'z' + k }, { v: cn['주'], s: 'z' + k }, { v: cn['연'], s: 'z' + k }, { v: cn['공'], s: 'z' + k }, { v: cn['계'], s: 'em0' },
         { v: sd.length ? '다름 (종이 ' + ['x', '주', '연', '공', '계'].map(q => r.paper[q] === '' ? '-' : r.paper[q]).join('·') + ')' : '일치', s: sd.length ? 'km' : 'kp' }]; })();
     rows.push(lead.concat(r.v.map((_, i) => cellS(r, i, k)), t));
@@ -438,10 +437,10 @@ export function sheets(kind, ym, D) {
   rows.push([{ v: '근무 인원', s: 'tl' }].concat(Array.from({ length: lead - 1 }, () => ({ v: '', s: 'tl' })), tot.map(v => ({ v: v || '', s: 'tn' })), [{ v: workSum, s: 'tn' }], tail.slice(1).map(() => ({ v: '', s: 'tn' }))));
   merge.push('A' + rows.length + ':' + col(lead - 1) + rows.length);
   rows.push([], [{ v: '표기', s: 'sec' }],
-    [{ v: kind === 'sauna' ? 'A · B · C = 근무조 · / = 휴무 · 근무일수 = 출근 줄에 근무조 글자가 있는 날' : 'A~E1 = 근무조 · 주 = 주휴 · 연 = 연차 · 공 = 공휴 · 근무 = 쉬는 글자가 아닌 날 · 계 = 병가(대휴) + 주휴 + 연차 + 공휴 · 종이 합계 = 표 오른쪽 손글씨 합계와 직접 센 값 비교', s: 'sub' }],
+    [{ v: kind === 'sauna' ? 'A · B · C = 근무조 · 교A · 교B · 교C = 교육(근무로 셈) · / = 휴무 · 퇴사 = 퇴사 뒤 · 근무일수 = 근무조 · 교육 글자가 있는 날' : 'A~E1 = 근무조 · 교육 = 교육(근무로 셈) · 퇴사 = 퇴사 뒤 · 주 = 주휴 · 연 = 연차 · 공 = 공휴 · 근무 = 쉬는 글자가 아닌 날 · 계 = 병가(대휴) + 주휴 + 연차 + 공휴 · 종이 합계 = 표 오른쪽 손글씨 합계와 직접 센 값 비교', s: 'sub' }],
     [{ v: '노란 칸 = 확정할 때까지 확인이 안 끝난 칸 (사진 판독이 애매 · 검수에서 다름)', s: 'sub' }]);
   D.notes && D.notes.length && rows.push([{ v: '종이 메모: ' + D.notes.join(' / '), s: 'sub' }]);
-  const sh1 = { name: K.t, rows, merge, heights: { 0: 34, 1: 18, 3: 18, 4: 30, [hr - 1]: 30 }, cols: (kind === 'sauna' ? [5, 9, 6] : [8, 9]).concat(Array.from({ length: nd }, () => 4.4), tail.map((t, i) => (i === tail.length - 1 && kind === 'mihwa' ? 22 : 7.5))), freeze: hr, freezeCol: lead, rowH: 18 };
+  const sh1 = { name: K.t, rows, merge, heights: { 0: 34, 1: 18, 3: 18, 4: 30, [hr - 1]: 30 }, cols: (kind === 'sauna' ? [5, 9] : [8, 9]).concat(Array.from({ length: nd }, () => 4.4), tail.map((t, i) => (i === tail.length - 1 && kind === 'mihwa' ? 22 : 7.5))), freeze: hr, freezeCol: lead, rowH: 18 };
   // 확인 기록 — AI 판독에서 바뀐 칸 · 남은 칸
   const r2 = [[{ v: ymWord(ym) + '  ' + K.t + ' — 확인 기록', s: 'title2' }], [{ v: 'AI 가 읽은 값과 최종 값이 다른 칸 · 아직 확인 안 된 칸', s: 'sub' }], []];
   r2.push(['성  명', '구분', '날짜', 'AI 판독', '최종', '상태', '이유'].map(v => ({ v, s: 'hl' })));
@@ -579,16 +578,17 @@ export function setupHand(c) {
     const kind = P.kind, nd = nDays(P.ym), K = KINDS[kind];
     const dh = Array.from({ length: nd }, (_, i) => { const w = wdOf(P.ym, i + 1); return '<th class="' + (w === 0 || isHol(P.ym, i + 1) ? 'sun' : w === 6 ? 'sat' : '') + '">' + (i + 1) + '<br>' + WD[w] + '</th>'; }).join('');
     const tail = kind === 'sauna' ? ['근무', '휴무'] : ['근무', D.xname || '병가', '주휴', '연차', '공휴', '계'];
-    let h = '<div class="ha-wrap"><table class="ha-t"><thead><tr><th class="nm">' + (kind === 'sauna' ? '성명 · 구분' : '조 · 성명') + '</th>' + dh + tail.map(t => '<th>' + esc(t) + '</th>').join('') + (kind === 'mihwa' ? '<th>종이 합계<br><small>병·주·연·공·계</small></th>' : '') + '</tr></thead><tbody>';
+    let h = '<div class="ha-wrap"><table class="ha-t"><thead><tr><th class="nm">' + (kind === 'sauna' ? '성명' : '조 · 성명') + '</th>' + dh + tail.map(t => '<th>' + esc(t) + '</th>').join('') + (kind === 'mihwa' ? '<th>종이 합계<br><small>병·주·연·공·계</small></th>' : '') + '</tr></thead><tbody>';
     D.rows.forEach((r, ri) => {
+      if (kind === 'sauna' && r.sub === '퇴근') return;   // 한 사람 한 줄 (옛 판독의 퇴근 줄은 안 보임)
       const cn = counts(kind, r), sd = kind === 'mihwa' ? sumDiff(r) : [];
-      h += '<tr class="' + (kind === 'sauna' && r.sub !== '출근' ? 'sub2' : '') + '"><td class="nm" data-ha="row" data-r="' + ri + '">' + (kind === 'sauna' ? (r.sub === '출근' ? esc(r.name || '(이름)') : '') + '<small>' + esc(r.sub) + '</small>' : esc(r.name || '(이름)') + '<small>' + esc(r.grp || '') + '</small>') + '</td>';
+      h += '<tr><td class="nm" data-ha="row" data-r="' + ri + '">' + (kind === 'sauna' ? esc(r.name || '(이름)') : esc(r.name || '(이름)') + '<small>' + esc(r.grp || '') + '</small>') + '</td>';
       r.v.forEach((v, i) => {
         const k = r.id + '|' + i, f = D.flag[k], w = wdOf(P.ym, i + 1), a = D.ai && D.ai[k];
         const cl = ['c', w === 0 || w === 6 || isHol(P.ym, i + 1) ? 'we' : '', f ? (f.t === 'rv' ? 'r' : 'y') : '', a != null && a !== v ? 'ed' : '', K.rest.includes(v) ? (v === '연' || v === '대휴' || v === '병가' ? 'lv' : 'rs') : '', P.sel && P.sel.r === ri && P.sel.i === i ? 'on' : ''].filter(Boolean).join(' ');
         h += '<td class="' + cl + '" data-ha="cell" data-r="' + ri + '" data-i="' + i + '"' + (f ? ' title="' + esc(f.why) + '"' : '') + '>' + esc(v) + '</td>';
       });
-      if (kind === 'sauna') h += '<td class="s">' + (r.sub === '출근' ? cn.work : cn.work || '') + '</td><td class="s">' + (r.sub === '출근' ? cn.off : '') + '</td>';
+      if (kind === 'sauna') h += '<td class="s">' + cn.work + '</td><td class="s">' + cn.off + '</td>';
       else {
         const sc = q => '<td class="s' + (sd.includes(q) ? ' bad' : '') + '"' + (sd.includes(q) ? ' title="종이 ' + esc(r.paper[q]) + '"' : '') + '>' + cn[q] + '</td>';
         h += '<td class="s">' + cn.work + '</td>' + sc('x') + sc('주') + sc('연') + sc('공') + sc('계') +
@@ -818,7 +818,7 @@ export function setupHand(c) {
     try {
       let old = srv[k]; if (old === undefined || (old && old.err)) old = await S.get(REC(kind, m)).catch(() => null);
       const hist = ((old && old.hist) || []).concat([{ done: D.done, by, n: D.rows.length }]).slice(-20);
-      const doc = { kind: 'hand', sub: kind, ym: m, done: D.done, by, n: D.rows.length, D: recOf(D), hist, at: S.SERVER_TIME };
+      const doc = { kind: 'hand', sub: kind, ym: m, done: D.done, by, n: D.rows.filter(r => r.sub !== '퇴근').length, D: recOf(D), hist, at: S.SERVER_TIME };
       await S.set(REC(kind, m), doc); srv[k] = Object.assign({}, doc, { at: Date.now() });
       if (P && P.D === D) { P.msg = '✅ 확정했어요 · ☁ 앱에도 기록했어요 (다른 컴퓨터에서도 보여요). 「엑셀로 받기」로 결산 파일을 받으세요.'; draw(); }
     } catch (e) {

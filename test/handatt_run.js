@@ -104,7 +104,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage:
       o.rv = M.applyReview('mihwa', D, [{ p: 0, d: 1, photo: 'B', why: '사진은 B' }, { p: 0, d: 2, photo: D.rows[0].v[1] }]);
       o.st = M.stat('mihwa', D);
       const s = M.sheets('mihwa', ym, D); o.sheets = s.map(x => x.name); o.head = s[1].rows[0][0].v;
-      // 사우나: 퇴근 줄은 적힌 게 있을 때만
+      // 사우나: 한 사람 한 줄 (퇴근 줄은 적혀 있어도 안 만듦 · 12/1)
       const sa = M.fromAI('sauna', ym, { people: [{ no: '1', name: '가가가', in: ['A', 'B', '/', 'C'], out: [] }, { no: '2', name: '나나나', in: ['', 'C'], out: ['', 'C'] }] });
       o.sa = sa.rows.map(r => r.name + r.sub); o.sac = M.counts('sauna', sa.rows[0]);
       // 확대 자리: 똑바른 표 · 옆으로 누운 표
@@ -127,8 +127,8 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage:
     ok(U.diff0.length === 0 && U.diff1.includes('주'), '종이 합계 비교: 같으면 없음 · 주휴 다르면 「주」 (' + U.diff1.join(',') + ')');
     ok(U.rv === 1 && U.st.red === 1, '다시 검수: 사진과 다른 칸만 빨강 (같은 값은 무시)');
     ok(U.sheets.slice(1).join() === '미화 근태현황,확인 기록' && /스케줄/.test(U.sheets[0]) && /미화 근태현황/.test(U.head), '엑셀 시트: 미화 근태현황 · 확인 기록');
-    ok(U.sa.join() === '가가가출근,나나나출근,나나나퇴근' && U.sac.work === 3 && U.sac.off === 1, '사우나: 퇴근은 적힌 사람만 · 근무 3 · 휴무 1');
-    ok(U.pics === '100-' && U.pg === '-1:3 0:1.2 1:0' && U.spg === '1:0.1', '사진 여러 장: 줄마다 사진 번호 · 없는 번호는 1번 사진 · 사진별 묶음 (' + U.pics + ' / ' + U.pg + ' / 사우나 ' + U.spg + ')');
+    ok(U.sa.join() === '가가가출근,나나나출근' && U.sac.work === 3 && U.sac.off === 1, '사우나: 한 사람 한 줄 (퇴근 줄 없음) · 근무 3 · 휴무 1');
+    ok(U.pics === '100-' && U.pg === '-1:3 0:1.2 1:0' && U.spg === '1:0', '사진 여러 장: 줄마다 사진 번호 · 없는 번호는 1번 사진 · 사진별 묶음 (' + U.pics + ' / ' + U.pg + ' / 사우나 ' + U.spg + ')');
     ok(/\n1\. 가1\n3\. 라\n/.test(U.zsub) && !/0\. 가0/.test(U.zsub), '확대 판독 질문엔 그 사진의 줄만 (번호는 전체 표 그대로)');
     ok(U.bx && U.bx[0] === 0 && U.by && Math.abs(U.by[0] - 1.57) < 0.02 && U.by[1] > 500, '확대 자리: 똑바른 표 · 옆으로 누운 표 (각도 ' + (U.by && U.by[0]) + ')');
 
@@ -279,7 +279,7 @@ print(json.dumps({'sheets':wb.sheetnames,'title':a['A1'].value,'hdr':hdr[:4]+hdr
     await p.click('[data-ha="read"]'); await p.waitForSelector('table.ha-t', { timeout: 20000 }); await sleep(200);
     const SA = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#hap tbody tr')].map(tr => tr.querySelector('.nm').innerText.replace(/\n/g, '') + ':' + [...tr.querySelectorAll('td.s')].map(t => t.innerText).join('/')), y: document.querySelectorAll('#hap td.y').length, W: document.documentElement.clientWidth, wide: [...document.querySelectorAll('#hap .ha-box')].some(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1) }));
     const work0 = Array.from({ length: ND }, (_, d) => d % 7 === 6 ? 0 : 1).reduce((a, b) => a + b, 0);
-    ok(SA.rows[0] === '가사우출근:' + work0 + '/' + (ND - work0) && /나사우출근/.test(SA.rows[1]) && /퇴근/.test(SA.rows[2]) && SA.y === 1, '사우나 표: ' + SA.rows.join(' · ') + ' · 노란 칸 ' + SA.y);
+    ok(SA.rows[0] === '가사우:' + work0 + '/' + (ND - work0) && /^나사우:/.test(SA.rows[1]) && SA.rows.length === 2 && SA.y === 1, '사우나 표: ' + SA.rows.join(' · ') + ' · 노란 칸 ' + SA.y);
     ok(!SA.wide, '휴대폰: 상자가 화면 밖으로 안 넘침');
     await shot(p, '6_사우나_휴대폰.png');
     ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ').slice(0, 200));
