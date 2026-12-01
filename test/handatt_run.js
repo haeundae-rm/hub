@@ -52,6 +52,7 @@ async function open(browser, vp) {
   await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(400);
   await p.click('[data-go="close"]'); await sleep(300);
   for (const v of ['1234']) { await p.waitForSelector('.pn-in', { timeout: 4000 }); await p.fill('.pn-in', ''); await p.type('.pn-in', v); await sleep(300); }
+  await p.waitForSelector('[data-cmenu="hand"]', { timeout: 6000 }); await p.click('[data-cmenu="hand"]');   // 12/1 결산 = 항목 목록
   await p.waitForSelector('.ha-card', { timeout: 6000 }); await sleep(200);
   return p;
 }

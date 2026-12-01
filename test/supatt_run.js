@@ -52,6 +52,7 @@ async function open(b, opt) {
   await p.waitForSelector('#pw'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
   await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(400);
   await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
+  await p.click('[data-cmenu="sup"]'); await sleep(200);   // 12/1 결산 = 항목 목록
   await p.click('[data-sa="prev"]'); await sleep(100);
   await p.click('[data-sa="make"]'); await p.waitForSelector('table.sa-t', { timeout: 8000 });
   return p;
@@ -62,7 +63,7 @@ const cellOf = (p, n, day) => p.evaluate(([n, i]) => { const td = document.query
   console.log('① PC 1288px: 지난달 표');
   let p = await open(b, { viewport: { width: 1288, height: 900 } });
   const main = await p.innerText('main');
-  ok(/정비보조 근태현황/.test(main) && !/월 출역표/.test(main) && /연차 대장/.test(main), '결산 안: 근태현황 카드 (예전 출역표 자리) + 연차 대장');
+  ok(/#close\/sup/.test(p.url()) && /정비보조 근태현황/.test(main) && !/결산마감 특이사항/.test(main), '결산 목록 → 정비보조 근태현황만 따로 열림');
   ok(await p.locator('table.sa-t thead th').count() === NAMES.length + 2, '가로 = 사람 ' + NAMES.length + '명 + 일자 + 출근 인원');
   ok(await p.locator('table.sa-t tbody tr').count() === ND, '세로 = ' + ND + '일');
   const c1 = await cellOf(p, '가람', 6);
