@@ -1978,6 +1978,7 @@ function shUnit(R) {
 function shExc(R) {
   const E = R.EX, cal = E.cal, nd = cal.length, X = X_, L = i => X.col(i), C0 = 2, CT = C0 + nd;
   const H = clHead(R, '객실 초과 정비수', [['정비 객실수 (계)', E.T.tot], ['근무 인원 (연인원)', E.T.ppl], ['일평균 정비수', E.T.avg == null ? '' : +E.T.avg.toFixed(1)], ['초과 정비수', E.T.over]]);
+  H.rows[1] = [];   // 12/1 소장님: 출력엔 기간 · 앱 일수 · 만든 시각 같은 정보 빼기
   const rows = H.rows, merge = H.merge.slice(), bd = { t: ['thin', '#C9D3DF'], b: ['thin', '#C9D3DF'], l: ['hair', '#C9D3DF'], r: ['hair', '#C9D3DF'] };
   const S = o => Object.assign({ sz: 9, h: 'center', bd }, o), INP = S({ c: '#202B36', bg: '#FFF7E0' }), SUM = S({ c: '#202B36', bg: '#F5F8FB' }), AVG = S({ c: '#202B36', bg: '#F5F8FB', nf: '0.0' }), FIT = S({ c: '#202B36', bg: '#EAF0F6' }),
     OVR = S({ b: 1, c: '#C0392B', nf: '+General;-General;0' }), TOT = S({ b: 1, sz: 10, bg: '#EEF2F8' }), TAVG = S({ b: 1, sz: 10, bg: '#EEF2F8', nf: '0.0' }), TOVR = S({ b: 1, sz: 10, c: '#C0392B', bg: '#EEF2F8', nf: '+General;-General;0' }),
@@ -2002,7 +2003,6 @@ function shExc(R) {
   rows.push([]);
   rows.push([{ v: '기 준 설 정', s: S({ b: 1, sz: 10, c: '#FFFFFF', bg: '#3E6187', bd: 'all' }) }, { v: '', s: S({ bg: '#3E6187', bd: 'all' }) }]); merge.push('A' + R_(11) + ':B' + R_(11));
   rows.push([{ v: '1인 기준 유닛', s: S({ b: 1, sz: 10, c: '#1F3B57', bg: '#EAF0F6', bd: 'all' }) }, { v: E.base, s: S({ b: 1, sz: 11, c: '#1F4E79', bg: '#FFF7E0', bd: 'all', nf: '0.##"유닛"' }) }]);
-  rows.push([], [{ v: '노란 칸 = 앱 값 (정비 객실수 = 유닛누계 정비수(간단 뺌) + 간단 재정비 × 0.5 · 룸메이드 = 객실정비현황 인원 · 보조 인원 = 정비보조 근태현황 출근 인원) · 일일 적정 = 근무 인원 계 × 1인 기준 유닛(B' + base + ') · 초과 = 정비 객실수 계 − 적정 · 노란 칸이나 기준 유닛을 고치면 다시 계산돼요', s: 'sub' }]);
   return { name: '초과정비수', rows, merge, heights: Object.assign(H.heights, { [hr - 1]: 30, [R_(11) - 1]: 21, [R_(12) - 1]: 21 }), cols: [12, 11].concat(cal.map(() => 5.2), [9]), freeze: hr, freezeCol: 2, rowH: 19 };
 }
 // 📅 근태현황 엑셀 (11/29 소장님: 다른 결산 표처럼 세련되게) — 소장님 「룸메이드 근태현황」 양식 배치 그대로 (세로 = 날짜 · 가로 = 사람 · 아래 근무 · 휴무 · 만근 · 특근)
@@ -2050,7 +2050,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.01-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.01-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2143,6 +2143,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.01-8"></script>
+<script type="module" src="jbr.js?v=2026.12.01-9"></script>
 </body>
 </html>
