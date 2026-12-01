@@ -299,6 +299,100 @@ const KEY = (kind, ym) => kind + '_' + ym;
 function col(i) { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; }
 
 // ---------- 엑셀 (결산 표와 같은 모양 · xlsxw.js)
+// 미화 P/A 스케줄 (12/1 소장님 10월 엑셀 구조 그대로 · 디자인만 다듬음): 제목 + 결재(부소장 · 소장) · 작성자
+//   위 표(외부조 · 내부조 · 객실 · 지원 …) / 아래 표(로비조 · 공조) — 날짜 · 요일 2줄 머리 · 조 칸 세로로 합침 · 오른쪽 대휴(아래는 병가) · 주휴 · 연차 · 공휴 · 계 (엑셀 수식)
+//   밑에 근무조 시간표(구분 · 근무 시간 · 비고) · 오른쪽 안내 상자 · 색 범례. A4 가로 한 장
+const PA_TIME = [['A', '06:30 ~ 14:30', '휴식시간 (1 + 0.5×2) 포함'], ['A1  A2', '07:00 ~ 15:00', '〃'], ['B', '08:00 ~ 16:00', '〃'], ['B1', '08:30 ~ 16:30', '〃'], ['C', '09:00 ~ 17:00', '〃'],
+  ['C1', '09:30 ~ 17:30', '〃'], ['D', '10:00 ~ 18:00', '〃'], ['D1', '11:00 ~ 20:00', '〃'], ['E', '14:30 ~ 22:00', '〃'], ['E1', '22:30 ~ 05:00', '휴게시간 2시간 포함']];
+const PA_NOTE = '근무시간 준수   ① 시업 · 종료 시간   ② 근무지 (담당 구역)\n\n조별 중식시간   ① 11:30 ~ 12:30   ② 12:00 ~ 13:00\n\n근무지 구분   ① A1 → B1F   ② A2 → 1F\n\n◎ 대체근무 후 휴게시간 : 10:00 ~ 22:00 (12H)';
+const PA_LOW = ['로비조', '공조'];
+const PA_REST = { 주: ['#FCE3D0', '#9A3412', '주휴'], 공: ['#DCE6F7', '#1E40AF', '공휴'], 연: ['#D8F0E0', '#166534', '연차'], 대휴: ['#FFF0A6', '#854D0E', '대휴'], 병가: ['#FBDDE5', '#9F1239', '병가'] };
+export function paSheet(ym, D) {
+  const nd = nDays(ym), NAVY = '#10233F', LINE = '#C9D3E0', D0 = 3, G = D0 + nd, T0 = G + 1, LAST = T0 + 4, LD = col(D0 + nd - 1);
+  const st = o => Object.assign({ h: 'center', v: 'center', bd: { t: ['thin', LINE], b: ['thin', LINE], l: ['thin', LINE], r: ['thin', LINE] } }, o);
+  const plain = o => Object.assign({ v: 'center' }, o);
+  const rows = [], merge = [], heights = {};
+  const put = (r, c, v, s, f) => { (rows[r] = rows[r] || [])[c] = f ? { v, s, f } : { v, s }; };
+  const box = (r0, c0, r1, c1, v, s) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) put(r, c, r === r0 && c === c0 ? v : '', s); if (r1 > r0 || c1 > c0) merge.push(col(c0) + (r0 + 1) + ':' + col(c1) + (r1 + 1)); };
+  // 제목 · 결재
+  box(0, 1, 1, G - 1, (+ym.slice(2, 4)) + '년 P/A 스케줄  (  ' + (+ym.slice(5, 7)) + '월  )', plain({ b: 1, sz: 22, c: NAVY, h: 'center' }));
+  const sg = { bd: { t: ['thin', '#94A3B8'], b: ['thin', '#94A3B8'], l: ['thin', '#94A3B8'], r: ['thin', '#94A3B8'] }, h: 'center', v: 'center' };
+  box(0, T0, 1, T0, '결\n재', Object.assign({ b: 1, sz: 10, c: '#FFFFFF', bg: NAVY, wrap: 1 }, sg));
+  box(0, T0 + 1, 0, T0 + 2, '부 소 장', Object.assign({ b: 1, sz: 10, c: NAVY, bg: '#E8EEF6' }, sg));
+  box(0, T0 + 3, 0, T0 + 4, '소    장', Object.assign({ b: 1, sz: 10, c: NAVY, bg: '#E8EEF6' }, sg));
+  box(1, T0 + 1, 1, T0 + 2, '', sg); box(1, T0 + 3, 1, T0 + 4, '', sg);
+  heights[0] = 22; heights[1] = 40;
+  box(2, 1, 2, 9, '작성자 :', plain({ b: 1, sz: 11, c: '#334155', h: 'left' }));
+  const st2 = stat('mihwa', D);
+  box(2, 10, 2, LAST, '한화리조트 해운대 · 미화   |   수기 출근부 사진 판독 (AI) → 소장 확인' + (D.done ? ' · 확정 ' + D.done.slice(5, 16).replace('T', ' ') : ''), plain({ sz: 8.5, c: '#94A3B8', h: 'right' }));
+  heights[2] = 22; heights[3] = 6;
+  // 표 두 개
+  const up = D.rows.filter(r => !PA_LOW.includes(r.grp)), low = D.rows.filter(r => PA_LOW.includes(r.grp));
+  const blocks = low.length && up.length ? [[up, '대휴'], [low, '병가']] : [[D.rows, '대휴']];
+  let R = 4;
+  const hdr = { b: 1, sz: 10, c: '#FFFFFF', bg: NAVY, bd: { t: ['thin', '#3B4F6B'], b: ['thin', '#3B4F6B'], l: ['thin', '#3B4F6B'], r: ['thin', '#3B4F6B'] }, h: 'center', v: 'center', wrap: 1 };
+  blocks.forEach(([list, xl], bi) => {
+    if (bi) { heights[R] = 10; R++; }
+    const has = k => list.some(r => r.v.includes(k)), xlab = has(xl === '대휴' ? '병가' : '대휴') ? '대휴\n병가' : xl;
+    box(R, 1, R + 1, 2, '성    명', hdr);
+    for (let d = 1; d <= nd; d++) {
+      const wd = wdOf(ym, d), red = wd === 0 || isHol(ym, d), c = D0 + d - 1;
+      put(R, c, d, Object.assign({}, hdr, { c: red ? '#FFB4B4' : wd === 6 ? '#B9D3FF' : '#FFFFFF' }));
+      put(R + 1, c, WD[wd], st({ b: 1, sz: 9.5, bg: red ? '#FDECEC' : wd === 6 ? '#EAF1FD' : '#EEF2F7', c: red ? '#B42318' : wd === 6 ? '#1D4ED8' : '#475467' }));
+    }
+    [xlab, '주\n휴', '연\n차', '공\n휴', '계'].forEach((t, k) => box(R, T0 + k, R + 1, T0 + k, xlab === t && t.length === 2 ? t[0] + '\n' + t[1] : t, Object.assign({}, hdr, k === 4 ? { bg: '#1F3A60' } : {})));
+    heights[R] = 20; heights[R + 1] = 18; R += 2;
+    let i = 0;
+    while (i < list.length) {
+      let j = i; while (j + 1 < list.length && list[j + 1].grp === list[i].grp) j++;
+      const g = list[i].grp || '', n = j - i + 1;
+      box(R + i, 1, R + j, 1, n >= 2 && g.length <= 4 ? g.split('').join('\n') : g, st({ b: 1, sz: g.length > 2 && n < 2 ? 8 : 10, c: NAVY, bg: '#E8EEF6', wrap: 1, shrink: n < 2 ? 1 : 0 }));
+      i = j + 1;
+    }
+    list.forEach((r, k) => {
+      const rr = R + k, cn = counts('mihwa', r), rg = 'D' + (rr + 1) + ':' + LD + (rr + 1), z = k % 2;
+      put(rr, 2, r.name, st({ b: 1, sz: 10.5, c: '#0F172A', bg: z ? '#F8FAFC' : '#FFFFFF' }));
+      r.v.forEach((v, di) => {
+        const wd = wdOf(ym, di + 1), red = wd === 0 || isHol(ym, di + 1), P2 = PA_REST[v], f = D.flag[r.id + '|' + di];
+        const base = P2 ? { bg: P2[0], c: P2[1], b: 1 } : { bg: red ? '#FFF7F7' : wd === 6 ? '#F5F8FE' : z ? '#F8FAFC' : '#FFFFFF', c: '#1E293B', b: 1 };
+        if (f) Object.assign(base, { c: '#DC2626', bd: { t: ['medium', '#DC2626'], b: ['medium', '#DC2626'], l: ['medium', '#DC2626'], r: ['medium', '#DC2626'] } });
+        put(rr, D0 + di, v, st(Object.assign({ sz: v.length > 2 ? 8 : 10.5 }, base)));
+      });
+      put(rr, G, '', plain({}));
+      const cf = k2 => 'COUNTIF(' + rg + ',"' + k2 + '")';
+      const tc = { sz: 10.5, b: 1, c: '#334155', bg: '#F1F5F9' };
+      put(rr, T0, cn.x, st(tc), cf('대휴') + '+' + cf('병가'));
+      put(rr, T0 + 1, cn['주'], st(tc), cf('주')); put(rr, T0 + 2, cn['연'], st(tc), cf('연')); put(rr, T0 + 3, cn['공'], st(tc), cf('공'));
+      put(rr, T0 + 4, cn['계'], st({ sz: 11, b: 1, c: '#FFFFFF', bg: '#334E73' }), 'SUM(' + col(T0) + (rr + 1) + ':' + col(T0 + 3) + (rr + 1) + ')');
+      heights[rr] = 26;
+    });
+    R += list.length;
+  });
+  // 근무조 시간표 · 안내 · 색 범례
+  R++; heights[R - 1] = 18;
+  const L0 = R, lh = { b: 1, sz: 10, c: '#FFFFFF', bg: NAVY, h: 'center', v: 'center', bd: hdr.bd };
+  box(R, 1, R, 2, '구 분', lh); box(R, D0, R, D0 + 7, '근 무 시 간', lh); box(R, D0 + 8, R, D0 + 15, '비    고', lh); heights[R] = 20;
+  PA_TIME.forEach(([k, t, b], i) => {
+    const z = i % 2 ? '#F8FAFC' : '#FFFFFF';
+    box(R + 1 + i, 1, R + 1 + i, 2, k, st({ b: 1, sz: 11, c: NAVY, bg: '#E8EEF6' }));
+    box(R + 1 + i, D0, R + 1 + i, D0 + 7, t, st({ b: 1, sz: 11, c: '#1E293B', bg: z }));
+    box(R + 1 + i, D0 + 8, R + 1 + i, D0 + 15, b, st({ sz: 9.5, c: '#475467', bg: z }));
+    heights[R + 1 + i] = 20;
+  });
+  const NB = D0 + 17, NE = D0 + nd - 1;
+  if (NE - NB >= 6) box(L0, NB, L0 + PA_TIME.length, NE, PA_NOTE, { sz: 9.5, b: 1, c: '#1E293B', bg: '#F8FAFC', wrap: 1, h: 'left', v: 'center', ind: 1, bd: { t: ['medium', NAVY], b: ['medium', NAVY], l: ['medium', NAVY], r: ['medium', NAVY] } });
+  box(L0, T0, L0, LAST, '색 구분', lh);
+  ['주', '연', '공', '대휴', '병가'].forEach((k, i) => {
+    const P2 = PA_REST[k], rr = L0 + 1 + i * 2;
+    put(rr, T0, k, st({ b: 1, sz: 10, bg: P2[0], c: P2[1] })); box(rr, T0 + 1, rr, LAST, P2[2], plain({ b: 1, sz: 10, c: '#334155', h: 'left', ind: 1 }));
+  });
+  R = L0 + PA_TIME.length + 2;
+  if (st2.yel + st2.red) { box(R, 1, R, LAST, '빨간 테두리 칸 = 아직 확인이 안 끝난 칸 (' + (st2.yel + st2.red) + '칸)', plain({ sz: 9, b: 1, c: '#DC2626', h: 'left' })); R++; }
+  if (D.notes && D.notes.length) box(R, 1, R, LAST, '종이 메모: ' + D.notes.join(' / '), plain({ sz: 9, c: '#64748B', h: 'left' }));
+  for (let r = 0; r < rows.length; r++) rows[r] = rows[r] || [];
+  const cols = [1.2, 4.4, 8.6].concat(Array.from({ length: nd }, () => 4.3), [1.2], [5.2, 5.2, 5.2, 5.2, 5.8]);
+  return { name: (+ym.slice(2, 4)) + '년 ' + (+ym.slice(5, 7)) + '월 P·A 스케줄', rows, merge, heights, cols, pages: 1, center: 1, margin: 0.3 };
+}
 export function sheets(kind, ym, D) {
   const K = KINDS[kind], nd = nDays(ym), st = stat(kind, D), title = ymWord(ym) + '  ' + K.t;
   const people = kind === 'sauna' ? D.rows.filter(r => r.sub === '출근') : D.rows;
@@ -351,7 +445,7 @@ export function sheets(kind, ym, D) {
   }));
   if (r2.length === h2) r2.push([{ v: 'AI 판독 그대로 · 고친 칸 없음', s: 'sub' }]);
   const sh2 = { name: '확인 기록', rows: r2, merge: [], heights: { 0: 34 }, cols: [10, 8, 11, 9, 9, 16, 50], freeze: h2 };
-  return [sh1, sh2];
+  return kind === 'mihwa' ? [paSheet(ym, D), sh1, sh2] : [sh1, sh2];
 }
 
 // ---------- 화면
