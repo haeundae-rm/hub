@@ -367,7 +367,7 @@ function snapChips() {
 function hkHtml() {
   if (S.hkOnly && !S.snaps.length) return '<div class="empty"><b>아직 올라온 HK 전파가 없어요</b>소장 · 부소장님이 스케줄을 저장하면 여기에 보여요.</div>';
   const V = hkV(), s = V.sum, t = md(V.date) + ' (' + DAYS[C.dowIdx(V.date)] + ')';
-  const n = Math.max(V.rm.length, 14);
+  const n = Math.max(V.rm.length, 1);   // 12/1 소장님: 이미지 공유 때 빈 칸 없이 인원까지만 (예전 최소 14줄 · 정비보조 8줄)
   // 보낼 것 고르기 (11/25): 전체 = HK 전파 · 룸메이드 명단(12/1 이름 바꿈, 옛 방배정표만) = 룸메이드 출근자 공지 · 정비보조 명단만 = 정비보조 공지 — 화면에 보이는 그대로 이미지가 됨
   //   하우스키퍼 계정은 HK 전파 (전체)만
   const P = S.hkOnly ? 'all' : (S.hkPart || 'all'), PL = { all: ['HK 전파 (전체)', 'HK전파'], rm: ['룸메이드 명단', '룸메이드명단'], sup: ['정비보조 명단', '정비보조명단'] };
@@ -381,7 +381,7 @@ function hkHtml() {
       ${[['예약', nv(s.res)], ['체크아웃', nv(s.co)], ['정비수', s.jb], ['출근인원', s.ppl], ['C/O - 필요재입', nv(s.coRe)], ['인당정비수', f1(s.per)], ['재입 예상', f1(s.reent)]].map(([a, b]) => `<tr><td style="text-align:left;font-weight:700;background:#F2F5FA;min-width:120px">${a}</td><td style="font-weight:800;font-size:16px;min-width:80px">${b}</td></tr>`).join('')}</table>
       <div class="ttl" style="margin-top:16px;text-align:left;border-radius:4px">■ 야간조 인계사항</div><div class="note">${esc(V.D.note) || (S.hkOnly ? '' : '<span style="color:#9aa6b8;font-weight:500">일일 스케줄에서 적어요</span>')}</div></div>`}
     ${P === 'rm' ? '' : `<div><div class="ttl">${t} 정비보조 출근자 명단</div><table><tr><th>순번</th><th>성함</th><th>비고</th></tr>
-      ${Array.from({ length: Math.max(V.helpers.length, 8) }, (_, i) => { const x = V.helpers[i]; return `<tr><td>${x ? i + 1 : ''}</td><td class="nmc">${x ? esc(x.name) : ''}</td><td>${x ? 'HK지원' : ''}</td></tr>`; }).join('')}</table></div>`}
+      ${V.helpers.length ? V.helpers.map((x, i) => `<tr><td>${i + 1}</td><td class="nmc">${esc(x.name)}</td><td>HK지원</td></tr>`).join('') : '<tr><td colspan="3" style="color:#9aa6b8">없음</td></tr>'}</table></div>`}
   </div></div>`;
   return h;
 }
