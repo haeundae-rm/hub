@@ -570,7 +570,7 @@ const EXG = ['패밀리', '로얄', 'PLT'];
 function excCalc(m, ds, C, cnt) {
   const nd = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), cal = Array.from({ length: nd }, (_, i) => m + '-' + String(i + 1).padStart(2, '0'));
   const sp = SUPX[m] && SUPX[m].ok ? SUPX[m] : null, base = OPT.exBase, r2 = v => Math.round(v * 100) / 100;
-  const col = cal.map(d => { const k = ds.indexOf(d); if (k < 0) return null; const c = C[k], gan = {}; EXG.forEach(g => { gan[g] = c.U['간단배정:' + g] || 0; });
+  const col = cal.map(d => { const k = ds.indexOf(d); if (k < 0) return null; const c = C[k], gan = {}; EXG.forEach(g => { gan[g] = c.U['간단재실:' + g] || 0; });
     const u = EXG.map(g => r2((c.U['정비수:' + g] || 0) + gan[g] * 0.5)), si = sp ? sp.cal.indexOf(d) : -1, sup = sp ? (si >= 0 ? sp.dayN[si] : 0) : null;
     const tot = r2(u[0] + u[1] + u[2]), ppl = cnt[k] + (sup || 0), fit = ppl * base;
     return { d, u, tot, maid: cnt[k], sup, ppl, avg: ppl ? tot / ppl : null, fit, over: r2(tot - fit), gan: gan['패밀리'] + gan['로얄'] + gan['PLT'], supNames: sp && si >= 0 ? sp.names[d] : [] }; });
@@ -759,11 +759,11 @@ function calc(ds) {
   const ros = rosterOf(ds), ppl = Object.keys(per).filter(n => ros.includes(n) && per[n] > 0).length;
   const total = ros.reduce((a, n) => a + (per[n] || 0), 0) + (OPT.trainee ? per[TRAINEE] || 0 : 0);   // 청구 정비수 (엑셀 E263)
   // 유닛누계: 패밀리 · 로얄 · PLT × 정비수(배정 방 · 간단 빼고) · 미정비(상태 1~4 인데 배정 없음) · 재실청소(2) · 간단재실
-  //   12/1 소장님: 정비수에서 간단은 뺌 (상부 보고 때 간단 재정비는 따로 보고) · 간단배정 = 배정된 간단 방 (📈 초과정비수에 0.5로 더함 — 화면 줄엔 없음)
-  const U = {}; ['정비수', '미정비', '재실청소', '간단재실', '간단배정'].forEach(a => ['패밀리', '로얄', 'PLT'].forEach(b => { U[a + ':' + b] = 0; }));
+  //   12/1 소장님: 정비수에서 간단은 뺌 · 간단재실 = 배정된 간단 방 수 (0.5 아닌 실 수) — 상부 보고 때 따로. 예) 314.5 = 정비수 313 + 간단 3실 × 0.5 (📈 초과정비수)
+  const U = {}; ['정비수', '미정비', '재실청소', '간단재실'].forEach(a => ['패밀리', '로얄', 'PLT'].forEach(b => { U[a + ':' + b] = 0; }));
   d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], g = ROY.includes(r) ? '로얄' : r === '2901' ? 'PLT' : '패밀리';
-    if (x.nm) U[(/간단/.test(x.st) ? '간단배정:' : '정비수:') + g]++; else if (/^[1-4]$/.test(x.st)) U['미정비:' + g]++;
-    if (x.st === '2') U['재실청소:' + g]++; if (/간단/.test(x.st)) U['간단재실:' + g]++; });
+    if (x.nm) U[(/간단/.test(x.st) ? '간단재실:' : '정비수:') + g]++; else if (/^[1-4]$/.test(x.st)) U['미정비:' + g]++;
+    if (x.st === '2') U['재실청소:' + g]++; });
   return { fam, roy, ppl, per, asg, fin, mij, jae, gan, total, U, avg: ppl ? (fam + roy * 2) / ppl : 0 };
 }
 // 💧 생수 (11/26, 엑셀 각 날짜 시트 AS15 표): 객실 유형별 정비 객실 수 + 생수 = (정비 객실 − 로얄 − PLT) × 2병

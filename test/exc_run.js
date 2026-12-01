@@ -117,6 +117,9 @@ function expect() {
   const un = await p.evaluate(() => { const rs = [...document.querySelectorAll('#main table tbody tr')].slice(0, 3); return rs.map(tr => [...tr.querySelectorAll('td')].map(t => t.innerText.trim())); });
   const di = DAYS.indexOf(5) + 2;
   ok(un.every((r, j) => +r[di] === E[5].un[j] || (r[di] === '' && E[5].un[j] === 0)), '유닛누계 정비수 ' + D(5).slice(5) + ' = 간단 뺀 배정 방 (' + un.map(r => r[di]).join('/') + ' · 기대 ' + E[5].un.join('/') + ')');
+  const ganRow = await p.evaluate(() => [...document.querySelectorAll('#main table tbody tr')].slice(9, 12).map(tr => [...tr.querySelectorAll('td')].map(t => t.innerText.trim())));
+  const g5 = ganRow.map((r, j) => +r[r.length - (un[j].length - di)] || 0), want = E[5].u.map((x, j) => (x - E[5].un[j]) * 2);
+  ok(g5.join() === want.join(), '간단재실 ' + D(5).slice(5) + ' = 실 수 (' + g5.join('/') + ' · 0.5 아님) → 정비수 ' + E[5].un.join('/') + ' + 간단 × 0.5 = 초과정비수 ' + E[5].u.join('/'));
   await p.screenshot({ path: path.join(OUT, '5_유닛누계_간단뺌.png') });
   await p.click('[data-ctab="exc"]'); await sleep(200);
 
