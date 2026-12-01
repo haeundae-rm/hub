@@ -552,7 +552,7 @@ function awSplitHtml(AS) {
 //   구분 직원 / 유아이티 (11/29 소장님: 정규B 는 모두 정규직 전환 · 외주(외국인) 룸메이드는 유아이티(하도급)가 관리 → 소장님이 수기 출근부로 따로) = 유아이티만 빼고 모두
 //     이번 달 저장 → 없으면 지난달 구분 이어받기 → 없으면 📋 연차 관리 명단의 「연차 대상 아님」(외국인 · 일용) = 유아이티 · 그 밖 = 직원 (추정 표시)
 //   📋 연차 관리 (소장 · 부소장 계정): 입사 · 퇴사일 + 그 달 승인된 신청서 → 휴 칸에 미리 「연차」(📋 표시) — 지우면 '×' 로 저장
-//   저장 jbr/cfg-YYYY-MM.kt = { mk:[[이름, 일, 글자]], gb:[[이름, '직원'|'유아이티']], io:[[이름, 입사일, 퇴사일]] }
+//   저장 jbr/cfg-YYYY-MM.kt = { v:2, mk:[{n,d,v}], gb:[{n,g}], io:[{n,h,q}] } (12/1: Firestore 는 배열 안 배열 못 받음 → 묶음으로. 화면에선 jbr.js ktIn 이 [이름, 일, 글자] 배열로 바꿔 줌)
 const KT_MK = ['연차', '반차', '교육', '병가', '경조', '공가', '출장', 'TF팀', '대체휴무'];
 let KT_SRC = {}, ktPop = null, ktLast = null, ktOpen = false;
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ktset')) ktOpen = e.target.open; }, true);
@@ -2050,7 +2050,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.01-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.01-10'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2143,6 +2143,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.01-9"></script>
+<script type="module" src="jbr.js?v=2026.12.01-10"></script>
 </body>
 </html>

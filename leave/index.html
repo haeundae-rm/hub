@@ -199,6 +199,7 @@ var askDel = '';
 var grp = (function(){ try { return localStorage.getItem('lv_grp') || ''; } catch (e) { return ''; } })();
 function inG(p){ return (p.grp || '') === grp; }
 function GL(){ return grp === 'hk' ? '하우스키핑' : '룸메이드'; }
+var LK = null, LKerr = '';   // ✅ 대장 확정본 목록 (12/1) — null = 아직 안 읽음
 var tok = null, D = null, tab = 'sum', ym = '', edits = {}, dlg = null, busy = false, first = true, apM = '';
 function lsGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v){ try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -381,9 +382,34 @@ function peopleHtml(){
 function printHtml(){
   var y = Number(D.asOf.slice(0, 4)), prev = prevYm(D.asOf.slice(0, 7));
   return '<div class="card"><h2>연차관리대장 (본사 제출용)</h2><p class="muted">A4 가로 한 장 · 월별 사용, 누적 사용, 발생, 잔여 · 선지급제는 분홍색</p><div class="row"><select id="py" class="btn">'+[y, y - 1].map(function(v){ return '<option>'+v+'</option>'; }).join('')+'</select><button class="btn pri" id="pl">대장 미리보기</button></div></div>'+
+    keepHtml()+
     '<div class="card"><h2>월별 잔여 연차 안내 (게시·배포용)</h2><p class="muted">A4 세로 · 당월 사용과 잔여를 큰 글씨로</p><div class="row"><input type="month" id="pm" value="'+prev+'" class="btn"><button class="btn pri" id="pn">안내문 미리보기</button></div></div>'+
     '<div class="card"><h2>휴가신청서 모아 출력</h2><p class="muted">회사 양식 그대로 · 한 장에 한 건 · 고른 달에 걸친 승인 신청서 (\'신청서\' 탭에서도 같은 버튼)</p><div class="row"><input type="month" id="pf" value="'+D.asOf.slice(0, 7)+'" class="btn"><button class="btn pri" id="pfgo">신청서 미리보기</button></div></div>'+
     '<p class="muted">미리보기에서 \'인쇄 / PDF 저장\'을 누르고, 대상을 \'PDF로 저장\'으로 고르면 파일로 받을 수 있어요.</p>';
+}
+// ✅ 월 확정본 (12/1 소장님 「연차대장도 확정한 내용은 앱에 기록」): 대장 미리보기 → 「✅ 이 대장 확정」 → 그때 모양 그대로 앱(서버)에 보관 · 언제든 다시 보기 · 인쇄
+function keepHtml(){
+  if (LK === null && !LKerr) { LK = undefined; run('ledgerList', [tok], function(x){ LK = x || []; render(); }, function(m){ LK = null; LKerr = m; render(); }); }
+  var g = grp === 'hk' ? 'hk' : 'rm', L = (LK || []).filter(function(r){ return r.g === g; });
+  return '<div class="card"><h2>✅ 대장 확정본 (앱에 보관)</h2><p class="muted" style="margin:0 0 8px">위 「대장 미리보기」에서 <b>✅ 이 대장 확정</b>을 누르면 그때 대장이 그대로 앱에 남아요. 나중에 기록이 바뀌어도 확정본은 그대로라, 본사에 낸 대장을 다시 뽑을 수 있어요. 기준일(맨 위)을 그 달 마지막 날로 두고 확정하세요.</p>'+
+    (LKerr ? '<p class="err" style="margin:0">확정본 목록을 못 읽었어요: '+esc(LKerr)+'</p>' : !LK ? '<p class="muted" style="margin:0">불러오는 중…</p>' : !L.length ? '<p class="muted" style="margin:0">아직 확정본이 없어요.</p>' :
+      '<div class="tw"><table class="t"><thead><tr><th>달</th><th>기준일</th><th>대상</th><th>확정</th><th></th></tr></thead><tbody>'+L.map(function(r){ return '<tr><td><b>'+Number(r.ym.slice(0, 4))+'년 '+Number(r.ym.slice(5))+'월</b></td><td>'+dot(r.asOf)+'</td><td>'+(r.n || 0)+'명</td><td>'+esc(String(r.done || '').slice(5, 16).replace('T', ' ').replace('-', '/'))+' · '+esc(r.by || '')+((r.hist || []).length > 1 ? ' <small class="muted">('+r.hist.length+'번째)</small>' : '')+'</td><td><button class="btn" data-lkv="'+esc(r.id)+'">보기 · 인쇄</button></td></tr>'; }).join('')+'</tbody></table></div>')+'</div>';
+}
+function keepNow(y){
+  var m = D.asOf.slice(0, 7), mt = Number(m.slice(0, 4))+'년 '+Number(m.slice(5))+'월', has = (LK || []).some(function(r){ return r.id === 'ledger_'+(grp === 'hk' ? 'hk' : 'rm')+'_'+m; });
+  if (!confirm(mt+' '+GL()+' 연차관리대장을 확정본으로 앱에 보관할까요?\n\n· 기준일 '+dot(D.asOf)+' · '+y+'년 대장 그대로\n'+(has ? '· 이 달 확정본이 이미 있어요 → 새로 덮어써요 (몇 번째인지는 남아요)' : '· 나중에 「대장 출력」 탭 아래 「✅ 대장 확정본」에서 다시 볼 수 있어요'))) return;
+  var rows = ledgerRows(y).map(function(p){ var yr = 0; for (var i = 1; i <= 12; i++) yr += ((p.months[y+'-'+('0'+i).slice(-2)] || {}).used || 0); return { name: p.name, used: p.used, gen: p.gen, remain: p.remain, yr: yr }; });
+  run('ledgerKeep', [tok, { g: grp === 'hk' ? 'hk' : 'rm', ym: m, y: y, asOf: D.asOf, html: ledgerHtml(y), rows: rows }], function(r){
+    LK = (LK || []).filter(function(x){ return x.id !== r.id; }).concat([r]).sort(function(a, b){ return a.ym < b.ym ? 1 : -1; });
+    var b = $('#lkeep'); if (b) { b.textContent = '✅ 확정됨 · 앱에 보관'; b.disabled = true; }
+    toast('✅ '+mt+' 대장을 확정본으로 보관했어요'); if (tab === 'print') render();
+  });
+}
+function keepView(id){
+  var r = (LK || []).filter(function(x){ return x.id === id; })[0]; if (!r) return;
+  $('#pagecss').textContent = '@page{size:A4 landscape;margin:10mm 8mm}';
+  $('#print').innerHTML = r.html;
+  $('#pv').innerHTML = '<div class="pv-bar"><b>☁ 확정본 · '+Number(r.ym.slice(0, 4))+'년 '+Number(r.ym.slice(5))+'월 · 확정 '+esc(String(r.done || '').slice(5, 16).replace('T', ' ').replace('-', '/'))+' '+esc(r.by || '')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button><button class="btn" id="pvx">닫기</button></div><div class="pv">'+r.html+'</div>';
 }
 function approvedIn(m){ return D.apps.filter(function(a){ return a.status === '승인' && (a.start.slice(0, 7) === m || a.end.slice(0, 7) === m); }).sort(function(a, b){ return a.start < b.start ? -1 : a.start > b.start ? 1 : a.name < b.name ? -1 : 1; }).map(function(a){ return a.id; }); }
 function prevYm(m){ var a = m.split('-').map(Number); a[1]--; if (!a[1]) { a[1] = 12; a[0]--; } return a[0] + '-' + ('0' + a[1]).slice(-2); }
@@ -393,10 +419,11 @@ function preview(kind, arg){
   var html = kind === 'ledger' ? ledgerHtml(Number(arg)) : noticeHtml(arg);
   $('#pagecss').textContent = '@page{size:A4 '+(kind === 'ledger' ? 'landscape' : 'portrait')+';margin:'+(kind === 'ledger' ? '10mm 8mm' : '14mm 12mm')+'}';
   $('#print').innerHTML = html;
-  $('#pv').innerHTML = '<div class="pv-bar"><b>'+(kind === 'ledger' ? arg + '년 연차관리대장' : '월별 잔여 연차 안내')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button><button class="btn" id="pvx">닫기</button></div><div class="pv">'+html+'</div>';
+  $('#pv').innerHTML = '<div class="pv-bar"><b>'+(kind === 'ledger' ? arg + '년 연차관리대장' : '월별 잔여 연차 안내')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button>'+(kind === 'ledger' ? '<button class="btn" id="lkeep" data-y="'+esc(arg)+'">✅ 이 대장 확정 (앱에 보관)</button>' : '')+'<button class="btn" id="pvx">닫기</button></div><div class="pv">'+html+'</div>';
 }
+function ledgerRows(y){ return D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 4) <= String(y) && (!p.quit || p.quit.slice(0, 4) >= String(y)); }); }
 function ledgerHtml(y){
-  var rows = D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 4) <= String(y) && (!p.quit || p.quit.slice(0, 4) >= String(y)); });
+  var rows = ledgerRows(y);
   var cut = D.asOf.slice(0, 7), mm = []; for (var i = 1; i <= 12; i++) mm.push(y + '-' + ('0' + i).slice(-2));
   var tot = { m: mm.map(function(){ return 0; }), yr: 0, used: 0, gen: 0, rem: 0, un: 0 };
   var body = rows.map(function(p, i){
@@ -515,7 +542,8 @@ document.addEventListener('click', function(e){
     }
     return;
   }
-  if (t.closest('.pv-bar')) { if (t.id === 'doprint') window.print(); if (t.id === 'pvx') { $('#pv').innerHTML = ''; } return; }
+  if (t.closest('.pv-bar')) { if (t.id === 'doprint') window.print(); if (t.id === 'lkeep' && !busy) keepNow(Number(t.getAttribute('data-y'))); if (t.id === 'pvx') { $('#pv').innerHTML = ''; } return; }
+  var lkv = t.closest('[data-lkv]'); if (lkv) { keepView(lkv.getAttribute('data-lkv')); return; }
   if (busy) return;
   var dl = t.closest('[data-del]');
   if (dl) { var did = dl.getAttribute('data-del');
@@ -568,6 +596,6 @@ document.addEventListener('change', function(e){
 // 시작은 app.js (로그인 확인 → load() 또는 gate())
 window.LVP = { load: load, gate: gate, set: set, render: render, toast: toast, run: run, D: function(){ return D; }, tab: function(){ return tab; }, setTab: function(t){ tab = t; render(); }, busy: function(){ return busy; } };
 </script>
-<script type="module" src="app.js?v=2026.11.25-1"></script>
+<script type="module" src="app.js?v=2026.12.01-10"></script>
 </body>
 </html>

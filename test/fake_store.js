@@ -11,7 +11,10 @@ let user = JSON.parse(sessionStorage.getItem('fu') || 'null') || (window.__anonU
 const LS = [];
 const fire = () => { if (window.__live) setTimeout(() => LS.forEach(f => f()), 0); };
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-const val = v => (v === SERVER_TIME ? Date.now() : v instanceof Date ? v.getTime() : Array.isArray(v) ? v.map(val) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val(x)])) : v);
+// 12/1: 진짜 Firestore 처럼 배열 안 배열은 거절 (근태현황 저장이 이걸로 몰래 실패했었음)
+const noNest = (v, inArr) => { if (Array.isArray(v)) { if (inArr) throw Object.assign(new Error('Nested arrays are not supported'), { code: 'invalid-argument' }); v.forEach(x => noNest(x, true)); } else if (isObj(v) && v !== SERVER_TIME) Object.values(v).forEach(x => noNest(x, false)); };
+const val0 = v => (v === SERVER_TIME ? Date.now() : v instanceof Date ? v.getTime() : Array.isArray(v) ? v.map(val0) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val0(x)])) : v);
+const val = v => { noNest(v, false); return val0(v); };
 // Firestore merge 처럼 안쪽 칸(map)까지 합침 (배열은 통째로 바꿈)
 const deep = (a, b) => { const o = isObj(a) ? Object.assign({}, a) : {}; Object.keys(b).forEach(k => { o[k] = isObj(b[k]) && isObj(o[k]) ? deep(o[k], b[k]) : b[k]; }); return o; };
 export function onUser(cb) { cbs.push(cb); setTimeout(() => cb(user), 0); return () => {}; }
@@ -33,6 +36,7 @@ export function merge(p, d) { if (window.__deny && window.__deny(p)) return ack(
 export function add(c, d) { const id = 'a' + Math.random().toString(36).slice(2); return { id, done: set(c + '/' + id, d) }; }
 export function batch(ops) {   // 묶음: 하나라도 거부면 아무것도 안 씀
   if (window.__deny && ops.some(o => window.__deny(o.path))) return Promise.reject(Object.assign(new Error('permission-denied'), { code: 'permission-denied' }));
+  ops.forEach(o => noNest(o.data, false));
   ops.forEach(o => { const p = o.op === 'add' ? o.path + '/a' + Math.random().toString(36).slice(2) : o.path; D[p] = o.op === 'merge' ? deep(D[p], val(o.data)) : val(o.data); keepFx(p); });
   fire(); return window.__hold || Promise.resolve();
 }

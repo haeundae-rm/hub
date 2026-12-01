@@ -26,6 +26,8 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-02': day
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return r.fulfill({ status: 404, body: 'nf' });
     r.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) }); });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('dialog', d => d.accept());
+  // 저장본은 {n,d,v} 묶음 (12/1 — Firestore 는 배열 안 배열 못 받음) → 비교하기 쉽게 배열로
+  const KT = () => p.evaluate(() => { const k = window.__seed['jbr/cfg-2026-11'].kt; if (!k) return null; const ar = (L, f) => (L || []).map(a => Array.isArray(a) ? 'NESTED' : f(a)); return { v: k.v, mk: ar(k.mk, a => [a.n, a.d, a.v]), gb: ar(k.gb, a => [a.n, a.g]), io: ar(k.io, a => [a.n, a.h, a.q]) }; });
   const SH = process.env.SHOTS || '/tmp/att_shots'; fs.mkdirSync(SH, { recursive: true });
   await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('[data-jwho="1"]', { timeout: 8000 }).catch(() => console.log('ERR', errs));
   await p.click('[data-jwho="1"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');   // 소장
@@ -59,13 +61,13 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-02': day
   await p.click('table.kt td[data-kc="0:8"]'); await sleep(200);   // 가람 11/9
   await p.screenshot({ path: SH + '/2_칸누르면_고르기.png' });
   await p.click('#ktpop [data-ktset="교육"]'); await sleep(300);
-  let cfg = await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].kt);
+  let cfg = await KT();
   ok(cfg && cfg.mk.some(a => a[0] === '가람' && a[1] === 9 && a[2] === '교육'), '저장: kt.mk [가람, 9, 교육]');
   ga = await col('가람'); ok(ga.body[8] === '교육' && ga.foot['근무일수'] === '4', '가람 11/9 교육 → 근무 4');
   ok(await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].awards.length === 1 && window.__seed['jbr/cfg-2026-11'].deduct.length === 1), '시상 · 차감 자료는 그대로');
   console.log('③ 연차 관리 것 지우기');
   await p.click('table.kt td[data-kc="2:4"]'); await sleep(200); await p.click('#ktpop [data-ktset=""]'); await sleep(300);
-  cfg = await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].kt); da = await col('다솜');
+  cfg = await KT(); da = await col('다솜');
   ok(cfg.mk.some(a => a[0] === '다솜' && a[1] === 5 && a[2] === '×') && da.body[4] === '' && da.foot['근무일수'] === '4', '다솜 11/5 지움 → × 저장 · 근무 4');
   console.log('④ 다른 글자 · 쉬는 날 칸');
   await p.click('table.kt td[data-kc="3:3"]'); await sleep(200); await p.fill('#ktother', '대체휴무'); await p.click('#ktpop [data-ktset="?"]'); await sleep(300);
@@ -74,7 +76,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-02': day
   await p.click('details.ktset summary'); await sleep(100);
   t = await p.innerText('details.ktset'); ok(/지난달 그대로/.test(t), '라온 구분 「지난달 그대로」 표시');
   await p.selectOption('[data-ktgb="라온"]', '유아이티'); await sleep(300);
-  cfg = await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].kt);
+  cfg = await KT();
   ok(cfg.gb && cfg.gb.length === 4 && cfg.gb.find(a => a[0] === '라온')[1] === '유아이티' && cfg.gb.find(a => a[0] === '가람')[1] === '직원', '구분 저장: 이번 달 명단 4명 전체 (라온 유아이티)');
   ok(!(await col('라온')) && /결산 대상\s*3명/.test(await p.innerText('#main')) && /유아이티\(외국인\) 1명 제외/.test(await p.innerText('#main')), '라온 유아이티 → 표에서 빠짐 · 3명');
   ok(!!(await p.$('details.ktset[open]')), '고친 뒤에도 설정 칸 열린 채');
@@ -102,6 +104,19 @@ print(json.dumps({'sheets':wb.sheetnames,'hd':hd[:6],'fmt':h.number_format,'hfon
   ok(X.tx.includes('교육'), '교육 글자 칸');
   ok(X.foot['근무일수'] === 4 && X.foot['만근 기준'] === 21 && X.foot['특근 (±)'] === -17, '아래 합계 근무 4 · 만근 21 · 특근 −17 (화면과 같음)');
   ok(X.tk === 'FFB3261E', '특근 음수 빨강');
+  console.log('⑥-2 창 닫고 다시 열기 (12/1 소장님: 넣은 연차 · 교육이 사라짐)');
+  const kept = await p.evaluate(() => window.__seed['jbr/cfg-2026-11']), kk = await KT();
+  ok(kk && kk.v === 2 && !JSON.stringify(kk).includes('NESTED'), '저장본 = 배열 안 배열 없음 (Firestore 가 받는 모양)');
+  const p3 = await ctx.newPage(); p3.on('pageerror', e => errs.push(String(e)));
+  await p3.addInitScript(k => { window.__seed['jbr/cfg-2026-11'] = k; }, kept);
+  await p3.goto(BASE + 'hub/jbr/'); await p3.waitForSelector('.c[data-i]').catch(async () => { await p3.click('[data-jwho="1"]'); await p3.fill('#jpw', 'pw'); await p3.click('[data-jlogin]'); await p3.waitForSelector('.c[data-i]'); });
+  await p3.click('#days [data-d="2026-11-04"]'); await p3.click('[data-t="close"]'); await sleep(300); await p3.click('[data-ctab="att"]'); await sleep(500);
+  const col3 = n => p3.$$eval('table.kt', (t, n) => { const T = t[0], hd = [...T.tHead.rows[0].cells].map(c => c.childNodes[0].textContent.trim()), j = hd.indexOf(n); return j < 0 ? null : [...T.tBodies[0].rows].map(r => r.cells[j].innerText.trim()); }, n);
+  const g3 = await col3('가람'), d3 = await col3('다솜');
+  ok(g3 && g3[8] === '교육' && d3 && d3[4] === '', '다시 연 창에도 가람 11/9 교육 · 다솜 11/5 지움 그대로');
+  ok(await p3.$eval('table.kt thead', t => /퇴사 11\/20/.test(t.innerText)), '다시 연 창에도 가람 퇴사 11/20 그대로');
+  for (const w of [1000, 1093, 1288, 1440]) { await p3.setViewportSize({ width: w, height: 900 }); await sleep(150); await p3.screenshot({ path: SH + '/7_다시연창_' + w + '.png' }); }
+  await p3.close();
   console.log('⑦ 하우스키퍼 계정 (연차 관리 못 읽음 → 손으로 넣은 것만)');
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e)));
   await p2.evaluate(() => sessionStorage.clear()).catch(() => {});
