@@ -55,8 +55,9 @@ export async function supAttDays(S, ym, upto) {
 export function setupSupAtt(c) {
   const { S, esc, ymd, XW } = c;
   const thisYm = () => ymd().slice(0, 7);
-  const st = { ym: thisYm(), busy: false, err: '', res: null, mode: 'time', pop: null, saving: false, msg: '', add: '' };
   const shiftYm = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  const st = { ym: shiftYm(thisYm(), -1),   // 결산은 보통 지난달 (사우나·미화와 같게)
+    busy: false, err: '', res: null, mode: 'time', pop: null, saving: false, msg: '', add: '' };
   const nDays = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
   const wd = d => new Date(d + 'T00:00:00Z').getUTCDay();
   const W = '일월화수목금토', dd = d => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)), ddw = d => dd(d) + '(' + W[wd(d)] + ')';
@@ -182,10 +183,12 @@ export function setupSupAtt(c) {
 
   // ---------- 화면
   function html() {
+    // 12/1 소장님: 들어오면 바로 표 (「만들기」 안 눌러도) — 달을 바꿔도 바로 읽음
+    if (!(st.res && st.res.ym === st.ym) && !st.busy && !st.err) setTimeout(make, 0);
     const R = st.res && st.res.ym === st.ym ? st.res : null, T = R ? table(R) : null, M = T ? pay(R, T) : null;
     let h = '<div class="card sa-card' + (T && T.names.length ? ' wide' : '') + '"><h2>📅 정비보조 근태현황 · 출역</h2><p class="note" style="margin:0 0 12px">정비 지원 앱 출퇴근 기록으로 한 달 출역표와 지급 금액을 만들어요. 출근한 날만 칸이 차고 쉬는 날은 빈칸이에요. 날짜 칸을 누르면 출퇴근 · 시간제 · 금액을, 이름을 누르면 성별 · 구분 · 추가 지급을 고칠 수 있어요.</p>' +
       '<div class="cl-ym"><button class="ref" data-sa="prev" aria-label="이전 달">‹</button><b>' + esc(st.ym.replace('-', '년 ')) + '월</b><button class="ref" data-sa="next" aria-label="다음 달"' + (st.ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
-      '<button class="big-btn" style="margin-top:12px" data-sa="make"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? '읽는 중…' : R ? '↻ 다시 읽기' : '근태현황 만들기') + '</button>';
+      '<button class="big-btn" style="margin-top:12px" data-sa="make"' + (st.busy ? ' disabled' : '') + '>' + (st.busy || !R && !st.err ? '출퇴근 기록 읽는 중…' : '↻ 다시 읽기') + '</button>';
     if (st.err) h += '<p class="err" style="margin:10px 0 0">' + esc(st.err) + '</p>';
     if (R) {
       if (!T.names.length) h += '<p class="note" style="margin:12px 0 0">이 달에는 앱 출근 기록이 없어요. 앱으로 옮기기 전 달이면 정비 지원 앱 관리자 화면의 「월 출역표 만들기」(구글 시트)를 써 주세요.</p>';

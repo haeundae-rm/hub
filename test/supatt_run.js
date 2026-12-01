@@ -53,8 +53,7 @@ async function open(b, opt) {
   await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(400);
   await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
   await p.click('[data-cmenu="sup"]'); await sleep(200);   // 12/1 결산 = 항목 목록
-  await p.click('[data-sa="prev"]'); await sleep(100);
-  await p.click('[data-sa="make"]'); await p.waitForSelector('table.sa-t', { timeout: 8000 });
+  await p.waitForSelector('table.sa-t', { timeout: 8000 });   // 12/1: 들어오면 바로 지난달 표 (만들기 단추 없이)
   return p;
 }
 const cellOf = (p, n, day) => p.evaluate(([n, i]) => { const td = document.querySelector('td[data-sacell="' + n + '|' + i + '"]'); return td ? { cls: td.className, txt: td.innerText.replace(/\n/g, ' '), tip: td.title || '' } : null; }, [n, day - 1]);
