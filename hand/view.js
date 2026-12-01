@@ -5,7 +5,7 @@
 // 12/1 소장님: 확정 뒤에도 명단 넣기 · 빼기 · 이름 고치기 (이름 칸 누르기 · ➕ 사람 넣기) · 교육 A/B/C · 퇴사 단추 · 사우나도 한 사람 한 줄(퇴근 줄 뺌)
 // 허브 결산 화면은 열 때 이 기록이 더 새것이면 받아 옴 (handatt.js open)
 import * as DB from '../../rm/app/store.js';
-import { KINDS, nDays, wdOf, isHol, counts, sumDiff, sheets } from '../handatt.js?v=2026.12.01-12';
+import { KINDS, nDays, wdOf, isHol, counts, sumDiff, sheets } from '../handatt.js?v=2026.12.01-13';
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -159,7 +159,7 @@ function nameAct(a) {
 // ---------- 엑셀 · 인쇄
 async function xlsx() {
   const r = rec[kind]; if (!r) return;
-  const XW = await import('../xlsxw.js?v=2026.12.01-12'), blob = XW.book(sheets(kind, ym, r.D));
+  const XW = await import('../xlsxw.js?v=2026.12.01-13'), blob = XW.book(sheets(kind, ym, r.D));
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = KINDS[kind].t.replace(/\s/g, '') + '_' + ym + '.xlsx';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
@@ -208,7 +208,7 @@ DB.onUser(async u => {
   if (!role) { passed = false; drawLogin(); return; }
   if (!passed) {
     $('main').innerHTML = '<div class="card"><p class="note" style="margin:0">📊 결산 비밀번호를 확인해요…</p></div>';
-    const P = await import('../pin.js?v=2026.12.01-12');
+    const P = await import('../pin.js?v=2026.12.01-13');
     passed = await P.gate('사우나 · 미화 스케줄', 'close').catch(() => false);
     if (!passed) { location.replace('../'); return; }
   }

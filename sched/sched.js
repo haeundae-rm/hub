@@ -5,9 +5,9 @@
 //       hksched/{YYYY-MM} = 그 달 휴무신청 · 직접 고정 · 관리자 칸 · 편성 결과 · 상태(작성중/확정)
 // 쓰는 사람: 소장·부소장만 (허브 첫 화면 '근무 스케줄 편성' 칸). 하우스키퍼·파트장 계정이 열면 보기 화면(view.html)으로 보냄 (11/22 기능 분리)
 import * as DB from '../../rm/app/store.js';
-import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-12';
+import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-13';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
-import { TAGS, TAG_LONG, tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-12';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
+import { TAGS, TAG_LONG, tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-13';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
 const $ = id => document.getElementById(id);
 const HOL = {2026:{1:[1],2:[16,17,18],3:[1],5:[1,5,24],6:[3,6],7:[17],8:[15],9:[24,25,26],10:[3,9],12:[25]},
              2027:{1:[1],2:[6,7,8,9],3:[1],5:[1,3,5,13],6:[6],7:[17,19],8:[15,16],9:[14,15,16],10:[3,4,9,11],12:[25,27]}};   // 2027부터 대체공휴일 넣음(11/29 소장님), 2026은 대체공휴일 없이 그대로
