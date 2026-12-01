@@ -1,0 +1,108 @@
+// 🗓️ 사우나 · 미화 확정 스케줄 보기 · 고치기 시험 (2026-12-01) — node test/hand_view_run.js [사진 폴더]   (가명)
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os');
+const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') }, BASE = 'https://haeundae-rm.github.io/';
+const OUT = process.argv[2] || '/tmp/hand_view_shots'; fs.mkdirSync(OUT, { recursive: true });
+let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const YM = '2026-11', ND = 30, NAMES = ['가나다', '나다라', '다라마', '라마바', '마바사'];
+const sv = (i) => Array.from({ length: ND }, (_, d) => (d + i) % 7 === 0 ? '/' : ['A', 'B', 'C'][(d + i) % 3]);
+const mv = (i) => Array.from({ length: ND }, (_, d) => (d + i) % 7 === 0 ? '주' : (d + i) % 11 === 0 ? '연' : ['A', 'A1', 'C', 'E'][i % 4]);
+const SAUNA = { kind: 'hand', sub: 'sauna', ym: YM, done: '2026-12-01T10:00:00.000Z', by: '소장', n: 5, hist: [{ done: '2026-12-01T10:00:00.000Z', by: '소장', n: 5 }],
+  D: { rows: [].concat(...NAMES.map((n, i) => [{ id: 's' + i, no: String(i + 1), name: n, sub: '출근', v: sv(i) }].concat(i === 2 ? [{ id: 'so', no: '3', name: n, sub: '퇴근', v: Array.from({ length: ND }, (_, d) => d === 9 ? 'C' : '') }] : []))), flag: { 's1|3': { t: 'ai', why: '애매' } }, notes: [], review: null, xname: '', done: '2026-12-01T10:00:00.000Z' } };
+const MIHWA = { kind: 'hand', sub: 'mihwa', ym: YM, done: '2026-12-01T10:05:00.000Z', by: '부소장', n: 4, hist: [],
+  D: { rows: NAMES.slice(0, 4).map((n, i) => ({ id: 'm' + i, no: '', name: n, grp: ['외부조', '내부조', '로비조', '공조'][i], v: mv(i), paper: { x: '', 주: '', 연: '', 공: '', 계: '' } })), flag: {}, notes: [], review: null, xname: '', done: '2026-12-01T10:05:00.000Z' } };
+const SEED = { ['close_rec/hand_sauna_' + YM]: SAUNA, ['close_rec/hand_mihwa_' + YM]: MIHWA };
+async function page(b, vp, who, more) {
+  const ctx = await b.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', acceptDownloads: true }, vp));
+  await ctx.addInitScript(([s, w]) => { window.__seed = s; if (w && !sessionStorage.getItem('fu')) sessionStorage.setItem('fu', JSON.stringify(w)); sessionStorage.setItem('hub_pin_ok_close', String(Date.now() + 9e5)); },
+    [Object.assign({}, SEED, more || {}), who === 'hk' ? { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' } : who === 'none' ? null : { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }]);
+  await ctx.route('**/*', async route => {
+    const u = route.request().url(); if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const rel = u.slice(BASE.length).split('?')[0].split('#')[0]; const [app, ...rest] = rel.split('/'); let f = rest.join('/') || 'index.html'; if (f.endsWith('/')) f += 'index.html';
+    if (!ROOT[app]) return route.fulfill({ status: 404, body: 'nf' });
+    const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app], f);
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
+    const ct = /\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json';
+    return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
+  });
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('dialog', d => d.accept());
+  await p.goto(BASE + 'hub/hand/view.html#' + YM); await sleep(700); return p;
+}
+(async () => {
+  const b = await chromium.launch();
+  console.log('① 소장 계정 · 다른 기기 (이 기기엔 아무것도 없음)');
+  const p = await page(b, { viewport: { width: 1288, height: 900 } });
+  await p.waitForSelector('table.g', { timeout: 6000 }).catch(() => {});
+  ok(/2026년 11월/.test(await p.innerText('main')) && /확정/.test(await p.innerText('.stc')), '11월 · 「확정」 표시');
+  ok(await p.$$eval('table.g tbody tr', t => t.length) === 5 && /12\/01 10:00 · 소장/.test(await p.innerText('.info')), '사우나 5명 · 확정 12/01 10:00 · 소장');
+  ok(await p.$$eval('td.c.y', t => t.length) === 1, '확인 안 끝난 칸 노란색 1');
+  ok(!/퇴근|출근/.test(await p.innerText('table.g')), '사우나 한 사람 한 줄 (퇴근 줄 · 「출근」 글씨 없음)');
+  await p.screenshot({ path: path.join(OUT, '1_사우나_1288.png') });
+  console.log('② 칸 고치기 → 앱 기록에 바로');
+  await p.click('td.c[data-r="2"][data-i="4"]'); await p.waitForSelector('#pick');
+  const before = await p.$eval('td.c[data-r="2"][data-i="4"]', t => t.innerText);
+  const to = before === 'C' ? 'B' : 'C';
+  await p.screenshot({ path: path.join(OUT, '2_칸고르기.png') });
+  await p.click('#pick [data-pv="' + to + '"]'); await sleep(400);
+  const R = await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM);
+  ok(R.D.rows[2].v[4] === to && R.updBy === '소장' && R.upd && R.hist.length === 2 && new RegExp('다라마 11/5 ' + before + '→' + to).test(R.hist[1].what), '저장: 다라마 11/5 ' + before + '→' + to + ' · 고친 사람 · 기록');
+  ok(R.D.ch['s2|4'] === 1 && await p.$('td.c.ch[data-r="2"][data-i="4"]'), '바꾼 칸 파란 테두리');
+  ok(R.done === SAUNA.done && R.D.rows.length === 5 && !R.D.rows.some(x => x.sub === '퇴근'), '확정 시각 · 다른 줄 그대로 · 옛 퇴근 줄은 저장 때 빠짐');
+  await p.click('td.c[data-r="1"][data-i="3"]'); await p.fill('#pin2', 'A'); await p.press('#pin2', 'Enter'); await sleep(400);
+  ok(await p.$$eval('td.c.y', t => t.length) === 0, '노란 칸 고치면 노란색 풀림');
+  console.log('②-2 교육 · 퇴사 · 명단 넣기 · 빼기 · 이름 고치기');
+  await p.click('td.c[data-r="0"][data-i="1"]'); await p.waitForSelector('#pick');
+  ok(await p.$$eval('#pick .opts button', b => b.map(x => x.innerText).join(',')) === 'A,B,C,/,교육 A,교육 B,교육 C,퇴사,지움', '단추: A B C / 교육 A·B·C 퇴사 지움');
+  const w0 = await p.$eval('tr:nth-child(1) td.s b', t => +t.innerText), was = await p.$eval('td.c[data-r="0"][data-i="1"]', t => t.innerText);
+  await p.click('#pick [data-pv="교B"]'); await sleep(400);
+  ok(await p.$('td.c.ed[data-r="0"][data-i="1"]') && await p.$eval('tr:nth-child(1) td.s b', t => +t.innerText) === w0 + (was === '/' ? 1 : 0), '교육 B = 초록 칸 · 근무로 셈');
+  await p.click('td.c[data-r="4"][data-i="29"]'); await p.click('#pick [data-pv="퇴사"]'); await sleep(400);
+  ok(await p.$('td.c.qt[data-r="4"][data-i="29"]'), '퇴사 = 짙은 회색 칸');
+  await p.click('td.nm[data-nr="1"]'); await p.waitForSelector('#nm2');
+  await p.fill('#nm2', '나다라라'); await p.screenshot({ path: path.join(OUT, '5_이름고치기.png') }); await p.click('[data-na="ok"]'); await sleep(400);
+  let S = await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM);
+  ok(S.D.rows[1].name === '나다라라' && /명단 고침 나다라→나다라라/.test(S.hist[S.hist.length - 1].what), '이름 고치기 저장 · 기록');
+  await p.click('#addp'); await p.waitForSelector('#nm2'); await p.fill('#nm2', '바사아'); await p.press('#nm2', 'Enter'); await sleep(400);
+  S = await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM);
+  ok(S.D.rows.length === 6 && S.D.rows[5].name === '바사아' && S.D.rows[5].v.length === ND && S.D.rows[5].no === '6' && S.n === 6 && await p.$$eval('table.g tbody tr', t => t.length) === 6, '➕ 사람 넣기 → 맨 아래 빈 줄 6명');
+  await p.click('td.nm[data-nr="5"]'); await p.click('[data-na="up"]'); await sleep(400);
+  S = await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM);
+  ok(S.D.rows[4].name === '바사아', '⬆ 위로 순서 바꾸기');
+  await p.click('td.c[data-r="4"][data-i="0"]'); await p.click('#pick [data-pv="A"]'); await sleep(400);
+  await p.click('td.nm[data-nr="4"]'); await p.click('[data-na="del"]'); await sleep(200);
+  ok(/정말 빼기/.test(await p.innerText('#pick')) && (await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM)).D.rows.length === 6, '빼기는 한 번 더 눌러야 (아직 안 빠짐)');
+  await p.screenshot({ path: path.join(OUT, '6_빼기확인.png') });
+  await p.click('[data-na="del"]'); await sleep(400);
+  S = await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM);
+  ok(S.D.rows.length === 5 && !S.D.rows.some(x => x.name === '바사아') && !Object.keys(S.D.ch).some(k => /^v/.test(k)) && /명단 뺌 바사아/.test(S.hist[S.hist.length - 1].what), '🗑 빼기 → 명단 · 고친 칸 표시도 지움 · 기록');
+  const [dl0] = await Promise.all([p.waitForEvent('download'), p.click('#xl')]); const fx0 = path.join(os.tmpdir(), 'hv0.xlsx'); await dl0.saveAs(fx0);
+  const X0 = JSON.parse(cp.execFileSync('python3', ['-W', 'ignore', '-c', "import openpyxl,json,sys\nws=openpyxl.load_workbook(sys.argv[1]).worksheets[0]\nprint(json.dumps([[c.value for c in r][:3] for r in ws.iter_rows(min_row=7,max_row=8)]))", fx0]).toString());
+  ok(X0[0][0] === 'NO' && /성/.test(X0[0][1]) && X0[0][2] !== '구분' && X0[1][2] !== '출근', '사우나 엑셀: 구분(출근) 칸 없이 한 사람 한 줄');
+  console.log('③ 미화 탭 · 엑셀 · 빈 달');
+  await p.click('[data-k="mihwa"]'); await sleep(200);
+  ok(await p.$$eval('table.g tbody tr', t => t.length) === 4 && /외부조/.test(await p.innerText('table.g')) && /부소장/.test(await p.innerText('.info')), '미화 4명 · 조 · 확정한 사람');
+  await p.click('td.nm[data-nr="0"]'); await p.waitForSelector('#gp2'); await p.fill('#gp2', '객실'); await p.click('[data-na="ok"]'); await sleep(400);
+  ok((await p.evaluate(y => window.__seed['close_rec/hand_mihwa_' + y], YM)).D.rows[0].grp === '객실', '미화: 조 고치기');
+  await p.click('td.c[data-r="0"][data-i="2"]'); ok(/교육/.test(await p.innerText('#pick')) && /퇴사/.test(await p.innerText('#pick')), '미화도 교육 · 퇴사 단추'); await p.keyboard.press('Escape');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#xl')]); const fx = path.join(os.tmpdir(), 'hv.xlsx'); await dl.saveAs(fx);
+  const X = JSON.parse(cp.execFileSync('python3', ['-W', 'ignore', '-c', "import openpyxl,json,sys\nwb=openpyxl.load_workbook(sys.argv[1]); print(json.dumps(wb.sheetnames))", fx]).toString());
+  ok(X.length === 3 && /P·A/.test(X[0]), '엑셀 받기 (미화 3장 · P/A 스케줄 포함)');
+  for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 860 }); await sleep(150);
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), w + 'px: 화면이 가로로 안 넘침 (표는 안에서 스크롤)'); await p.screenshot({ path: path.join(OUT, '3_미화_' + w + '.png') }); }
+  await p.click('[data-m="-1"]'); await sleep(500);
+  ok(/10월/.test(await p.innerText('.mbar')) && /확정본이 없어요/.test(await p.innerText('main')) && /12\/1 전에 확정한 달/.test(await p.innerText('main')), '빈 달: 「확정본이 없어요」 + 12/1 전 확정 안내');
+  ok(!p.errs.length, '화면 오류 없음 ' + p.errs.join(' | ').slice(0, 200));
+  console.log('④ 다시 열기 · 휴대폰 · 다른 계정');
+  const R2 = await p.evaluate(y => window.__seed['close_rec/hand_sauna_' + y], YM);
+  const q = await page(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, null, { ['close_rec/hand_sauna_' + YM]: R2 });
+  await q.click('[data-k="sauna"]').catch(() => {}); await sleep(300);
+  ok(await q.$eval('td.c[data-r="2"][data-i="4"]', t => t.innerText).catch(() => '') === to && /나다라라/.test(await q.innerText('table.g')), '다른 기기에서 열어도 고친 값 · 이름 그대로');
+  await q.screenshot({ path: path.join(OUT, '4_휴대폰.png') });
+  const h = await page(b, { viewport: { width: 1288, height: 900 } }, 'hk'); await sleep(300);
+  ok(/볼 수 없어요/.test(await h.innerText('main')) && !(await h.$('table.g')), '하우스키퍼 계정: 못 봄 → 로그인 화면');
+  const n = await page(b, { viewport: { width: 1288, height: 900 } }, 'none'); await sleep(300);
+  ok(!!(await n.$('#pw')) && /소장/.test(await n.innerText('main')), '로그인 안 했으면 소장 · 부소장 로그인');
+  ok(!q.errs.length && !h.errs.length && !n.errs.length, '오류 없음 ' + q.errs.concat(h.errs, n.errs).join(' | ').slice(0, 200));
+  console.log('\n' + pass + ' 통과 · ' + fail + ' 실패'); await b.close(); process.exit(fail ? 1 : 0);
+})();

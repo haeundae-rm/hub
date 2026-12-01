@@ -20,8 +20,8 @@ const HOL = {   // rmsched/core.js HOL_BASE 와 같은 날 (빨간 날 표시만
 };
 const MAXPIC = 8;   // 12/1 소장님: 미화는 종이 2장 + 확대 사진 → 8장까지
 export const KINDS = {
-  sauna: { ic: '🧖', t: '사우나 근태현황', paper: '사우나 출근부', codes: ['A', 'B', 'C', '/', ''], rest: ['/'] },
-  mihwa: { ic: '🧹', t: '미화 근태현황', paper: '미화 P/A 스케줄', codes: ['A', 'A1', 'A2', 'B', 'B1', 'C', 'C1', 'D', 'D1', 'E', 'E1', '주', '연', '공', '대휴', '병가', ''], rest: ['주', '연', '공', '대휴', '병가'] }
+  sauna: { ic: '🧖', t: '사우나 근태현황', paper: '사우나 출근부', codes: ['A', 'B', 'C', '/', '교A', '교B', '교C', '퇴사', ''], rest: ['/', '퇴사'] },
+  mihwa: { ic: '🧹', t: '미화 근태현황', paper: '미화 P/A 스케줄', codes: ['A', 'A1', 'A2', 'B', 'B1', 'C', 'C1', 'D', 'D1', 'E', 'E1', '주', '연', '공', '대휴', '병가', '교육', '퇴사', ''], rest: ['주', '연', '공', '대휴', '병가', '퇴사'] }
 };
 
 // ---------- 날짜
@@ -48,7 +48,7 @@ const num = v => { const n = Number(String(v == null ? '' : v).replace(/[^0-9.\-
 const pt = p => (Array.isArray(p) && p.length >= 2 && isFinite(+p[0]) && isFinite(+p[1]) ? [Math.max(0, Math.min(1000, +p[0])), Math.max(0, Math.min(1000, +p[1]))] : null);
 let rid = 0; const newId = () => 'r' + Date.now().toString(36) + (rid++).toString(36);
 
-// AI 답(전체 사진) → 표. 사우나: 사람마다 출근 줄 (+ 퇴근에 적힌 게 있으면 퇴근 줄). 미화: 사람마다 한 줄 + 종이 합계
+// AI 답(전체 사진) → 표. 사우나: 사람마다 출근 줄 하나 (퇴근 줄은 안 씀 · 12/1). 미화: 사람마다 한 줄 + 종이 합계
 export function fromAI(kind, ym, j, nPics) {
   j = j && typeof j === 'object' ? j : {};
   const nd = nDays(ym), rows = [], flag = {}, map = [];
@@ -60,8 +60,7 @@ export function fromAI(kind, ym, j, nPics) {
     if (kind === 'sauna') {
       const a = { id: newId(), no: String(p.no || '').slice(0, 3), name, sub: '출근', v: arr(p.in, nd, x => norm(kind, x)), pts };
       rows.push(a); map.push({ pi, row: 'in', id: a.id });
-      const out = arr(p.out, nd, x => norm(kind, x));
-      if (out.some(Boolean)) { const b = { id: newId(), no: a.no, name, sub: '퇴근', v: out, pts: null }; rows.push(b); map.push({ pi, row: 'out', id: b.id }); }
+      // 퇴근 줄은 표에 안 넣음 (12/1 소장님 「한 사람 한 줄 · 출근만」)
     } else {
       const s = p.sums || {};
       const r = { id: newId(), grp: String(p.grp || '').replace(/\s+/g, '').slice(0, 8), name, v: arr(p.codes, nd, x => norm(kind, x)), pts,
@@ -299,10 +298,11 @@ async function dbPut(k, v) { MEM[k] = v; const db = await idb(); if (!db) return
 async function dbDel(k) { delete MEM[k]; const db = await idb(); if (!db) return; return new Promise(res => { try { const t = db.transaction('t', 'readwrite'); t.objectStore('t').delete(k); t.oncomplete = () => res(); t.onerror = () => res(); } catch (e) { res(); } }); }
 const KEY = (kind, ym) => kind + '_' + ym;
 const REC = (kind, ym) => 'close_rec/hand_' + kind + '_' + ym;
+const recStamp = r => String((r && (r.upd || r.done)) || '');   // 서버 확정본이 마지막으로 바뀐 때 (확정 · 🗓️ 화면에서 고침)
 // 서버에 올릴 확정본: 표 · 확인 안 끝난 칸 표시 · 종이 메모 · 검수 · 확정 시각만 (사진 · 칸 위치 · AI 원문 빼고)
 export function recOf(D) {
   const o = v => (v == null ? '' : v);
-  return { rows: D.rows.map(r => { const x = { id: r.id, no: o(r.no), name: o(r.name), v: (r.v || []).map(o) }; if (r.sub != null) x.sub = r.sub; if (r.grp != null) x.grp = r.grp; if (r.paper) x.paper = Object.fromEntries(Object.entries(r.paper).map(([k, v]) => [k, o(v)])); return x; }),
+  return { rows: D.rows.filter(r => r.sub !== '퇴근').map(r => { const x = { id: r.id, no: o(r.no), name: o(r.name), v: (r.v || []).map(o) }; if (r.sub != null) x.sub = r.sub; if (r.grp != null) x.grp = r.grp; if (r.paper) x.paper = Object.fromEntries(Object.entries(r.paper).map(([k, v]) => [k, o(v)])); return x; }),
     flag: Object.fromEntries(Object.entries(D.flag || {}).map(([k, f]) => [k, { t: o(f && f.t), why: o(f && f.why) }])), notes: (D.notes || []).slice(0, 6), review: D.review ? { at: o(D.review.at), n: +D.review.n || 0 } : null, xname: o(D.xname), done: o(D.done) };
 }
 function col(i) { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; }
@@ -404,31 +404,31 @@ export function paSheet(ym, D) {
 }
 export function sheets(kind, ym, D) {
   const K = KINDS[kind], nd = nDays(ym), st = stat(kind, D), title = ymWord(ym) + '  ' + K.t;
-  const people = kind === 'sauna' ? D.rows.filter(r => r.sub === '출근') : D.rows;
-  const C = D.rows.map(r => counts(kind, r));
+  const RS = kind === 'sauna' ? D.rows.filter(r => r.sub !== '퇴근') : D.rows, people = RS;   // 사우나도 한 사람 한 줄 (옛 확정본의 퇴근 줄은 뺌)
+  const C = RS.map(r => counts(kind, r));
   const workSum = people.reduce((s, r) => s + counts(kind, r).work, 0);
   const kp = [['인원', people.length + '명'], ['근무 연인원', workSum + '일'], ['확인 필요 칸', st.yel + st.red ? (st.yel + st.red) + '칸 남음' : '없음']];
   if (kind === 'mihwa') kp.push(['합계 다른 줄', st.sums ? st.sums + '줄' : '없음 (모두 일치)']);
-  const lead = kind === 'sauna' ? 3 : 2, w = 6;
+  const lead = 2, w = 6;
   const rows = [[{ v: title, s: 'title2' }], [{ v: '한화리조트 해운대 · 유니에스   |   ' + K.paper + ' 사진 판독 (AI) → 소장 확인' + (D.done ? ' · 확정 ' + D.done.slice(5, 16).replace('T', ' ') : '') + '   |   만든 시각 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), s: 'sub' }], []];
   const lab = [], val = [], merge = []; let c = 0;
   kp.forEach(([k, v]) => { lab[c] = { v: k, s: 'kl' }; val[c] = { v, s: 'kv' }; for (let i = 1; i < w; i++) { lab[c + i] = { v: '', s: 'kl' }; val[c + i] = { v: '', s: 'kv' }; } merge.push(col(c) + '4:' + col(c + w - 1) + '4', col(c) + '5:' + col(c + w - 1) + '5'); c += w + 1; });
   rows.push(lab, val, []);
   const dh = Array.from({ length: nd }, (_, i) => { const wd = wdOf(ym, i + 1), red = wd === 0 || isHol(ym, i + 1); return { v: (i + 1) + '\n' + WD[wd], s: red ? 'hsun' : wd === 6 ? 'hsat' : 'hl' }; });
   const tail = kind === 'sauna' ? ['근무일수', '휴무(/)'] : ['근무', D.xname ? D.xname + '·병가' : '병가·대휴', '주휴', '연차', '공휴', '계', '종이 합계'];
-  rows.push((kind === 'sauna' ? ['NO', '성  명', '구분'] : ['조', '성  명']).map(v => ({ v, s: 'hl' })).concat(dh, tail.map(v => ({ v, s: 'hl' }))));
+  rows.push((kind === 'sauna' ? ['NO', '성  명'] : ['조', '성  명']).map(v => ({ v, s: 'hl' })).concat(dh, tail.map(v => ({ v, s: 'hl' }))));
   const hr = rows.length;
   const cellS = (r, i, k) => { const v = r.v[i], f = D.flag[r.id + '|' + i];
     if (f) return { v, s: 'yel' };
     if (!v) return { v: '', s: 'z' + k };
-    if (v === '/' || v === '주' || v === '공') return { v, s: 'kh' };
+    if (v === '/' || v === '주' || v === '공' || v === '퇴사') return { v, s: 'kh' };
     if (v === '연' || v === '대휴' || v === '병가') return { v, s: 'kt' };
     return { v, s: 'z' + k }; };
   let z = 0;
-  D.rows.forEach((r, ri) => {
-    const k = (kind === 'sauna' ? (r.sub === '출근' ? z++ : z - 1) : z++) % 2, cn = C[ri];
-    const lead = kind === 'sauna' ? [{ v: r.sub === '출근' ? r.no : '', s: 'z' + k }, { v: r.sub === '출근' ? r.name : '', s: 'nm' + k }, { v: r.sub, s: 'z' + k }] : [{ v: r.grp, s: 'z' + k }, { v: r.name, s: 'nm' + k }];
-    const t = kind === 'sauna' ? (r.sub === '출근' ? [{ v: cn.work, s: 'em0' }, { v: cn.off, s: 'z' + k }] : [{ v: cn.work || '', s: 'z' + k }, { v: '', s: 'z' + k }])
+  RS.forEach((r, ri) => {
+    const k = z++ % 2, cn = C[ri];
+    const lead = kind === 'sauna' ? [{ v: r.no, s: 'z' + k }, { v: r.name, s: 'nm' + k }] : [{ v: r.grp, s: 'z' + k }, { v: r.name, s: 'nm' + k }];
+    const t = kind === 'sauna' ? [{ v: cn.work, s: 'em0' }, { v: cn.off, s: 'z' + k }]
       : (() => { const sd = sumDiff(r); return [{ v: cn.work, s: 'em0' }, { v: cn.x, s: 'z' + k }, { v: cn['주'], s: 'z' + k }, { v: cn['연'], s: 'z' + k }, { v: cn['공'], s: 'z' + k }, { v: cn['계'], s: 'em0' },
         { v: sd.length ? '다름 (종이 ' + ['x', '주', '연', '공', '계'].map(q => r.paper[q] === '' ? '-' : r.paper[q]).join('·') + ')' : '일치', s: sd.length ? 'km' : 'kp' }]; })();
     rows.push(lead.concat(r.v.map((_, i) => cellS(r, i, k)), t));
@@ -437,10 +437,10 @@ export function sheets(kind, ym, D) {
   rows.push([{ v: '근무 인원', s: 'tl' }].concat(Array.from({ length: lead - 1 }, () => ({ v: '', s: 'tl' })), tot.map(v => ({ v: v || '', s: 'tn' })), [{ v: workSum, s: 'tn' }], tail.slice(1).map(() => ({ v: '', s: 'tn' }))));
   merge.push('A' + rows.length + ':' + col(lead - 1) + rows.length);
   rows.push([], [{ v: '표기', s: 'sec' }],
-    [{ v: kind === 'sauna' ? 'A · B · C = 근무조 · / = 휴무 · 근무일수 = 출근 줄에 근무조 글자가 있는 날' : 'A~E1 = 근무조 · 주 = 주휴 · 연 = 연차 · 공 = 공휴 · 근무 = 쉬는 글자가 아닌 날 · 계 = 병가(대휴) + 주휴 + 연차 + 공휴 · 종이 합계 = 표 오른쪽 손글씨 합계와 직접 센 값 비교', s: 'sub' }],
+    [{ v: kind === 'sauna' ? 'A · B · C = 근무조 · 교A · 교B · 교C = 교육(근무로 셈) · / = 휴무 · 퇴사 = 퇴사 뒤 · 근무일수 = 근무조 · 교육 글자가 있는 날' : 'A~E1 = 근무조 · 교육 = 교육(근무로 셈) · 퇴사 = 퇴사 뒤 · 주 = 주휴 · 연 = 연차 · 공 = 공휴 · 근무 = 쉬는 글자가 아닌 날 · 계 = 병가(대휴) + 주휴 + 연차 + 공휴 · 종이 합계 = 표 오른쪽 손글씨 합계와 직접 센 값 비교', s: 'sub' }],
     [{ v: '노란 칸 = 확정할 때까지 확인이 안 끝난 칸 (사진 판독이 애매 · 검수에서 다름)', s: 'sub' }]);
   D.notes && D.notes.length && rows.push([{ v: '종이 메모: ' + D.notes.join(' / '), s: 'sub' }]);
-  const sh1 = { name: K.t, rows, merge, heights: { 0: 34, 1: 18, 3: 18, 4: 30, [hr - 1]: 30 }, cols: (kind === 'sauna' ? [5, 9, 6] : [8, 9]).concat(Array.from({ length: nd }, () => 4.4), tail.map((t, i) => (i === tail.length - 1 && kind === 'mihwa' ? 22 : 7.5))), freeze: hr, freezeCol: lead, rowH: 18 };
+  const sh1 = { name: K.t, rows, merge, heights: { 0: 34, 1: 18, 3: 18, 4: 30, [hr - 1]: 30 }, cols: (kind === 'sauna' ? [5, 9] : [8, 9]).concat(Array.from({ length: nd }, () => 4.4), tail.map((t, i) => (i === tail.length - 1 && kind === 'mihwa' ? 22 : 7.5))), freeze: hr, freezeCol: lead, rowH: 18 };
   // 확인 기록 — AI 판독에서 바뀐 칸 · 남은 칸
   const r2 = [[{ v: ymWord(ym) + '  ' + K.t + ' — 확인 기록', s: 'title2' }], [{ v: 'AI 가 읽은 값과 최종 값이 다른 칸 · 아직 확인 안 된 칸', s: 'sub' }], []];
   r2.push(['성  명', '구분', '날짜', 'AI 판독', '최종', '상태', '이유'].map(v => ({ v, s: 'hl' })));
@@ -526,7 +526,7 @@ export function setupHand(c) {
       const s = sum[KEY(k, ym)];
       if (!r) return s && s.done ? '<small class="w">☁ 앱 기록 없음 — 창을 열고 「✅ 확정」을 다시 누르면 남아요</small>' : '';
       const same = s && s.done && s.done === r.done;
-      return '<small class="ok">☁ 앱 기록 · 확정 ' + esc(String(r.done || '').slice(5, 16).replace('T', ' ')) + (r.by ? ' · ' + esc(r.by) : '') + (s && s.done && !same ? ' (이 컴퓨터 확정과 다름)' : '') + '</small>'; };
+      return '<small class="ok">☁ 앱 기록 · 확정 ' + esc(String(r.done || '').slice(5, 16).replace('T', ' ')) + (r.by ? ' · ' + esc(r.by) : '') + (r.upd ? ' · 고침 ' + esc(String(r.upd).slice(5, 16).replace('T', ' ')) : '') + (s && s.done && !same && !r.upd ? ' (이 컴퓨터 확정과 다름)' : '') + '</small>'; };
     const line0 = k => { const s = sum[KEY(k, ym)], r = srv[KEY(k, ym)];
       if (!s && r && !r.err) return '<small class="ok">✅ 확정 · ' + ((r.D && r.D.rows) || []).length + '줄 (다른 컴퓨터)</small>';
       if (!s) return '<small>' + (sum.hasOwnProperty(KEY(k, ym)) ? '아직 없음 · 출근부 사진을 올려 주세요' : '…') + '</small>';
@@ -538,16 +538,26 @@ export function setupHand(c) {
     return '<div class="card ha-card"><h2>🧖 사우나 · 🧹 미화 근태현황</h2><p class="note" style="margin:0 0 12px">손으로 쓴 출근부 사진을 올리면 AI가 표로 옮겨요. 애매한 칸은 노란색으로 알려 주고, 고친 뒤 「다시 검수」로 한 번 더 대조해요. 엑셀로 받을 수 있어요.</p>' +
       '<div class="ha-ym"><button class="ref" data-ha="prev" aria-label="이전 달">‹</button><b>' + ymWord(ym) + '</b><button class="ref" data-ha="next" aria-label="다음 달"' + (ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
       '<div class="ha-two">' + Object.keys(KINDS).map(k => '<button data-ha="open" data-k="' + k + '"><b>' + KINDS[k].ic + ' ' + KINDS[k].t + '</b>' + line(k) + '</button>').join('') + '</div>' +
+      '<a class="big-btn sec linkbtn" href="./hand/view.html#' + ym + '" style="margin-top:10px">🗓️ 확정 스케줄 보기 · 고치기 <small>(어느 기기에서든)</small></a>' +
       '<p class="note">작업 중인 사진과 표는 이 컴퓨터에만 저장돼요. 「✅ 확정」한 표는 ☁ 앱에도 기록돼요 (사진은 빼고 · 소장 · 부소장만 봄) — 다른 컴퓨터에서도 보고 엑셀로 받을 수 있어요.</p></div>';
   }
 
   // ----- 창
   async function open(kind) {
-    let D = await dbGet(KEY(kind, ym)), ro = false;
-    if (!D) { let r = srv[KEY(kind, ym)]; if (r === undefined) { try { r = await S.get(REC(kind, ym)); } catch (e) { r = null; } }
-      if (r && r.D && (r.D.rows || []).length) { ro = true; D = Object.assign({ photos: [], ai: {}, flag: {}, notes: [] }, JSON.parse(JSON.stringify(r.D))); D.rows.forEach(x => { x.pts = null; }); } }
+    let D = await dbGet(KEY(kind, ym)), ro = false, pulled = '';
+    let r = srv[KEY(kind, ym)]; if (r === undefined || (r && r.err)) { try { r = await S.get(REC(kind, ym)); srv[KEY(kind, ym)] = r; } catch (e) { r = null; } }
+    if (!D) {
+      if (r && r.D && (r.D.rows || []).length) { ro = true; D = Object.assign({ photos: [], ai: {}, flag: {}, notes: [] }, JSON.parse(JSON.stringify(r.D))); D.rows.forEach(x => { x.pts = null; }); }
+    } else if (r && r.D && (r.D.rows || []).length && recStamp(r) > (D.syncAt || D.done || '')) {
+      // 12/1: 🗓️ 확정 스케줄 화면(hand/view.html · 다른 기기)에서 고친 게 더 새것 → 표는 그걸로, 사진 · 칸 위치(pts)는 이 컴퓨터 것 그대로
+      const pts = {}; D.rows.forEach(x => { pts[x.id] = x.pts; });
+      const R = JSON.parse(JSON.stringify(r.D));
+      D = Object.assign({}, D, { rows: R.rows.map(x => Object.assign(x, { pts: pts[x.id] || null })), flag: R.flag || {}, notes: R.notes || D.notes || [], done: R.done || D.done, syncAt: recStamp(r) });
+      await dbPut(KEY(kind, ym), JSON.parse(JSON.stringify(D)));
+      pulled = '☁ ' + (r.upd ? (r.updBy || '') + ' ' + String(r.upd).slice(5, 16).replace('T', ' ') + '에 확정 스케줄 화면에서 고친' : '다른 기기에서 확정한') + ' 표를 받아왔어요 (사진은 이 컴퓨터 것 그대로).';
+    }
     D = D || { photos: [], rows: [], flag: {}, ai: {}, notes: [] };
-    P = { kind, ym, D, ro, busy: '', err: '', msg: '', sel: null };
+    P = { kind, ym, D, ro, busy: '', err: '', msg: pulled, sel: null };
     document.body.classList.add('sb-lock'); draw();
     try { history.pushState(Object.assign({}, history.state, { hap: 1 }), ''); } catch (e) {}
   }
@@ -568,16 +578,17 @@ export function setupHand(c) {
     const kind = P.kind, nd = nDays(P.ym), K = KINDS[kind];
     const dh = Array.from({ length: nd }, (_, i) => { const w = wdOf(P.ym, i + 1); return '<th class="' + (w === 0 || isHol(P.ym, i + 1) ? 'sun' : w === 6 ? 'sat' : '') + '">' + (i + 1) + '<br>' + WD[w] + '</th>'; }).join('');
     const tail = kind === 'sauna' ? ['근무', '휴무'] : ['근무', D.xname || '병가', '주휴', '연차', '공휴', '계'];
-    let h = '<div class="ha-wrap"><table class="ha-t"><thead><tr><th class="nm">' + (kind === 'sauna' ? '성명 · 구분' : '조 · 성명') + '</th>' + dh + tail.map(t => '<th>' + esc(t) + '</th>').join('') + (kind === 'mihwa' ? '<th>종이 합계<br><small>병·주·연·공·계</small></th>' : '') + '</tr></thead><tbody>';
+    let h = '<div class="ha-wrap"><table class="ha-t"><thead><tr><th class="nm">' + (kind === 'sauna' ? '성명' : '조 · 성명') + '</th>' + dh + tail.map(t => '<th>' + esc(t) + '</th>').join('') + (kind === 'mihwa' ? '<th>종이 합계<br><small>병·주·연·공·계</small></th>' : '') + '</tr></thead><tbody>';
     D.rows.forEach((r, ri) => {
+      if (kind === 'sauna' && r.sub === '퇴근') return;   // 한 사람 한 줄 (옛 판독의 퇴근 줄은 안 보임)
       const cn = counts(kind, r), sd = kind === 'mihwa' ? sumDiff(r) : [];
-      h += '<tr class="' + (kind === 'sauna' && r.sub !== '출근' ? 'sub2' : '') + '"><td class="nm" data-ha="row" data-r="' + ri + '">' + (kind === 'sauna' ? (r.sub === '출근' ? esc(r.name || '(이름)') : '') + '<small>' + esc(r.sub) + '</small>' : esc(r.name || '(이름)') + '<small>' + esc(r.grp || '') + '</small>') + '</td>';
+      h += '<tr><td class="nm" data-ha="row" data-r="' + ri + '">' + (kind === 'sauna' ? esc(r.name || '(이름)') : esc(r.name || '(이름)') + '<small>' + esc(r.grp || '') + '</small>') + '</td>';
       r.v.forEach((v, i) => {
         const k = r.id + '|' + i, f = D.flag[k], w = wdOf(P.ym, i + 1), a = D.ai && D.ai[k];
         const cl = ['c', w === 0 || w === 6 || isHol(P.ym, i + 1) ? 'we' : '', f ? (f.t === 'rv' ? 'r' : 'y') : '', a != null && a !== v ? 'ed' : '', K.rest.includes(v) ? (v === '연' || v === '대휴' || v === '병가' ? 'lv' : 'rs') : '', P.sel && P.sel.r === ri && P.sel.i === i ? 'on' : ''].filter(Boolean).join(' ');
         h += '<td class="' + cl + '" data-ha="cell" data-r="' + ri + '" data-i="' + i + '"' + (f ? ' title="' + esc(f.why) + '"' : '') + '>' + esc(v) + '</td>';
       });
-      if (kind === 'sauna') h += '<td class="s">' + (r.sub === '출근' ? cn.work : cn.work || '') + '</td><td class="s">' + (r.sub === '출근' ? cn.off : '') + '</td>';
+      if (kind === 'sauna') h += '<td class="s">' + cn.work + '</td><td class="s">' + cn.off + '</td>';
       else {
         const sc = q => '<td class="s' + (sd.includes(q) ? ' bad' : '') + '"' + (sd.includes(q) ? ' title="종이 ' + esc(r.paper[q]) + '"' : '') + '>' + cn[q] + '</td>';
         h += '<td class="s">' + cn.work + '</td>' + sc('x') + sc('주') + sc('연') + sc('공') + sc('계') +
@@ -594,7 +605,7 @@ export function setupHand(c) {
     let h = P.ro ? '' : stepsHtml(D);
     if (P.err) h += '<div class="ha-err">' + esc(P.err) + '</div>';
     if (P.msg) h += '<div class="ha-busy" style="background:#E3F4EA;color:#1E6B47">' + esc(P.msg) + '</div>';
-    if (P.ro) h += '<div class="ha-box ha-ro"><h3>☁ 앱 기록 (다른 컴퓨터에서 확정한 표)</h3><p class="note" style="margin:0">확정 ' + esc(String(D.done || '').slice(5, 16).replace('T', ' ')) + ' · 사진은 확정한 컴퓨터에만 있어요. 여기선 보기 · 엑셀 받기만 돼요.</p>';
+    if (P.ro) h += '<div class="ha-box ha-ro"><h3>☁ 앱 기록 (다른 컴퓨터에서 확정한 표)</h3><p class="note" style="margin:0">확정 ' + esc(String(D.done || '').slice(5, 16).replace('T', ' ')) + ' · 사진은 확정한 컴퓨터에만 있어요. 여기선 보기 · 엑셀 받기만 돼요. 칸을 고치려면 <a href="./hand/view.html#' + P.ym + '"><b>🗓️ 확정 스케줄 보기 · 고치기</b></a>에서 하세요.</p>';
     else h += '<div class="ha-box"><h3>📷 ' + esc(K.paper) + ' 사진</h3>' + picsHtml(D) +
       (D.rows.length ? '' : '<p class="ha-tips">종이를 평평하게 두고 위에서, 그림자 없이 찍어 주세요. 사진은 ' + MAXPIC + '장까지 — 종이가 두 장이면 장마다 찍고, 칸이 작으면 가까이 나눠 찍어 같이 올리면 더 정확해요. 한 사람 줄(1일~말일)이 끊기지 않고 다 나온 사진이 하나는 있어야 확대 판독이 돼요.</p>');
     if (P.busy) h += '<div class="ha-busy" style="margin-top:10px">⏳ ' + esc(P.busy) + '<small>사진이 크면 1~3분 걸려요. 이 창을 닫지 말아 주세요.</small></div>';
@@ -801,13 +812,13 @@ export function setupHand(c) {
   async function done() {
     const s = stat(P.kind, P.D);
     if ((s.yel + s.red || s.sums) && !confirm('아직 ' + [s.yel + s.red ? '확인할 칸 ' + (s.yel + s.red) + '개' : '', s.sums ? '합계 다른 줄 ' + s.sums + '줄' : ''].filter(Boolean).join(' · ') + '가 남았어요. 그래도 확정할까요?\n(엑셀에는 남은 칸이 노란색으로 나와요)')) return;
-    P.D.done = new Date(Date.now() + 9 * 3600e3).toISOString(); await save();
+    P.D.done = new Date(Date.now() + 9 * 3600e3).toISOString(); P.D.syncAt = P.D.done; await save();
     P.msg = '✅ 확정했어요 · ☁ 앱에 기록하는 중…'; draw();
     const kind = P.kind, m = P.ym, D = P.D, k = KEY(kind, m), by = (c.who && c.who()) || '';
     try {
       let old = srv[k]; if (old === undefined || (old && old.err)) old = await S.get(REC(kind, m)).catch(() => null);
       const hist = ((old && old.hist) || []).concat([{ done: D.done, by, n: D.rows.length }]).slice(-20);
-      const doc = { kind: 'hand', sub: kind, ym: m, done: D.done, by, n: D.rows.length, D: recOf(D), hist, at: S.SERVER_TIME };
+      const doc = { kind: 'hand', sub: kind, ym: m, done: D.done, by, n: D.rows.filter(r => r.sub !== '퇴근').length, D: recOf(D), hist, at: S.SERVER_TIME };
       await S.set(REC(kind, m), doc); srv[k] = Object.assign({}, doc, { at: Date.now() });
       if (P && P.D === D) { P.msg = '✅ 확정했어요 · ☁ 앱에도 기록했어요 (다른 컴퓨터에서도 보여요). 「엑셀로 받기」로 결산 파일을 받으세요.'; draw(); }
     } catch (e) {
@@ -836,7 +847,7 @@ export function setupHand(c) {
     if (!P) return;
     if (P.busy && !['x', 'pclose'].includes(a)) return;
     if (a === 'x') { close(); return; }
-    if (P.ro && !['xlsx', 'pclose', 'nextflag'].includes(a)) { if (a === 'cell' || a === 'row' || a === 'paper') { P.msg = '☁ 앱 기록(다른 컴퓨터에서 확정한 표)은 보기 · 엑셀 받기만 돼요. 고치려면 확정한 컴퓨터에서 열어 주세요.'; draw(); } return; }
+    if (P.ro && !['xlsx', 'pclose', 'nextflag'].includes(a)) { if (a === 'cell' || a === 'row' || a === 'paper') { P.msg = '☁ 앱 기록(다른 컴퓨터에서 확정한 표)은 여기선 보기 · 엑셀만 돼요. 칸 고치기는 아래 「🗓️ 확정 스케줄 보기 · 고치기」에서 해요.'; draw(); } return; }
     if (a !== 'cell' && a !== 'set' && a !== 'setin' && a !== 'okcell' && a !== 'mv' && a !== 'nextflag') { P.msg = ''; }
     if (a === 'pick') pick();
     else if (a === 'rot') rotate(I);
