@@ -368,13 +368,13 @@ function hkHtml() {
   if (S.hkOnly && !S.snaps.length) return '<div class="empty"><b>아직 올라온 HK 전파가 없어요</b>소장 · 부소장님이 스케줄을 저장하면 여기에 보여요.</div>';
   const V = hkV(), s = V.sum, t = md(V.date) + ' (' + DAYS[C.dowIdx(V.date)] + ')';
   const n = Math.max(V.rm.length, 14);
-  // 보낼 것 고르기 (11/25): 전체 = HK 전파 · 방배정표만 = 룸메이드 출근자 공지 · 정비보조 명단만 = 정비보조 공지 — 화면에 보이는 그대로 이미지가 됨
+  // 보낼 것 고르기 (11/25): 전체 = HK 전파 · 룸메이드 명단(12/1 이름 바꿈, 옛 방배정표만) = 룸메이드 출근자 공지 · 정비보조 명단만 = 정비보조 공지 — 화면에 보이는 그대로 이미지가 됨
   //   하우스키퍼 계정은 HK 전파 (전체)만
-  const P = S.hkOnly ? 'all' : (S.hkPart || 'all'), PL = { all: ['HK 전파 (전체)', 'HK전파'], rm: ['룸메이드 방배정표', '방배정표'], sup: ['정비보조 명단', '정비보조명단'] };
+  const P = S.hkOnly ? 'all' : (S.hkPart || 'all'), PL = { all: ['HK 전파 (전체)', 'HK전파'], rm: ['룸메이드 명단', '룸메이드명단'], sup: ['정비보조 명단', '정비보조명단'] };
   let h = (S.hkOnly ? snapChips() : dayChips() + `<div class="tools"><span class="lbl">보낼 것</span><div class="seg">${Object.keys(PL).map(k => `<button data-hkp="${k}" class="${P === k ? 'on' : ''}">${PL[k][0]}</button>`).join('')}</div></div>`) + `
     <div class="tools"><button class="pri" data-copyimg="hkPaper">이미지 복사</button><button id="copyHk">카톡용 글 복사</button><span class="lbl">${S.hkOnly ? '보기 전용 · 소장 · 부소장님이 저장한 내용이에요' : P === 'sup' ? '정비보조 출근은 주간 스케줄 → 정비보조 출근에서 표시해요' : P === 'rm' ? '룸메이드 공지용 — 정비유닛 없이 순번 · 성함만 나가요' : '빨간 숫자 = 일일 스케줄 \'유닛 수정\'으로 기본보다 늘어난 유닛'}</span></div>`;
   h += `<div class="scroll" style="border:0;background:none"><div class="paper hk ${P !== 'all' ? 'one' : ''}" id="hkPaper">
-    ${P === 'sup' ? '' : `<div><div class="ttl">${t} RM 방배정표</div><table><tr><th>순번</th><th>성함</th>${P === 'rm' ? '' : '<th>정비유닛</th>'}</tr>
+    ${P === 'sup' ? '' : `<div><div class="ttl">${t} ${P === 'rm' ? '룸메이드 명단' : 'RM 방배정표'}</div><table><tr><th>순번</th><th>성함</th>${P === 'rm' ? '' : '<th>정비유닛</th>'}</tr>
       ${Array.from({ length: n }, (_, i) => { const x = V.rm[i]; return `<tr><td>${x ? i + 1 : ''}</td><td class="nmc">${x ? esc(x.r.name) : ''}</td>${P === 'rm' ? '' : `<td class="uc ${x && x.up ? 'up' : ''}">${x ? x.u : ''}</td>`}</tr>`; }).join('')}
       </table></div>`}
     ${P !== 'all' ? '' : `<div><div class="ttl">정비 예상 요약</div><table style="width:100%">
@@ -407,7 +407,7 @@ function rosHtml() {
 }
 function hkText() {
   const V = hkV(), s = V.sum, P = S.hkOnly ? 'all' : (S.hkPart || 'all'), t = `${md(V.date)} (${DAYS[C.dowIdx(V.date)]})`;
-  if (P === 'rm') return [`■ ${t} RM 방배정표`, ...V.rm.map((x, i) => `${i + 1}. ${x.r.name}`)].join('\n');   // 룸메이드 공지: 정비유닛 안 보임 (11/25)
+  if (P === 'rm') return [`■ ${t} 룸메이드 명단`, ...V.rm.map((x, i) => `${i + 1}. ${x.r.name}`)].join('\n');   // 룸메이드 공지: 정비유닛 안 보임 (11/25)
   if (P === 'sup') return [`■ ${t} 정비보조 출근자 명단`, ...(V.helpers.length ? V.helpers.map((x, i) => `${i + 1}. ${x.name} (HK지원)`) : ['없음'])].join('\n');
   return [`■ ${t} RM 방배정표`, ...V.rm.map((x, i) => `${i + 1}. ${x.r.name} ${x.u}${x.up ? ' (+)' : ''}`), `출근 ${V.rm.length}명 · 정비 ${s.jb}`, '',
     '■ 정비 예상 요약', `예약 ${nv(s.res)} / 체크아웃 ${nv(s.co)} / 정비수 ${s.jb} / 출근인원 ${s.ppl}`, `C/O-필요재입 ${nv(s.coRe)} / 인당정비수 ${f1(s.per)} / 재입 예상 ${f1(s.reent)}`, '',
