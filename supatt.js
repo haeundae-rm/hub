@@ -53,7 +53,7 @@ export function setupSupAtt(c) {
       '.sa-pop .row{display:flex;gap:8px}.sa-pop .row button{flex:1;min-height:48px;border-radius:12px;border:0;font:800 15px inherit;font-family:inherit;cursor:pointer}.sa-pop .go{background:var(--brand);color:#fff}.sa-pop .no{background:#F2F5FA;color:#111827}.sa-pop .del{margin-top:8px;width:100%;min-height:42px;border-radius:12px;border:1.5px solid #F4A3A3;background:#FDECEC;color:#B3261E;font:800 14px inherit;font-family:inherit;cursor:pointer}' +
       // 12/1 출역현황 (사람 × 날짜 · 금액)
       '.sa-kpi.pay b{color:#0E5A36}' +
-      '.sa-rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;background:#FAFBFD}.sa-rate input{width:76px;border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;font:700 14px inherit;font-family:inherit;margin:0 3px;text-align:right}.sa-rate .sa-rbtn{margin-left:auto;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:5px 12px;font:700 13px inherit;font-family:inherit;cursor:pointer}' +
+      '.sa-gear{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font:700 12.5px inherit;font-family:inherit;color:var(--muted);cursor:pointer}.sa-gear:hover{color:var(--ink,#10233F);border-color:#9BB0CC}td.c small.ot{display:block;font-size:9.5px;line-height:1;color:#B4540A;font-weight:800}.sa-pop .dly{margin:10px 0 0;font-size:14px}.sa-rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;background:#FAFBFD}.sa-rate input{width:76px;border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;font:700 14px inherit;font-family:inherit;margin:0 3px;text-align:right}.sa-rate .sa-rbtn{margin-left:auto;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:5px 12px;font:700 13px inherit;font-family:inherit;cursor:pointer}' +
       'table.sa-p th,table.sa-p td{padding:2px 1px;min-width:0}table.sa-p thead th.dy{min-width:30px;width:30px;padding:4px 0;font-size:12px;line-height:1.1}table.sa-p thead th.dy small{display:block;font-size:10px;font-weight:500;opacity:.85}table.sa-p thead th.dy.sat{background:#1D4ED8}table.sa-p thead th.dy.sun{background:#B3261E}' +
       'table.sa-p .sa-n{position:sticky;left:0;z-index:1;background:#F7F9FC;text-align:left;padding:3px 8px;min-width:86px;cursor:pointer}table.sa-p thead th.sa-n{z-index:3;background:var(--navy);color:#fff;cursor:default}table.sa-p td.sa-n b{display:block;font-size:13px}table.sa-p td.sa-n small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}table.sa-p tbody td.sa-n:hover{background:#EEF2F8}' +
       'table.sa-p td.c{height:30px;font-size:11px;letter-spacing:-.5px}table.sa-p td.we{background:#FDF2F2}table.sa-p td.w{background:#DCEBFA;color:#10233F;font-weight:800}table.sa-p td.no{background:#FFF0DA;color:#9C5A11}table.sa-p td.vr{background:#FFF4C2;color:#5B4500;font-weight:800;font-size:11px}' +
@@ -138,7 +138,7 @@ export function setupSupAtt(c) {
     return { names, grid, per, dayN, todo, firstRec, rows: R.days.reduce((s, D) => s + D.n, 0) };
   }
   // ---------- 💰 금액 (12/1 소장님: 10월 「정비보조 출역현황」 양식 — 출근 1 = 정시 일급 · 숫자 = 그날 근무시간 × 시급 · 100 이상 = 그 금액)
-  //   저장 uploads/suppay_YYYY-MM = { csv:'', kind:'suppay', rate, hrs, cell:{이름:{일:값}}, add:{이름:[금액, 사유]}, ppl:{이름:[성별, 구분]} } — 관리자만 읽고 씀 (규칙 그대로)
+  //   저장 uploads/suppay_YYYY-MM = { csv:'', kind:'suppay', rate, hrs, cell:{이름:{일:값}}, ot:{이름:{일:초과시간}} (12/1 출근한 날 정시 넘긴 시간 × 시급), add:{이름:[금액, 사유]}, ppl:{이름:[성별, 구분]} } — 관리자만 읽고 씀 (규칙 그대로)
   const PAY0 = { rate: 12384, hrs: 4.5 };
   const daily = P => Math.round(P.rate * P.hrs);
   const money = (P, v) => v == null ? 0 : v === 1 ? daily(P) : v < 100 ? Math.round(v * P.rate) : v;
@@ -147,11 +147,11 @@ export function setupSupAtt(c) {
   async function loadPay(ym) {
     const [cur, prev] = await Promise.all([S.get('uploads/suppay_' + ym).catch(() => null), S.get('uploads/suppay_' + shiftYm(ym, -1)).catch(() => null)]);
     const b = cur || prev || {};
-    return { rate: Number(b.rate) || PAY0.rate, hrs: Number(b.hrs) || PAY0.hrs, cell: (cur && cur.cell) || {}, add: (cur && cur.add) || {}, ppl: (cur && cur.ppl) || {}, prevPpl: (prev && prev.ppl) || {}, saved: !!cur };
+    return { rate: Number(b.rate) || PAY0.rate, hrs: Number(b.hrs) || PAY0.hrs, cell: (cur && cur.cell) || {}, ot: (cur && cur.ot) || {}, add: (cur && cur.add) || {}, ppl: (cur && cur.ppl) || {}, prevPpl: (prev && prev.ppl) || {}, saved: !!cur };
   }
   async function savePay(R, what) {
     const P = R.pay;
-    await S.set('uploads/suppay_' + R.ym, { csv: '', kind: 'suppay', ym: R.ym, rate: P.rate, hrs: P.hrs, cell: P.cell, add: P.add, ppl: P.ppl, at: S.SERVER_TIME, by: c.who ? c.who() : '', what: String(what || '').slice(0, 60) });
+    await S.set('uploads/suppay_' + R.ym, { csv: '', kind: 'suppay', ym: R.ym, rate: P.rate, hrs: P.hrs, cell: P.cell, ot: P.ot, add: P.add, ppl: P.ppl, at: S.SERVER_TIME, by: c.who ? c.who() : '', what: String(what || '').slice(0, 60) });
     P.saved = true;
   }
   const pplOf = (P, n) => P.ppl[n] || P.prevPpl[n] || ['', '재직'];
@@ -159,11 +159,14 @@ export function setupSupAtt(c) {
   function pay(R, T) {
     const P = R.pay, cellV = (n, j, i) => { const x = T.grid[j][i]; if (x.k !== 'w' && x.k !== 'no') return null; const o = P.cell[n] && P.cell[n][i + 1]; return o != null && o > 0 ? Number(o) : 1; };
     const V = T.names.map((n, j) => R.cal.map((_, i) => cellV(n, j, i)));
+    // 초과 시간: 정시(출근)로 일한 날만
+    const O = T.names.map((n, j) => R.cal.map((_, i) => { const h = Number(P.ot[n] && P.ot[n][i + 1]) || 0; return V[j][i] === 1 && h > 0 ? h : 0; }));
     const per = T.names.map((n, j) => { const v = V[j].filter(x => x != null), fix = v.filter(x => x === 1).length, a = P.add[n] || [];
       const fixAmt = fix * daily(P), varAmt = v.filter(x => x !== 1).reduce((s, x) => s + money(P, x), 0), add = Number(a[0]) || 0;
-      return { n, att: v.length, fix, vr: v.length - fix, fixAmt, varAmt, add, why: a[1] || '', total: fixAmt + varAmt + add, ppl: pplOf(P, n) }; });
-    const dayAmt = R.cal.map((_, i) => V.reduce((s, row) => s + money(P, row[i]), 0));
-    return { V, per, dayAmt, total: per.reduce((s, p) => s + p.total, 0) };
+      const otH = Math.round(O[j].reduce((s, x) => s + x, 0) * 100) / 100, otAmt = Math.round(otH * P.rate);
+      return { n, att: v.length, fix, vr: v.length - fix, fixAmt, varAmt, otH, otAmt, add, why: a[1] || '', total: fixAmt + varAmt + otAmt + add, ppl: pplOf(P, n) }; });
+    const dayAmt = R.cal.map((_, i) => V.reduce((s, row) => s + money(P, row[i]), 0) + Math.round(O.reduce((s, row) => s + row[i], 0) * P.rate));
+    return { V, O, per, dayAmt, total: per.reduce((s, p) => s + p.total, 0) };
   }
 
   // ---------- 화면
@@ -177,28 +180,26 @@ export function setupSupAtt(c) {
       if (!T.names.length) h += '<p class="note" style="margin:12px 0 0">이 달에는 앱 출근 기록이 없어요. 앱으로 옮기기 전 달이면 정비 지원 앱 관리자 화면의 「월 출역표 만들기」(구글 시트)를 써 주세요.</p>';
       else {
         const P = R.pay, nNo = T.todo.filter(x => x.k === 'no').length, nSg = T.todo.filter(x => x.k === 'sg').length, man = T.dayN.reduce((a, b) => a + b, 0);
-        h += '<div class="sa-kpis"><div class="sa-kpi pay"><small>총 지급 금액</small><b>' + won(M.total) + '원</b><span>정시 ' + won(M.per.reduce((s, p) => s + p.fixAmt, 0)) + ' · 변동 ' + won(M.per.reduce((s, p) => s + p.varAmt, 0)) + ' · 추가 ' + won(M.per.reduce((s, p) => s + p.add, 0)) + '</span></div>' +
+        h += '<div class="sa-kpis"><div class="sa-kpi pay"><small>총 지급 금액</small><b>' + won(M.total) + '원</b><span>정시 ' + won(M.per.reduce((s, p) => s + p.fixAmt, 0)) + ' · 변동 ' + won(M.per.reduce((s, p) => s + p.varAmt, 0)) + (M.per.some(p => p.otAmt) ? ' · 초과 ' + won(M.per.reduce((s, p) => s + p.otAmt, 0)) : '') + ' · 추가 ' + won(M.per.reduce((s, p) => s + p.add, 0)) + '</span></div>' +
           '<div class="sa-kpi"><small>근무 인원 · 연인원</small><b>' + T.names.length + '명 · ' + man + '</b><span>하루 평균 ' + (R.last ? (man / R.last).toFixed(1) : '-') + '명' + (R.ym === thisYm() ? ' · 오늘까지' : '') + '</span></div>' +
           '<div class="sa-kpi ' + (nNo + nSg ? 'warn' : 'ok') + '"><small>확인할 칸</small><b>' + (nNo + nSg ? nNo + nSg + '칸' : '없음 ✓') + '</b><span>' + (nNo + nSg ? '퇴근 없음 ' + nNo + ' · 출근? ' + nSg : '모두 확인됐어요') + '</span></div></div>';
-        h += '<div class="sa-rate"><b>💰 단가</b><label>시급 <input id="sa-rate" inputmode="numeric" value="' + esc(String(st.rateV != null ? st.rateV : P.rate)) + '">원</label><span>×</span><label>정시 <input id="sa-hrs" inputmode="decimal" value="' + esc(String(st.hrsV != null ? st.hrsV : P.hrs)) + '">시간</label><span>= 정시 일급 <b>' + won(daily(P)) + '원</b></span>' +
-          '<button class="sa-rbtn" data-sa="rate">단가 저장</button>' + '</div>';
         if (T.firstRec > 0) h += '<div class="sa-warn">⚠ ' + dd(R.cal[0]) + ' ~ ' + dd(R.cal[T.firstRec - 1]) + '은 앱 출퇴근 기록이 하나도 없어요 (앱으로 옮기기 전 날일 수 있어요). 그날 일한 분이 있으면 칸을 눌러 넣어 주세요.</div>';
         if (T.todo.length) h += '<div class="sa-chk"><h3>🔎 확인할 칸 ' + T.todo.length + '개 <small>— 누르면 그 칸이 열려요</small></h3><div class="sa-chips">' +
           T.todo.map(t => '<button class="sa-chip' + (t.k === 'sg' ? ' sg' : '') + '" data-sacell="' + esc(t.n) + '|' + t.i + '"><b>' + esc(t.n) + '</b> ' + ddw(R.cal[t.i]) + ' · ' + (t.k === 'no' ? '퇴근 기록 없음' : '출근 기록 없음 (더티 ' + t.x.chk.n + '실)') + '</button>').join('') + '</div></div>';
-        h += '<div class="sa-bar"><span class="note" style="margin:0">칸에 마우스를 올리면 출퇴근 시각이 보여요 · 엑셀엔 「출근」과 금액만 들어가요</span>' +
+        h += '<div class="sa-bar"><button class="sa-gear" data-sa="rateopen" title="시급 설정">⚙ 시급 ' + won(P.rate) + '원</button><span class="note" style="margin:0">칸에 마우스를 올리면 출퇴근 시각이 보여요 · 엑셀엔 「출근」과 금액만 들어가요</span>' +
           '<span class="sa-add"><input id="sa-add" placeholder="이름 추가" maxlength="20" value="' + esc(st.add) + '"><button data-sa="add">+ 줄</button></span></div>';
         const dcls = d => { const w = wd(d); return w === 6 ? ' sat' : w === 0 ? ' sun' : ''; };
         h += '<div class="sa-wrap"><table class="sa-t sa-p"><thead><tr><th class="sa-n">성 명</th>' + R.cal.map(d => '<th class="dy' + dcls(d) + '">' + (+d.slice(8)) + '<small>' + W[wd(d)] + '</small></th>').join('') + '<th>출근<br>일수</th><th class="amt">지급 금액</th></tr></thead><tbody>' +
           T.names.map((n, j) => { const p = M.per[j];
             return '<tr><td class="sa-n" data-saper="' + esc(n) + '" title="누르면 성별 · 구분 · 추가 지급"><b>' + esc(n) + '</b><small>' + esc([p.ppl[0], p.ppl[1]].filter(Boolean).join(' · ')) + (p.add ? ' · +' + won(p.add) : '') + '</small></td>' +
               R.cal.map((d, i) => { const x = T.grid[j][i], v = M.V[j][i], we = dcls(d) ? ' we' : '';
-                const cls = 'c ' + x.k + we + (v != null && v !== 1 ? ' vr' : '') + (x.fx && (x.k === 'w' || x.k === 'no') ? ' fx' : ''), at = x.k === 'fu' ? '' : ' data-sacell="' + esc(n) + '|' + i + '"';
-                const tip = x.k === 'w' || x.k === 'no' ? ' title="' + esc(dd(d) + ' ' + x.in + '~' + (x.out || '퇴근 없음') + (v !== 1 ? ' · ' + vTxt(v) + ' ' + won(money(R.pay, v)) + '원' : '')) + '"' : x.k === 'sg' ? ' title="출근 기록 없음 · 더티 ' + x.chk.n + '실"' : '';
-                return '<td class="' + cls + '"' + at + tip + '>' + (v != null ? vTxt(v) : x.k === 'sg' ? '?' : '') + '</td>'; }).join('') +
+                const oh = M.O[j][i], cls = 'c ' + x.k + we + (v != null && v !== 1 || oh ? ' vr' : '') + (x.fx && (x.k === 'w' || x.k === 'no') ? ' fx' : ''), at = x.k === 'fu' ? '' : ' data-sacell="' + esc(n) + '|' + i + '"';
+                const tip = x.k === 'w' || x.k === 'no' ? ' title="' + esc(dd(d) + ' ' + x.in + '~' + (x.out || '퇴근 없음') + (v !== 1 ? ' · ' + vTxt(v) + ' ' + won(money(R.pay, v)) + '원' : '') + (oh ? ' · 초과 ' + oh + '시간 ' + won(Math.round(oh * R.pay.rate)) + '원' : '')) + '"' : x.k === 'sg' ? ' title="출근 기록 없음 · 더티 ' + x.chk.n + '실"' : '';
+                return '<td class="' + cls + '"' + at + tip + '>' + (v != null ? vTxt(v) : x.k === 'sg' ? '?' : '') + (oh ? '<small class="ot">+' + oh + 'h</small>' : '') + '</td>'; }).join('') +
               '<td class="b">' + p.att + '</td><td class="amt">' + won(p.total) + '</td></tr>'; }).join('') +
           '</tbody><tfoot><tr><td class="sa-n">출근 인원</td>' + R.cal.map((_, i) => '<td>' + (R.days[i] ? T.dayN[i] || '' : '') + '</td>').join('') + '<td class="b">' + man + '</td><td></td></tr>' +
           '<tr><td class="sa-n">일자별 금액<small>단위 천원</small></td>' + R.cal.map((_, i) => '<td title="' + won(M.dayAmt[i]) + '원">' + (M.dayAmt[i] ? Math.round(M.dayAmt[i] / 1000) : '') + '</td>').join('') + '<td></td><td class="amt">' + won(M.total) + '</td></tr></tfoot></table></div>' +
-          '<p class="sa-leg"><i style="background:#DCEBFA;color:#10233F;font-weight:800">출근</i> 정시 근로 (일급 ' + won(daily(P)) + '원) &nbsp; <i style="background:#FFF4C2;font-weight:800">5.5h · 7만</i> 시간제 · 금액 직접 &nbsp; <i style="background:#FFF0DA;color:#9C5A11;font-weight:800">출근</i> 퇴근 기록 없음 (그래도 출근으로 셈) &nbsp; <i style="background:#FFF8D6;color:#A57A00;outline:1px dashed #E0B93B">?</i> 출근 기록은 없는데 더티 체크를 함 (넣기 전엔 안 셈) &nbsp; ✎ 관리자가 넣거나 고친 날 &nbsp; 빈칸 = 휴무</p>' +
+          '<p class="sa-leg"><i style="background:#DCEBFA;color:#10233F;font-weight:800">출근</i> 정시 근로 (일급 ' + won(daily(P)) + '원) &nbsp; <i style="background:#FFF4C2;font-weight:800">출근 <span style="color:#B4540A">+1h</span></i> 정시 + 초과 근로 (초과 시간 × 시급) &nbsp; <i style="background:#FFF4C2;font-weight:800">5.5h · 7만</i> 시간제 · 금액 직접 &nbsp; <i style="background:#FFF0DA;color:#9C5A11;font-weight:800">출근</i> 퇴근 기록 없음 (그래도 출근으로 셈) &nbsp; <i style="background:#FFF8D6;color:#A57A00;outline:1px dashed #E0B93B">?</i> 출근 기록은 없는데 더티 체크를 함 (넣기 전엔 안 셈) &nbsp; ✎ 관리자가 넣거나 고친 날 &nbsp; 빈칸 = 휴무</p>' +
           '<div class="sa-acts"><button class="big-btn" data-sa="xlsx">⬇ 엑셀로 받기 (출역현황)</button></div>' +
           (T.todo.length ? '<p class="note" style="margin:8px 0 0">확인할 칸이 남아 있어도 받을 수 있어요. 「퇴근 없음」 칸은 출근으로, 「?」 칸은 빈칸으로 들어가요.</p>' : '');
       }
@@ -206,6 +207,7 @@ export function setupSupAtt(c) {
     h += '</div>';
     if (st.pop && R) h += popHtml(R, T, M);
     if (st.per && R) h += perHtml(R, T, M);
+    if (st.rp && R) h += rateHtml(R);
     if (st.msg) h += '<div class="sa-msg">' + esc(st.msg) + '</div>';
     return h;
   }
@@ -220,13 +222,23 @@ export function setupSupAtt(c) {
       (!a.in && (iv || ov) ? '<p class="note" style="margin:-4px 0 8px;font-size:12px">미리 넣은 시각은 이분의 평소 출퇴근 시각이에요. 맞게 고쳐 주세요.</p>' : '');
     // 💰 이날 지급 (정시 · 시간제 · 금액 직접)
     const o = R.pay.cell[P.n] && R.pay.cell[P.n][P.i + 1], cur = o > 1 ? (o < 100 ? 'h' : 'a') : '1';
-    const pk = P.pk || cur, pv = P.pv != null ? P.pv : (o > 1 ? String(o) : '');
+    const pk = P.pk || cur, pv = P.pv != null ? P.pv : (o > 1 ? String(o) : ''), o0 = R.pay.ot[P.n] && R.pay.ot[P.n][P.i + 1], otv = P.otV != null ? P.otV : (o0 ? String(o0) : '');
     h += '<div class="pay"><b>💰 이날 지급</b><div class="seg">' + [['1', '정시 (' + won(daily(R.pay)) + ')'], ['h', '시간제'], ['a', '금액 직접']].map(([kk, t]) => '<button data-sapk="' + kk + '" aria-pressed="' + (pk === kk) + '">' + t + '</button>').join('') + '</div>' +
-      (pk !== '1' ? '<label class="pvl">' + (pk === 'h' ? '근무 시간' : '지급 금액') + '<input id="sa-pv" inputmode="decimal" value="' + esc(pv) + '" placeholder="' + (pk === 'h' ? '예: 5.5' : '예: 70000') + '">' + (pk === 'h' ? '시간 × ' + won(R.pay.rate) + '원' : '원') + '</label>' : '') + '</div>';
+      (pk !== '1' ? '<label class="pvl">' + (pk === 'h' ? '근무 시간' : '지급 금액') + '<input id="sa-pv" inputmode="decimal" value="' + esc(pv) + '" placeholder="' + (pk === 'h' ? '예: 5.5' : '예: 70000') + '">' + (pk === 'h' ? '시간 × ' + won(R.pay.rate) + '원' : '원') + '</label>' :
+        '<label class="pvl">초과 근로<input id="sa-ot" inputmode="decimal" value="' + esc(otv) + '" placeholder="없으면 비움 · 예: 1">시간 × ' + won(R.pay.rate) + '원</label>') + '</div>';
     h += '<p class="er">' + esc(P.err || '') + '</p><div class="row"><button class="no" data-sa="close">닫기</button><button class="go" data-sa="save"' + (st.saving ? ' disabled' : '') + '>' + (st.saving ? '저장 중…' : a.in ? '저장' : '출근 넣기') + '</button></div>' +
       (a.in ? '<button class="del" data-sa="clear"' + (st.saving ? ' disabled' : '') + '>이날 출근 지우기 (휴무로)</button>' : '') + '</div></div>';
     return h;
   }
+  // ⚙ 시급 설정 (작은 창) — 시급을 바꾸면 정시 일급 · 시간제 · 초과 근로 금액이 모두 다시 계산됨
+  function rateHtml(R) {
+    const P = R.pay, rv = st.rateV != null ? st.rateV : String(P.rate), hv = st.hrsV != null ? st.hrsV : String(P.hrs);
+    return '<div class="sa-pbg" data-sa="bg"><div class="sa-pop" role="dialog" aria-label="시급 설정"><h3>⚙ 시급 설정</h3><p class="sub">' + esc(R.ym.replace('-', '년 ')) + '월부터 적용 · 다음 달로 이어져요</p>' +
+      '<div class="pay"><label class="pvl">시급<input id="sa-rate" inputmode="numeric" value="' + esc(rv) + '">원</label><label class="pvl">정시 근로<input id="sa-hrs" inputmode="decimal" value="' + esc(hv) + '">시간</label>' +
+      '<p class="dly">정시 일급 <b id="sa-dly">' + esc(dlyTxt(rv, hv)) + '</b></p></div>' +
+      '<p class="er">' + esc(st.rpErr || '') + '</p><div class="row"><button class="no" data-sa="close">닫기</button><button class="go" data-sa="rate"' + (st.saving ? ' disabled' : '') + '>' + (st.saving ? '저장 중…' : '저장') + '</button></div></div></div>';
+  }
+  const dlyTxt = (rv, hv) => { const r = Number(String(rv).replace(/[,\s원]/g, '')), hh = Number(String(hv).replace(/[\s시간]/g, '')); return r > 0 && hh > 0 ? won(Math.round(r * hh)) + '원 (' + won(r) + ' × ' + hh + '시간)' : '-'; };
   function perHtml(R, T, M) {
     const Q = st.per, p = M.per.find(x => x.n === Q.n) || { ppl: pplOf(R.pay, Q.n), add: 0, why: '', att: 0, total: 0 };
     const sx = Q.sx != null ? Q.sx : p.ppl[0], gb = Q.gb != null ? Q.gb : p.ppl[1], ad = Q.ad != null ? Q.ad : (p.add ? String(p.add) : ''), wy = Q.wy != null ? Q.wy : p.why;
@@ -243,8 +255,8 @@ export function setupSupAtt(c) {
     const inT = (document.getElementById('sa-in') || {}).value || '', outT = (document.getElementById('sa-out') || {}).value || '';
     P.inV = inT; P.outV = outT;
     const memo = ('허브 검수' + (c.who && c.who() ? ' ' + c.who() : '')).slice(0, 60);
-    let payCh = false, nv = null;
-    if (clear) { if (!a.in) return; rows.push([null, d, P.n, '출근취소', '', memo, '관리자', '']); }
+    let payCh = false, nv = null, otCh = false, otNew = 0;
+    if (clear) { if (!a.in) return; rows.push([null, d, P.n, '출근취소', '', memo, '관리자', '']); if (R.pay.ot[P.n] && R.pay.ot[P.n][P.i + 1]) { otCh = true; otNew = 0; payCh = true; } }
     else {
       if (!okT(inT)) { P.err = '출근 시각을 넣어 주세요. (예: 08:00)'; c.draw(); return; }
       if (outT && !okT(outT)) { P.err = '퇴근 시각을 확인해 주세요.'; c.draw(); return; }
@@ -254,13 +266,17 @@ export function setupSupAtt(c) {
       if (!outT && a.out) rows.push([null, d, P.n, '퇴근취소', '', memo, '관리자', '']);
       const o = R.pay.cell[P.n] && R.pay.cell[P.n][P.i + 1], cur = o > 1 ? (o < 100 ? 'h' : 'a') : '1', pk = P.pk || cur;
       const raw = (document.getElementById('sa-pv') || {}).value; if (raw != null) P.pv = raw;
-      if (pk === '1') nv = null;
+      const otRaw = (document.getElementById('sa-ot') || {}).value; if (otRaw != null) P.otV = otRaw;
+      const o0 = Number(R.pay.ot[P.n] && R.pay.ot[P.n][P.i + 1]) || 0; let ot = 0;
+      if (pk === '1') { nv = null; const y = String(P.otV != null ? P.otV : o0 || '').replace(/[,\s시간h]/g, '');
+        if (y) { ot = Number(y); if (!(ot > 0 && ot < 12)) { P.err = '초과 근로 시간을 확인해 주세요. (예: 1 · 0.5)'; c.draw(); return; } ot = Math.round(ot * 100) / 100; } }
       else { const x = Number(String(P.pv || '').replace(/[,\s원시간h]/g, ''));
         if (pk === 'h' && !(x > 0 && x < 24)) { P.err = '근무 시간을 넣어 주세요. (예: 5.5)'; c.draw(); return; }
         if (pk === 'h' && x === 1) { P.err = '1시간은 정시와 헷갈려요. 금액 직접으로 넣어 주세요.'; c.draw(); return; }
         if (pk === 'a' && !(x >= 100)) { P.err = '지급 금액을 원 단위로 넣어 주세요. (예: 70000)'; c.draw(); return; }
         nv = Math.round(x * 100) / 100; }
-      payCh = (nv || null) !== (o > 1 ? o : null);
+      otCh = ot !== o0; if (otCh) otNew = ot;
+      payCh = (nv || null) !== (o > 1 ? o : null) || otCh;
       if (!rows.length && !payCh) { P.err = '바뀐 내용이 없어요.'; c.draw(); return; }
     }
     st.saving = true; P.err = ''; c.draw();
@@ -268,6 +284,7 @@ export function setupSupAtt(c) {
     try {
       if (rows.length) await S.batch(rows.map((r, i) => ({ op: 'add', path: 'sup/' + d + '/rows', data: { tab: '근태', row: r, at: S.SERVER_TIME, clientAt: new Date(t0 + i), uid: c.uid ? c.uid() : '', by: '관리자' } })));
       if (payCh) { const C = R.pay.cell[P.n] = Object.assign({}, R.pay.cell[P.n]); if (nv) C[P.i + 1] = nv; else delete C[P.i + 1]; if (!Object.keys(C).length) delete R.pay.cell[P.n];
+        if (otCh) { const X = R.pay.ot[P.n] = Object.assign({}, R.pay.ot[P.n]); if (otNew) X[P.i + 1] = otNew; else delete X[P.i + 1]; if (!Object.keys(X).length) delete R.pay.ot[P.n]; }
         if (!R.pay.ppl[P.n]) R.pay.ppl[P.n] = pplOf(R.pay, P.n).slice(); await savePay(R, P.n + ' ' + dd(d) + ' 지급'); }
       if (rows.length) R.days[P.i] = await readDay(d);
       st.pop = null; st.saving = false;
@@ -294,11 +311,11 @@ export function setupSupAtt(c) {
   async function saveRate() {
     const R = st.res; if (!R || st.saving) return;
     const r = Number(String(st.rateV != null ? st.rateV : R.pay.rate).replace(/[,\s원]/g, '')), hh = Number(String(st.hrsV != null ? st.hrsV : R.pay.hrs).replace(/[\s시간]/g, ''));
-    if (!(r >= 1000 && r < 100000)) { say('시급을 확인해 주세요. (예: 12384)'); return; }
-    if (!(hh > 0 && hh <= 12)) { say('정시 근로시간을 확인해 주세요. (예: 4.5)'); return; }
+    if (!(r >= 1000 && r < 100000)) { st.rpErr = '시급을 확인해 주세요. (예: 12384)'; c.draw(); return; }
+    if (!(hh > 0 && hh <= 12)) { st.rpErr = '정시 근로시간을 확인해 주세요. (예: 4.5)'; c.draw(); return; }
     st.saving = true;
-    try { R.pay.rate = r; R.pay.hrs = hh; T_names(R).forEach(n => { if (!R.pay.ppl[n]) R.pay.ppl[n] = pplOf(R.pay, n).slice(); }); await savePay(R, '단가 ' + r + '×' + hh); st.rateV = st.hrsV = null; st.saving = false; say('단가 저장했어요 · 정시 일급 ' + won(daily(R.pay)) + '원'); }
-    catch (e) { st.saving = false; say('저장 못 했어요: ' + (e && (e.code || e.message) || e)); }
+    try { R.pay.rate = r; R.pay.hrs = hh; T_names(R).forEach(n => { if (!R.pay.ppl[n]) R.pay.ppl[n] = pplOf(R.pay, n).slice(); }); await savePay(R, '단가 ' + r + '×' + hh); st.rateV = st.hrsV = null; st.rp = false; st.rpErr = ''; st.saving = false; say('단가 저장했어요 · 정시 일급 ' + won(daily(R.pay)) + '원'); }
+    catch (e) { st.saving = false; st.rpErr = '저장 못 했어요: ' + (e && (e.code || e.message) || e); c.draw(); }
   }
   const T_names = R => table(R).names;
 
@@ -306,52 +323,61 @@ export function setupSupAtt(c) {
   function sheets(R) {
     const T = table(R), M = pay(R, T), P = R.pay, ym = (+R.ym.slice(0, 4)) + '년 ' + (+R.ym.slice(5)) + '월', made = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
     const J = T.names.map((_, j) => j).filter(j => M.per[j].att > 0 || M.per[j].add), nd = R.nd, C = XW.col;
-    const D0 = 4, DL = D0 + nd - 1, cA = DL + 1;   // E… = 날짜 · 그 뒤 8칸
-    const cc = k => C(cA + k);   // 0 출근일수 · 1 정시일수 · 2 변동일수 · 3 정시 근로액 · 4 변동 근로액 · 5 추가 지급 · 6 사유 · 7 지급 금액
-    const RATE = "'설정'!$B$4", DAILY = "'설정'!$B$6";
+    const D0 = 4, DL = D0 + nd - 1, cA = DL + 1;   // E… = 날짜 · 그 뒤 10칸
+    const cc = k => C(cA + k);   // 0 출근일수 · 1 정시일수 · 2 변동일수 · 3 정시 근로액 · 4 변동 근로액 · 5 초과 시간 · 6 초과 근로액 · 7 추가 지급 · 8 사유 · 9 지급 금액
+    const RATE = "'설정'!$B$4", DAILY = "'설정'!$B$6", OT = "'초과근로'!";
     const rows = [], merge = [], heights = {};
-    const lastC = cc(7);
+    const lastC = cc(9);
     rows.push([{ v: ym + '  정비보조 출역 현황', s: 'title2' }]); merge.push('A1:' + C(cA - 1) + '1'); heights[0] = 34;
-    const top = rows[0]; top[cA] = { v: '총 지급 금액', s: 'kl' }; for (let k = 1; k < 4; k++) top[cA + k] = { v: '', s: 'kl' }; top[cA + 4] = { v: M.total, f: cc(7) + String(0), s: 'tw' }; for (let k = 5; k < 8; k++) top[cA + k] = { v: '', s: 'tw' };
-    merge.push(cc(0) + '1:' + cc(3) + '1', cc(4) + '1:' + cc(7) + '1');
-    rows.push([{ v: '한화리조트 해운대 · 유니에스   |   일자 칸 :  출근 = 정시 근로 (' + won(daily(P)) + '원 = 시급 ' + won(P.rate) + ' × ' + P.hrs + '시간)   ·   숫자h = 그날 근무시간 × 시급   ·   금액 = 그대로 지급   ·   빈칸 = 휴무   |   정비 지원 앱 출퇴근 기록   |   만든 시각 ' + made, s: 'sub' }]); merge.push('A2:' + lastC + '2');
+    const top = rows[0]; top[cA] = { v: '총 지급 금액', s: 'kl' }; for (let k = 1; k < 5; k++) top[cA + k] = { v: '', s: 'kl' }; top[cA + 5] = { v: M.total, f: '', s: 'tw' }; for (let k = 6; k < 10; k++) top[cA + k] = { v: '', s: 'tw' };
+    merge.push(cc(0) + '1:' + cc(4) + '1', cc(5) + '1:' + cc(9) + '1');
+    rows.push([{ v: '한화리조트 해운대 · 유니에스   |   일자 칸 :  출근 = 정시 근로 (' + won(daily(P)) + '원 = 시급 ' + won(P.rate) + ' × ' + P.hrs + '시간)   ·   숫자h = 그날 근무시간 × 시급   ·   금액 = 그대로 지급   ·   노란 출근 = 초과 근로 있음 (초과근로 시트)   ·   빈칸 = 휴무   |   정비 지원 앱 출퇴근 기록   |   만든 시각 ' + made, s: 'sub' }]); merge.push('A2:' + lastC + '2');
     const h1 = [{ v: '순번', s: 'hl' }, { v: '성    명', s: 'hl' }, { v: '성별', s: 'hl' }, { v: '구분', s: 'hl' }], h2 = [{ v: '', s: 'hl' }, { v: '', s: 'hl' }, { v: '', s: 'hl' }, { v: '', s: 'hl' }];
     R.cal.forEach((d, i) => { const w = wd(d), s = w === 6 ? 'hsat' : w === 0 ? 'hsun' : 'hl'; h1[D0 + i] = { v: i + 1, s }; h2[D0 + i] = { v: W[w], s }; });
-    ['출근\n일수', '정시\n일수', '변동\n일수', '정시 근로액', '변동 근로액', '추가 지급', '추가 지급 사유', '지 급 금 액'].forEach((t, k) => { h1[cA + k] = { v: t, s: 'hl' }; h2[cA + k] = { v: '', s: 'hl' }; });
+    ['출근\n일수', '정시\n일수', '변동\n일수', '정시 근로액', '변동 근로액', '초과\n시간', '초과 근로액', '추가 지급', '추가 지급 사유', '지 급 금 액'].forEach((t, k) => { h1[cA + k] = { v: t, s: 'hl' }; h2[cA + k] = { v: '', s: 'hl' }; });
     rows.push(h1, h2); const hr1 = rows.length - 1;   // 3 · 4 행 (1부터)
-    ['A', 'B', 'C', 'D'].concat(Array.from({ length: 8 }, (_, k) => cc(k))).forEach(x => merge.push(x + hr1 + ':' + x + (hr1 + 1)));
+    ['A', 'B', 'C', 'D'].concat(Array.from({ length: 10 }, (_, k) => cc(k))).forEach(x => merge.push(x + hr1 + ':' + x + (hr1 + 1)));
     heights[hr1 - 1] = 22; heights[hr1] = 18;
     const r0 = rows.length + 1;
     J.forEach((j, q) => { const p = M.per[j], r = rows.length + 1, z = q % 2, rg = C(D0) + r + ':' + C(DL) + r;
       const row = [{ v: q + 1, s: 'z' + z }, { v: p.n, s: 'nm' + z }, { v: p.ppl[0] || '', s: 'z' + z }, { v: p.ppl[1] || '', s: 'z' + z }];
-      R.cal.forEach((d, i) => { const v = M.V[j][i], w = wd(d), we = w === 0 || w === 6; row[D0 + i] = v == null ? { v: '', s: we ? 'knw' : 'kn' } : { v, s: v === 1 ? 'pd' : 'pv' }; });
+      R.cal.forEach((d, i) => { const v = M.V[j][i], w = wd(d), we = w === 0 || w === 6; row[D0 + i] = v == null ? { v: '', s: we ? 'knw' : 'kn' } : { v, s: v === 1 && !M.O[j][i] ? 'pd' : 'pv' }; });
       row[cA] = { v: p.att, f: 'COUNT(' + rg + ')', s: 'z' + z }; row[cA + 1] = { v: p.fix, f: 'COUNTIF(' + rg + ',1)', s: 'z' + z }; row[cA + 2] = { v: p.vr, f: cc(0) + r + '-' + cc(1) + r, s: 'z' + z };
       row[cA + 3] = { v: p.fixAmt, f: cc(1) + r + '*' + DAILY, s: 'w' + z };
       row[cA + 4] = { v: p.varAmt, f: 'ROUND(SUMPRODUCT((' + rg + '>1)*(' + rg + '<100)*' + rg + ')*' + RATE + ',0)+SUMPRODUCT((' + rg + '>=100)*' + rg + ')', s: 'w' + z };
-      row[cA + 5] = p.add ? { v: p.add, s: 'w' + z } : { v: '', s: 'w' + z }; row[cA + 6] = { v: p.why, s: 'nm' + z };
-      row[cA + 7] = { v: p.total, f: cc(3) + r + '+' + cc(4) + r + '+N(' + cc(5) + r + ')', s: 'w' + z };
+      row[cA + 5] = { v: p.otH, f: 'SUM(' + OT + C(D0) + r + ':' + C(DL) + r + ')', s: 'z' + z }; row[cA + 6] = { v: p.otAmt, f: 'ROUND(' + cc(5) + r + '*' + RATE + ',0)', s: 'w' + z };
+      row[cA + 7] = p.add ? { v: p.add, s: 'w' + z } : { v: '', s: 'w' + z }; row[cA + 8] = { v: p.why, s: 'nm' + z };
+      row[cA + 9] = { v: p.total, f: cc(3) + r + '+' + cc(4) + r + '+' + cc(6) + r + '+N(' + cc(7) + r + ')', s: 'w' + z };
       rows.push(row); });
     const rL = rows.length, rT = rL + 1;
     const tot = [{ v: '합 계   /   일자별 출근 인원', s: 'tl' }, { v: '', s: 'tl' }, { v: '', s: 'tl' }, { v: '', s: 'tl' }];
     R.cal.forEach((_, i) => { const cl = C(D0 + i); tot[D0 + i] = { v: R.days[i] ? T.dayN[i] : '', f: J.length ? 'COUNT(' + cl + r0 + ':' + cl + rL + ')' : '', s: 'tn' }; });
-    [0, 1, 2, 3, 4, 5].forEach(k => { const sum = k === 0 ? M.per.reduce((s, p) => s + p.att, 0) : k === 1 ? M.per.reduce((s, p) => s + p.fix, 0) : k === 2 ? M.per.reduce((s, p) => s + p.vr, 0) : k === 3 ? M.per.reduce((s, p) => s + p.fixAmt, 0) : k === 4 ? M.per.reduce((s, p) => s + p.varAmt, 0) : M.per.reduce((s, p) => s + p.add, 0);
-      tot[cA + k] = { v: sum, f: J.length ? 'SUM(' + cc(k) + r0 + ':' + cc(k) + rL + ')' : '', s: k >= 3 ? 'tw' : 'tn' }; });
-    tot[cA + 6] = { v: '', s: 'tn' }; tot[cA + 7] = { v: M.total, f: J.length ? 'SUM(' + cc(7) + r0 + ':' + cc(7) + rL + ')' : '', s: 'tw' };
+    const KS = ['att', 'fix', 'vr', 'fixAmt', 'varAmt', 'otH', 'otAmt', 'add'];
+    KS.forEach((key, k) => { const sum = Math.round(M.per.reduce((s, p) => s + p[key], 0) * 100) / 100;
+      tot[cA + k] = { v: sum, f: J.length ? 'SUM(' + cc(k) + r0 + ':' + cc(k) + rL + ')' : '', s: k >= 3 && k !== 5 ? 'tw' : 'tn' }; });
+    tot[cA + 8] = { v: '', s: 'tn' }; tot[cA + 9] = { v: M.total, f: J.length ? 'SUM(' + cc(9) + r0 + ':' + cc(9) + rL + ')' : '', s: 'tw' };
     rows.push(tot); merge.push('A' + rT + ':D' + rT);
-    rows[0][cA + 4].f = cc(7) + rT;
+    rows[0][cA + 5].f = cc(9) + rT;
     const amt = [{ v: '일자별 지급 금액', s: 'tl' }, { v: '', s: 'tl' }, { v: '', s: 'tl' }, { v: '', s: 'tl' }];
-    R.cal.forEach((_, i) => { const cl = C(D0 + i), rg = cl + r0 + ':' + cl + rL; amt[D0 + i] = { v: M.dayAmt[i] ? Math.round(M.dayAmt[i] / 100) / 10 : '', f: J.length ? 'ROUND((COUNTIF(' + rg + ',1)*' + DAILY + '+SUMPRODUCT((' + rg + '>1)*(' + rg + '<100)*' + rg + ')*' + RATE + '+SUMPRODUCT((' + rg + '>=100)*' + rg + '))/1000,1)' : '', s: 'tn' }; });
-    amt[cA] = { v: '단위 : 천원', s: 'tn' }; for (let k = 1; k < 8; k++) amt[cA + k] = { v: '', s: 'tn' };
-    rows.push(amt); merge.push('A' + (rT + 1) + ':D' + (rT + 1), cc(0) + (rT + 1) + ':' + cc(7) + (rT + 1));
+    R.cal.forEach((_, i) => { const cl = C(D0 + i), rg = cl + r0 + ':' + cl + rL; amt[D0 + i] = { v: M.dayAmt[i] ? Math.round(M.dayAmt[i] / 100) / 10 : '', f: J.length ? 'ROUND((COUNTIF(' + rg + ',1)*' + DAILY + '+SUMPRODUCT((' + rg + '>1)*(' + rg + '<100)*' + rg + ')*' + RATE + '+SUMPRODUCT((' + rg + '>=100)*' + rg + ')+ROUND(SUM(' + OT + rg + ')*' + RATE + ',0))/1000,1)' : '', s: 'tn' }; });
+    amt[cA] = { v: '단위 : 천원', s: 'tn' }; for (let k = 1; k < 10; k++) amt[cA + k] = { v: '', s: 'tn' };
+    rows.push(amt); merge.push('A' + (rT + 1) + ':D' + (rT + 1), cc(0) + (rT + 1) + ':' + cc(9) + (rT + 1));
     rows.push([], [{ v: '표기', s: 'sec' }],
-      [{ v: '출근 = 정시 근로 (정시 일급)   ·   5.5h 처럼 숫자 = 그날 근무시간 × 시급   ·   금액 = 그 금액 그대로 지급   ·   빈칸 = 휴무   (칸 값 1 = 출근 · 엑셀에서 숫자를 바꾸면 합계가 다시 계산돼요)', s: 'sub' }],
+      [{ v: '출근 = 정시 근로 (정시 일급)   ·   5.5h 처럼 숫자 = 그날 근무시간 × 시급   ·   금액 = 그 금액 그대로 지급   ·   노란 출근 = 정시 + 초과 근로 (시간은 「초과근로」 시트, × 시급)   ·   빈칸 = 휴무   (칸 값 1 = 출근 · 엑셀에서 숫자를 바꾸면 합계가 다시 계산돼요)', s: 'sub' }],
       [{ v: '자료 = 정비 지원 앱 출퇴근 체크 (허브에서 검수 · 고침)   ·   단가는 「설정」 시트', s: 'sub' }]);
-    const sh1 = { name: '출역현황', rows, merge, heights, cols: [5, 10, 5, 6].concat(R.cal.map(() => 4.6), [6, 6, 6, 11, 11, 10, 16, 12]), freeze: hr1 + 1, freezeCol: 4, rowH: 18 };
+    const sh1 = { name: '출역현황', rows, merge, heights, cols: [5, 10, 5, 6].concat(R.cal.map(() => 4.6), [6, 6, 6, 11, 11, 6, 10, 10, 16, 12]), freeze: hr1 + 1, freezeCol: 4, rowH: 18 };
     const S2 = [[{ v: '정비보조 출역 · 임금 설정', s: 'title2' }], [{ v: ym + ' · 이 값을 바꾸면 출역현황 시트 금액이 다시 계산돼요', s: 'sub' }], [],
       [{ v: '시    급', s: 'nm0' }, { v: P.rate, s: 'w0' }, { v: '적용 시급', s: 'sub' }],
       [{ v: '정시 근로시간', s: 'nm1' }, { v: P.hrs, s: 'z1' }, { v: '하루 정시 근로시간', s: 'sub' }],
       [{ v: '정시 일급', s: 'nm0' }, { v: daily(P), f: 'ROUND(B4*B5,0)', s: 'em0' }, { v: '시급 × 정시 근로시간 (자동)', s: 'sub' }]];
-    return [sh1, { name: '설정', rows: S2, merge: ['A1:C1'], heights: { 0: 30 }, cols: [16, 14, 30], freeze: 0 }];
+    // 초과근로 시트: 출역현황과 같은 행 · 같은 날짜 열 (칸 = 그날 정시를 넘긴 시간)
+    const oRows = rows.slice(0, J.length + r0 - 1).map((row, ri) => {
+      if (ri === 0) return [{ v: ym + '  정비보조 초과 근로 (시간)', s: 'title2' }];
+      if (ri === 1) return [{ v: '출근(정시)한 날 정시 근로시간을 넘겨 일한 시간 · 초과 근로액 = 시간 × 시급 (설정 시트) · 출역현황 시트 「초과 시간」 칸이 이 시트를 더해요', s: 'sub' }];
+      if (ri < r0 - 1) return row.slice(0, cA);
+      const j = J[ri - r0 + 1]; return row.slice(0, 4).concat(R.cal.map((d, i) => { const h = M.O[j][i], w = wd(d); return h ? { v: h, s: 'pv' } : { v: '', s: w === 0 || w === 6 ? 'knw' : 'kn' }; })); });
+    const shO = { name: '초과근로', rows: oRows, merge: ['A1:' + C(cA - 1) + '1', 'A2:' + C(cA - 1) + '2'].concat(['A', 'B', 'C', 'D'].map(x => x + hr1 + ':' + x + (hr1 + 1))), heights: { 0: 30 }, cols: [5, 10, 5, 6].concat(R.cal.map(() => 4.6)), freeze: hr1 + 1, freezeCol: 4, rowH: 18 };
+    return [sh1, shO, { name: '설정', rows: S2, merge: ['A1:C1'], heights: { 0: 30 }, cols: [16, 14, 30], freeze: 0 }];
   }
   function download(R) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(XW.book(sheets(R))); a.download = '정비보조_출역현황_' + R.ym + '.xlsx';
@@ -360,20 +386,21 @@ export function setupSupAtt(c) {
 
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-sa],[data-sacell],[data-saper],[data-sapk],[data-sasx],[data-sagb]'); if (!t) return;
-    if (t.hasAttribute('data-sapk') && st.pop) { const pv = document.getElementById('sa-pv'); if (pv) st.pop.pv = pv.value; keepT(); st.pop.pk = t.getAttribute('data-sapk'); if (st.pop.pk === '1') st.pop.pv = ''; c.draw(); return; }
+    if (t.hasAttribute('data-sapk') && st.pop) { const pv = document.getElementById('sa-pv'); if (pv) st.pop.pv = pv.value; const ov = document.getElementById('sa-ot'); if (ov) st.pop.otV = ov.value; keepT(); st.pop.pk = t.getAttribute('data-sapk'); if (st.pop.pk === '1') st.pop.pv = ''; c.draw(); return; }
     if (t.hasAttribute('data-sasx') && st.per) { keepP(); st.per.sx = t.getAttribute('data-sasx'); c.draw(); return; }
     if (t.hasAttribute('data-sagb') && st.per) { keepP(); st.per.gb = t.getAttribute('data-sagb'); c.draw(); return; }
     if (t.hasAttribute('data-saper')) { st.per = { n: t.getAttribute('data-saper'), err: '' }; st.pop = null; c.draw(); return; }
     if (t.hasAttribute('data-sacell')) { const [n, i] = t.getAttribute('data-sacell').split('|'); st.pop = { n, i: +i, err: '' }; st.per = null; c.draw(); setTimeout(() => { const el = document.getElementById('sa-in'); if (el && !el.value) el.focus(); }, 50); return; }
     const k = t.getAttribute('data-sa');
-    if (k === 'bg') { if (e.target === t && !st.saving) { st.pop = null; st.per = null; c.draw(); } return; }
+    if (k === 'bg') { if (e.target === t && !st.saving) { st.pop = null; st.per = null; st.rp = false; c.draw(); } return; }
     if (k === 'prev') { st.ym = shiftYm(st.ym, -1); st.err = ''; st.pop = null; c.draw(); }
     else if (k === 'next') { if (st.ym < thisYm()) st.ym = shiftYm(st.ym, 1); st.err = ''; st.pop = null; c.draw(); }
     else if (k === 'make') make();
     else if (k === 'xlsx' && st.res) download(st.res);
-    else if (k === 'close') { st.pop = null; st.per = null; c.draw(); }
+    else if (k === 'close') { st.pop = null; st.per = null; st.rp = false; c.draw(); }
     else if (k === 'persave') savePer();
     else if (k === 'rate') saveRate();
+    else if (k === 'rateopen') { st.rp = true; st.rpErr = ''; st.rateV = st.hrsV = null; st.pop = null; st.per = null; c.draw(); }
     else if (k === 'save') save(false);
     else if (k === 'clear') save(true);
     else if (k === 'add' && st.res) { const el = document.getElementById('sa-add'), n = clean(el && el.value); if (!n || n === '관리자') return;
@@ -382,7 +409,8 @@ export function setupSupAtt(c) {
   const keepT = () => { if (!st.pop) return; const a = document.getElementById('sa-in'), b = document.getElementById('sa-out'); if (a) st.pop.inV = a.value; if (b) st.pop.outV = b.value; };
   const keepP = () => { if (!st.per) return; const a = document.getElementById('sa-ad'), b = document.getElementById('sa-wy'); if (a) st.per.ad = a.value; if (b) st.per.wy = b.value; };
   document.addEventListener('input', e => { const id = e.target && e.target.id; if (id === 'sa-add') st.add = e.target.value; else if (st.pop && id === 'sa-in') st.pop.inV = e.target.value; else if (st.pop && id === 'sa-out') st.pop.outV = e.target.value; else if (st.pop && id === 'sa-pv') st.pop.pv = e.target.value; else if (st.per && id === 'sa-ad') st.per.ad = e.target.value; else if (st.per && id === 'sa-wy') st.per.wy = e.target.value;
-    else if (id === 'sa-rate') st.rateV = e.target.value; else if (id === 'sa-hrs') st.hrsV = e.target.value; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (st.pop || st.per) && !st.saving) { st.pop = null; st.per = null; c.draw(); } });
+    else if (st.pop && id === 'sa-ot') st.pop.otV = e.target.value;
+    else if (id === 'sa-rate' || id === 'sa-hrs') { if (id === 'sa-rate') st.rateV = e.target.value; else st.hrsV = e.target.value; const el = document.getElementById('sa-dly'); if (el && st.res) el.textContent = dlyTxt(st.rateV != null ? st.rateV : st.res.pay.rate, st.hrsV != null ? st.hrsV : st.res.pay.hrs); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (st.pop || st.per || st.rp) && !st.saving) { st.pop = null; st.per = null; st.rp = false; c.draw(); } });
   return { html, _sheets: sheets, _table: table, _pay: pay, _st: st };
 }

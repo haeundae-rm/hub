@@ -118,6 +118,15 @@ const DAILY = 55728;
   ok(/사유/.test(await p.innerText('.sa-pop .er')), '추가 지급엔 사유가 있어야');
   await p.fill('#sa-wy', '1.5배 수당 적용'); await p.screenshot({ path: path.join(OUT, '3_사람설정_창.png') }); await p.click('[data-sa="persave"]'); await sleep(400);
   ok(await rowAmt(p, '가람') === amt0 + 27864 && /여 · 재직/.test(await p.innerText('td[data-saper="가람"]')), '추가 지급 더함 · 성별 · 구분 표시');
+  // 초과 근로: 출근(정시)한 날 1시간 더
+  const g0 = await rowAmt(p, '가람');
+  await p.click('td[data-sacell="가람|5"]'); await p.waitForSelector('#sa-ot'); await p.fill('#sa-ot', '1.5'); await p.screenshot({ path: path.join(OUT, '6_초과근로_창.png') }); await p.click('[data-sa="save"]'); await sleep(400);
+  const oc = await cellOf(p, '가람', 6);
+  ok(oc && /출근/.test(oc.txt) && /\+1\.5h/.test(oc.txt) && /초과 1.5시간/.test(oc.tip), '초과 근로 칸 = 출근 +1.5h (' + (oc && oc.txt.replace(/\n/g, ' ')) + ')');
+  ok(await rowAmt(p, '가람') === g0 + Math.round(1.5 * 12384), '금액: 정시 일급 + 1.5 × 12,384');
+  ok((await p.evaluate(ym => window.__seed['uploads/suppay_' + ym], PREV)).ot['가람'][6] === 1.5, '초과 시간 저장 (ot)');
+  await p.click('td[data-sacell="가람|5"]'); await p.waitForSelector('#sa-ot'); await p.fill('#sa-ot', '15'); await p.click('[data-sa="save"]'); await sleep(200);
+  ok(/초과 근로 시간/.test(await p.innerText('.sa-pop .er')), '초과 시간 이상하면 막음'); await p.click('[data-sa="close"]');
 
   console.log('④ 퇴근 없음 고치기 · 출근 지우기 · 단가');
   await p.click('.sa-chip'); await p.waitForSelector('.sa-pop');
@@ -129,9 +138,13 @@ const DAILY = 55728;
   await p.click('td[data-sacell="마루|10"]'); await p.waitForSelector('.sa-pop'); await p.click('[data-sa="clear"]'); await sleep(500);
   const cl = await cellOf(p, '마루', 11);
   ok(cl && /\be\b/.test(cl.cls) && cl.txt === '', '이날 출근 지우기 → 빈칸 (휴무)');
-  await p.fill('#sa-rate', '13000'); await p.click('[data-sa="rate"]'); await sleep(400);
-  ok(/58,500원/.test(await p.innerText('.sa-rate')), '단가 바꾸면 일급 13,000 × 4.5 = 58,500');
-  await p.fill('#sa-rate', '12384'); await p.click('[data-sa="rate"]'); await sleep(400);
+  ok(!(await p.$('#sa-rate')) && /시급 12,384원/.test(await p.innerText('.sa-gear')), '시급은 작은 ⚙ 단추 하나 (평소엔 입력칸 없음)');
+  const gA = await rowAmt(p, '가람');
+  await p.click('[data-sa="rateopen"]'); await p.waitForSelector('#sa-rate'); await p.fill('#sa-rate', '13000'); await sleep(100);
+  ok(/58,500원/.test(await p.innerText('#sa-dly')), '시급 넣는 대로 정시 일급 미리 13,000 × 4.5 = 58,500');
+  await p.screenshot({ path: path.join(OUT, '7_시급설정_창.png') }); await p.click('[data-sa="rate"]'); await sleep(400);
+  ok(!(await p.$('.sa-pop')) && /13,000/.test(await p.innerText('.sa-gear')) && await rowAmt(p, '가람') === gA + (58500 - DAILY) * att0[0] + Math.round(1.5 * 13000) - Math.round(1.5 * 12384), '시급 저장 → 일급 · 초과 금액 모두 자동으로 바뀜');
+  await p.click('[data-sa="rateopen"]'); await p.waitForSelector('#sa-rate'); await p.fill('#sa-rate', '12384'); await p.click('[data-sa="rate"]'); await sleep(400);
   await p.fill('#sa-add', '사랑'); await p.click('[data-sa="add"]'); await sleep(200);
   ok(await p.locator('td[data-saper="사랑"]').count() === 1, '이름 추가 → 빈 줄');
   await p.screenshot({ path: path.join(OUT, '4_고친뒤_1288.png') });
@@ -148,6 +161,9 @@ const DAILY = 55728;
   ok(per('바다')[4 + 5] === 2.25 && per('바다')[4 + 6] === 70000, '엑셀: 시간제 · 금액 칸');
   ok(/^=?COUNT\(/.test(String(per('가람')[4 + ND])) && /SUMPRODUCT/.test(String(per('가람')[4 + ND + 4])), '엑셀: 합계 칸은 수식 (10월 파일처럼)');
   ok(A.some(r => r && /일자별 출근 인원/.test(r[0])) && A.some(r => r && /일자별 지급 금액/.test(r[0])) && /총 지급 금액/.test(JSON.stringify(A[0])), '엑셀: 일자별 출근 인원 · 지급 금액 · 총 지급 금액');
+  ok(per('가람')[4 + 5] === 1 && /초과근로/.test(String(per('가람')[4 + ND + 5])) && /ROUND/.test(String(per('가람')[4 + ND + 6])), '엑셀: 초과 시간 · 초과 근로액 칸 (수식)');
+  const OS = G['초과근로'] || [], og = OS.find(r => r && r[1] === '가람') || [];
+  ok(og[4 + 5] === 1.5 && OS.indexOf(og) === A.indexOf(per('가람')), '엑셀: 초과근로 시트 (출역현황과 같은 줄)');
   ok(G['설정'] && G['설정'][3][1] === 12384 && G['설정'][4][1] === 4.5, '엑셀: 설정 시트 (시급 · 정시 시간)');
   ok(!JSON.stringify(G).match(/\d\d:\d\d~/), '엑셀 어디에도 출퇴근 시각 없음');
   try { cp.execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', OUT, xf], { stdio: 'ignore', timeout: 90000 }); } catch (e) {}
@@ -155,7 +171,9 @@ const DAILY = 55728;
   try { cp.execFileSync('soffice', ['--headless', '--convert-to', 'xlsx:Calc MS Excel 2007 XML', '--outdir', path.join(OUT, 'calc'), xf], { stdio: 'ignore', timeout: 90000 });
     const V = JSON.parse(cp.execFileSync('python3', ['-c', 'import openpyxl,sys,json;ws=openpyxl.load_workbook(sys.argv[1],data_only=True)["출역현황"];print(json.dumps([[c for c in r] for r in ws.iter_rows(values_only=True)],ensure_ascii=False,default=str))', path.join(OUT, 'calc', path.basename(xf))]).toString());
     const tr = V.find(r => r && /일자별 출근 인원/.test(r[0])), appTot = Number((await p.evaluate(() => document.querySelector('.sa-kpi.pay b').innerText)).replace(/[^\d]/g, ''));
-    ok(tr && Math.round(tr[4 + ND + 7]) === appTot, '엑셀 수식으로 다시 계산한 총액 = 앱 총액 (' + (tr && tr[4 + ND + 7]) + ' / ' + appTot + ')');
+    const vg = V.find(r => r && r[1] === '가람') || [];
+    ok(vg[4 + ND + 5] === 1.5 && vg[4 + ND + 6] === Math.round(1.5 * 12384), '엑셀 다시 계산: 가람 초과 1.5시간 = ' + vg[4 + ND + 6] + '원');
+    ok(tr && Math.round(tr[4 + ND + 9]) === appTot, '엑셀 수식으로 다시 계산한 총액 = 앱 총액 (' + (tr && tr[4 + ND + 9]) + ' / ' + appTot + ')');
   } catch (e) { ok(false, '다시 계산 ' + e.message); }
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
 
