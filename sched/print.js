@@ -4,6 +4,7 @@
 // 인쇄 창에서 'PDF로 저장' → 글자가 깨지지 않는 벡터 PDF
 // 쓰는 곳: sched/sched.js · sched/view.js — printSchedule({ year, month, staff, managers, codeOf, mgr, mgrDefault, forced, notes, holidays, extra, state, leaveMode, autoOff })
 import { load as loadH2C, deliver, toast } from './snap.js?v=2026.11.22-15';
+import { tagOf, lineText } from './tag.js?v=2026.12.01-11';   // 🏷️ 12/1
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const WORK = ['A', 'E', 'C', 'B', 'D'];
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -63,6 +64,7 @@ const CSS = `
 #schPrint i.f{box-shadow:inset 0 0 0 1.6pt #E02020}
 #schPrint i.ho{box-shadow:inset 0 -1.4pt 0 #8B2E3F}
 #schPrint .pgt tbody td.pc{position:relative}
+#schPrint td .t{position:absolute;left:0;right:0;top:.5mm;font-size:4.8pt;font-weight:900;color:#141B2D;line-height:1;white-space:nowrap;overflow:hidden}
 #schPrint td .n{position:absolute;left:0;right:0;bottom:.2mm;font-size:4.6pt;font-weight:700;color:#333;line-height:1;white-space:nowrap;overflow:hidden}
 #schPrint .pgt tfoot td{height:4.4mm;font-size:7pt;font-weight:700;color:#4B5568;background:#F8FAFC}
 #schPrint .pgt tfoot td.k{text-align:left;padding-left:2mm;font-weight:900;color:#10233F}
@@ -129,7 +131,7 @@ export async function exportSchedule(o, kind) {
 
 function html(o) {
   const nd = new Date(o.year, o.month, 0).getDate(), dow = d => new Date(o.year, o.month - 1, d).getDay();
-  const hol = o.holidays || [], ext = o.extra || [], forced = o.forced || {}, notes = o.notes || {}, mgr = o.mgr || {}, auto = o.autoOff || {};
+  const hol = o.holidays || [], ext = o.extra || [], forced = o.forced || {}, notes = o.notes || {}, tags = o.tags || {}, mgr = o.mgr || {}, auto = o.autoOff || {};
   const wkEnd = Array.from({ length: nd }, (_, i) => dow(i + 1)).filter(w => w === 0 || w === 6).length;
   const G = o.staff.map(s => Array.from({ length: nd }, (_, d) => o.codeOf(s.name, d) || ''));
   const MG = (o.managers || []).map(n => Array.from({ length: nd }, (_, d) => (mgr[n] || {})[d + 1] || o.mgrDefault || ''));
@@ -161,7 +163,7 @@ function html(o) {
     r.forEach((v, i) => {
       const d = i + 1, f = !isMgr && (forced[name] || []).includes(d), ho = !isMgr && (auto[name] || []).includes(d) && v === 'O', nt = (notes[name] || {})[d];
       const cls = (v === '연' || v === '대' ? 'L' : v) + (f ? ' f' : '') + (ho ? ' ho' : '');
-      x += '<td class="pc' + (dow(d) === 1 && d > 1 ? ' mon' : '') + '">' + (v ? '<i class="' + cls + '">' + (v === '대' ? '대휴' : esc(v)) + '</i>' : '') + (nt ? '<span class="n">' + esc(nt) + '</span>' : '') + '</td>';
+      x += '<td class="pc' + (dow(d) === 1 && d > 1 ? ' mon' : '') + '">' + (v ? '<i class="' + cls + '">' + (v === '대' ? '대휴' : esc(v)) + '</i>' : '') + (tagOf(tags, name, d) ? '<span class="t">' + esc(tagOf(tags, name, d)) + '</span>' : '') + (nt ? '<span class="n">' + esc(nt) + '</span>' : '') + '</td>';
     });
     const any = r.some(v => v), sm = (n, first) => '<td class="sm' + (n ? '' : ' z') + (first ? ' first' : '') + '">' + (any ? n : '') + '</td>';
     return x + sm(cnt(r, 'A') + cnt(r, 'B') + cnt(r, 'D'), 1) + sm(cnt(r, 'E')) + sm(cnt(r, 'C')) + sm(cnt(r, 'O')) + sm(cnt(r, '연')) + sm(r.filter(v => WORK.includes(v)).length) + '<td class="sm">' + (any ? wkEnd - cnt(r, 'O') : '') + '</td></tr>';
@@ -185,7 +187,7 @@ function html(o) {
 
   // ---- 범례 · 메모
   const memo = [];
-  o.staff.map(s => s.name).concat(o.managers || []).forEach(n => Object.keys(notes[n] || {}).sort((a, b) => a - b).forEach(d => memo.push(o.month + '/' + d + ' ' + n + ' ' + notes[n][d])));
+  o.staff.map(s => s.name).concat(o.managers || []).forEach(n => [...new Set(Object.keys(notes[n] || {}).concat(Object.keys(tags[n] || {})))].sort((a, b) => a - b).forEach(d => memo.push(o.month + '/' + d + ' ' + n + ' ' + lineText(tagOf(tags, n, d), (notes[n] || {})[d]))));
   h += '<div class="bt"><div class="lg">' +
     '<span><i style="background:#DCE9FB;color:#1B4F91">A</i>주간 09:00~18:00</span><span><i style="background:#FDEAD2;color:#B4650B">E</i>11:30~22:00</span>' +
     '<span><i style="background:#E7E1F6;color:#5B3E96">C</i>야간 22:00~09:00 (휴게 2시간)</span><span><i style="background:#FBE1E8;color:#B23A5C">B</i>09:00~22:00</span>' +
