@@ -9,7 +9,13 @@ export const DISPOSE_DAYS = 30;
 
 const dayMs = d => Date.parse(d + 'T00:00:00Z');
 export const ageDays = (x, today) => Math.round((dayMs(today) - dayMs(x.date)) / 864e5);
-export const isDone = x => DONE.indexOf(x.act) >= 0;
+// 12/2: 조치 여러 개 고르기 — act 는 ', ' 로 이은 글 (예: '고객요청, 귀중품 보관함'), 하나라도 완료 조치면 조치 완료
+export const SEP = ', ';
+export const actList = a => String((a && typeof a === 'object' ? a.act : a) || '').split(',').map(v => v.trim()).filter(Boolean);
+export const actJoin = arr => ACTS.filter(a => arr.indexOf(a) >= 0).join(SEP);   // 단추 순서대로
+export const actToggle = (act, a) => { const L = actList(act); const i = L.indexOf(a); if (i >= 0) L.splice(i, 1); else L.push(a); return actJoin(L); };
+export const hasDone = act => actList(act).some(a => DONE.indexOf(a) >= 0);
+export const isDone = x => hasDone(x.act);
 export const isValuable = x => x.cat === '귀중품' || !!x.police;
 const tOf = x => Number(x.clientAt) || Number(x.at) || 0;
 export const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : tOf(a) - tOf(b));
@@ -53,6 +59,6 @@ export function check(x) {
   if (!x.room || !(/^\d{3,4}$/.test(x.room) || x.room === '공용')) return '객실 번호(3~4자리) 또는 "공용"을 적어 주세요.';
   if (!String(x.item || '').trim()) return '습득물 내용을 적어 주세요.';
   if (CATS.indexOf(x.cat) < 0) return '분류를 골라 주세요.';
-  if (x.act && ACTS.indexOf(x.act) < 0) return '조치를 골라 주세요.';
+  if (x.act && actList(x.act).some(a => ACTS.indexOf(a) < 0)) return '조치를 골라 주세요.';
   return '';
 }

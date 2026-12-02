@@ -4,7 +4,7 @@ const DONE = ['F/D', '택배', '직접인계', '폐기', '경찰 인계'];
 const DISPOSE = 30, FOOD = 3, PHOTO_KEEP = 90;
 const dayMs = d => Date.parse(d + 'T00:00:00Z');
 const age = (x, today) => Math.round((dayMs(today) - dayMs(x.date)) / 864e5);
-const done = x => DONE.indexOf(x.act) >= 0;
+const done = x => String(x.act || '').split(',').some(a => DONE.indexOf(a.trim()) >= 0);   // 12/2: 조치 여러 개 (', ' 로 이음) — 하나라도 완료면 완료
 const val = x => x.cat === '귀중품' || !!x.police;
 function addDays(d, n) { return new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10); }
 /** list = 대장 줄들 → {police, dispose, food, open} */

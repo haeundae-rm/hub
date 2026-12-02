@@ -5,10 +5,10 @@
 // 읽기: 열 때 한 번 (최근 두 달 + 고른 달, 날짜 한 조건) · 사진은 줄을 눌렀을 때만 (lost_img)
 import * as S from '../../rm/app/store.js';
 import * as XW from '../xlsxw.js?v=2026.11.22-2';
-import { CATS, DONE, KEEP, ACTS, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-2';
-import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-2';
+import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-3';
+import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-3';
 
-const VER = '2026.12.02-2';
+const VER = '2026.12.02-3';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -86,7 +86,7 @@ async function saveEd() {
   readEd();
   ed.room = ed.room === '복도' ? '공용' : ed.room;
   const err = check(ed); if (err) { ed.err = err; draw(); return; }
-  if (ed.act && DONE.indexOf(ed.act) >= 0 && !ed.actDay) ed.actDay = ymd();
+  if (hasDone(ed.act) && !ed.actDay) ed.actDay = ymd();
   if (!ed.act) ed.actDay = '';
   const isNew = !ed.id;
   if (isNew) {
@@ -202,7 +202,7 @@ function editHtml() {
     '<div class="cats">' + CATS.map(c => '<button data-cat="' + c + '" aria-pressed="' + (x.cat === c) + '">' + c + '</button>').join('') + '</div>' +
     '<label class="ck2"><input type="checkbox" id="le-police"' + (x.police ? ' checked' : '') + '> 🚨 경찰 인계 대상 (카드 · 신분증 · 현금 · 고가품)</label>' +
     '<label class="ck2"><input type="checkbox" id="le-chk"' + (x.chk ? ' checked' : '') + '> 확인 (사무실에 실물 받음)</label>' +
-    '<p class="sec2">조치</p><div class="acts8">' + ACTS.map(a => '<button class="' + (DONE.indexOf(a) >= 0 ? 'd' : '') + '" data-act="' + a + '" aria-pressed="' + (x.act === a) + '">' + a + '</button>').join('') + '</div>' +
+    '<p class="sec2">조치 <small style="font-weight:600;color:#888">(여러 개 고를 수 있어요)</small></p><div class="acts8">' + ACTS.map(a => '<button class="' + (DONE.indexOf(a) >= 0 ? 'd' : '') + '" data-act="' + a + '" aria-pressed="' + (actList(x.act).indexOf(a) >= 0) + '">' + a + '</button>').join('') + '</div>' +
     '<div class="g2"><label class="f"><span>조치일 (완료 조치면 오늘로 자동)</span><input class="t" id="le-actDay" type="date" value="' + esc(x.actDay || '') + '"></label>' +
     (x.src === 'app' && x.id ? '<label class="f"><span>접수</span><input class="t" readonly value="' + esc(x.by) + ' (앱)"></label>' : '<label class="f"><span>접수자 (선택)</span><input class="t" id="le-by" maxlength="20" value="' + esc(x.by) + '"></label>') + '</div>' +
     '<label class="f"><span>특이사항</span><input class="t" id="le-memo" maxlength="60" value="' + esc(x.memo) + '" placeholder="예: 고객 연락함, 택배 송장 번호"></label>' +
@@ -259,7 +259,7 @@ document.addEventListener('click', e => {
     if (t.classList.contains('scrim') && e.target !== t) return;
     if (t.hasAttribute('data-edx')) { ed = null; draw(); return; }
     if (t.hasAttribute('data-cat')) { readEd(); ed.cat = t.getAttribute('data-cat'); if (ed.cat === '귀중품') ed.police = true; draw(); return; }
-    if (t.hasAttribute('data-act')) { readEd(); const a = t.getAttribute('data-act'); ed.act = ed.act === a ? '' : a; if (DONE.indexOf(ed.act) >= 0 && !ed.actDay) ed.actDay = ymd(); if (!ed.act) ed.actDay = ''; draw(); return; }
+    if (t.hasAttribute('data-act')) { readEd(); const a = t.getAttribute('data-act'); ed.act = actToggle(ed.act, a); if (hasDone(ed.act) && !ed.actDay) ed.actDay = ymd(); if (!ed.act) ed.actDay = ''; draw(); return; }
     if (t.hasAttribute('data-eds')) { saveEd(); return; }
     if (t.hasAttribute('data-edd')) { delEd(); return; }
     return;
