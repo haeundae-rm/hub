@@ -3,11 +3,11 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.11.30-4';
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.11.30-4';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.03-1';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.03-1';
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.11.30-4';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.03-1';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -150,7 +150,7 @@ const rqOn = () => ((A.rq && A.rq.rules) || []).filter(r => r.on);
 function rqHtml() {
   const esc = H.esc, Q = A.rq, on = rqOn().length;
   return '<div class="asg-tr"><b>📣 오늘 요청</b> <small style="color:var(--muted)">그날만 · 글로 적으면 AI가 규칙으로 바꿔요 · ✅ 누른 것만 배정에 들어가요</small>' +
-    '<textarea id="asrqtext" rows="4" maxlength="1500" style="margin-top:6px;width:100%;box-sizing:border-box;font:inherit;line-height:1.5;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px" placeholder="예) 24층은 노애영 전부, 남는 건 B키 / 23층은 박소연 7개, 정미감 7개 / 단체는 9유닛 이상 최대 5개, 8유닛 이하 최대 3개 / 홍길동 VIP·테마 빼기">' + esc(Q.text) + '</textarea>' +
+    '<textarea id="asrqtext" rows="4" maxlength="1500" style="margin-top:6px;width:100%;box-sizing:border-box;font:inherit;line-height:1.5;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px" placeholder="예) 24층은 노애영 전부, 남는 건 B키 / 23층은 박소연 7개, 정미감 7개 / 단체는 9유닛 이상 최대 5개, 8유닛 이하 최대 3개 / 오륙도 인당 3실 / 홍길동 VIP·테마 빼기">' + esc(Q.text) + '</textarea>' +
     '<button class="big-btn sec" style="margin-top:6px" data-as="rqai"' + (Q.busy ? ' disabled' : '') + '>' + (Q.busy ? 'AI가 읽는 중…' : '🤖 규칙으로 바꾸기') + '</button>' +
     (Q.err ? '<p class="err">' + esc(Q.err) + '</p>' : '') +
     (Q.rules.length ? '<div style="margin-top:8px">' + Q.rules.map((r, i) => '<div class="asg-rq' + (r.on ? ' on' : '') + '"><button data-as="rqon" data-v="' + i + '" aria-pressed="' + !!r.on + '">' + (r.on ? '✅' : '⬜') + '</button><span>' + esc(rqLabel(r)) + (r.warn ? '<small style="display:block;color:var(--warn)">⚠️ ' + esc(r.warn) + '</small>' : '') + '</span><button class="vp-x" data-as="rqdel" data-v="' + i + '" aria-label="빼기">✕</button></div>').join('') +
@@ -937,7 +937,7 @@ function resultHtml() {
     (s.down.length ? '<br>유닛 다운: ' + esc(s.down.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.up.length ? '<br>+1: ' + esc(s.up.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.bMove && s.bMove.length ? '<br>B키 옮기기: ' + esc(s.bMove.map(m => m.b + ' ' + m.from.join('·') + 'F B ' + m.rooms.length + '실 → ' + m.a.join('·') + ((m.shared || []).length ? '(옆 분 ' + m.shared.length + '실)' : '') + ' / ' + m.b + ' 님은 ' + ((m.bFloors || []).length ? m.bFloors.join('·') + 'F' : m.to + 'F')).join(', ')) : '') +
-    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
+    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + ((s.ownNone || []).length ? '<br><span style="color:var(--warn)">본인 층을 못 받은 분: ' + esc(s.ownNone.join(', ')) + ' (그 층 방이 너무 적거나 유닛이 모자람)</span>' : '') + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
     (A.edits && A.edits.length ? '<p class="note">✏️ 고친 것 ' + A.edits.length + '건: ' + esc(A.edits.slice(-5).join(' / ')) + (A.edits.length > 5 ? ' …' : '') + '</p>' : '') +
     '<button class="big-btn sec" style="margin-top:8px" data-as="note">📝 배정 의견 남기기 (이 결과와 같이 저장)</button>' +
     (A.done ? '<p class="note">완성본으로 대조하는 중이라 앱에는 올리지 않아요. 초안을 넣으면 확정 버튼이 생겨요.</p>'
