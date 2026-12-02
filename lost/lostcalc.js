@@ -2,7 +2,7 @@
 // 대장 한 줄 = lost/{id} { date, no, room, item, cat, police, place, note, by, src('app'|'hub'), chk, act, actDay, actBy, memo, clientAt, at }
 // 규칙 (소장님 11/22): 귀중품 · 카드 · 신분증 → 찾아가지 않으면 경찰 인계 / 그 밖은 한 달 보관 뒤 폐기
 export const CATS = ['의류', '잡화', '귀중품', '파손주의', '음식', '기타'];
-export const DONE = ['F/D', '택배', '직접인계', '폐기', '경찰 인계'];            // 조치 완료 (엑셀 대장 '설정' 시트와 같은 뜻 + 경찰 인계)
+export const DONE = ['F/D', '택배', '직접인계', '폐기', '경찰 인계', '고객요청', '직원요청'];   // 조치 완료 (엑셀 대장 '설정' 시트와 같은 뜻 + 경찰 인계 · 12/2 고객요청 · 직원요청)
 export const KEEP = ['귀중품 보관함', '습득물 냉장고', '파손주의 보관함'];      // 보관 위치 (완료 아님)
 export const ACTS = DONE.concat(KEEP);
 export const DISPOSE_DAYS = 30;

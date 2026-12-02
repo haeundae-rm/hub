@@ -1,6 +1,6 @@
 // 🧳 습득물 매일 정리 (2026-11-22) — hub/lost/lostcalc.js 와 같은 셈 (서버용 CommonJS 사본)
 //   ① 처리 대기 수 → meta/lost_sum (허브 첫 화면이 문서 1건만 읽게)  ② 조치 끝나고 3개월(90일) 지난 사진 지우기 (lost_img)
-const DONE = ['F/D', '택배', '직접인계', '폐기', '경찰 인계'];
+const DONE = ['F/D', '택배', '직접인계', '폐기', '경찰 인계', '고객요청', '직원요청'];   // 12/2 고객요청 · 직원요청 추가
 const DISPOSE = 30, FOOD = 3, PHOTO_KEEP = 90;
 const dayMs = d => Date.parse(d + 'T00:00:00Z');
 const age = (x, today) => Math.round((dayMs(today) - dayMs(x.date)) / 864e5);

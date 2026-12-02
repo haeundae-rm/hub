@@ -1,6 +1,6 @@
 // hub/lost/lostxl.js — 🧳 옛 엑셀 「객실 습득물 관리 대장」(1일~31일 시트) → 앱 대장 줄 (2026-11-28 소장님: 11월 어제까지 옮기기)
 // 파일은 이 브라우저에서만 열고 바로 Firestore 로 씀. 같은 파일을 두 번 가져와도 같은 문서에 덮어씀 (id 고정)
-import { CATS, DONE, KEEP } from './lostcalc.js?v=2026.11.22-2';
+import { CATS, DONE, KEEP } from './lostcalc.js?v=2026.12.02-1';
 
 async function inflateRaw(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
 function zipIndex(u8) {
@@ -51,7 +51,7 @@ function hashId(t) { let h1 = 0x811c9dc5, h2 = 0; for (let i = 0; i < t.length; 
 export function catOf(v) { const t = s(v); if (CATS.includes(t)) return t; if (/식품|음식/.test(t) && !/^기타/.test(t)) return '음식'; const f = CATS.find(c => t.startsWith(c)); return f || '기타'; }
 // 조치: 앱 단추와 같은 말로. 못 맞추면 '' + 특이사항으로
 export function actOf(v) { const t = s(v).replace(/[\s.·]/g, '').toUpperCase();
-  if (!t) return ''; if (/^F\/?D$|^프런트|^프론트/.test(t)) return 'F/D'; if (/택배/.test(t)) return '택배'; if (/직접인계|직접전달|인계완료/.test(t)) return '직접인계'; if (/폐기/.test(t)) return '폐기'; if (/경찰/.test(t)) return '경찰 인계';
+  if (!t) return ''; if (/^F\/?D$|^프런트|^프론트/.test(t)) return 'F/D'; if (/택배/.test(t)) return '택배'; if (/직접인계|직접전달|인계완료/.test(t)) return '직접인계'; if (/폐기/.test(t)) return '폐기'; if (/경찰/.test(t)) return '경찰 인계'; if (/고객요청/.test(t)) return '고객요청'; if (/직원요청/.test(t)) return '직원요청';
   if (/귀중품보관/.test(t)) return '귀중품 보관함'; if (/습냉|냉장/.test(t)) return '습득물 냉장고'; if (/파손(주의|위험)?보관/.test(t)) return '파손주의 보관함'; return ''; }
 // 조치일: 날짜 칸 · '11월4일' · '11/4'
 function dayOf(v, y, m) { const t = s(v); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; let q = /(\d{1,2})\s*[월\/.]\s*(\d{1,2})/.exec(t); if (q) return y + '-' + pad(+q[1]) + '-' + pad(+q[2]); return ''; }
