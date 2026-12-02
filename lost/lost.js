@@ -5,10 +5,10 @@
 // 읽기: 열 때 한 번 (최근 두 달 + 고른 달, 날짜 한 조건) · 사진은 줄을 눌렀을 때만 (lost_img)
 import * as S from '../../rm/app/store.js';
 import * as XW from '../xlsxw.js?v=2026.11.22-2';
-import { CATS, DONE, KEEP, ACTS, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-1';
-import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-1';
+import { CATS, DONE, KEEP, ACTS, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-2';
+import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-2';
 
-const VER = '2026.12.02-1';
+const VER = '2026.12.02-2';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },

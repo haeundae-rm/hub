@@ -1,6 +1,6 @@
 // hub/lost/lostxl.js — 🧳 옛 엑셀 「객실 습득물 관리 대장」(1일~31일 시트) → 앱 대장 줄 (2026-11-28 소장님: 11월 어제까지 옮기기)
 // 파일은 이 브라우저에서만 열고 바로 Firestore 로 씀. 같은 파일을 두 번 가져와도 같은 문서에 덮어씀 (id 고정)
-import { CATS, DONE, KEEP } from './lostcalc.js?v=2026.12.02-1';
+import { CATS, DONE, KEEP } from './lostcalc.js?v=2026.12.02-2';
 
 async function inflateRaw(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
 function zipIndex(u8) {
