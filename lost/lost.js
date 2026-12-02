@@ -5,10 +5,10 @@
 // 읽기: 열 때 한 번 (최근 두 달 + 고른 달, 날짜 한 조건) · 사진은 줄을 눌렀을 때만 (lost_img)
 import * as S from '../../rm/app/store.js';
 import * as XW from '../xlsxw.js?v=2026.11.22-2';
-import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-3';
-import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-3';
+import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-4';
+import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-4';
 
-const VER = '2026.12.02-3';
+const VER = '2026.12.02-4';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -241,8 +241,11 @@ function draw() {
       sec('🍱 음식 3일 지남', '습득물 냉장고', T.food) +
       sec('✋ 확인 안 한 접수', '오늘 · 어제 — 실물을 받았으면 [확인]', T.unchecked);
   }
+  // 12/2: 다시 그려도 스크롤 그대로 (조치 단추 누르면 창이 맨 위로 튀던 것)
+  const op = document.querySelector('#sheet .panel'), pTop = op ? op.scrollTop : 0, wTop = window.scrollY;
   $('#main').innerHTML = h;
   $('#sheet').innerHTML = imp ? impHtml() : ed ? editHtml() : '';
+  { const np = document.querySelector('#sheet .panel'); if (op && np) np.scrollTop = pTop; if (window.scrollY !== wTop) window.scrollTo(0, wTop); }
   { const mb = document.querySelector('.mons [aria-pressed="true"]'); if (mb && mb.parentNode.scrollWidth > mb.parentNode.clientWidth) mb.parentNode.scrollLeft = mb.offsetLeft - mb.parentNode.clientWidth / 2; }   // 달이 많아지면 고른 달이 보이게
 }
 
