@@ -137,8 +137,10 @@ export function hkSnap(p, rs) {
   Object.keys(months).forEach(m => { if (!months[m]) delete months[m]; });
   return { name: p.name, hire: p.hire || '', minus: Number(p.minus) || 0, pre: !!p.pre, months, unpaid, paid };
 }
+export const PARTS = ['하우스', '미화', '사우나'];
 async function publishHk() {
-  const hk = people.filter(p => p.grp === 'hk' && p.target && (!p.quit || p.quit >= L.today()));
+  // 하우스키퍼 「연차 현황」 이름 고르기엔 하우스 파트 + 4자리를 정한 분만 (12/3 미화 · 사우나가 들어와도 하우스키퍼 화면은 그대로)
+  const hk = people.filter(p => p.grp === 'hk' && p.target && (!p.quit || p.quit >= L.today()) && ((p.part || '하우스') === '하우스' || /^\d{4}$/.test(p.hkPin || '')));
   const list = hk.filter(p => /^\d{4}$/.test(p.hkPin || ''));
   const by = {}; Object.keys(recs).forEach(id => { const x = recs[id]; (by[x.pid] = by[x.pid] || []).push(x); });
   const docs = {};
@@ -167,11 +169,12 @@ async function savePerson(p, orig, asOf) {
   if (clash.length) throw new Error(clash.join(', ') + ' 은(는) 이미 다른 분의 이름(또는 같은 사람)으로 쓰이고 있어요.');
   const pid = cur ? cur.pid : newPid();
   const grp = p.grp === 'hk' ? 'hk' : '', hkPin = grp ? String(p.hkPin || '').trim() : '';
+  const part = grp ? (PARTS.indexOf(p.part) >= 0 ? p.part : '하우스') : '';   // 12/3 하우스키핑 안 파트 (하우스 · 미화 · 사우나) — 대장 한 장에 같이
   if (hkPin && !/^\d{4}$/.test(hkPin)) throw new Error('연차 현황 비밀번호는 숫자 4자리로 적어 주세요.');
   if (hkPin && people.some(x => x !== cur && x.grp === 'hk' && x.hkPin === hkPin)) throw new Error('다른 하우스키퍼와 같은 비밀번호예요. 다른 4자리로 정해 주세요.');
   await S.set('leave_people/' + pid, { name, hire, pre: !!p.pre, target, quit: L.ymd(p.quit), alias, emp: String(p.emp || '').trim().slice(0, 30),
     birth: L.ymd(p.birth) || String(p.birth || '').trim().slice(0, 20), phone: String(p.phone || '').trim().slice(0, 20), minus: Number(p.minus) || 0,
-    memo: String(p.memo || '').trim().slice(0, 200), grp, hkPin, upd: S.SERVER_TIME, by: who() });
+    memo: String(p.memo || '').trim().slice(0, 200), grp, part, hkPin, upd: S.SERVER_TIME, by: who() });
   return after(asOf);
 }
 function addRec(pid, name, ym, days, kind, memo, by) {

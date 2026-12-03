@@ -1,11 +1,13 @@
 // hub/leave/hkimp.js — 하우스키핑 연차관리대장(.xlsx) → 연차 명단(grp 'hk') · 연차기록 가져오기 (2026-11-21)
 // 대장 모양: 첫 시트, '성  명' 줄(머리) 위 줄에 '2019년' 같은 해, 머리 줄에 1~12 월 · C 성명 · D 직무 · E 입사일자 · CY (예상)발생연차
 //   숨긴 줄(환경 등)과 '사우나' 칸은 기본으로 빼고, 화면에서 고른 분만 가져옴
+//   12/3 소장님 「하우스 · 미화 · 사우나 한 대장으로」: 파트를 하우스 · 미화(환경) · 사우나로 나눠 같이 가져옴 (leave_people.part)
+//        → 미화 · 사우나는 기본으로 고름, 이미 앱에 있는 분은 기본으로 안 고름 (고친 연차 기준일을 대장 값으로 덮지 않게)
 // 발생 연차는 대장 값을 쓰지 않고 앱이 입사일로 다시 계산 (leave.js gen — 룸메이드 선지급제와 같은 규칙) → 대장 발생 칸의 틀린 값은 자동으로 바로잡힘
 // 사용은 달마다 대장 값과 지금 기록의 차이만 한 줄씩 더함 (leave_recs 는 쌓기만) → 다시 가져와도 두 번 들어가지 않음
 // 파일은 이 PC 브라우저에서만 열고 바로 Firestore 로 씀 (다른 곳에 안 보냄)
-import { _int as I } from './api.js?v=2026.12.03-13';
-import { readSheets } from './import.js?v=2026.12.03-13';
+import { _int as I } from './api.js?v=2026.12.03-14';
+import { readSheets } from './import.js?v=2026.12.03-14';
 const { S, L, cleanName } = I;
 
 const isT = v => v && typeof v === 'object' && 't' in v;
@@ -54,12 +56,19 @@ export function parseLedger(rows, asOf) {
     const mh = /^\(?\s*11\s*-\s*(\d+)\s*\)/.exec(gf.replace(/^=/, ''));   // 대장의 '(11-3)+15…' = 첫해 월차 빼기
     if (!hire) warn.push('입사일이 없어요');
     if (cGen >= 0 && gv == null) warn.push('대장 발생 칸이 비어 있어요');
-    const pick = !r.hidden && !/사우나|환경/.test(part);
-    people.push({ row: r.r, part, name, job: String(r[cJob] || '').trim(), hire, months, used, ledgerGen: gv, ledgerF: gf, minusHint: mh ? Number(mh[1]) : 0, hidden: !!r.hidden, pick, warn });
+    const kind = partKind(part), pick = kind !== '하우스' || !r.hidden;
+    people.push({ row: r.r, part, kind, name, job: String(r[cJob] || '').trim(), hire, months, used, ledgerGen: gv, ledgerF: gf, minusHint: mh ? Number(mh[1]) : 0, hidden: !!r.hidden, pick, warn });
   });
   // 11/21 소장님: 첫해 빼기는 정책이 바뀌어 안 함 → 기본 0 (대장 수식에서 읽은 값은 참고로만 보여 줌)
   people.forEach(p => { p.minus = 0; p.base = p.hire; p.dropPre = false; p.calc = calc(p, asOf); });
   return { people, months: cols.map(c => mcol[c]) };
+}
+/** 대장 파트 글자 → 하우스 · 미화 · 사우나 */
+export function partKind(t) { t = String(t || ''); return /사우나/.test(t) ? '사우나' : /환경|미화/.test(t) ? '미화' : '하우스'; }
+/** 이미 앱 하우스키핑 명단에 있는 분은 기본으로 안 고름 */
+export function markHave(R, people) {
+  R.people.forEach(p => { p.have = people.some(x => x.grp === 'hk' && (x.name === p.name || (x.alias || []).indexOf(p.name) >= 0)); if (p.have) p.pick = false; });
+  return R;
 }
 /** 가져올 달 (연차 기준일 전 달은 dropPre 일 때 뺌) */
 export function monthsOf(p) {
@@ -95,7 +104,7 @@ export function plan(R, people, recs) {
     // 연차 기준일이 대장 입사일과 다르면 (일용 → 하우스키퍼 전향) 앱 입사일 칸 = 연차 기준일, 실제 입사일은 메모에
     const memo = base !== p.hire ? '대장 입사 ' + p.hire + ' · 연차 기준 ' + base + (p.job ? ' · ' + p.job : '') : o.memo || (p.job ? '직무 ' + p.job : '');
     const doc = { name: p.name, hire: base, pre: true, target: true, quit: o.quit || '', alias: o.alias || [], emp: o.emp || '', birth: o.birth || '', phone: o.phone || '',
-      minus: Number(p.minus) || 0, memo, grp: 'hk', hkPin: o.hkPin || '' };
+      minus: Number(p.minus) || 0, memo, grp: 'hk', part: p.kind || partKind(p.part), hkPin: o.hkPin || '' };
     (hk ? out.upd : out.add).push({ pid, doc });
     // 달마다 차이만 (지금 기록의 '연차' 합 → 대장 값)
     const cur = {};

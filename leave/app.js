@@ -1,8 +1,8 @@
 // hub/leave/app.js — 연차 관리 시작 · 휴대폰 승인 탭 · 옮기기 탭 (2026-11-18)
 // 나머지 화면(현황 · 신청서 · 월 사용 입력 · 명단 · 대장 출력)은 index.html 안 옛 LeavePage 코드 그대로
-import * as A from './api.js?v=2026.12.03-13';
+import * as A from './api.js?v=2026.12.03-14';
 
-const VER = '2026.12.03-13';
+const VER = '2026.12.03-14';
 const EMAILS = ['unieshaeundae+admin@gmail.com', 'unieshaeundae+sub@gmail.com'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -146,7 +146,7 @@ function runCheck() {
 const n1 = v => String(Math.round(Number(v || 0) * 10) / 10);
 function hkHtml() {
   let h = '<div class="card imp-step"><h2>🧹 하우스키핑 연차 대장 가져오기</h2>' +
-    '<p class="muted" style="margin:0">하우스키핑 연차관리대장 엑셀을 고르면 이 PC 안에서만 읽어요. 숨긴 줄(환경)과 사우나는 빼 두었어요 — 가져올 분만 체크하세요.<br>발생 연차는 대장 숫자를 쓰지 않고 <b>연차 기준일로 다시 계산</b>해요 (첫해 매달 1개 · 1년 15 · 2년 15 · 3년 16 …). 대장 발생과 다르면 빨간색으로 보여요.<br>일용으로 일하다 하우스키퍼로 바뀐 분은 <b>연차 기준일</b>을 바뀐 날로 고쳐 주세요 (예: 2025-05-01). 첫해 빼기는 기본 0이에요.</p>' +
+    '<p class="muted" style="margin:0">하우스키핑 연차관리대장 엑셀을 고르면 이 PC 안에서만 읽어요. <b>하우스 · 미화(환경) · 사우나</b>를 파트별로 같이 가져와요 — 이미 앱에 있는 분과 숨긴 줄(미화 · 사우나 빼고)은 체크를 빼 두었어요. 가져올 분만 체크하세요.<br>발생 연차는 대장 숫자를 쓰지 않고 <b>연차 기준일로 다시 계산</b>해요 (첫해 매달 1개 · 1년 15 · 2년 15 · 3년 16 …). 대장 발생과 다르면 빨간색으로 보여요.<br>일용으로 일하다 하우스키퍼로 바뀐 분은 <b>연차 기준일</b>을 바뀐 날로 고쳐 주세요 (예: 2025-05-01). 첫해 빼기는 기본 0이에요.</p>' +
     '<div class="row"><input type="file" id="hki-file" accept=".xlsx" hidden><button class="btn pri" id="hki-file-btn">대장 엑셀 고르기</button><span class="muted">' + esc(hki && hki.file || '') + '</span></div></div>';
   if (hki && hki.err) h += '<div class="card"><p class="err" style="margin:0;white-space:pre-line">' + esc(hki.err) + '</p></div>';
   if (hki && hki.read) {
@@ -154,7 +154,7 @@ function hkHtml() {
     h += '<div class="card imp-step"><h2>읽은 내용 · ' + esc(R.sheet) + ' · 오늘 기준</h2><div class="tw"><table class="imp-tbl"><thead><tr><th></th><th>성명</th><th>파트</th><th>대장 입사일</th><th>연차 기준일</th><th>사용 합계</th><th>대장 발생</th><th>앱 발생</th><th>첫해 빼기</th><th>앱 잔여</th><th>확인할 것</th></tr></thead><tbody>' +
       R.people.map((p, i) => {
         const c = p.calc, diff = p.ledgerGen != null && p.ledgerGen !== c.gen;
-        return '<tr class="' + (p.pick && (diff || p.warn.length) ? 'bad' : '') + '" style="' + (p.pick ? '' : 'opacity:.5') + '"><td><input type="checkbox" data-hkpick="' + i + '"' + (p.pick ? ' checked' : '') + '></td><td><b>' + esc(p.name) + '</b>' + (p.hidden ? ' <small class="muted">(숨긴 줄)</small>' : '') + '</td><td>' + esc(p.part) + '</td><td>' + esc(p.hire) + '</td>' +
+        return '<tr class="' + (p.pick && (diff || p.warn.length) ? 'bad' : '') + '" style="' + (p.pick ? '' : 'opacity:.5') + '"><td><input type="checkbox" data-hkpick="' + i + '"' + (p.pick ? ' checked' : '') + '></td><td><b>' + esc(p.name) + '</b>' + (p.hidden ? ' <small class="muted">(숨긴 줄)</small>' : '') + '</td><td>' + esc(p.kind || p.part) + (p.kind && p.part && p.part !== p.kind ? ' <small class="muted">(' + esc(p.part) + ')</small>' : '') + (p.have ? ' <small class="muted">· 앱에 있음</small>' : '') + '</td><td>' + esc(p.hire) + '</td>' +
           '<td><input data-hkbase="' + i + '" type="date" value="' + esc(p.base || '') + '" class="btn" style="padding:4px 6px' + (p.base !== p.hire ? ';border-color:var(--accent);color:var(--accent)' : '') + '"></td>' +
           '<td>' + n1(c.used) + '</td><td>' + (p.ledgerGen == null ? '<span class="neg">빈 칸</span>' : n1(p.ledgerGen)) + '</td><td><b' + (diff ? ' class="neg"' : '') + '>' + n1(c.gen) + '</b></td>' +
           '<td><input data-hkminus="' + i + '" type="number" min="0" max="11" value="' + (p.minus || '') + '" style="width:52px" class="btn"></td><td><b' + (c.remain < 0 ? ' class="neg"' : '') + '>' + n1(c.remain) + '</b></td>' +
@@ -188,7 +188,7 @@ document.addEventListener('change', async e => {
   P().render();
   try {
     const X = await import('./hkimp.js?v=' + VER);
-    hki.read = await X.read(new Uint8Array(await f.arrayBuffer()), hki.asOf);
+    hki.read = X.markHave(await X.read(new Uint8Array(await f.arrayBuffer()), hki.asOf), (P().D() || {}).people || []);
     hki.X = X;
   } catch (err) { console.warn(err); hki.err = '대장을 읽지 못했어요: ' + (err && err.message || err); }
   P().render();
