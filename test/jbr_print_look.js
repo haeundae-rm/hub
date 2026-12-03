@@ -36,13 +36,13 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() } };
     pv.style.display = ''; pv.style.width = ''; return o; });
   const listed = await p.evaluate(() => [...document.querySelectorAll('#pv .qcutl td:first-child')].map(t => t.textContent));
   const lost = cut.filter(r => !listed.includes(r));
-  console.log((lost.length ? '❌ 잘렸는데 3쪽 목록에 없음: ' + lost.join(', ') : '✅ 메모 잘림 없음') + ' (3쪽 전문 목록 ' + listed.length + '실: ' + listed.join(', ') + ')');
+  console.log((lost.length ? '❌ 잘렸는데 4쪽 목록에 없음: ' + lost.join(', ') : '✅ 메모 잘림 없음') + ' (4쪽 전문 목록 ' + listed.length + '실: ' + listed.join(', ') + ')');
   await p.emulateMedia({ media: 'print' });
   await p.pdf({ path: path.join(OUT, 'print.pdf'), preferCSSPageSize: true, printBackground: true });
   const n = +execFileSync('pdfinfo', [path.join(OUT, 'print.pdf')]).toString().match(/Pages:\s+(\d+)/)[1];
-  console.log((n === 3 ? '✅' : '❌') + ' 인쇄 쪽 수 ' + n);
+  console.log((n === 4 ? '✅' : '❌') + ' 인쇄 쪽 수 ' + n);
   execFileSync('pdftoppm', ['-r', '130', '-png', path.join(OUT, 'print.pdf'), path.join(OUT, 'pg')]);
-  // 월 전체 엑셀도 (날짜 시트 = 같은 3쪽) → LibreOffice PDF
+  // 월 전체 엑셀도 (날짜 시트 = 같은 4쪽) → LibreOffice PDF
   await p.emulateMedia({ media: 'screen' });
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlm]')]); const fx = path.join(OUT, 'month.xlsx'); await dl.saveAs(fx);
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ 오류 없음');
@@ -50,6 +50,6 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() } };
   execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', OUT, fx], { stdio: 'ignore' });
   const xt = execFileSync('pdftotext', ['-layout', path.join(OUT, 'month.pdf'), '-']).toString().split('\f');
   const mine = xt.map((t, k) => [k + 1, t]).filter(([, t]) => /정비보고서 2026-11-26/.test(t));
-  console.log((mine.length === 3 ? '✅' : '❌') + ' 엑셀 11/26 시트 ' + mine.length + '쪽 (PDF ' + mine.map(x => x[0]).join(',') + '쪽)' + (/객실 메모 전문/.test(mine.map(x => x[1]).join('')) ? ' · 메모 전문 표 있음' : ''));
+  console.log((mine.length === 4 ? '✅' : '❌') + ' 엑셀 11/26 시트 ' + mine.length + '쪽 (PDF ' + mine.map(x => x[0]).join(',') + '쪽)' + (/객실 메모 전문/.test(mine.map(x => x[1]).join('')) ? ' · 메모 전문 표 있음' : ''));
   if (mine.length) execFileSync('pdftoppm', ['-r', '110', '-f', String(mine[0][0]), '-l', String(mine[mine.length - 1][0]), '-png', path.join(OUT, 'month.pdf'), path.join(OUT, 'xl')]);
 })();
