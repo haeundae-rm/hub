@@ -29,7 +29,7 @@ for (const d in OFF) { const ds = '2026-11-' + String(d).padStart(2, '0'); SEED[
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return r.fulfill({ status: 404, body: 'nf' });
     r.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) }); });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('dialog', d => d.accept());
-  const KT = () => p.evaluate(() => { const k = window.__seed['jbr/cfg-2026-11'].kt; if (!k) return null; const ar = (L, f) => (L || []).map(a => Array.isArray(a) ? 'NESTED' : f(a)); return { mk: ar(k.mk, a => [a.n, a.d, a.v]), gb: ar(k.gb, a => [a.n, a.g]), io: ar(k.io, a => [a.n, a.h, a.q]) }; });   // 저장본 {n,d,v} (12/1)
+  const KT = () => p.evaluate(() => { const k = (window.__seed['jbr/cfg-2026-11'] || {}).kt; if (!k) return null; const ar = (L, f) => (L || []).map(a => Array.isArray(a) ? 'NESTED' : f(a)); return { mk: ar(k.mk, a => [a.n, a.d, a.v]), gb: ar(k.gb, a => [a.n, a.g]), io: ar(k.io, a => [a.n, a.h, a.q]) }; });   // 저장본 {n,d,v} (12/1)
   const SH = process.env.SHOTS || '/tmp/att_hr_shots'; fs.mkdirSync(SH, { recursive: true });
   await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('[data-jwho="1"]', { timeout: 8000 });
   await p.click('[data-jwho="1"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');
@@ -57,13 +57,43 @@ for (const d in OFF) { const ds = '2026-11-' + String(d).padStart(2, '0'); SEED[
     const bx = await p.$('.kti'); await bx.scrollIntoViewIfNeeded(); await p.screenshot({ path: SH + '/1_확인할사람_' + w + '.png', clip: await (async () => { const r = await bx.boundingBox(); return { x: 0, y: Math.max(0, r.y - 10), width: w, height: Math.min(950 - Math.max(0, r.y - 10), r.height + 420) }; })() });
     const ov = await p.$$eval('.kti .ktir', xs => xs.some(x => x.scrollWidth > x.clientWidth + 1)); ok(!ov, w + 'px: 확인 칸 넘치지 않음'); }
   await p.setViewportSize({ width: 1500, height: 950 }); await sleep(200);
-  console.log('② 교육으로 채우기');
-  await p.click('[data-ktedu="나래"]'); await sleep(300);
-  let cfg = await KT();
-  ok(cfg && [4, 5, 6].every(d => cfg.mk.some(a => a[0] === '나래' && a[1] === d && a[2] === '교육')), '저장: 나래 11/4 · 5 · 6 교육');
-  na = await col('나래'); ok(na.body[3] === '교육' && na.body[5] === '교육' && na.foot['근무일수'] === '7' && na.foot['연차 · 교육 등'] === '3', '나래 근무 4 → 7 (교육 3일 출근으로 셈)');
-  L = await line('나래'); ok(L && L.ok && /교육 3일 들어감/.test(L.t), '나래 줄 ✓ 「교육 3일 들어감」');
-  await p.click('[data-ktedu="바다"]'); await sleep(300); ba = await col('바다'); ok(ba.body[4] === '교육' && ba.foot['근무일수'] === '2', '바다 교육 2일 → 근무 2 (교육비 대상)');
+  console.log('② 교육으로 처리하기 → 며칠?');
+  await p.click('[data-ktedu="나래"]'); await sleep(250);
+  let ask = await p.$$eval('.ktask', xs => xs.map(x => x.innerText));
+  ok(ask.length === 1 && /교육을 며칠 하셨나요\?/.test(ask[0]) && /1일[^]*2일[^]*3일/.test(ask[0]) && !/4일/.test(ask[0]) && /입사일 11\/4부터/.test(ask[0]), '「교육을 며칠 하셨나요?」 1~3일 · 교육 없음 · 취소');
+  cfg = await KT(); ok(!cfg || !(cfg.mk || []).some(a => a[0] === '나래'), '묻기만 하고 아직 저장 안 함');
+  for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 950 }); await sleep(250);
+    const bx = await p.$('.kti'); await bx.scrollIntoViewIfNeeded(); const r = await bx.boundingBox(); await p.screenshot({ path: SH + '/3_며칠_' + w + '.png', clip: { x: 0, y: Math.max(0, r.y - 10), width: w, height: Math.min(950 - Math.max(0, r.y - 10), r.height + 20) } });
+    ok(!(await p.$$eval('.kti .ktir', xs => xs.some(x => x.scrollWidth > x.clientWidth + 1))), w + 'px: 며칠 묻는 칸 넘치지 않음'); }
+  await p.setViewportSize({ width: 1500, height: 950 }); await sleep(200);
+  await p.click('[data-ktedn="나래:2"]'); await sleep(300);
+  cfg = await KT();
+  ok([4, 5].every(d => cfg.mk.some(a => a[0] === '나래' && a[1] === d && a[2] === '교육')) && cfg.mk.some(a => a[0] === '나래' && a[1] === 6 && a[2] === '휴'), '2일 → 11/4 · 5 교육 · 11/6 휴 저장');
+  na = await col('나래'); ok(na.body[3] === '교육' && na.body[4] === '교육' && na.body[5] === '휴' && na.foot['근무일수'] === '6' && na.foot['연차 · 교육 등'] === '2', '나래 표: 교육 교육 휴 · 근무 6 · 연차·교육 2');
+  const sameCol = await p.$$eval('table.kt', (t) => { const T = t[0], hd = [...T.tHead.rows[0].cells].map(c => c.childNodes[0].textContent.trim()), j = hd.indexOf('나래'), k = hd.indexOf('다솜');
+    const a = T.tBodies[0].rows[5].cells[j], b = T.tBodies[0].rows[7].cells[k], g = x => { const s = getComputedStyle(x); return [x.className.replace(/\s*on\b/, ''), s.color].join('|'); }; return [g(a), g(b)]; });
+  ok(sameCol[0] === sameCol[1], '넣은 「휴」 = 원래 휴 칸과 같은 모양 · 글자색 (' + sameCol.join(' / ') + ')');
+  L = await line('나래'); ok(L && L.ok && /교육 2일 · 휴 1일 들어감/.test(L.t) && /일수 고치기/.test(L.t), '나래 줄 ✓ 「교육 2일 · 휴 1일 들어감」 · 일수 고치기');
+  await p.screenshot({ path: SH + '/4_교육2일_휴.png' });
+  await p.click('[data-ktedu="나래"]'); await sleep(250); await p.click('[data-ktedn="나래:3"]'); await sleep(300);
+  na = await col('나래'); cfg = await KT(); ok(na.body[5] === '교육' && na.foot['근무일수'] === '7' && na.foot['연차 · 교육 등'] === '3' && !cfg.mk.some(a => a[0] === '나래' && a[2] === '휴'), '일수 고치기 3일 → 교육 3 · 휴 없음 · 근무 7');
+  await p.click('[data-ktedu="바다"]'); await sleep(250); await p.click('[data-ktedn="바다:2"]'); await sleep(300); ba = await col('바다'); ok(ba.body[4] === '교육' && ba.foot['근무일수'] === '2', '바다 교육 2일 → 근무 2 (교육비 대상)');
+  console.log('②-2 칸 단추: 공가 · 출장 빠짐 · 휴무');
+  const cell = async (n, d) => { const j = await p.$$eval('table.kt', (t, n) => [...t[0].tHead.rows[0].cells].map(c => c.childNodes[0].textContent.trim()).indexOf(n), n); await p.click('table.kt tbody tr:nth-child(' + d + ') td:nth-child(' + (j + 1) + ')'); await sleep(200); };
+  await cell('가람', 2);
+  const btns = await p.$$eval('#ktpop button[data-ktset]', xs => xs.map(x => x.innerText.trim()));
+  ok(!btns.includes('공가') && !btns.includes('출장') && btns.includes('휴무') && btns.includes('대체휴무'), '단추: ' + btns.join(' '));
+  await p.screenshot({ path: SH + '/5_휴무단추.png', clip: await p.$eval('#ktpop', x => { const r = x.getBoundingClientRect(); return { x: r.x - 10, y: r.y - 10, width: r.width + 20, height: r.height + 20 }; }) });
+  let ga0 = await col('가람'); await p.click('#ktpop [data-ktset="휴"]'); await sleep(300);
+  ga = await col('가람'); cfg = await KT();
+  ok(ga.body[1] === '휴' && +ga.foot['근무일수'] === +ga0.foot['근무일수'] - 1 && +ga.foot['휴무일수'] === +ga0.foot['휴무일수'] + 1 && cfg.mk.some(a => a[0] === '가람' && a[1] === 2 && a[2] === '휴'), '가람 11/2 휴무 → 「휴」 · 근무 −1 · 휴무 +1');
+  const cl = await p.$$eval('table.kt', t => { const T = t[0], j = [...T.tHead.rows[0].cells].map(c => c.childNodes[0].textContent.trim()).indexOf('가람'); return T.tBodies[0].rows[1].cells[j].className; });
+  ok(/\bkh\b/.test(cl), '휴무 칸 = 다른 휴 칸과 같은 모양 (kh)');
+  { const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlc="att"]')]); await dl.saveAs(SH + '/근태_휴무.xlsx');
+    const py = require('child_process').spawnSync('python3', ['-c', "import openpyxl,sys;ws=openpyxl.load_workbook(sys.argv[1])['근태현황'];h=[r for r in ws.iter_rows() if r[0].value=='일자'][0];j=[c.value for c in h].index('가람');r=[r for r in ws.iter_rows() if r[0].value=='11/2'][0];c=r[j];print(c.value,'|',c.number_format,'|',c.font.color.rgb if c.font.color else '')", SH + '/근태_휴무.xlsx'], { encoding: 'utf8' });
+    const xo = (py.stdout || py.stderr).trim(); ok(/^0 \|.*휴/.test(xo), '엑셀 가람 11/2 = 0 (「휴」로 보임 · 다른 휴 칸과 같은 모양) → ' + xo); }
+  await cell('가람', 2); ok(await p.$eval('#ktpop [data-ktset="휴"]', x => x.classList.contains('on')) && !!(await p.$('#ktpop .del')), '휴무 칸 다시 누르면 「휴무」 켜짐 · 지우기 있음');
+  await p.click('#ktpop .del'); await sleep(300); ga = await col('가람'); ok(ga.body[1] === ga0.body[1], '지우기 → 원래 정비 유닛으로');
   console.log('③ 퇴사일 맞추기');
   await p.click('[data-ktqlw="다솜"]'); await sleep(300); cfg = await KT();
   ok(cfg.io.some(a => a[0] === '다솜' && a[1] === '2020-01-01' && a[2] === '2026-11-07'), '다솜 퇴사일 → 마지막 정비일 11/7 저장 (입사일 그대로)');
