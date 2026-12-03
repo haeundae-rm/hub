@@ -63,15 +63,16 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await F().evaluate(() => { window.__fakeAsgAI = async p => { window.__rqPrompt = p; return { rules: [
     { t: 'floor', floor: 20, parts: [{ name: '가람', n: 3 }, { name: '정미감', n: 2 }] },
     { t: 'no', names: ['나래'], what: ['vip', 'theme', 'zzz'] },
-    { t: 'grp', uMin: 9, max: 4 }, { t: 'floors', name: '다솜', max: 9 }, { t: 'xx' } ], unknown: ['독립 메이드 000 빼기'] }; }; });
+    { t: 'grp', uMin: 9, max: 4 }, { t: 'cook', max: 3 }, { t: 'floors', name: '다솜', max: 9 }, { t: 'xx' } ], unknown: ['독립 메이드 000 빼기'] }; }; });
   await fr.locator('#asrqtext').fill('20층은 가람 3개, 정미감 2개\n나래 VIP 테마 빼기\n단체는 9유닛 이상 최대 4개\n독립 메이드 000 빼기');
   await fr.locator('#asp [data-as="rqai"]').click(); await sleep(400);
   const t1 = await fr.locator('#asp').innerText();
   ok(/가람 · 나래 · 다솜 · 라온|가람 9/.test(await F().evaluate(() => window.__rqPrompt)) && /20층은 가람/.test(await F().evaluate(() => window.__rqPrompt)), 'AI 에 출근자 · 요청 글이 같이 감');
   const chips = await fr.locator('#asp .asg-rq').allInnerTexts();
-  ok(chips.length === 3, '규칙 칩 3개 (모양 틀린 2개는 버림) — ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' / '));
+  ok(chips.length === 4, '규칙 칩 4개 (모양 틀린 2개는 버림) — ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' / '));
   ok(/20층: 가람 3실, 정미감 2실 먼저/.test(chips[0]) && /정미감 님은 오늘 출근자에 없어요/.test(chips[0]), '층 나누기 칩 + 출근 안 한 이름 경고');
   ok(/나래: VIP·테마 빼기/.test(chips[1]) && /인계 9유닛 이상 분은 단체 4실까지/.test(chips[2]), '빼기 · 단체 상한 칩 (없는 종류 zzz 는 뺌)');
+  ok(/오륙도\(취사 FOR\): 한 분 3실까지/.test(chips[3]), '오륙도(취사) 상한 칩 (12/3)');
   ok(/못 바꾼 줄[\s\S]*독립 메이드 000 빼기/.test(t1) && /규칙 2개는 뜻이 분명하지 않아 뺐어요/.test(t1), '못 알아들은 줄 따로 보여 줌');
   ok(/아직 들어간 규칙 없어요/.test(t1) && await fr.locator('#asp .asg-rq.on').count() === 0, '처음엔 모두 ⬜ (확인 전엔 안 들어감)');
   await p.screenshot({ path: SHOT + '/rq_1_칩_' + (process.env.W || 1500) + '.png' });
@@ -79,9 +80,9 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await fr.locator('#asp [data-as="rqon"][data-v="0"]').click(); await fr.locator('#asp [data-as="rqon"][data-v="1"]').click(); await sleep(100);
   ok(await fr.locator('#asp .asg-rq.on').count() === 2 && /✅ 2개 들어가요/.test(await fr.locator('#asp').innerText()), '두 개 ✅');
   await fr.locator('#asp [data-as="rqdel"][data-v="2"]').click(); await sleep(100);
-  ok(await fr.locator('#asp .asg-rq').count() === 2, '✕ 로 칩 지우기');
+  ok(await fr.locator('#asp .asg-rq').count() === 3, '✕ 로 칩 지우기');
   const rq = await F().evaluate(() => JSON.parse(localStorage.getItem('asg_req')));
-  ok(rq && rq.date && rq.rules.length === 2 && rq.rules.every(r => r.on) && /가람 3개/.test(rq.text), '이 휴대폰에 날짜별로 기억');
+  ok(rq && rq.date && rq.rules.length === 3 && rq.rules.filter(r => r.on).length === 2 && /가람 3개/.test(rq.text), '이 휴대폰에 날짜별로 기억');
   const force = fr.locator('#asp [data-as="force"]'); if (await force.count()) await force.click();
   await fr.locator('#asp [data-as="run"]').click(); await sleep(200); const ay = fr.locator('#asp [data-as="askyes"]'); if (await ay.count()) await ay.click();
   await fr.locator('#asp [data-as="note"]').waitFor({ timeout: 180000 });
