@@ -97,10 +97,12 @@ export function hrRows(staff, M, note, today) {
     const isIn = !!p.hired && p.hired >= a && p.hired <= b, isOut = !!p.left && p.left >= a && p.left <= b;
     if (!isIn && !isOut) return;
     const n = notes[p.id] || {};
-    out.push({ id: p.id, dept: p.job || '', name: p.name || '', hired: p.hired || '', left: p.left || '', state: p.status === '퇴사' || (p.left && p.left < td) ? '퇴사' : (p.status || '재직'), isIn, isOut, reason: n.reason || '', memo: n.memo || '', docs: docsNorm(n.docs) || docsNorm(p.docs), docsSrc: n.docs ? '허브' : p.docs ? '입퇴사 앱' : '' });
+    const ro = resignOnly({ isIn, isOut, hired: p.hired, left: p.left, hrId: p.hrId || '' });
+    out.push({ id: p.id, dept: p.job || '', name: p.name || '', hired: p.hired || '', left: p.left || '', state: p.status === '퇴사' || (p.left && p.left < td) ? '퇴사' : (p.status || '재직'), isIn, isOut, reason: n.reason || '', memo: n.memo || '', resignOnly: ro, docs: ro ? RESIGN_DOCS : docsNorm(n.docs) || docsNorm(p.docs), docsSrc: ro ? '기존 직원 퇴사' : n.docs ? '허브' : p.docs ? '입퇴사 앱' : '' });
   });
   ((note && note.hrx) || []).forEach((x, i) => {
-    out.push(Object.assign({ id: 'x' + i, manual: true, docsSrc: x.docs ? '허브' : '', isIn: !!x.hired && x.hired >= a && x.hired <= b, isOut: !!x.left && x.left >= a && x.left <= b }, x, { docs: docsNorm(x.docs) }));
+    const isIn = !!x.hired && x.hired >= a && x.hired <= b, isOut = !!x.left && x.left >= a && x.left <= b, ro = !x.docs && resignOnly({ isIn, isOut, hired: x.hired, left: x.left });
+    out.push(Object.assign({ id: 'x' + i, manual: true, docsSrc: x.docs ? '허브' : ro ? '기존 직원 퇴사' : '', isIn, isOut }, x, { resignOnly: ro, docs: ro ? RESIGN_DOCS : docsNorm(x.docs) }));
   });
   out.sort((x, y) => (x.dept || '').localeCompare(y.dept || '', 'ko') || (x.hired || x.left || '').localeCompare(y.hired || y.left || '') || (x.name || '').localeCompare(y.name || '', 'ko'));
   return out;
@@ -155,11 +157,24 @@ export const DOCS = [['c', '근로계약서'], ['a', '입사지원서'], ['i', '
 // 값: 1 = 있음 · 0 = 없음 · 2 = 해당 없음(하도급 일용은 지원서·신분증·통장을 안 받음 — 미비로 안 셈)
 const dv = v => (+v === 2 ? 2 : v ? 1 : 0);
 const docsNorm = d => (d && typeof d === 'object' ? { c: dv(d.c), a: dv(d.a), i: dv(d.i), b: dv(d.b) } : null);
+// 12/3 소장님: 기존 직원(앱 전 입사 · 「사직서만」 R 번호 · 입사 한 달 넘어 입사 처리 끝난 분)이 퇴사하면 사직서만 있으면 됨 → 4종 '해당 없음', 서류 확인 「사직서만」
+//   신규 입사 후 한 달 안에 나간 분(같은 달 입 · 퇴사 포함)은 지금처럼 4종 확인
+export const RESIGN_DOCS = { c: 2, a: 2, i: 2, b: 2, r: 1 };
+export function resignOnly(p) {
+  if (!p.isOut || p.isIn) return false;
+  if (/^R/.test(p.hrId || '')) return true;
+  if (!p.hired) return true;
+  if (!p.left) return false;
+  const m1 = ymAdd(p.hired.slice(0, 7), 1) + p.hired.slice(7);              // 입사 한 달 뒤
+  return p.left >= m1;
+}
 /** 표·파일에 쓰는 표시: ○ 있음 · - 해당 없음 · 빈칸 없음 */
 export const docMark = v => (+v === 2 ? '-' : v ? '○' : '');
-/** 서류 확인 글 (원래 엑셀 수식과 같게): 모름 '-' · 4종 다 '완비' · 아니면 '미비 : 빠진 것' */
+/** 서류 확인 글 (원래 엑셀 수식과 같게): 모름 '-' · 4종 다 '완비' · 기존 직원 퇴사 '사직서만' · 아니면 '미비 : 빠진 것' */
+export const docOk = ck => ck === '완비' || ck === '사직서만';
 export function docCheck(d) {
   if (!d) return '-';
+  if (d.r) return '사직서만';
   const miss = DOCS.filter(x => !d[x[0]]).map(x => x[1]);
   return miss.length ? '미비 : ' + miss.join(' ') : '완비';
 }
@@ -378,7 +393,7 @@ export function setupClosing(c) {
   function docsLine(p) {
     const ck = docCheck(p.docs);
     return '<div class="cs-docs">' + DOCS.map(x => '<i class="' + (p.docs && p.docs[x[0]] ? 'on' : '') + '"' + (p.docs && p.docs[x[0]] === 2 ? ' title="해당 없음"' : '') + '>' + (p.docs ? (p.docs[x[0]] === 2 ? '- ' : p.docs[x[0]] ? '○ ' : '× ') : '') + esc(x[1].replace(' 사본', '')) + '</i>').join('') +
-      '<b class="' + (ck === '완비' ? 'ok' : ck === '-' ? 'unk' : 'bad') + '">' + (ck === '-' ? '서류 정보 없음' : esc(ck.replace(' : ', ': '))) + '</b></div>';
+      '<b class="' + (docOk(ck) ? 'ok' : ck === '-' ? 'unk' : 'bad') + '">' + (ck === '-' ? '서류 정보 없음' : esc(ck.replace(' : ', ': '))) + '</b></div>';
   }
   function hrFormHtml() {
     const f = st.hrForm;
@@ -503,7 +518,7 @@ export function setupClosing(c) {
     ['순번', '부서', '성명', '구분', '입사일자', '근로여부', '마지막\n근로일', '근로\n계약서', '입사\n지원서', '신분증\n사본', '통장\n사본', '서류 확인', '퇴사사유', '비고'].forEach((h, i) => put(r, i, h, 'head')); heights[r] = 28; r++;
     if (P.hr.length) P.hr.forEach((p, i) => {
       [[i + 1, 'num'], [p.dept, 'cell'], [p.name, 'cellb'], [p.isIn && p.isOut ? '입·퇴사' : p.isOut ? '퇴사' : '입사', p.isOut ? 'out' : 'in'], [p.hired, 'num'], [p.state, 'num'], [p.left, 'num']]
-        .concat(DOCS.map(x => [p.docs ? docMark(p.docs[x[0]]) : '', 'num']), [[docCheck(p.docs), /^미비/.test(docCheck(p.docs)) ? 'carry' : docCheck(p.docs) === '완비' ? 'done' : 'num'], [p.reason, 'wrap'], [p.memo, 'wrap']])
+        .concat(DOCS.map(x => [p.docs ? docMark(p.docs[x[0]]) : '', 'num']), [[docCheck(p.docs), /^미비/.test(docCheck(p.docs)) ? 'carry' : docOk(docCheck(p.docs)) ? 'done' : 'num'], [p.reason, 'wrap'], [p.memo, 'wrap']])
         .forEach((x, ci) => put(r, ci, x[0], x[1]));
       fit(r, [[docCheck(p.docs), cw[11]], [p.reason, cw[12]], [p.memo, cw[13]]]); r++;
     });
