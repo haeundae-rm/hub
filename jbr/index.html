@@ -461,7 +461,7 @@ function jaeHtml(d) {
 // 💾 실제 저장 (11/27): 저장 켜진 날(live)은 고칠 때마다 바뀐 방만 저장소로 — jbr.js 가 window.JBR.sv 를 채움. 꺼진 날은 연습(저장 안 됨)
 const live = ds => !!(window.JBR && window.JBR.sv && window.JBR.sv.live(ds));
 const packX = x => x ? [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0] : ['', '', '', '', 0, 0];
-let P = null, day = TODAY, tab = 'grid', ED = {}, sel = new Set(), cur = -1, undo = [], focus = '', lat = null, drag = null;
+let P = null, day = TODAY, tab = 'grid', ED = {}, sel = new Set(), selG = false, cur = -1, undo = [], focus = '', lat = null, drag = null;
 const STYLES = [
   ['f6', '★ 추천: 네이비 접힘 + 빛바램', 'd-fold d-fade d-fnavy', '접힘'], ['f7', '작은 네이비 접힘 + 빛바램', 'd-fold d-fsm d-fade d-fnavy', '접힘'],
   ['f9', '네이비 접힘 + 취소선', 'd-fold d-fade d-fnavy d-strike', '접힘'], ['f8', '네이비 접힘 + 흰 바탕', 'd-fold d-white d-fnavy', '접힘'],
@@ -1279,15 +1279,18 @@ function setSt(idx, v, after) {
   apply(idx, x => { x.st = v; }); if (after) after(); focusCmd();   // (11/26 13:57 이월 확인 창은 원복)
 }
 let askCb = null;
-function ask(title, sub, yes) {
+function ask(title, sub, yes, yesTxt, noTxt) {
   askCb = yes; let m = $('#ask'); if (!m) { m = document.createElement('div'); m.id = 'ask'; document.body.appendChild(m); }
-  m.innerHTML = '<div class="askbox" role="dialog" aria-modal="true"><b>' + esc(title) + '</b><p>' + esc(sub) + '</p><div class="btns"><button data-ask="no">취소 (Esc)</button><button class="pri" data-ask="yes" id="askYes">변경 (Enter)</button></div></div>';
+  m.innerHTML = '<div class="askbox" role="dialog" aria-modal="true"><b>' + esc(title) + '</b><p>' + esc(sub) + '</p><div class="btns"><button data-ask="no">' + esc(noTxt || '취소') + ' (Esc)</button><button class="pri" data-ask="yes" id="askYes">' + esc(yesTxt || '변경') + ' (Enter)</button></div></div>';
   m.classList.add('on'); setTimeout(() => { const y = $('#askYes'); if (y) y.focus(); }, 0);
 }
 function closeAsk(ok) { const m = $('#ask'); if (m) m.classList.remove('on'); const cb = askCb; askCb = null; if (ok && cb) cb(); else focusCmd(); }
-function unassign(idx) {
+// 12/3 소장님 (단체 저장 뒤 Backspace 한 번에 30실 이름 · 완료 ✓ 가 지워져 메이드 카드가 −5): 5실 이상이거나 완료 방이 섞이면 한 번 더 묻기
+function unassign(idx, sure) {
   const d = R(), had = idx.filter(i => d.rooms[i] && d.rooms[i].nm);
   if (!had.length) { toast('배정된 방이 아니에요'); return; }
+  const nDone = had.filter(i => d.rooms[i].done).length;
+  if (!sure && (had.length >= 5 || nDone)) { ask(had.length + '실 배정을 취소할까요?', compress(had.map(i => P.rooms[i])) + ' — 정비자 이름이 지워져요' + (nDone ? ' · 완료 ✓ ' + nDone + '실도 완료가 풀려요' : '') + ' (Ctrl+Z 로 되돌리기)', () => unassign(idx, true), '배정 지우기', '그대로 두기'); return; }
   apply(had, x => { x.nm = ''; x.done = false; }); toast(had.map(i => P.rooms[i]).slice(0, 4).join(', ') + (had.length > 4 ? ' 외 ' + (had.length - 4) + '실' : '') + ' 배정을 취소했어요 (Ctrl+Z 로 되돌리기)');
 }
 // 🔁 재입 (11/26 소장님): 퇴실 예정 방이 연박으로 바뀜 → 엑셀처럼 정비자 이름을 한 칸 아래(메모1)로 내리고 상태 지움 + 연박(노랑)
@@ -1339,7 +1342,7 @@ function move(dx, dy, keep) {
       const k = L.findIndex(x => x[1] === cur) + dx; if (k < 0 || k >= L.length) return; cur = L[k][1];
     }
   }
-  sel = new Set([cur]); draw();
+  sel = new Set([cur]); selG = false; draw();
   const el = document.querySelector('.c.cur'); if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -1558,7 +1561,7 @@ document.addEventListener('click', e => {
   if (t.dataset.mon) { const k = t.dataset.mon, ds = Object.keys(P.days).filter(x => monOf(x) === k && x <= TODAY); day = ds[ds.length - 1] || Object.keys(P.days).filter(x => monOf(x) === k).sort()[0]; sel.clear(); cur = -1; focus = ''; draw(); return; }
   if (t.dataset.d) { day = t.dataset.d; sel.clear(); cur = -1; focus = ''; draw(); return; }
   if (t.dataset.t) { tab = t.dataset.t; draw(); return; }
-  if (t.dataset.typos) { const d = R(); sel = new Set(d.rooms.map((x, i) => typoOf(P.rooms[i], x).length ? i : -1).filter(i => i >= 0)); cur = [...sel][0]; draw(); focusCmd(); return; }
+  if (t.dataset.typos) { const d = R(); selG = false; sel = new Set(d.rooms.map((x, i) => typoOf(P.rooms[i], x).length ? i : -1).filter(i => i >= 0)); cur = [...sel][0]; draw(); focusCmd(); return; }
   if (t.dataset.pick) { const parts = cmdVal.split(','); parts[parts.length - 1] = t.dataset.pick; assignTyped(parts.join(',')); return; }
   if (t.dataset.fs) {   // 전체 화면 (F11 과 같음). 채팅 안 미리 보기에선 막힐 수 있음 → 새 탭에서 열고 F11
     const el = document.documentElement;
@@ -1599,7 +1602,7 @@ document.addEventListener('click', e => {
     awSave(m, C.map(a => Object.assign({}, a, { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), st: '당월 지급 대상', from: a.from || pm })).concat(L));
     awSave(pm, P0.map(a => (a.st === '이월' && !a.moved ? Object.assign({}, a, { moved: m }) : a))); toast('지난달 이월 ' + C.length + '명을 맨 위로 가져왔어요'); return; }
   if (t.dataset.drawer != null) { drawer = drawer === t.dataset.drawer ? '' : t.dataset.drawer; gEdit = null; draw(); return; }
-  if (t.dataset.gk != null) { const g = R().groups[+t.dataset.gk]; gEdit = { k: +t.dataset.gk, name: g.name, time: g.time, txt: compress(g.rooms) }; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r)).filter(i => i >= 0)); draw(); return; }
+  if (t.dataset.gk != null) { const g = R().groups[+t.dataset.gk]; gEdit = { k: +t.dataset.gk, name: g.name, time: g.time, txt: compress(g.rooms) }; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r)).filter(i => i >= 0)); selG = true; draw(); return; }
   if (t.dataset.gnew) { gEdit = { k: -1, name: '', time: '', txt: sel.size ? compress([...sel].map(i => P.rooms[i])) : '' }; draw(); return; }
   if (t.dataset.gsel) { gEdit.name = $('#gname').value; gEdit.time = $('#gtime').value; const cur0 = parseRooms($('#grooms').value).map(i => P.rooms[i]); gEdit.txt = compress(cur0.concat([...sel].map(i => P.rooms[i]))); draw(); return; }
   if (t.dataset.gcancel) { gEdit = null; draw(); return; }
@@ -1617,7 +1620,7 @@ document.addEventListener('click', e => {
       const x = d.groups[same]; x.rooms = [...new Set(x.rooms.concat(g.rooms))]; if (!x.time && time) x.time = time; if (gEdit.k >= 0) d.groups.splice(gEdit.k, 1); g = x;
     } else if (same >= 0) return;
     else if (gEdit.k < 0) d.groups.push(g); else d.groups[gEdit.k] = g;
-    saveGroups(d); gEdit = null; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r))); draw(); toast('「' + name + '」 ' + g.rooms.length + '실 — 격자에 색 띠가 붙었어요'); return;
+    saveGroups(d); gEdit = null; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r))); selG = true; draw(); toast('「' + name + '」 ' + g.rooms.length + '실 — 격자에 색 띠가 붙었어요'); return;
   }
   if (t.dataset.odiff) { onlyDiff = !onlyDiff; draw(); return; }
   if (t.dataset.card != null) { const k = R().cards[+t.dataset.card]; focus = focus === k.n ? '' : k.n; draw(); return; }
@@ -1695,7 +1698,7 @@ document.addEventListener('click', e => { if (tab !== 'close' || closeTab !== 'a
   const c = e.target.closest('[data-kc]');
   if (c && ktLast) { const [j, i] = c.dataset.kc.split(':').map(Number), r = ktLast.rows[j]; if (!r) return; ktPop = { n: r.n, i, x: e.clientX, y: e.clientY }; draw(); const o = $('#ktother'); return; }
   if (ktPop && !e.target.closest('#ktpop')) { ktPop = null; draw(); } });
-document.addEventListener('mousedown', e => { const c = e.target.closest('.c[data-i]'); if (!c || tab !== 'grid') return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const i = +c.dataset.i; if (e.shiftKey && cur >= 0) { sel = new Set(rect(cur, i)); } else if (e.ctrlKey || e.metaKey) { sel.has(i) ? sel.delete(i) : sel.add(i); cur = i; } else { drag = i; cur = i; sel = new Set([i]); } draw(); e.preventDefault(); });
+document.addEventListener('mousedown', e => { const c = e.target.closest('.c[data-i]'); if (!c || tab !== 'grid') return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const i = +c.dataset.i; selG = false; if (e.shiftKey && cur >= 0) { sel = new Set(rect(cur, i)); } else if (e.ctrlKey || e.metaKey) { sel.has(i) ? sel.delete(i) : sel.add(i); cur = i; } else { drag = i; cur = i; sel = new Set([i]); } draw(); e.preventDefault(); });
 document.addEventListener('mouseover', e => { if (drag == null) return; const c = e.target.closest('.c[data-i]'); if (!c) return; const n = new Set(rect(drag, +c.dataset.i)); if (n.size !== sel.size) { sel = n; draw(); } });
 document.addEventListener('compositionend', e => { if (e.target.id !== 'cmd' || !pendEnter) return; pendEnter = false; setTimeout(() => { const c = $('#cmd'); if (c) { cmdVal = c.value; if (cmdVal.trim()) assignTyped(cmdVal); } }, 0); });
 document.addEventListener('mouseup', e => { const was = drag != null || e.target.closest('.c[data-i]'); drag = null; if (was && tab === 'grid') { cmdVal = ''; focusCmd(); } });
@@ -1726,6 +1729,12 @@ document.addEventListener('change', e => {
   if (/^o_/.test(e.target.id)) { const v = parseFloat(e.target.value); if (!isNaN(v)) { if (e.target.id === 'o_rate') OPT.rate = v; if (e.target.id === 'o_ot') OPT.ot = v; if (e.target.id === 'o_min') OPT.otMin = v; draw(); } }
 });
 document.addEventListener('input', e => { if (e.target.id === 'cmd') { cmdVal = e.target.value; const sg = $('#sug'); if (sg) sg.innerHTML = sugHtml(cmdVal); previewCards(); return; } if (e.target.id === 'clk') { clock = +e.target.value; draw(); const k = $('#clk'); if (k) k.focus(); } });
+// 12/3: 단체 줄 · 저장으로 골라진 방(단체 전체)에는 격자 단축키(숫자 · Backspace · Delete · Space)가 안 먹게 — 시간 칸을 지우려던 Backspace 가 30실 배정 취소가 됨
+const GKEY = /^([1-7]| |Backspace|Delete)$/;
+function grpGuard(e) {
+  if (!selG || !sel.size || !GKEY.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return false;
+  e.preventDefault(); toast('단체 방 ' + sel.size + '실이 골라진 상태라 단축키는 안 먹어요 — 격자에서 방을 직접 눌러 고른 뒤 고쳐 주세요'); return true;
+}
 document.addEventListener('keydown', e => {
   if (stay && $('#spop')) { if (e.key === 'Escape') { e.preventDefault(); stayClose(); } return; }   // 🏨 장기 투숙 창이 열려 있으면 격자 단축키 막음
   if (askCb) { if (e.key === 'Escape') { e.preventDefault(); closeAsk(false); } else if (e.key === 'Enter') { e.preventDefault(); closeAsk(true); } else e.preventDefault(); return; }
@@ -1737,6 +1746,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.target.value = cmdVal = ''; const sg = $('#sug'); if (sg) sg.innerHTML = sugHtml(''); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !v) { e.preventDefault(); doUndo(); focusCmd(); return; }
     if (v) return;                                                   // 이름 치는 중엔 글자 그대로
+    if (grpGuard(e)) return;
     const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (k) { e.preventDefault(); move(...k); focusCmd(); return; }
     if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setSt(idx, e.key); return; }
@@ -1759,7 +1769,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.target.id === 'quick' && e.key === 'Enter') {
     let ids = parseRooms(e.target.value); const q = $('#qst').value; if (!ids.length) { toast('호실을 찾지 못했어요'); return; }
-    sel = new Set(ids); cur = ids[ids.length - 1];
+    sel = new Set(ids); selG = false; cur = ids[ids.length - 1];
     if (q === 'done') { const bad = ids.filter(i => !canDone(R().rooms[i])); if (bad.length) toast(bad.map(i => P.rooms[i]).join(', ') + ' 은(는) 연박 · 공실이라 완료 안 됨'); ids = ids.filter(i => canDone(R().rooms[i])); if (!ids.length) return; }
     if (q !== 'done') { setSt(ids, q, () => toast(ids.map(i => P.rooms[i]).join(', ') + ' → ' + (q === '1' ? '1 퇴실' : '2 재실'))); setTimeout(() => { const qi = $('#quick'); if (qi) { qi.value = ''; } }, 0); return; }
     apply(ids, (x, i) => { x.done = true; JD[day + P.rooms[i]] = Date.now(); }); toast(ids.map(i => P.rooms[i]).join(', ') + ' → ' + (q === 'done' ? '완료' : q === '1' ? '1 퇴실' : '2 재실'));
@@ -1771,6 +1781,7 @@ document.addEventListener('keydown', e => {
   const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
   if (k) { e.preventDefault(); move(...k); return; }
   const idx = [...sel]; if (!idx.length) return;
+  if (grpGuard(e)) return;
   if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setSt(idx, e.key); return; }
   if (e.key === '6') { setSt(idx, '간단'); return; }
   if (e.key === '7') { reEntry(idx); return; }
@@ -2111,7 +2122,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.03-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.03-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2205,6 +2216,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.03-2"></script>
+<script type="module" src="jbr.js?v=2026.12.03-3"></script>
 </body>
 </html>
