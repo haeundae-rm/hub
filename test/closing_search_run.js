@@ -16,6 +16,7 @@ const ymAdd = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 
 const M1 = ymAdd(YM, -1), M2 = ymAdd(YM, -2), M5 = ymAdd(YM, -5);
 function seed() {
   const s = { 'meta/relay': { ok: true, at: Date.now() }, 'sup_meta/relay': { ok: true, at: Date.now() } };
+  s['uploads/hubpin_close'] = { csv: '', kind: 'hubpin', salt: 'tst0', h: 'a79afebc0f318cc6bcd1bd6d3ab1acc57eefefd9cb8cda02e8f9030f757d2c92' };   // 결산 비밀번호 1234 (11/30 잠금)
   const it = (id, o) => { s['close_items/' + id] = Object.assign({ dept: '룸메이드', kind: 'once', st: {}, del: false, at: Date.now(), docs: [], memo: '' }, o); };
   it('a1', { name: '홍길순', type: '인센티브', text: '키즈방 정비 인센티브 지급', amount: 100000, start: M2, kind: 'monthly', st: { [M2]: '완료', [M1]: '완료' } });
   it('a2', { name: '김예시', type: '경조', text: '자녀 결혼 경조비', amount: 100000, start: M5, st: { [M5]: '완료' }, docs: ['청첩장'] });
@@ -43,9 +44,8 @@ async function open(browser, vp) {
   await p.goto(BASE + 'hub/');
   await p.waitForSelector('#pw'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
   await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(400);
-  await p.click('[data-go="close"]'); await sleep(300);
-  await p.click('[data-cs="unlock"]');
-  for (const v of ['1234', '1234']) { await p.waitForSelector('.pn-in', { timeout: 4000 }); await p.fill('.pn-in', ''); await p.type('.pn-in', v); await sleep(250); }
+  await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
+  await p.click('[data-cmenu="notes"]');
   await p.waitForSelector('[data-cs="add"]', { timeout: 6000 }); await sleep(200);
   return p;
 }

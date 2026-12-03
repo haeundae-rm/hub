@@ -8,7 +8,11 @@
 //   · 내려받기 = 엑셀(요약 · 입퇴사 현황 · 특이사항 3장) · PDF(A4 가로 인쇄 → 'PDF로 저장')
 // 읽기 아끼기: 결산 화면을 열 때 한 번 (특이사항 전체 + 그 달 메모 + 그 달 입퇴사자), 저장하면 화면만 고침
 export const TYPES = ['임금인상', '인센티브', '경조', '소개비', '프로모션', '특근', 'OT', '대체공휴일', '근태정정', '조퇴', '연차', '공상 처리', '서류', '안내', '기타'];
-export const DEPTS = ['룸메이드', '정비보조', '미화', '하우스키퍼', '오더테이커', '하우스맨', '사우나', '유아이티(보조)', '전체', '기타'];
+// 부서 = 파트. 이 순서대로 목록 · 엑셀 · PDF 가 묶여 정렬됨 (2026-12-03 소장님: 룸메이드 / 사우나 / 미화 / 관리자 등 파트별로)
+export const DEPTS = ['룸메이드', '정비보조', '하우스맨', '하우스키퍼', '오더테이커', '유아이티(보조)', '사우나', '미화', '관리자', '전체', '기타'];
+/** 이 건의 파트 (목록에 없는 옛 글자는 '기타') */
+export const partOf = it => (it && DEPTS.indexOf(it.dept) >= 0 ? it.dept : '기타');
+const partIdx = it => DEPTS.indexOf(partOf(it));
 export const STATES = ['요청', '본사 전달', '완료', '보류'];
 const TCOL = { 임금인상: '#1D4ED8', 인센티브: '#047857', 경조: '#7C3AED', 소개비: '#0E7490', 프로모션: '#B45309', 특근: '#9A3412', OT: '#9A3412', 대체공휴일: '#BE185D', 근태정정: '#4B5563', 조퇴: '#4B5563', 연차: '#0F766E', '공상 처리': '#B91C1C', 서류: '#4B5563', 안내: '#4B5563', 기타: '#4B5563' };
 const SCOL = { 요청: '#B45309', '본사 전달': '#1D4ED8', 완료: '#047857', 보류: '#6B7280' };
@@ -25,7 +29,7 @@ export function activeIn(it, ym) {
   return ym === it.start;
 }
 export const stOf = (it, ym) => (it.st && it.st[ym]) || '요청';
-/** 그 달 목록 = 그 달 몫 + 지난 12개월 중 완료 안 된 몫(이월). 줄 = { it, ym(어느 달 몫), carry, round('2/3') } */
+/** 그 달 목록 = 그 달 몫 + 지난 12개월 중 완료 안 된 몫(이월). 줄 = { it, ym(어느 달 몫), carry, round('2/3') }. 파트(DEPTS 순) → 이월 먼저 → 달 → 넣은 순 */
 export function rowsFor(items, M) {
   const out = [];
   items.forEach(it => {
@@ -33,7 +37,7 @@ export function rowsFor(items, M) {
     for (let k = 12; k >= 1; k--) { const y = ymAdd(M, -k); if (activeIn(it, y) && stOf(it, y) !== '완료') out.push(row(it, y, true)); }
     if (activeIn(it, M)) out.push(row(it, M, false));
   });
-  out.sort((a, b) => (a.carry === b.carry ? 0 : a.carry ? -1 : 1) || (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0) || String(a.it.at || '').localeCompare(String(b.it.at || '')) || (a.it.id < b.it.id ? -1 : 1));
+  out.sort((a, b) => (partIdx(a.it) - partIdx(b.it)) || (a.carry === b.carry ? 0 : a.carry ? -1 : 1) || (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0) || String(a.it.at || '').localeCompare(String(b.it.at || '')) || (a.it.id < b.it.id ? -1 : 1));
   return out;
 }
 function row(it, ym, carry) {
@@ -239,7 +243,7 @@ export function setupClosing(c) {
       '<button class="cs-qbtn" data-cs="search" aria-pressed="' + (st.q !== null) + '">' + (st.q !== null ? '✕ 검색 닫기' : '🔍 이미 쓴 특이사항 찾기 <small>지난 달 것까지</small>') + '</button>';
     if (st.q !== null) h += '<div class="cs-qbox"><input id="cs-q" type="search" data-csq="1" maxlength="40" value="' + esc(st.q) + '" placeholder="이름 · 내용 · 유형 · 달 (예: 홍길순 인센티브, 9월 경조)" autocomplete="off"><div id="cs-sres">' + searchHtml() + '</div></div>';
     if (!locked()) h += '<button class="big-btn" data-cs="add">＋ 특이사항 추가</button>';
-    h += shown.length ? '<ul class="cs-list">' + shown.map(rowHtml).join('') + '</ul>' : '<p class="note">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
+    h += shown.length ? '<ul class="cs-list">' + shown.map((r, i) => partHead(shown, i) + rowHtml(r)).join('') + '</ul>' : '<p class="note">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
     // 근속 도래
     const ten = tenureDue(tenPeople(st.staff, st.lp), M, st.tenDone);
     if (ten.length) {
@@ -258,6 +262,12 @@ export function setupClosing(c) {
     h += '<div class="cs-lock">' + (locked() ? '<p class="note" style="margin:0 0 8px">🔒 ' + esc(ymLabel(M)) + ' 마감됨 · 내용은 고정, 처리 상태(본사 전달 · 완료)만 바꿀 수 있어요. 새로 생긴 건은 다음 달로 넣어 주세요.</p><button class="ref" data-cs="unlockm">마감 풀기</button>'
       : '<button class="big-btn sec" data-cs="lockm">🔒 ' + esc(ymLabel(M)) + ' 마감하기</button><p class="note">마감하면 이 달 내용이 고정돼요. 완료 안 된 건은 다음 달에 이월로 계속 보여요.</p>') + '</div>';
     return h + '</div>';
+  }
+  /** 파트가 바뀌는 줄 위에 '룸메이드 3건' 머리 */
+  function partHead(list, i) {
+    const pt = partOf(list[i].it); if (i && partOf(list[i - 1].it) === pt) return '';
+    const n = list.filter(r => partOf(r.it) === pt).length;
+    return '<li class="cs-part"><b>' + esc(pt) + '</b><span>' + n + '건</span></li>';
   }
   function rowHtml(r) {
     const it = r.it, tc = TCOL[it.type] || '#4B5563', nums = [it.ot ? 'OT ' + it.ot + '시간' : '', it.days ? '특근 ' + it.days + '일' : '', it.amount ? won(it.amount) + '원' : ''].filter(Boolean).join(' · ');
@@ -406,6 +416,7 @@ export function setupClosing(c) {
     return { M, rows, hr, sm: summary(rows, hr), site: '한화리조트 해운대', made: ymd(), by: c.who() };
   }
   // 엑셀 = PDF 와 같은 모양 한 장 (11/19 소장님: PDF 양식이 더 깔끔) — 14칸 격자: 제목 · 요약 5칸 · 유형 · 입퇴사 표 · 특이사항 표 · 합계 · 설명
+  const PART_XS = { b: 1, sz: 10.5, c: '#0E1E36', bg: '#E8EDF5', bd: { t: ['thin', '#C7D0DD'], b: ['medium', '#0E1E36'] }, ind: 1 };   // 파트 머리 줄
   function xlsxOut() {
     const P = pack(), W = c.xlsx, N = 14, rows = [], merge = [], heights = {};
     const cw = [6, 12, 10, 9, 11, 9, 11, 7, 7, 7, 11, 16, 10, 24];
@@ -445,6 +456,7 @@ export function setupClosing(c) {
     for (let i = 5; i <= 7; i++) put(r, i, '', 'head'); merge.push('E' + (r + 1) + ':H' + (r + 1)); heights[r] = 22; r++;
     const textW = cw[4] + cw[5] + cw[6] + cw[7];
     if (P.rows.length) P.rows.forEach((x, i) => {
+      if (!i || partOf(P.rows[i - 1].it) !== partOf(x.it)) { const pt = partOf(x.it); span(r, 0, N - 1, '■ ' + pt + '  ' + P.rows.filter(y => partOf(y.it) === pt).length + '건', PART_XS, true); heights[r] = 20; r++; }
       const txt = x.it.text + (x.it.docs && x.it.docs.length ? '\n(동봉: ' + x.it.docs.join(', ') + ')' : ''), when = (x.carry ? ymLabel(x.ym) + ' 이월' : ymLabel(x.ym)) + (x.round ? ' · ' + x.round : '');
       put(r, 0, i + 1, 'num'); put(r, 1, x.it.dept, 'cell'); put(r, 2, x.it.name, 'cellb'); put(r, 3, x.it.type, 'cellb');
       span(r, 4, 7, txt, 'wrap', true);
@@ -475,7 +487,7 @@ export function setupClosing(c) {
       'h2{font-size:13px;margin:12px 0 6px;padding-left:7px;border-left:4px solid #0E1E36}table{width:100%;border-collapse:collapse;table-layout:fixed}th{background:#0E1E36;color:#fff;font-weight:700;font-size:9.5px;padding:5px 4px}' +
       'td{border-bottom:1px solid #E1E6ED;padding:5px 4px;vertical-align:top;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}tr:nth-child(even) td{background:#F8FAFC}td.c{text-align:center}td.r{text-align:right;font-variant-numeric:tabular-nums}' +
       '.tg{display:inline-block;border-radius:4px;padding:1px 5px;font-size:9px;font-weight:700;color:#fff}.st{display:inline-block;border:1.3px solid;border-radius:99px;padding:0 6px;font-size:9px;font-weight:700}.cy{color:#B91C1C;font-weight:700}.sm{color:#6B7280;font-size:9px}' +
-      'thead{display:table-header-group}tr{break-inside:avoid}.pb{break-before:page}.ft{margin-top:8px;color:#6B7280;font-size:9px}</style></head><body>' +
+      'tr.pt td{background:#E8EDF5!important;font-weight:800;font-size:10.5px;color:#0E1E36;border-bottom:1.5px solid #0E1E36;padding:4px 6px}tr.pt span{font-weight:600;color:#4B5563;font-size:9.5px;margin-left:4px}tr.pt{break-after:avoid}thead{display:table-header-group}tr{break-inside:avoid}.pb{break-before:page}.ft{margin-top:8px;color:#6B7280;font-size:9px}</style></head><body>' +
       '<div class="hd"><h1>결산마감 특이사항 <span>' + e(P.M.replace('-', '년 ')) + '월</span></h1><p>' + e(P.site) + ' 객실과<br>작성 ' + e(P.made) + (P.by ? ' · ' + e(P.by) : '') + '</p></div>' +
       '<div class="kpi">' + kpi.map(k => '<div><b>' + e(k[1]) + '</b><span>' + e(k[0]) + '</span></div>').join('') + '</div>' +
       (types.length ? '<div class="types">' + types.map(t => '<i style="background:' + (TCOL[t] || '#4B5563') + '">' + e(t) + ' ' + P.sm.byType[t].n + (P.sm.byType[t].amount ? ' · ' + won(P.sm.byType[t].amount) + '원' : '') + '</i>').join('') + '</div>' : '') +
@@ -485,7 +497,7 @@ export function setupClosing(c) {
         : '<tr><td colspan="14" class="c sm">이 달 입사 · 퇴사자 없음</td></tr>') + '</tbody></table>' +
       '<h2' + (P.hr.length > 6 ? ' class="pb"' : '') + '>특이사항 (' + P.rows.length + '건)</h2><table><colgroup><col style="width:4%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col><col style="width:5%"><col style="width:5%"><col style="width:8%"><col style="width:9%"><col style="width:7%"><col style="width:12%"></colgroup>' +
       '<thead><tr><th>번호</th><th>부서</th><th>대상자</th><th>유형</th><th>내용</th><th>OT</th><th>특근</th><th>금액(원)</th><th>적용 월</th><th>조치</th><th>비고</th></tr></thead><tbody>' +
-      (P.rows.length ? P.rows.map((r, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + e(r.it.dept) + '</td><td><b>' + e(r.it.name) + '</b></td><td class="c"><span class="tg" style="background:' + (TCOL[r.it.type] || '#4B5563') + '">' + e(r.it.type) + '</span></td>' +
+      (P.rows.length ? P.rows.map((r, i) => (!i || partOf(P.rows[i - 1].it) !== partOf(r.it) ? '<tr class="pt"><td colspan="11">' + e(partOf(r.it)) + ' <span>' + P.rows.filter(y => partOf(y.it) === partOf(r.it)).length + '건</span></td></tr>' : '') + '<tr><td class="c">' + (i + 1) + '</td><td>' + e(r.it.dept) + '</td><td><b>' + e(r.it.name) + '</b></td><td class="c"><span class="tg" style="background:' + (TCOL[r.it.type] || '#4B5563') + '">' + e(r.it.type) + '</span></td>' +
         '<td>' + e(r.it.text) + (r.it.docs && r.it.docs.length ? '<br><span class="sm">📎 동봉: ' + e(r.it.docs.join(', ')) + '</span>' : '') + '</td><td class="r">' + (r.it.ot || '') + '</td><td class="r">' + (r.it.days || '') + '</td><td class="r">' + won(r.it.amount) + '</td>' +
         '<td class="c">' + (r.carry ? '<span class="cy">' + e(ymLabel(r.ym)) + ' 이월</span>' : e(ymLabel(r.ym))) + (r.round ? '<br><span class="sm">' + e(r.round) + '</span>' : '') + '</td><td class="c"><span class="st" style="color:' + SCOL[r.st] + ';border-color:' + SCOL[r.st] + '">' + e(r.st) + '</span></td><td>' + e(r.it.memo || '') + '</td></tr>').join('')
         : '<tr><td colspan="11" class="c sm">이 달 특이사항 없음</td></tr>') + '</tbody>' +
