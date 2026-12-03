@@ -360,16 +360,17 @@ td.x{color:var(--bad);font-weight:800;background:#FDECEC}td.trd{background:#FFF1
 #pv .qs{display:flex;gap:2mm;margin-bottom:2mm}
 #pv .qs span{border:1px solid #ccc;border-radius:2mm;padding:.6mm 2.5mm;font-size:8.5pt}#pv .qs span b{font-size:11pt;margin-left:1.5mm}
 #pv table.qg{width:100%;border-collapse:collapse;table-layout:fixed}
-#pv table.qg td{border:1px solid #bbb;height:10.6mm;text-align:center;vertical-align:top;padding:0;position:relative;overflow:hidden}
+#pv table.qg td{border:1px solid #bbb;height:var(--rh,10.6mm);text-align:center;vertical-align:top;padding:0;position:relative;overflow:hidden}
 #pv table.qg td.qf{width:8mm;text-align:center;vertical-align:middle;font-weight:800;background:#F2F2F2;font-size:8.5pt}
 #pv table.qg td.qe{border:none}
-#pv .qn{font-size:6.8pt;font-weight:700;color:#444}#pv .qm{font-size:8.6pt;font-weight:800;white-space:nowrap;overflow:hidden}
-#pv .qo{font-size:6pt;color:#333;white-space:pre-line;word-break:break-all;line-height:1.15}
-#pv .qck{position:absolute;right:.6mm;top:.2mm;font-size:8pt;font-weight:900;color:#1E7F4D}
-#pv .qb{position:absolute;left:0;right:0;top:0;height:1.1mm}
+#pv .qn{font-size:6.8pt;font-weight:700;color:#444;line-height:1.2}#pv .qm{font-size:7pt;font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.15}   /* 12/3 소장님: 이름 글자 작게 (8.6 → 7pt) → 메모 자리 넓힘 */
+#pv .qo{flex:1 1 auto;min-height:0;font-size:6.3pt;color:#333;white-space:pre-line;word-break:break-all;line-height:1.12;overflow:hidden}
+#pv .qck{position:absolute;right:.6mm;top:1.1mm;font-size:8pt;font-weight:900;color:#1E7F4D;line-height:1.2}
+#pv .qb{position:absolute;left:0;right:0;top:0;height:1mm}   /* 12/3: 단체 색 줄 = 칸 맨 위 따로 (호실 번호를 안 가림) */
+#pv .qcut{position:absolute;right:.3mm;bottom:.2mm;font-size:5pt;font-weight:800;color:#B23A48;background:#fff;padding:0 .4mm;line-height:1.1}   /* 다 못 쓴 메모 → 4쪽 목록 */
 #pv .qn.s1{background:#B6EAB6}#pv .qn.s2{background:#FFB257}#pv .qn.s3{background:#C4C4C4}#pv .qn.s4{background:#A9CDEE}#pv .qn.yl{background:#FFF27A}#pv .qn.q6{background:#E9E4F7}   /* 11/26 인쇄 · PDF = 엑셀처럼 호실 줄만 색 (화면은 칸 전체) */
-#pv .qw{height:10mm;overflow:hidden}   /* 11/26 칸 높이 고정 → 메모가 길어도 쪽이 안 넘어감 */
-#pv table.qg td .qn{margin:0 0 .4mm;padding:.35mm .8mm;color:#222}#pv .qw .qm,#pv .qw .qo{padding:0 .8mm}
+#pv .qw{height:calc(var(--rh,10.6mm) - .6mm);overflow:hidden;display:flex;flex-direction:column;padding-top:1mm;box-sizing:border-box}   /* 11/26 칸 높이 고정 → 메모가 길어도 쪽이 안 넘어감 · 12/3 남는 아래 여백만큼 칸을 키움 (fitReport) */
+#pv table.qg td .qn{margin:0 0 .3mm;padding:.2mm .8mm;color:#222}#pv .qw .qm{padding:0 .8mm}#pv .qw .qo{padding:0 .4mm}
 #pv .ql{display:flex;flex-wrap:wrap;gap:3mm;font-size:7.5pt;margin-top:1.5mm;color:#333}#pv .ql i{display:inline-block;width:3.5mm;height:3mm;border:1px solid #999;vertical-align:-.4mm;margin-right:1mm}
 #pv table.qt{width:100%;border-collapse:collapse;font-size:8.5pt}
 #pv table.qt th,#pv table.qt td{border:1px solid #bbb;padding:.8mm 1.5mm;text-align:left;vertical-align:top}
@@ -1795,11 +1796,11 @@ document.addEventListener('keydown', e => {
 });
 
 
-// ---------- 🖨 PDF 출력 (11/26): A4 가로 — 1·2쪽 객실 현황(31~18층 / 17층~), 3쪽 메이드별 배정 · 단체 · 휴무
+// ---------- 🖨 PDF 출력 (11/26): A4 가로 — 1·2·3쪽 객실 현황 (12/3 소장님: 예전 레포트처럼 3등분 → 칸 넓게), 4쪽 메이드별 배정 · 단체 · 휴무
 function buildReport() {
   const d = R(), c = calc(day), gi = gIndex(d), DW = '일월화수목금토'[new Date(day + 'T00:00:00Z').getUTCDay()];
   const F = {}; P.rooms.forEach((r, i) => { const f = +r.slice(0, -2); (F[f] = F[f] || {})[+r.slice(-2)] = i; });
-  const floors = Object.keys(F).map(Number).sort((a, b) => b - a), half = Math.ceil(floors.length / 2);
+  const floors = Object.keys(F).map(Number).sort((a, b) => b - a), parts = split3(floors);
   const maxS = Math.max(...Object.values(F).map(o => Math.max(...Object.keys(o).map(Number))));
   const title = '정비보고서 ' + day + ' (' + DW + ')';
   const head = (sub) => '<div class="qh"><b>' + title + '</b><small>' + sub + '</small><span class="qp"></span><small>출력 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '</small></div>';
@@ -1809,7 +1810,7 @@ function buildReport() {
     const cl = /^[1-4]$/.test(x.st) ? 's' + x.st : /간단/.test(x.st) ? 'q6' : x.yl ? 'yl' : '';
     const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ');
     return '<td><div class="qw">' + (r in gi ? '<div class="qb" style="background:' + GCOL[gi[r] % 10] + '"></div>' : '') + (x.done ? '<span class="qck">✓</span>' : '') +
-      '<div class="qn' + (cl ? ' ' + cl : '') + '">' + r + '</div><div class="qm">' + esc(nmShort(r, x)) + '</div>' + (memo ? '<div class="qo">' + esc(memo) + '</div>' : '') + '</div></td>';
+      '<div class="qn' + (cl ? ' ' + cl : '') + '">' + r + '</div><div class="qm">' + esc(nmShort(r, x)) + '</div>' + (memo ? '<div class="qo" data-r="' + r + '" data-n="' + esc(nmShort(r, x)) + '">' + esc(memo) + '</div>' : '') + '</div></td>';
   };
   const grid = fl => '<table class="qg"><tbody>' + fl.map(f => '<tr><td class="qf">' + f + 'F</td>' + Array.from({ length: maxS }, (_, k) => k + 1).map(s => F[f][s] != null ? cell(F[f][s]) : '<td class="qe"></td>').join('') + '</tr>').join('') + '</tbody></table>';
   const legend = '<div class="ql"><span><i style="background:#B6EAB6"></i>1 퇴실</span><span><i style="background:#FFB257"></i>2 재실</span><span><i style="background:#C4C4C4"></i>3 이월</span><span><i style="background:#A9CDEE"></i>4 예정</span><span><i style="background:#FFF27A"></i>5 연박</span><span><i style="background:#E9E4F7"></i>6 간단</span><span><b style="color:#1E7F4D">✓</b> 정비 완료</span>' +
@@ -1820,15 +1821,41 @@ function buildReport() {
   const names = [...new Set(work.map(k => k.n).concat(Object.keys(mine)))];
   let rows = names.map((n, k) => { const L = mine[n] || [], card = d.cards.find(q => q.n === n), fin = L.filter(i => d.rooms[i].done).length;
     return '<tr><td class="qr">' + (k + 1) + '</td><td><b>' + esc(n) + '</b>' + (card && card.in ? ' <small>IN</small>' : '') + (!card ? ' <small style="color:#B23A48">카드 없음</small>' : '') + '</td><td class="qr">' + esc(card ? card.u : '') + '</td><td class="qr"><b>' + (c.per[n] || 0) + '</b></td><td class="qr">' + L.length + '</td><td class="qr">' + fin + '</td><td>' + esc(compress(L.map(i => P.rooms[i]))) + '</td></tr>'; }).join('');
-  let p3 = '<div class="qpg">' + head('3/3 · 메이드별 배정') + '<table class="qt"><thead><tr><th>#</th><th>이름</th><th>카드</th><th>유닛</th><th>객실</th><th>완료</th><th>배정 객실</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  let p3 = '<div class="qpg">' + head('4/4 · 메이드별 배정') + '<table class="qt"><thead><tr><th>#</th><th>이름</th><th>카드</th><th>유닛</th><th>객실</th><th>완료</th><th>배정 객실</th></tr></thead><tbody>' + rows + '</tbody></table>';
   { const wa = waterOf(day); p3 += '<h3>객실 유형별 수량 · 생수 사용</h3><table class="qt" style="width:auto"><thead><tr>' + WTYPES.map(t => '<th>' + t[1] + ' <small>' + t[2] + '</small></th>').join('') + '<th>생수 사용</th></tr></thead><tbody><tr>' + WTYPES.map(t => '<td class="qr" style="text-align:center">' + wa.n[t[0]] + '</td>').join('') + '<td class="qr" style="text-align:center"><b>' + wa.total + '병</b></td></tr></tbody></table>'; }
+  p3 += '<div class="qcutl"></div>';   // 12/3 칸에 다 못 쓴 메모 전문 (fitReport 가 채움)
   if (d.groups.length) p3 += '<h3>단체</h3><table class="qt"><thead><tr><th>단체</th><th>입실 · 안내</th><th>실수</th><th>객실</th></tr></thead><tbody>' + d.groups.map((g, k) => '<tr><td><i style="display:inline-block;width:3mm;height:3mm;background:' + GCOL[k % 10] + ';margin-right:1.5mm"></i><b>' + esc(g.name) + '</b></td><td>' + esc(g.time) + '</td><td class="qr">' + g.rooms.length + '</td><td>' + esc(compress(g.rooms)) + '</td></tr>').join('') + '</tbody></table>';
   if (off.length || gone.length) p3 += '<h3>휴무 · 퇴사</h3><div style="font-size:8.5pt">' + (off.length ? '휴무 ' + off.length + '명: ' + esc(off.join(', ')) : '') + (gone.length ? (off.length ? '<br>' : '') + '퇴사: ' + esc(gone.join(', ')) : '') + '</div>';
   p3 += '</div>';
-  const h = '<div class="qpg">' + head('1/3 · 객실 현황 ' + floors[0] + '~' + floors[half - 1] + '층') + sum + grid(floors.slice(0, half)) + legend + '</div>' +
-    '<div class="qpg">' + head('2/3 · 객실 현황 ' + floors[half] + '~' + floors[floors.length - 1] + '층') + grid(floors.slice(half)) + legend + '</div>' + p3;
+  const h = parts.map((fl, k) => '<div class="qpg">' + head((k + 1) + '/4 · 객실 현황 ' + fl[0] + '~' + fl[fl.length - 1] + '층') + (k ? '' : sum) + grid(fl) + legend + '</div>').join('') + p3;
   let pv = document.getElementById('pv'); if (!pv) { pv = document.createElement('div'); pv.id = 'pv'; document.body.appendChild(pv); }
-  pv.innerHTML = h; return pv;
+  pv.innerHTML = h; fitReport(pv); return pv;
+}
+// 12/3 소장님 (출력물은 프런트에 객실 특이사항 공유용 → 메모가 끝까지 보여야 함):
+//   ① 객실 쪽(1~3쪽) 아래 남는 여백만큼 칸 높이를 키움 · 세 쪽 칸 높이 같게  ② 긴 메모는 칸에 맞게 글자를 줄임 (6.3 → 5pt)
+//   ③ 그래도 넘치는 메모는 칸에 「→4쪽」 표시 + 4쪽 「객실 메모 전문」 표에 전부
+// 12/3 소장님: 층을 3쪽으로 고르게 (1쪽은 요약 칸이 있어 한 층 적게 · 남는 층은 2 · 3쪽에)
+function split3(floors) { const n = floors.length, k = Math.floor(n / 3), r = n % 3, a = k, b = k + (r > 0 ? 1 : 0);
+  return [floors.slice(0, a), floors.slice(a, a + b), floors.slice(a + b)].filter(x => x.length); }
+function fitReport(pv) {
+  const had = pv.classList.contains('cap'), MM = 96 / 25.4, PAGE = 196 - 3;   // A4 가로 − 위아래 7mm − 여유 3mm
+  pv.classList.add('cap');
+  const pgs = [...pv.querySelectorAll('.qpg')].filter(pg => pg.querySelector('table.qg'));
+  let rh = 19;   // 칸 높이 최대 19mm
+  pgs.forEach(pg => { const t = pg.querySelector('table.qg'); pg.style.minHeight = '0';
+    const free = PAGE - pg.getBoundingClientRect().height / MM; rh = Math.min(rh, 10.6 + Math.max(0, free) / t.rows.length); pg.style.minHeight = ''; });
+  rh = Math.floor(rh * 10) / 10;
+  pgs.forEach(pg => pg.querySelector('table.qg').style.setProperty('--rh', rh + 'mm'));
+  const cut = [];   // 넘치면 온 줄까지만 보이게 (반쯤 잘린 줄 없음)
+  pv.querySelectorAll('table.qg .qo').forEach(o => {
+    let pt = 6.3; o.style.fontSize = pt + 'pt';
+    while (o.scrollHeight > o.clientHeight + 0.5 && pt > 5) { pt = Math.max(5, pt - 0.3); o.style.fontSize = pt + 'pt'; }
+    if (o.scrollHeight > o.clientHeight + 0.5) { cut.push(o); const lp = +(pt * 1.12).toFixed(2), n = Math.max(1, Math.floor((o.clientHeight - 1) / (lp * 96 / 72))); o.style.lineHeight = lp + 'pt'; o.style.flex = 'none'; o.style.height = (n * lp).toFixed(2) + 'pt'; o.insertAdjacentHTML('afterend', '<span class="qcut">→4쪽</span>'); }
+  });
+  const box = pv.querySelector('.qcutl');
+  if (box && cut.length) box.innerHTML = '<h3>객실 메모 전문 <small style="font-weight:400;color:#555;font-size:8pt">— 1~3쪽 칸에 다 못 쓴 메모 (' + cut.length + '실)</small></h3><table class="qt"><thead><tr><th style="width:14mm">호실</th><th style="width:18mm">정비자</th><th>메모</th></tr></thead><tbody>' +
+    cut.map(o => '<tr><td><b>' + esc(o.dataset.r) + '</b></td><td>' + esc(o.dataset.n) + '</td><td>' + esc(o.textContent) + '</td></tr>').join('') + '</tbody></table>';
+  if (!had) pv.classList.remove('cap');
 }
 function printReport() {
   buildReport();
@@ -1867,14 +1894,14 @@ const stText = x => !x ? '' : x.yl && !x.st ? '연박' : /간단/.test(x.st) ? '
 const dlab = ds => (+ds.slice(5, 7)) + '월 ' + (+ds.slice(8)) + '일(' + '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()] + ')';
 const srcOf = ds => (P.days[ds] && P.days[ds].src === 'app' ? '앱' : '엑셀 사본');
 function sumLine(ds) { const c = calc(ds); return '금일 정비수 ' + c.fam + ' · 로얄 ' + c.roy + ' · 정비 인원 ' + c.ppl + ' · 인당 ' + c.avg.toFixed(1) + ' · 미정비 ' + c.mij + ' · 재실 ' + c.jae + ' · 간단 ' + c.gan * 0.5 + ' · 청구 정비수 ' + c.total + ' · 완료 ' + c.fin + '/' + c.asg + ' · 자료: ' + srcOf(ds); }
-// 11/30 소장님 「월 전체 엑셀도 당일 출력처럼 깔끔하게 (예전 엑셀 레포트처럼)」 → 날짜 시트 = 🖨 인쇄와 같은 3쪽 (A4 가로)
-//   1쪽 = 제목 · 요약 칸 · 위층 절반 / 2쪽 = 아래층 절반 / 3쪽 = 메이드별 배정 · 객실 유형별 · 생수 · 단체 · 휴무
+// 11/30 소장님 「월 전체 엑셀도 당일 출력처럼 깔끔하게 (예전 엑셀 레포트처럼)」 → 날짜 시트 = 🖨 인쇄와 같은 쪽 (A4 가로)
+//   12/3: 1~3쪽 = 객실 3등분 (1쪽엔 제목 아래 요약 칸) / 4쪽 = 메이드별 배정 · 객실 유형별 · 생수 · 메모 전문 · 단체 · 휴무
 //   층마다 3줄 (호실 = 상태 색 · 정비자 = 굵게 · 메모 = 작게) · 층 칸은 3줄 합침 · 단체 = 호실 칸 위 굵은 색 선 · 완료 = 초록 ✓
 const XC = { s1: '#B6EAB6', s2: '#FFB257', s3: '#C4C4C4', s4: '#A9CDEE', yl: '#FFF27A', q6: '#E9E4F7', navy: '#1B2A4A', line: '#9AA3AF', ok: '#1E7F4D' };
 function gridSheet(ds, name) {
   const d = dayData(ds), c = calc(ds), gi = gIndex(d), wa = waterOf(ds), N = 17, W = N + 1, L = XC.line;
   const F = {}; P.rooms.forEach((r, i) => { const f = +r.slice(0, -2); (F[f] = F[f] || {})[+r.slice(-2)] = i; });
-  const floors = Object.keys(F).map(Number).sort((a, b) => b - a), half = Math.ceil(floors.length / 2);
+  const floors = Object.keys(F).map(Number).sort((a, b) => b - a), parts = split3(floors);
   const rows = [], merge = [], heights = {}, breaks = [], cl = X_.col, put = (ri, h) => { heights[ri] = h; };
   const span = (ri, a, b) => { if (b > a) merge.push(cl(a) + (ri + 1) + ':' + cl(b) + (ri + 1)); };
   const fillRow = (cells, s) => { for (let k = 0; k < W; k++) if (!cells[k]) cells[k] = { v: '', s }; return cells; };
@@ -1882,7 +1909,7 @@ function gridSheet(ds, name) {
   const head = sub => { const ri = rows.length, s = { b: 1, sz: 14, c: XC.navy, bd: { b: ['medium', XC.navy] }, v: 'bottom' }, r = fillRow([{ v: '정비보고서 ' + ds + ' (' + DW + ')', s }], s);
     r[7] = { v: sub, s: { sz: 8.5, c: '#555555', bd: { b: ['medium', XC.navy] }, v: 'bottom' } }; r[13] = { v: '출력 ' + made + ' · ' + srcOf(ds), s: { sz: 8, c: '#777777', h: 'right', bd: { b: ['medium', XC.navy] }, v: 'bottom' } };
     span(ri, 0, 6); span(ri, 7, 12); span(ri, 13, W - 1); rows.push(r); put(ri, 24); rows.push([]); put(ri + 1, 5); };
-  // 요약 칸 (인쇄 위 줄과 같은 8개 · 생수는 3쪽)
+  // 요약 칸 (인쇄 위 줄과 같은 8개 · 생수는 4쪽)
   const kpis = () => { const K = [['금일 정비수', c.fam], ['로얄', c.roy], ['정비 인원', c.ppl], ['인당', +c.avg.toFixed(1)], ['미정비', c.mij], ['재실', c.jae], ['간단(유닛)', c.gan * 0.5], ['완료', c.fin + ' / ' + c.asg]];
     const ri = rows.length, a = [], b = [], ls = { sz: 7.5, c: '#555555', bg: '#F4F6FA', h: 'center', bd: { t: ['thin', L], l: ['thin', L], r: ['thin', L] } }, vs = { b: 1, sz: 12, c: XC.navy, bg: '#F4F6FA', h: 'center', bd: { b: ['thin', L], l: ['thin', L], r: ['thin', L] } };
     K.forEach(([k, v], j) => { const x = 1 + j * 2; a[x] = { v: k, s: ls }; a[x + 1] = { v: '', s: ls }; b[x] = { v, s: vs }; b[x + 1] = { v: '', s: vs }; span(ri, x, x + 1); span(ri + 1, x, x + 1); });
@@ -1893,12 +1920,20 @@ function gridSheet(ds, name) {
     const k = /^[1-4]$/.test(x.st) ? 's' + x.st : /간단/.test(x.st) ? 'q6' : x.yl ? 'yl' : '';
     const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ');
     return [{ v: r + (x.done ? ' ✓' : ''), s: Object.assign({ b: 1, sz: 7.5, c: x.done ? XC.ok : '#222222', h: 'center', bd: Object.assign({ t: top }, side) }, k ? { bg: XC[k] } : {}) },
-      { v: nmShort(r, x), s: { b: 1, sz: 10, h: 'center', shrink: 1, bd: side } },
+      { v: nmShort(r, x), s: { b: 1, sz: 8.5, h: 'center', shrink: 1, bd: side } },   // 12/3 이름 작게 (10 → 8.5pt) → 메모 줄 넓힘
       { v: memo, s: { sz: 6.5, c: '#333333', h: 'center', v: 'top', wrap: 1, bd: Object.assign({ b: ['thin', L] }, side) } }]; };
-  const grid = fl => fl.forEach(f => { const ri = rows.length, a = [], b = [], m = [], fs = { b: 1, sz: 9, bg: '#EEF0F3', h: 'center', bd: 'all' };
-    a[0] = { v: f + 'F', s: fs }; b[0] = { v: '', s: fs }; m[0] = { v: '', s: fs }; merge.push('A' + (ri + 1) + ':A' + (ri + 3));
-    for (let k = 1; k <= N; k++) { const i = F[f][k]; if (i == null) continue; const [p, q, o] = cellOf(i); a[k] = p; b[k] = q; m[k] = o; }
-    rows.push(a, b, m); put(ri, 11); put(ri + 1, 13.5); put(ri + 2, 12); });
+  // 12/3 소장님 (메모 잘림): 메모 줄 = 기본 2줄, 쪽(A4 · 76%)에 남는 높이로 먼저 모든 층을 고르게 넓히고(최대 4줄) 남으면 긴 메모 층부터 더 (최대 8줄). 그래도 넘치면 4쪽 「객실 메모 전문」
+  const LH = 8.5, CPL = 7, PG = 726, cutX = [];   // 메모 한 줄 높이(pt) · 한 줄 글자 수 · 쪽 높이(pt, 76% 배율)
+  const memoOf = i => { const v = cellOf(i)[2].v; return v ? String(v) : ''; };
+  const need = f => Math.max(2, ...Object.values(F[f]).map(i => Math.ceil(memoOf(i).length / CPL)));
+  const grid = (fl, used) => { const ln = {}; fl.forEach(f => { ln[f] = 2; }); let spare = PG - used - fl.length * (11 + 11 + 2 * LH) - 10;
+    while (spare >= fl.length * LH && ln[fl[0]] < 4) { fl.forEach(f => { ln[f]++; }); spare -= fl.length * LH; }   // 모든 층 고르게
+    for (let go = true; go;) { go = false; fl.slice().sort((p, q) => need(q) - need(p)).forEach(f => { if (ln[f] < Math.min(8, need(f)) && spare >= LH) { ln[f]++; spare -= LH; go = true; } }); }
+    fl.forEach(f => { const ri = rows.length, a = [], b = [], m = [], fs = { b: 1, sz: 9, bg: '#EEF0F3', h: 'center', bd: 'all' };
+      a[0] = { v: f + 'F', s: fs }; b[0] = { v: '', s: fs }; m[0] = { v: '', s: fs }; merge.push('A' + (ri + 1) + ':A' + (ri + 3));
+      for (let k = 1; k <= N; k++) { const i = F[f][k]; if (i == null) continue; const [p, q, o] = cellOf(i); a[k] = p; b[k] = q; m[k] = o;
+        if (Math.ceil(String(o.v || '').length / CPL) > ln[f]) cutX.push([P.rooms[i], q.v, o.v]); }
+      rows.push(a, b, m); put(ri, 11); put(ri + 1, 11); put(ri + 2, ln[f] * LH + 1); }); };
   const legend = () => { const ri = rows.length, a = [], it = [['1 퇴실', XC.s1], ['2 재실', XC.s2], ['3 이월', XC.s3], ['4 예정', XC.s4], ['5 연박', XC.yl], ['6 간단', XC.q6]];
     rows.push([]); put(ri, 4);
     it.forEach(([t, bg], j) => { a[1 + j] = { v: t, s: { sz: 7.5, bg, h: 'center', bd: 'all' } }; });
@@ -1906,10 +1941,9 @@ function gridSheet(ds, name) {
     d.groups.forEach((g, k) => { const j = 9 + k * 2; if (j + 1 >= W) return; a[j] = { v: g.name + (g.time ? ' ' + g.time : ''), s: { b: 1, sz: 7.5, c: '#FFFFFF', bg: GCOL[k % 10], h: 'center', shrink: 1 } }; a[j + 1] = { v: '', s: { bg: GCOL[k % 10] } }; span(ri + 1, j, j + 1); });
     rows.push(a); put(ri + 1, 13); };
   // ── 1 · 2쪽: 격자
-  head('1/3 · 객실 현황 ' + floors[0] + '~' + floors[half - 1] + '층'); kpis(); grid(floors.slice(0, half)); legend();
-  breaks.push(rows.length); head('2/3 · 객실 현황 ' + floors[half] + '~' + floors[floors.length - 1] + '층'); grid(floors.slice(half)); legend();
-  // ── 3쪽: 메이드별 배정 (인쇄 3쪽과 같은 표)
-  breaks.push(rows.length); head('3/3 · 메이드별 배정');
+  parts.forEach((fl, k) => { if (k) breaks.push(rows.length); head((k + 1) + '/4 · 객실 현황 ' + fl[0] + '~' + fl[fl.length - 1] + '층'); if (!k) kpis(); grid(fl, 29 + (k ? 0 : 35) + 17); legend(); });
+  // ── 4쪽: 메이드별 배정 (인쇄 4쪽과 같은 표)
+  breaks.push(rows.length); head('4/4 · 메이드별 배정');
   const mine = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { (mine[n] = mine[n] || []).push(i); }); });
   const work = d.cards.filter(k => !/휴|퇴사|공란/.test(k.u)), off = d.cards.filter(k => /휴/.test(k.u)).map(k => k.n), gone = d.cards.filter(k => /퇴사/.test(k.u)).map(k => k.n);
   const names = [...new Set(work.map(k => k.n).concat(Object.keys(mine)))];
@@ -1926,6 +1960,8 @@ function gridSheet(ds, name) {
   const sec = t => { const ri = rows.length; rows.push([], [{ v: t, s: { b: 1, sz: 10.5, c: XC.navy } }]); put(ri, 8); put(ri + 1, 18); };
   sec('객실 유형별 수량 · 생수 사용');
   table(WTYPES.map((t, k) => [t[1] + ' (' + t[2] + ')', 1 + k * 2, 2 + k * 2]).concat([['생수 사용', 15, 16, { b: 1 }]]), [WTYPES.map(t => wa.n[t[0]]).concat([wa.total + '병'])]);
+  if (cutX.length) { sec('객실 메모 전문 (1~3쪽 칸에 다 못 쓴 메모 ' + cutX.length + '실)');   // 12/3 🖨 인쇄 4쪽과 같은 표
+    table([['호실', 0, 1, { b: 1 }], ['정비자', 2, 3], ['메모', 4, W - 1, { h: 'left', wrap: 1, ind: 1 }]], cutX); }
   if (d.groups.length) { sec('단체');
     table([['단체', 1, 4, { b: 1, h: 'left', ind: 1 }], ['입실 · 안내', 5, 7], ['실수', 8, 8], ['객실', 9, W - 1, { h: 'left', wrap: 1, ind: 1 }]], d.groups.map(g => [g.name, g.time || '', g.rooms.length, compress(g.rooms)])); }
   if (off.length || gone.length) { sec('휴무 · 퇴사');
@@ -2125,7 +2161,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.03-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.03-11'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2219,6 +2255,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.03-9"></script>
+<script type="module" src="jbr.js?v=2026.12.03-11"></script>
 </body>
 </html>
