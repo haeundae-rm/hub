@@ -6,7 +6,7 @@
 // 규칙(v15): 하우스키퍼는 확인이 하나라도 붙기 전까지만 고침. 확인은 자기 이름 칸만. 파트장 계정은 읽기 + 파트장 확인만
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.11.18-2';
+const VER = '2026.12.03-4';
 // 하우스키퍼 공용 계정 UID — 계정을 만든 뒤 채움 (비어 있으면 이메일로 알아봄)
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const ROLES = [
@@ -54,7 +54,12 @@ const canEdit = () => role && (role.k === 'boss' || (role.k === 'hk' && !okCount
 const okCount = d => (d && d.ok ? OKS.filter(k => d.ok[k]).length : 0);
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
 
-// ---------- 빈 보고서 (전날 것에서 이름·보관 위치·창고 정리·정비보조 명단을 이어받음)
+// ---------- 빈 보고서 (전날 것에서 이름·보관 위치·창고 정리·정비보조 명단·⑦ 특이사항을 이어받음)
+// 12/3 ⑦ 특이사항 이월: 지난 보고서 줄을 그대로(상태 포함) 넘김 — 「조치완료」 줄과 빈 줄만 뺌. c = 처음 쓴 근무일자(며칠째 남았는지 보이게)
+function carryNotes(p) {
+  return (p && Array.isArray(p.notes) ? p.notes : []).filter(n => n && String(n.t || '').trim() && noteSt(n.st) !== '조치완료')
+    .map(n => ({ t: n.t, st: noteSt(n.st), c: n.c || p.date || '' }));
+}
 function blank(items, prev) {
   const p = prev || {};
   const stock = {};
@@ -66,7 +71,7 @@ function blank(items, prev) {
     short: [],
     clean: (p.clean && p.clean.length ? p.clean.map(c => ({ kind: c.kind, where: c.where, who: c.who, what: c.what })) : [{ kind: '창고 정리', where: '', who: '', what: '' }, { kind: '사무실 청소', where: '사무실', who: '', what: '' }]),
     sup: { hk: null, dirty: null, etc: null, names: (p.sup && p.sup.names) || '' },
-    notes: [{ t: '', st: '' }],
+    notes: carryNotes(p).length ? carryNotes(p) : [{ t: '', st: '' }],
     state: '작성중'
   };
 }
@@ -237,7 +242,10 @@ function formHtml() {
     '<label class="f" style="margin-top:6px"><span>출근자 명단 (계 ' + s.supT + '명)</span>' + inp('sup.names', f.sup.names, { ph: '이름, 이름, …' }) + '</label></div>';
   // ⑦ 기타
   h += '<div class="card"><h2>⑦ 기타 업무 및 특이사항 <small>조치 필요 건은 상태 표기</small></h2>' + f.notes.map((n, i) =>
-    '<div class="nt"><b>' + (i + 1) + '</b>' + inp('notes.' + i + '.t', n.t) + '<select class="t" data-f="notes.' + i + '.st"' + (ro ? ' disabled' : '') + '>' + NOTE_ST.map(x => '<option' + (noteSt(n.st) === x ? ' selected' : '') + ' value="' + x + '">' + (x || '상태') + '</option>').join('') + '</select></div>').join('') +
+    '<div class="nt' + (ro ? ' ro' : '') + '"><b>' + (i + 1) + '</b>' + inp('notes.' + i + '.t', n.t) + '<select class="t" data-f="notes.' + i + '.st"' + (ro ? ' disabled' : '') + '>' + NOTE_ST.map(x => '<option' + (noteSt(n.st) === x ? ' selected' : '') + ' value="' + x + '">' + (x || '상태') + '</option>').join('') + '</select>' +
+    (ro ? '' : '<button class="x" data-del="notes:' + i + '" aria-label="이 줄 지우기">✕</button>') +
+    (n.c && n.c < date ? '<small class="cf">↪ ' + md(n.c) + ' 밤부터 이어짐</small>' : '') + '</div>').join('') +
+    (!ro && f.notes.some(n => n.c && n.c < date) ? '<p class="note">지난 보고서에서 끝나지 않은 줄을 이어받았어요. 끝난 일은 상태를 「조치완료」로 바꾸면 다음 날엔 안 넘어가고, 필요 없는 줄은 ✕ 로 지우세요.</p>' : '') +
     (ro ? '' : '<button class="add" data-add="notes">＋ 한 줄 추가</button>') + '<p class="note">※ 관리자분들께 상세 보고 후 퇴근 바랍니다.</p></div>';
   // 소장 · 부소장: 시험으로 쓴 보고서 등 지우기
   if (doc && role.k === 'boss') h += '<div class="card"><button class="big sec" data-delrep="1" style="color:var(--warn)">이 날 보고서 지우기</button><p class="note">시험으로 쓴 것처럼 필요 없는 보고서를 지워요. 지우면 되돌릴 수 없어요.</p></div>';

@@ -355,7 +355,7 @@ function monthHtml(){
   var pre = list.filter(function(p){ return p.pre; }).length, chg = Object.keys(edits).length;
   var fill = list.filter(function(p){ var ap = (p.appMonths || {})[ym], cur = p.months[ym] || { used: 0, unpaid: 0 }; return ap && (ap.used > (cur.used || 0) || ap.unpaid > (cur.unpaid || 0)); }).length;
   var h = '<div class="card"><div class="row"><h2 style="margin:0" class="grow">월 사용 입력</h2><input type="month" id="ym" value="'+ym+'" class="btn" style="font-weight:700"></div>'+
-    '<p class="muted" style="margin:8px 0 0">그 달에 쓴 연차·무급 일수를 적고 저장하세요. 반차는 0.5. 고친 칸은 파란색으로 보여요. 메이드가 앱으로 신청해 승인된 일수는 이름 아래 파란 글씨로 보이고, <b>승인된 신청 채우기</b>로 한 번에 넣을 수 있어요.</p>'+
+    '<p class="muted" style="margin:8px 0 0">그 달에 쓴 연차·무급 일수를 적고 저장하세요. 반차는 0.5. 고친 칸은 파란색으로 보여요. 메이드가 앱으로 신청해 승인된 일수는 이름 아래 파란 글씨로 보이고, <b>승인된 신청 채우기</b>로 한 번에 넣을 수 있어요.'+(grp === 'hk' ? '' : '<br><b>룸메이드 연차는 정비보고서 📊 결산 → 📅 근태현황에서 「✅ 확정」하면 여기 사용 연차에 자동으로 들어와요</b> (선지급제 1개 포함 · 확정한 뒤 근태현황을 고치면 다시 맞춰짐 — 여기서 바꾸면 다음에 근태현황 값으로 돌아가요).')+'</p>'+
     '<div class="row" style="margin-top:10px">'+(fill ? '<button class="btn" id="fillapp" style="border-color:var(--accent);color:var(--accent)">승인된 신청 채우기 ('+fill+'명)</button>' : '')+
     (pre ? '<button class="btn" id="fillpre">선지급 '+pre+'명 1개씩 채우기</button><span class="muted">매달 급여로 정산하는 1개</span>' : '')+'</div></div>';
   h += '<div class="card">'+list.map(function(p){
@@ -596,6 +596,6 @@ document.addEventListener('change', function(e){
 // 시작은 app.js (로그인 확인 → load() 또는 gate())
 window.LVP = { load: load, gate: gate, set: set, render: render, toast: toast, run: run, D: function(){ return D; }, tab: function(){ return tab; }, setTab: function(t){ tab = t; render(); }, busy: function(){ return busy; } };
 </script>
-<script type="module" src="app.js?v=2026.12.03-1"></script>
+<script type="module" src="app.js?v=2026.12.03-5"></script>
 </body>
 </html>

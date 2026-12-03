@@ -4,8 +4,8 @@
 // 발생 연차는 대장 값을 쓰지 않고 앱이 입사일로 다시 계산 (leave.js gen — 룸메이드 선지급제와 같은 규칙) → 대장 발생 칸의 틀린 값은 자동으로 바로잡힘
 // 사용은 달마다 대장 값과 지금 기록의 차이만 한 줄씩 더함 (leave_recs 는 쌓기만) → 다시 가져와도 두 번 들어가지 않음
 // 파일은 이 PC 브라우저에서만 열고 바로 Firestore 로 씀 (다른 곳에 안 보냄)
-import { _int as I } from './api.js?v=2026.12.03-1';
-import { readSheets } from './import.js?v=2026.12.03-1';
+import { _int as I } from './api.js?v=2026.12.03-5';
+import { readSheets } from './import.js?v=2026.12.03-5';
 const { S, L, cleanName } = I;
 
 const isT = v => v && typeof v === 'object' && 't' in v;

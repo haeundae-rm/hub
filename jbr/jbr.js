@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.01-13';
+const VER = '2026.12.03-3';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -144,10 +144,42 @@ function ktSrc(m) {
     const ppl = {}, lv = {};
     pp.forEach(x => { const d = x.data || {}; if (!d.name || d.grp === 'hk') return; ppl[nm(d.name)] = { hire: d10(d.hire), quit: d10(d.quit), out: d.target === false }; });   // out = 연차 대상 아님 (외국인 · 유아이티)
     aa.forEach(x => { const a = x.data || {}; if (a.deleted || a.status !== '승인' || !a.name) return; const s0 = d10(a.start), e0 = d10(a.end) || s0; if (!s0 || s0 > to) return;
-      const k = /반/.test(a.kind || '') ? '반차' : '연차', o = lv[nm(a.name)] = lv[nm(a.name)] || {};
+      // 12/3: 무급 신청서는 「무급」으로 (예전엔 연차로 보여 연차대장 반영 때 연차로 셀 뻔) · 하루짜리 0.5일 = 반차
+      const k = a.kind === '무급' ? '무급' : /반/.test(a.kind || '') || (Number(a.days) === 0.5 && s0 === e0) ? '반차' : '연차', o = lv[nm(a.name)] = lv[nm(a.name)] || {};
       for (let t = new Date(s0 + 'T00:00:00Z'); t.toISOString().slice(0, 10) <= e0; t.setUTCDate(t.getUTCDate() + 1)) { const ds = t.toISOString().slice(0, 10), w = t.getUTCDay(); if (ds.slice(0, 7) === m && w > 0 && w < 6) o[ds] = k; } });
     return { ok: true, ppl, lv, hr: hr || {}, hrOk: !!hr };
   }, e => ({ ok: false, err: (e && (e.code || e.message)) || String(e) })));
+}
+
+// 📋 근태현황 → 연차대장 (12/3 소장님 「근태현황에 연차를 넣고 확정하면 연차대장 사용 연차에 자동으로 · 고치면 다시 맞게」)
+//   그 달 사용 연차(leave_recs kind 연차, ym = 그 달) 를 근태현황 값으로 맞춤 — 연차 관리 「월 사용 입력」 저장과 같은 방식 (차이만큼 한 줄 더 · 덮어쓰기 · 중복 없음)
+//   선지급제(leave_people.pre) = 그 달 1개 + 근태현황 연차 (반차 0.5). 무급은 안 건드림. 확정 기록 = jbr/cfg-YYYY-MM.ktc (그 뒤 고치면 자동으로 다시 맞춤)
+async function ktLv(m) {
+  if (role && role.label === '하우스키퍼') return { ok: false, err: 'hk' };
+  try {
+    const [pp, rr] = await Promise.all([S.getQuery('leave_people', []), S.getQuery('leave_recs', [['ym', '==', m]])]);
+    const nm = v => String(v || '').replace(/\s+/g, ''), ppl = [], used = {};
+    pp.forEach(x => { const d = x.data || {}; if (!d.name || d.grp === 'hk') return;
+      ppl.push({ pid: x.id, name: nm(d.name), alias: (d.alias || []).map(nm).filter(Boolean), pre: !!d.pre, out: d.target === false, hire: String(d.hire || ''), quit: String(d.quit || '') }); });
+    rr.forEach(x => { const d = x.data || {}; if (d.kind === '연차' && d.pid) used[d.pid] = Math.round(((used[d.pid] || 0) + (Number(d.days) || 0)) * 10) / 10; });
+    return { ok: true, ppl, used, at: Date.now() };
+  } catch (e) { return { ok: false, err: (e && (e.code || e.message)) || String(e) }; }
+}
+// plan: [{ pid, n(근태 이름), name(명단 이름), a(근태 연차), p(선지급 0/1), v(넣을 값) }] · why: 'ok'(확정) | 'auto'(확정 뒤 고침)
+async function ktLvSave(m, plan, why) {
+  const L = await ktLv(m); if (!L.ok) throw new Error(L.err === 'hk' ? '연차대장은 소장 · 부소장 계정에서만 넣을 수 있어요' : '연차 관리 자료를 못 읽었어요 (' + L.err + ')');
+  const b = by(), memo = why === 'auto' ? '근태현황 고침' : '근태현황 확정', r1 = v => Math.round(v * 10) / 10, ops = [], ch = [];
+  plan.forEach(x => { const d = r1((Number(x.v) || 0) - (L.used[x.pid] || 0)); if (!d) return;
+    ch.push({ n: String(x.name).slice(0, 20), b: L.used[x.pid] || 0, a: r1(Number(x.v) || 0) });
+    ops.push({ op: 'add', path: 'leave_recs', data: { pid: x.pid, name: String(x.name).slice(0, 20), ym: m, days: d, kind: '연차', memo, by: b || '관리자', at: S.SERVER_TIME } }); });
+  const done = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  const old = (window.JBR.cfgOf && window.JBR.cfgOf(m)) || {}, oc = old.ktc || {};
+  const ktc = { done, by: b, why: why === 'auto' ? 'auto' : 'ok', rows: plan.map(x => ({ n: String(x.n).slice(0, 20), pid: x.pid, a: r1(+x.a || 0), p: x.p ? 1 : 0, v: r1(+x.v || 0) })).slice(0, 200),
+    hist: (oc.hist || []).concat([{ done, by: b, why: why === 'auto' ? 'auto' : 'ok', n: ch.length, ch: ch.slice(0, 30) }]).slice(-30) };
+  if (!ch.length && why === 'auto') return { n: 0, ch, ktc: old.ktc };
+  if (S.batch) await S.batch(ops.concat([{ op: 'merge', path: 'jbr/cfg-' + m, data: { ktc, at: S.SERVER_TIME, by: b } }]));
+  else { await Promise.all(ops.map(o => S.add(o.path, o.data).done)); await S.merge('jbr/cfg-' + m, { ktc, at: S.SERVER_TIME, by: b }); }
+  return { n: ch.length, ch, ktc };
 }
 
 // ---------- 지난 날짜 채우기: 정비보고서 엑셀(한 달 파일)을 이 브라우저에서 열어 1일~오늘까지 날짜마다 저장
@@ -381,7 +413,7 @@ const PRIOS = {
 };
 if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
-window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
+window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
 window.addEventListener('beforeunload', e => { if (sv.pend) { e.preventDefault(); e.returnValue = ''; } });
 
