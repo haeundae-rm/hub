@@ -321,6 +321,7 @@ table.kt tfoot td{font-weight:800;background:#EAF0F6}table.kt td.tp{color:#1E6B4
 .kleg{display:inline-block;padding:0 5px;border-radius:4px}.kleg.kh{color:#9AA7B4;background:#F4F6F8}.kleg.kx{background:#FFF0DA;color:#9C5A11;font-weight:800}
 .kti{margin-bottom:10px;border-color:#E8D9A8;background:#FFFDF5}.kti h3{margin:0 0 6px}.kti h3 small{color:var(--mute);font-weight:500}.ktir{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 2px 6px 30px;position:relative;border-top:1px solid #F0E6C8;font-size:13px}.ktir .st{position:absolute;left:2px;top:7px;width:22px;text-align:center;font-weight:800;color:#B07A00}.ktir.ok .st{color:var(--ok)}.ktask{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;background:#FFF3C4;border:1px solid #E0B93B;border-radius:8px;padding:4px 8px}.ktask button{min-width:44px;font-weight:700}.ktask small{color:var(--mute)}.ktask button.ghost{background:#fff;color:var(--mute);font-weight:500}.ktir .tg{padding:1px 7px;border-radius:6px;font-weight:700;font-size:12px}.ktir .tg.i{background:#E7F3EC;color:#1E6B47}.ktir .tg.o{background:#FBE9E7;color:#B3261E}.ktir .df{color:#B3261E;font-weight:800}.ktir .ex{color:#9a5200;font-size:12px}.ktir button{padding:3px 10px;font-size:12.5px}.ktir button.pri{background:#FFF2C2;border-color:#E0B93B;font-weight:800}
 table.kt td.ksg{background:#FFF8D6;color:#A57A00;font-weight:700;font-size:11px;outline:1px dashed #E0B93B;outline-offset:-3px}table.kt tr.we td.ksg{background:#FFF3C4}.kleg.ksg{background:#FFF8D6;color:#A57A00;font-weight:700;outline:1px dashed #E0B93B;outline-offset:-2px}table.kt th.ktn small.ext{color:#9a5200}
+.ktlv{margin:0 0 10px;border-color:#BFD3EE;background:#F6F9FE}.ktlv h3{margin:0 0 6px}.ktlv h3 small{color:var(--mute);font-weight:500}.ktlvst{font-size:13px;color:#9a5200;margin:2px 0 6px}.ktlvst.ok{color:var(--ok);font-weight:700}.ktlvch{font-size:13px;margin:4px 0}.ktlvch>b{margin-right:8px}.ktchip.lv{border-color:#BFD3EE}.ktchip.lv b{color:#1D3A6E}.ktlvw{font-size:12.5px;color:#9a5200;margin:4px 0}.ktlvw.soft{color:var(--mute)}.ktlvb{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;margin-top:6px}.ktlvb>button{font-weight:800}.ktlvb details{flex:1 1 280px;font-size:12.5px}.ktlvb summary{cursor:pointer;color:var(--mute);padding:4px 0}.ktlvb table{margin-top:4px}
 .ktm{background:#FFF7F6;border-color:#F4C7C3;margin-bottom:10px}.ktchip{display:inline-block;margin:2px 8px 2px 0;padding:3px 8px;border-radius:8px;background:#fff;border:1px solid #F4C7C3;font-size:12.5px}.ktchip b{color:#B3261E}
 #ktpop{position:fixed;z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0e1e3640;padding:8px;width:290px}#ktpop .kph{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}#ktpop .kph small{color:var(--mute)}#ktpop .kph button{margin-left:auto;border:0;background:none;font-size:15px;cursor:pointer}
 #ktpop .kpb{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#ktpop .kpb button{border:1px solid #F5C58A;background:#FFF8EE;color:#9C5A11;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer}#ktpop .kpb button.on{background:#9C5A11;color:#fff}#ktpop .kpb button.del{border-color:#F4A3A3;background:#FDECEC;color:#B3261E}#ktpop .kpb input{border:1px solid var(--line);border-radius:7px;padding:3px 6px}
@@ -558,8 +559,53 @@ const KT_OFF = '휴', ktV = t => t === '휴무' ? KT_OFF : t;
 let KT_SRC = {}, ktPop = null, ktLast = null, ktOpen = false, ktEduAsk = '';
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ktset')) ktOpen = e.target.open; }, true);
 const ktCfg = m => { const k = (AWC[m] && AWC[m].kt) || {}; return { mk: (k.mk || []).map(a => a.slice()), gb: (k.gb || []).map(a => a.slice()), io: (k.io || []).map(a => a.slice()) }; };
-function ktSave(m, k, what) { AWC[m] = Object.assign({}, AWC[m] || {}, { kt: k }); if (window.JBR && window.JBR.sv && window.JBR.sv.kt) window.JBR.sv.kt(m, k, what); draw(); }
+function ktSave(m, k, what) { AWC[m] = Object.assign({}, AWC[m] || {}, { kt: k }); if (window.JBR && window.JBR.sv && window.JBR.sv.kt) window.JBR.sv.kt(m, k, what); draw(); if (AWC[m].ktc && window.JBR && window.JBR.ktLvSave) klvRun(m, 'auto'); }   // 📋 확정한 달 = 연차대장도 바로 다시 맞춤 (12/3)
 function ktLoad(m) { if (KT_SRC[m] || !(window.JBR && window.JBR.ktSrc)) return; KT_SRC[m] = { busy: true }; window.JBR.ktSrc(m).then(r => { KT_SRC[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+// 📋 연차대장 반영 (12/3 소장님): 근태현황 연차 1 · 반차 0.5 → 📋 연차 관리 그 달 사용 연차 · 선지급제는 그 달 1개 더 · 확정 뒤 고치면 자동으로 다시 맞춤 (jbr.js ktLv · ktLvSave)
+const KT_LVV = { '연차': 1, '반차': 0.5 }, kr1 = v => Math.round(v * 10) / 10;
+let KLV = {}, klvQ = Promise.resolve(), klvBusy = false;
+function klvLoad(m, fresh) { if ((KLV[m] && !fresh) || !(window.JBR && window.JBR.ktLv)) return; if (!KLV[m]) KLV[m] = { busy: true };
+  return window.JBR.ktLv(m).then(r => { KLV[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+function ktPlan(T) {
+  const L = KLV[T.m]; if (!L || !L.ok) return null;
+  const nm = v => String(v || '').replace(/\s+/g, ''), find = n => L.ppl.find(p => p.name === n || p.alias.includes(n)), by = {}, miss = [], out = [];
+  T.rows.forEach(r => { const a = r.cells.reduce((s, c) => s + (c.k === 't' ? KT_LVV[c.t] || 0 : 0), 0), p = find(nm(r.n));
+    if (!p) { miss.push({ n: r.n, a }); return; }
+    if (p.out) { if (a) out.push({ n: r.n, a }); return; }
+    const o = by[p.pid] = by[p.pid] || { pid: p.pid, n: r.n, name: p.name, a: 0, p: p.pre && (!p.hire || p.hire.slice(0, 7) <= T.m) ? 1 : 0 }; o.a = kr1(o.a + a); });
+  const rows = Object.values(by).map(x => Object.assign(x, { v: kr1(x.p + x.a), cur: L.used[x.pid] || 0 })).filter(x => x.v || x.cur);
+  const st = T.cal[0], off = L.ppl.filter(p => p.pre && !p.out && !by[p.pid] && p.hire && p.hire.slice(0, 7) <= T.m && (!p.quit || p.quit >= st)).map(p => ({ name: p.name, cur: L.used[p.pid] || 0 }));
+  return { rows, miss: miss.filter(x => x.a), out, off, ch: rows.filter(x => x.v !== x.cur) };
+}
+function klvRun(m, why) {   // 차례대로 (빨리 두 번 고쳐도 겹쳐 쓰지 않게)
+  const go = async () => { const T = ktLast; if (!T || T.m !== m) return; await klvLoad(m, true); const P = ktPlan(T); if (!P) return;
+    if (why === 'auto' && !P.ch.length) return;
+    klvBusy = true; if (why !== 'auto') draw();
+    try { const r = await window.JBR.ktLvSave(m, P.rows, why); if (r.ktc) AWC[m] = Object.assign({}, AWC[m] || {}, { ktc: r.ktc }); await klvLoad(m, true);
+      const say = r.ch.slice(0, 4).map(x => x.n + ' ' + x.b + '→' + x.a).join(' · ') + (r.ch.length > 4 ? ' 외 ' + (r.ch.length - 4) + '명' : '');
+      toast(why === 'auto' ? '📋 연차대장도 맞췄어요 — ' + say : '✅ ' + (+m.slice(5)) + '월 근태현황 확정 — 연차대장 ' + (r.n ? r.n + '명 반영 (' + say + ')' : '이미 같아요'));
+    } catch (e) { toast('❌ 연차대장 반영 못 했어요 — ' + (e && e.message || e)); }
+    klvBusy = false; if (tab === 'close') draw(); };
+  klvQ = klvQ.then(go, go); return klvQ;
+}
+function klvHtml(T) {
+  const L = KLV[T.m]; if (!L || L.busy) return L && L.busy ? '<p class="hint">📋 연차대장 읽는 중…</p>' : '';
+  if (!L.ok) return L.err === 'hk' ? '' : '<p class="hint">📋 연차대장 반영은 소장 · 부소장 계정에서만 돼요' + (L.err ? ' (' + esc(L.err) + ')' : '') + '</p>';
+  const P = ktPlan(T), C = (AWC[T.m] || {}).ktc, mm = +T.m.slice(5), dd = x => (+x.slice(5, 7)) + '/' + (+x.slice(8)), end = T.cal[T.cal.length - 1];
+  const why = x => (x.p ? '선지급 1' + (x.a ? ' + 연차 ' + x.a : '') : '연차 ' + x.a);
+  let h = '<div class="box ktlv"><h3>📋 연차대장 반영 <small>근태현황 연차 1 · 반차 0.5 → 📋 연차 관리 ' + mm + '월 사용 연차 · 선지급제는 1개 더</small></h3>';
+  if (C && C.done) h += '<div class="ktlvst ok">✓ ' + mm + '월 확정 ' + esc(C.done.slice(5).replace('-', '/')) + (C.by ? ' (' + esc(C.by) + ')' : '') + ' — 이제 근태현황 칸을 고치면 연차대장도 바로 맞춰져요</div>';
+  else if (!T.lastD || T.lastD < end) h += '<div class="ktlvst">⏳ 아직 달이 끝나지 않았어요 — 지금 확정해도 되고, 확정한 뒤 고친 칸은 연차대장에 자동으로 다시 맞춰져요</div>';
+  if (P.ch.length) h += '<div class="ktlvch"><b>' + (C ? '연차대장과 다른 분 ' : '연차대장에 들어갈 값 ') + P.ch.length + '명</b>' + P.ch.map(x => '<span class="ktchip lv"><b>' + esc(x.name) + '</b> ' + x.cur + ' → <b>' + x.v + '</b> <small>(' + why(x) + ')</small></span>').join('') + '</div>';
+  else h += '<div class="ktlvch">연차대장 ' + mm + '월 사용 연차 = 근태현황과 같아요 ✓' + (P.rows.length ? ' (' + P.rows.length + '명)' : '') + '</div>';
+  if (P.miss.length) h += '<div class="ktlvw">⚠ 연차 관리 명단에 없는 분: ' + P.miss.map(x => '<b>' + esc(x.n) + '</b> 연차 ' + x.a).join(' · ') + ' — 📋 연차 관리 → 명단에서 등록하거나 「같은 사람(다른 표기)」로 이어 주세요 (그 전엔 대장에 안 들어가요)</div>';
+  if (P.out.length) h += '<div class="ktlvw">「연차 대상 아님」이라 빼요: ' + P.out.map(x => esc(x.n) + ' 연차 ' + x.a).join(' · ') + '</div>';
+  if (P.off.length) h += '<div class="ktlvw soft">선지급 대상인데 이번 달 근태현황 표에 없는 분 (대장은 그대로): ' + P.off.map(x => esc(x.name) + ' ' + x.cur).join(' · ') + '</div>';
+  const btn = !C ? '<button class="pri" data-klv="ok"' + (klvBusy ? ' disabled' : '') + '>✅ 확정 — 연차대장에 넣기' + (P.ch.length ? ' (' + P.ch.length + '명)' : '') + '</button>' : P.ch.length ? '<button class="pri" data-klv="ok"' + (klvBusy ? ' disabled' : '') + '>🔄 다시 맞추기 (' + P.ch.length + '명)</button>' : '';
+  h += '<div class="ktlvb">' + btn + (klvBusy ? '<span class="hint">넣는 중…</span>' : '') + '<details><summary>모두 보기 (' + P.rows.length + '명)</summary><table class="awt"><thead><tr><th class="n">성함</th><th>근태현황 연차</th><th>선지급</th><th>대장에 넣을 값</th><th>지금 대장</th></tr></thead><tbody>' +
+    P.rows.map(x => '<tr' + (x.v !== x.cur ? ' class="awc"' : '') + '><td class="n b">' + esc(x.name) + (x.n !== x.name ? ' <small>(' + esc(x.n) + ')</small>' : '') + '</td><td class="num">' + (x.a || '') + '</td><td>' + (x.p ? '1' : '') + '</td><td class="num b">' + x.v + '</td><td class="num">' + x.cur + '</td></tr>').join('') + '</tbody></table></details></div>';
+  return h + '</div>';
+}
 // 📈 초과정비수 (12/1 소장님 「26년 10월 초과정비수」 엑셀 양식): 날마다 정비수 ÷ 근무 인원 → 일일 적정 정비수(인원 × 1인 기준 유닛) · 초과 정비수(정비수 − 적정)
 //   정비수 = 유닛누계 탭 「정비수」 패밀리 · 로얄 · PLT (배정된 방) · 룸메이드 = 객실정비현황 「인원」 줄 · 보조 인원 = 허브 📅 정비보조 근태현황 「출근 인원」(허브 검수로 넣고 고친 것 포함)
 //   12/1 소장님: 간단 재정비는 0.5 로 더함 (간단까지 넣은 실제 정비수 — 유닛누계 정비수엔 간단이 빠져 있음) · 1인 기준 유닛 = 이 PC에 기억 (jbr_exc)
@@ -658,6 +704,7 @@ function ktHtml(T) {
     '<div class="kpi"><small>특근 (+)</small><b class="num" style="color:#1E6B47">+' + sm(plus, r => r.tk) + '일</b><span class="v">' + plus.length + '명</span></div>' +
     '<div class="kpi"><small>만근 미달 (−)</small><b class="num" style="color:' + (minus.length ? '#B3261E' : 'var(--ok)') + '">' + minus.length + '명</b>' + (minus.length ? '<span class="v" style="color:#B3261E">모두 ' + sm(minus, r => -r.tk) + '일 모자람</span>' : '') + '</div>' +
     '<div class="kpi"><small>총 정비 유닛 · 근무 연인원</small><b class="num">' + nf(sm(R, r => r.sum)) + '</b><span class="v" style="color:var(--mute)">연인원 ' + T.dayN.reduce((a, b) => a + b, 0) + ' · 인당 일평균 ' + (T.dayN.reduce((a, b) => a + b, 0) ? (T.dayT.reduce((a, b) => a + b, 0) / T.dayN.reduce((a, b) => a + b, 0)).toFixed(2) : '-') + '</span></div></div>';
+  h += klvHtml(T);   // 📋 연차대장 반영 (12/3)
   if (!T.lastD || T.lastD < end) h += '<div class="warnbox">⏳ 이 달 자료는 ' + (T.lastD ? dd(T.lastD) + '까지' : '아직 없어요') + ' — 남은 날은 빈칸이에요. 만근 기준은 한 달 전체라 달이 끝나야 만근 미달이 맞아요.</div>';
   if (T.src.busy) h += '<p class="hint">📋 연차 관리 자료 (입사 · 퇴사일 · 승인된 연차) 읽는 중…</p>';
   else if (T.src.ok === false) h += '<p class="hint">📋 연차 관리 자료(입사 · 퇴사일 · 승인된 연차)는 소장 · 부소장 계정에서만 불러와요' + (T.src.err && T.src.err !== 'hk' ? ' (' + esc(T.src.err) + ')' : '') + ' — 지금은 손으로 넣은 것만 보여요.</p>';
@@ -1385,7 +1432,7 @@ function drawClose(only) {
     return '<td class="num' + (ok ? '' : ' x') + (tr ? ' trd' : '') + (mvU ? ' awm' : '') + (cls ? ' ' + cls : '') + '"' + (ok && !tr && !mvU ? '' : ' title="' + (mvT2 ? mvT2 + (x !== undefined ? ' · ' : '') : '') + (x !== undefined || !mvT2 ? '엑셀 ' + esc(x) : '') + (tr ? ' — 엑셀은 교육생 ' + trU + '유닛을 뺐어요' : '') + '"') + '>' + (v === 0 || v === '' ? '' : (typeof v === 'number' ? +v.toFixed(2) : esc(v))) + '</td>'; };
   const per = n => C.map(c => c.per[n] || 0), tot = C.map(c => c.total), trU = C.map(c => OPT.trainee ? c.per[TRAINEE] || 0 : 0), trS = trU.reduce((a, b) => a + b, 0), cnt = C.map(c => names.filter(n => (c.per[n] || 0) > 0).length + (OPT.trainee && (c.per[TRAINEE] || 0) > 0 ? 0 : 0));
   const AS = awSplit(m, ds, C), dedOf = n => C.ded[n] || ds.map(() => 0), mvOf = n => AS.mv[n] || ds.map(() => 0), perShow = n => n === TRAINEE ? per(n).map((v, k) => v + C.dedT[k] - AS.mvT[k]) : per(n).map((v, k) => v + mvOf(n)[k]);   // 🔀 객실정비현황에 보이는 유닛 (교육생 → 시상 대상자)
-  const KT = ktCalc(m, ds, C, names); ktLoad(m);   // 📅 근태현황 (실제 유닛 = 차감 · 나눔 전)
+  const KT = ktCalc(m, ds, C, names); ktLoad(m); if (closeTab === 'att' && KT_SRC[m] && KT_SRC[m].ok) klvLoad(m);   // 📅 근태현황 (실제 유닛 = 차감 · 나눔 전)
   const otv = u => u >= OPT.otMin ? u - OPT.otBase : 0, head = '<tr><th class="n">성명</th>' + ds.map(x => '<th>' + (+x.slice(8)) + '</th>').join('');
   // 🔀 초과정비 반영 (11/29 소장님): 연장근로 날짜 칸 = 원래 규칙 (현황 유닛 9.5 이상 − 9) · 그 규칙으로 안 잡히는 옮긴 유닛(9까지는 임금 같음) = 미반영 → '시상' 칸으로 지급 (총액 그대로)
   AS.ref = {}; AS.un = {}; AS.order.forEach(n => { const mu = mvOf(n); AS.ref[n] = per(n).map((v, k) => otv(v + mu[k]) - otv(v)); AS.un[n] = mu.map((x, k) => x - AS.ref[n][k]); });
@@ -1522,7 +1569,7 @@ document.addEventListener('click', e => {
   if (t.dataset.gal) { gal = !gal; draw(); return; }
   if (t.dataset.pickstyle) { doneStyle = t.dataset.pickstyle; gal = false; draw(); toast('완료 표시: ' + STYLES.find(x => x[0] === doneStyle)[1]); return; }
   if (t.dataset.unasg) { unassign([...sel]); focusCmd(); return; }
-  if (t.dataset.ctab) { closeTab = t.dataset.ctab; ktPop = null; ktEduAsk = ''; draw(); return; }
+  if (t.dataset.ctab) { closeTab = t.dataset.ctab; ktPop = null; ktEduAsk = ''; if (closeTab === 'att') KLV = {};   /* 📋 연차대장은 근태현황 탭을 열 때마다 새로 읽음 (연차 관리에서 바꿨을 수 있음) */ draw(); return; }
   if (t.dataset.ktx) { ktPop = null; draw(); return; }
   if (t.dataset.ktedx) { ktEduAsk = ''; draw(); return; }
   if (t.dataset.ktedn) { const m = monOf(day), T = ktLast, s = t.dataset.ktedn, k = s.lastIndexOf(':'), n = s.slice(0, k), N = +s.slice(k + 1), r = T && T.rows.find(z => z.n === n); ktEduAsk = ''; if (!r) { draw(); return; }   // 🧾 교육 N일 = 입사일부터 N칸 교육 · 나머지 「휴」
@@ -1534,6 +1581,9 @@ document.addEventListener('click', e => {
     const K = ktCfg(m), mo = +m.slice(5);
     if (t.dataset.ktedu) { ktEduAsk = n; draw(); return; }   // 12/3 소장님: 「교육을 며칠 하셨나요?」 먼저 물음
     const q = t.dataset.ktqlw ? r.lw : r.e.quit; K.io = K.io.filter(a => a[0] !== n); K.io.push([n, r.e.hire || '', q || '']); ktSave(m, K, n + ' 퇴사일 ' + q); toast(n + ' 님 퇴사일 ' + (+q.slice(5, 7)) + '/' + (+q.slice(8)) + '로 정했어요'); return; }
+  if (t.dataset.klv && !klvBusy) { const m = monOf(day), C = (AWC[m] || {}).ktc;   // 📋 근태현황 확정 → 연차대장 (12/3)
+    if (!C && !confirm((+m.slice(5)) + '월 근태현황을 확정하고 연차대장(📋 연차 관리 ' + (+m.slice(5)) + '월 사용 연차)에 넣을까요?\n\n· 근태현황 연차 1 · 반차 0.5 · 선지급제는 1개 더\n· 연차대장의 그 달 사용 연차를 이 값으로 바꿔요 (무급은 그대로)\n· 확정한 뒤 근태현황을 고치면 연차대장도 자동으로 다시 맞춰져요')) return;
+    klvRun(m, 'ok'); return; }
   if (t.dataset.ktset != null && ktPop) { const m = monOf(day), T = ktLast, r = T && T.rows.find(z => z.n === ktPop.n), i = ktPop.i, c = r && r.cells[i]; if (!c) return;   // 📅 근태현황 칸에 연차 · 교육 등
     let v = t.dataset.ktset; if (v === '?') { v = (($('#ktother') || {}).value || '').trim().slice(0, 12); if (!v) { toast('넣을 글자를 적어 주세요'); return; } }
     const K = ktCfg(m), d = i + 1, src = KT_SRC[m], hasAuto = !!(src && src.ok && (src.lv[r.n] || {})[T.cal[i]]);
@@ -2061,7 +2111,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.03-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.03-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2148,12 +2198,13 @@ window.JBR = {
   reset() { delete ED[day]; undo = undo.filter(u => u.ds !== day); draw(); },
   day: () => day, toast: m => toast(m), redraw: () => { if (P && P.days[day]) draw(); },
   setCfg(m, d) { AWC[m] = d || null; if (tab === 'close') draw(); },
+  cfgOf: m => AWC[m] || null,
   sv: null
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.03-1"></script>
+<script type="module" src="jbr.js?v=2026.12.03-2"></script>
 </body>
 </html>
