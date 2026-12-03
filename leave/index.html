@@ -571,9 +571,13 @@ document.addEventListener('click', function(e){
   }
   if (t.id === 'undo') { edits = {}; render(); return; }
   if (t.id === 'savem') {
-    var list = Object.keys(edits).map(function(n){ return { name: n, used: edits[n].used, unpaid: edits[n].unpaid }; });
+    // b연차 · b무급 = 화면에 보이던 값 → 그사이 근태현황 확정 등으로 서버 값이 바뀌었으면 그 칸은 안 덮음 (12/3 선지급 겹침 방지)
+    var list = Object.keys(edits).map(function(n){ var p = D.people.filter(function(x){ return x.name === n; })[0], c = (p && p.months[ym]) || {};
+      return { name: n, used: edits[n].used, unpaid: edits[n].unpaid, bused: n1(c.used || 0), bunpaid: n1(c.unpaid || 0) }; });
     t.disabled = true; t.textContent = '저장 중…';
-    run('leaveSetMonth', [tok, ym, list, D.asOf], function(d){ edits = {}; set(d); toast(d.saved ? ym.replace('-', '년 ') + '월 · ' + d.saved + '건 저장했어요' : '바뀐 값이 없어요'); }, function(m){ toast(m); render(); });
+    run('leaveSetMonth', [tok, ym, list, D.asOf], function(d){ edits = {}; set(d); var st = d.stale || [];
+      if (st.length) { alert('이 화면을 연 뒤에 다른 곳(정비보고서 근태현황 확정 등)에서 먼저 바뀐 칸이 있어 그 칸은 저장하지 않았어요.\n\n' + st.map(function(x){ return '· ' + x; }).join('\n') + '\n\n(지금 대장 값) 새 숫자를 보고 필요하면 다시 고쳐 주세요.'); }
+      toast((d.saved ? ym.replace('-', '년 ') + '월 · ' + d.saved + '건 저장했어요' : '바뀐 값이 없어요') + (st.length ? ' · ' + st.length + '칸은 이미 바뀌어 그대로' : '')); }, function(m){ toast(m); render(); });
   }
 });
 function setEdit(name, k, v){
@@ -596,6 +600,6 @@ document.addEventListener('change', function(e){
 // 시작은 app.js (로그인 확인 → load() 또는 gate())
 window.LVP = { load: load, gate: gate, set: set, render: render, toast: toast, run: run, D: function(){ return D; }, tab: function(){ return tab; }, setTab: function(t){ tab = t; render(); }, busy: function(){ return busy; } };
 </script>
-<script type="module" src="app.js?v=2026.12.03-5"></script>
+<script type="module" src="app.js?v=2026.12.03-13"></script>
 </body>
 </html>

@@ -177,9 +177,13 @@ async function savePerson(p, orig, asOf) {
 function addRec(pid, name, ym, days, kind, memo, by) {
   return S.add('leave_recs', { pid, name, ym, days, kind, memo: String(memo || '').slice(0, 100), by: by || '관리자', at: S.SERVER_TIME }).done;
 }
+// 12/3 소장님 「+1개 적용 · 근태현황 확정 둘 다 눌렀는데 선지급 2개 된 거 아냐?」: 두 길 모두 그 달 합계를 맞추는 방식이라 겹치지 않지만,
+//   이 화면을 오래 켜 둔 채 저장하면 옛 숫자 기준으로 차이를 계산해 겹칠 수 있었음 → 저장 직전에 서버에서 새로 읽고,
+//   화면에 보이던 값(base)과 서버 값이 다르면(다른 화면 · 근태현황 확정이 먼저 바꿈) 그 칸은 저장하지 않고 알려 줌
 async function setMonth(ym, list, asOf) {
   const m = L.ym(ym); if (!m) throw new Error('년월을 확인해 주세요.');
-  const cur = {};
+  await fetchAll();
+  const cur = {}, stale = [];
   Object.keys(recs).forEach(id => { const x = recs[id]; if (x.ym !== m) return; const c = cur[x.pid] = cur[x.pid] || { used: 0, unpaid: 0 }; if (x.kind === '연차') c.used += x.days; else if (x.kind === '무급') c.unpaid += x.days; });
   const rows = [];
   (list || []).forEach(e => {
@@ -188,12 +192,14 @@ async function setMonth(ym, list, asOf) {
       if (e[k[0]] === undefined || e[k[0]] === null || e[k[0]] === '') return;
       const v = Number(e[k[0]]);
       if (isNaN(v) || v < 0 || v > 31 || Math.round(v * 2) !== v * 2) throw new Error(p.name + ' 님 ' + k[1] + ' 값은 0.5 단위로 적어 주세요.');
-      const d = L.r1(v - ((cur[p.pid] || {})[k[0]] || 0));
+      const now = L.r1((cur[p.pid] || {})[k[0]] || 0), b = e['b' + k[0]];
+      if (b !== undefined && b !== null && b !== '' && L.r1(Number(b)) !== now) { if (L.r1(v) !== now) stale.push(p.name + ' ' + k[1] + ' ' + now); return; }
+      const d = L.r1(v - now);
       if (d) rows.push([p.pid, p.name, m, d, k[1]]);
     });
   });
   await Promise.all(rows.map(r => addRec(r[0], r[1], r[2], r[3], r[4], '월 입력')));
-  return after(asOf, { saved: rows.length });
+  return after(asOf, { saved: rows.length, stale });
 }
 async function addRow(x, asOf) {
   const p = people.filter(y => y.name === cleanName(x.name))[0], m = L.ym(x.ym), v = Number(x.days), kind = String(x.kind);
