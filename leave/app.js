@@ -1,8 +1,8 @@
 // hub/leave/app.js — 연차 관리 시작 · 휴대폰 승인 탭 · 옮기기 탭 (2026-11-18)
 // 나머지 화면(현황 · 신청서 · 월 사용 입력 · 명단 · 대장 출력)은 index.html 안 옛 LeavePage 코드 그대로
-import * as A from './api.js?v=2026.12.01-10';
+import * as A from './api.js?v=2026.12.03-1';
 
-const VER = '2026.12.01-10';
+const VER = '2026.12.03-1';
 const EMAILS = ['unieshaeundae+admin@gmail.com', 'unieshaeundae+sub@gmail.com'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -82,6 +82,10 @@ document.addEventListener('click', e => {
 // ---------- 옮기기 (구글 시트 → Firebase, 처음 한 번) — 개인정보가 이 PC 브라우저에서 바로 Firebase 로 감 (다른 곳 안 거침)
 function impHtml() {
   const D = P().D(), has = D && !D.empty;
+  // 12/3 옛 연차 입구 닫음: 명단이 있으면 구글 시트 옮기기는 막음 (다시 옮기면 2주 동안 이 화면에서 고친 명단이 옛 시트 내용으로 덮임)
+  if (has) return hkHtml() + '<div class="card imp-step" id="imp-closed"><h2>구글 시트 연차 대장 옮기기 (닫힘)</h2>' +
+    '<p class="muted" style="margin:0">옛 연차 페이지는 2026년 12월 3일에 닫았어요. 이제 룸메이드 연차는 <b>이 화면이 원본</b>이에요.<br>' +
+    '옛 구글 시트를 다시 옮기면 그동안 여기서 고친 명단이 옛 내용으로 덮이기 때문에, 시트 옮기기는 막아 두었어요. 옛 시트는 지우지 않고 기록으로 남아 있어요.</p></div>';
   let h = hkHtml() + '<div class="card imp-step"><h2>구글 시트 연차 대장 옮기기 (처음 한 번)</h2>' +
     '<p class="muted" style="margin:0">① 구글 시트(정비 레포트 옛 시트)를 열고 <b>파일 → 다운로드 → Microsoft Excel(.xlsx)</b> 을 눌러 파일을 받아요.<br>② 아래 <b>엑셀 파일 고르기</b>로 그 파일을 골라요. 이 PC 안에서만 읽어요.<br>③ 읽은 내용을 확인하고 <b>옮기기</b>를 눌러요. 끝나면 사람마다 잔여를 시트 계산과 나란히 보여 드려요.</p>' +
     (has ? '<p class="err" style="margin:0">이미 명단 ' + D.people.length + '명이 있어요. 다시 옮기면 명단은 시트 내용으로 덮어쓰고, 연차기록은 옮긴 적 있는 줄은 건너뛰고, 새 앱에서 처리한 신청서는 그대로 둬요.</p>' : '') +
