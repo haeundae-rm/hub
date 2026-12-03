@@ -11,7 +11,7 @@ const BASE = 'https://haeundae-rm.github.io/';
 const SHOT = process.env.SHOT || '';
 let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const DAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), YM = DAY.slice(0, 7);
+const NOW = Date.parse('2026-12-20T10:00:00+09:00'), DAY = '2026-12-20', YM = '2026-12';   // 10일 뒤 = 이번 달 결산이 열림 (12/3 지난달 기본)
 const ymAdd = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 const M1 = ymAdd(YM, -1);
 function seed() {
@@ -24,13 +24,14 @@ function seed() {
   it('a1', { dept: '관리자', name: '관리가', type: '안내', text: '관리자 교육 일정 안내' });
   it('s1', { dept: '사우나', name: '사우나가', type: '특근', text: '사우나 특근 2일', days: 2 });
   it('x1', { dept: '옛부서', name: '옛가', type: '기타', text: '옛 부서 글자' });
-  it('r0', { dept: '룸메이드', name: '룸나', type: '소개비', text: '지난달 소개비 이월', start: M1 });       // 이월 → 룸메이드 안에서 먼저
+  it('r0', { dept: '룸메이드', name: '룸나', type: '소개비', text: '지난달부터 매월 소개비', start: M1, kind: 'monthly', at: 999 });       // 먼저 넣은 건 → 룸메이드 안에서 먼저
   it('m2', { dept: '미화', name: '미화나', type: '경조', text: '미화 경조비', amount: 100000 });
   it('w1', { dept: '전체', name: '전 근무자', type: '안내', text: '유니폼 신청 안내' });
   return s;
 }
 async function open(browser, vp) {
   const ctx = await browser.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', deviceScaleFactor: SHOT ? 2 : 1, acceptDownloads: true }, vp));
+  await ctx.clock.setFixedTime(NOW);
   await ctx.addInitScript(s => { window.__seed = s; window.__hubFast = 1; }, seed());
   await ctx.route('**/*', async route => {
     const u = route.request().url();

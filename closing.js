@@ -1,7 +1,8 @@
 // 📋 결산마감 특이사항 (2026-11-19) — 허브 '📊 결산' 안. 예전 엑셀 「OO월 해운대 결산마감 특이사항」(입퇴사현황 · 특이사항 · 설정)을 앱으로
 //   · 특이사항 한 건 = close_items/{id}. 현장에서 생기는 대로 한 건씩 넣으면 월말 문서가 저절로 만들어짐
 //     kind: once(한 번) · monthly(매월, 끝나는 달까지) · times(n회차, 소개비 3회 같은 것). 상태는 달마다 st['YYYY-MM'] = 요청 / 본사 전달 / 완료 / 보류
-//     완료 안 된 달은 다음 달 목록에 '이월'로 따라옴 (최근 12개월까지) → 누락 방지
+//     (12/3 바꿈) 다음 달 목록엔 매월 · 회차 건만 넘어감. 완료 여부로 이월하던 것은 없앰 (완료는 본사가 판단)
+//     매달 1~10일은 지난달 결산이 먼저 열림 + 그 기간에 이번 달로 적은 글은 지난달 화면에 「지난달로 옮기기」
 //   · 그 달 메모 = close_month/{YYYY-MM}: locked(마감) · hr{직원id:{reason,memo}}(퇴사사유·비고) · hrx[](명단에 없는 분 직접 추가)
 //   · 입퇴사 현황 = 직원 명단 staff 에서 그 달 입사일 · 퇴사일인 분만 골라 읽음 (서류는 입퇴사 앱에 그대로)
 //   · 보기 · 쓰기는 소장 · 부소장만 (규칙 v16 isBoss) + 화면 비밀번호. 하우스키퍼는 결산 버튼 자체가 안 보임
@@ -29,20 +30,32 @@ export function activeIn(it, ym) {
   return ym === it.start;
 }
 export const stOf = (it, ym) => (it.st && it.st[ym]) || '요청';
-/** 그 달 목록 = 그 달 몫 + 지난 12개월 중 완료 안 된 몫(이월). 줄 = { it, ym(어느 달 몫), carry, round('2/3') }. 파트(DEPTS 순) → 이월 먼저 → 달 → 넣은 순 */
+/** 그 달 목록 = 그 달에 걸친 건만. 줄 = { it, ym, carry(늘 false · 옛 모양 유지), round('2/3') }. 파트(DEPTS 순) → 넣은 순
+ *  12/3 소장님: 요청 · 완료는 본사가 판단 → 「완료 안 함 = 이월」 없앰. 다음 달에도 봐야 하는 건 「매월 반복」(끝나는 월) · 「회차」로만 넘어감 */
 export function rowsFor(items, M) {
   const out = [];
   items.forEach(it => {
     if (!it || it.del) return;
-    for (let k = 12; k >= 1; k--) { const y = ymAdd(M, -k); if (activeIn(it, y) && stOf(it, y) !== '완료') out.push(row(it, y, true)); }
     if (activeIn(it, M)) out.push(row(it, M, false));
   });
-  out.sort((a, b) => (partIdx(a.it) - partIdx(b.it)) || (a.carry === b.carry ? 0 : a.carry ? -1 : 1) || (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0) || String(a.it.at || '').localeCompare(String(b.it.at || '')) || (a.it.id < b.it.id ? -1 : 1));
+  out.sort((a, b) => (partIdx(a.it) - partIdx(b.it)) || (a.carry === b.carry ? 0 : a.carry ? -1 : 1) || (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0) || ((+a.it.at || 0) - (+b.it.at || 0)) || (a.it.id < b.it.id ? -1 : 1));
   return out;
 }
 function row(it, ym, carry) {
   const round = it.kind === 'times' ? (ymDiff(it.start, ym) + 1) + '/' + Math.max(1, +it.n || 1) + '회차' : it.kind === 'monthly' ? '매월' : '';
   return { it, ym, carry, round, st: stOf(it, ym) };
+}
+/** 결산 기간: 매달 10일까지는 지난달 결산이 먼저 열림 (12/3 소장님: 매달 초 지난달 급여 정산 → 지난달 것을 이번 달에 쓰는 실수 막기) */
+export const CLOSE_DAY = 10;
+export const closeYmOf = day => (+day.slice(8, 10) <= CLOSE_DAY ? ymAdd(day.slice(0, 7), -1) : day.slice(0, 7));
+const kstDay = ms => new Date(+ms + 9 * 3600e3).toISOString().slice(0, 10);
+/** 다음 달 1~10일에 다음 달로 적은 글 = 이 달(M) 것을 잘못 적었을 수 있는 글. 이 달에 비슷한 글이 있으면 dup */
+export function strayItems(items, M) {
+  const nx = ymAdd(M, 1), a = nx + '-01', b = nx + '-' + String(CLOSE_DAY).padStart(2, '0');
+  const mine = (items || []).filter(it => it && !it.del && activeIn(it, M));
+  return (items || []).filter(it => it && !it.del && it.start === nx && it.at && kstDay(it.at) >= a && kstDay(it.at) <= b)
+    .map(it => ({ it, dup: mine.find(x => (x.name || '') === (it.name || '') && (x.type === it.type || textSim(x.text, it.text) >= 0.5)) || null }))
+    .sort((x, y) => (+x.it.at || 0) - (+y.it.at || 0));
 }
 export function summary(rows, hr) {
   const s = { n: rows.length, open: 0, carry: 0, amount: 0, ot: 0, days: 0, byType: {}, hin: 0, hout: 0, hrun: 0, dmiss: 0 };
@@ -186,7 +199,7 @@ export function similarItems(items, f) {
 export function setupClosing(c) {
   const { S, esc, ymd, PIN } = c;
   const thisYm = () => ymd().slice(0, 7);
-  const st = { ym: thisYm(), tenDone: {}, lp: null, items: null, staff: null, notes: {}, err: '', busy: false, form: null, hrForm: null, msg: '', filter: 'all', loadedAt: 0, q: null };   // q: 검색 글 (null = 검색 칸 닫힘)
+  const st = { ym: closeYmOf(ymd()), tenDone: {}, lp: null, items: null, staff: null, notes: {}, err: '', busy: false, form: null, hrForm: null, msg: '', filter: 'all', loadedAt: 0, q: null };   // q: 검색 글 (null = 검색 칸 닫힘)
   // 검색 칸 · 내용 칸에 쓰는 중에 화면이 다시 그려져도 커서 그대로
   const draw0 = c.draw;
   c = Object.assign({}, c, { draw() {
@@ -232,6 +245,10 @@ export function setupClosing(c) {
     if (st.err) h += '<p class="err">' + esc(st.err) + '</p>';
     if (st.msg) h += '<p class="cs-msg">' + esc(st.msg) + '</p>';
     if (!st.items) return h + '<p class="note">읽는 중…</p></div>';
+    const today = ymd(), cy = closeYmOf(today);
+    if (cy !== today.slice(0, 7) && (M === cy || M === today.slice(0, 7)))   // 1~10일: 지난달 결산 기간 알림
+      h += '<p class="cs-prev">' + (M === cy ? '📌 ' + +today.slice(5, 7) + '월 ' + CLOSE_DAY + '일까지는 <b>' + esc(ymLabel(cy)) + ' 결산</b>이 먼저 열려요. ' + esc(ymLabel(today.slice(0, 7))) + ' 것은 › 를 눌러 넣어 주세요.'
+        : '⚠ 지금은 <b>' + esc(ymLabel(cy)) + ' 결산</b> 정리 기간이에요. ' + esc(ymLabel(cy)) + ' 일이면 ‹ 를 눌러 ' + esc(ymLabel(cy)) + '에 넣어 주세요.') + '</p>';
     const rows = rowsFor(st.items, M), hr = hrRows(st.staff || [], M, note(), ymd()), sm = summary(rows, hr);
     h += '<div class="cs-kpi"><div><b>' + sm.hin + '</b><span>당월 입사</span></div><div><b>' + sm.hout + '</b><span>당월 퇴사</span></div><div><b>' + sm.n + '</b><span>특이사항</span></div><div class="' + (sm.open ? 'hot' : '') + '"><b>' + sm.open + '</b><span>미완료' + (sm.carry ? '<br>이월 ' + sm.carry : '') + '</span></div><div class="wide"><b>' + (sm.amount ? won(sm.amount) + '원' : '-') + '</b><span>금액 합계' + (sm.dmiss ? ' · <b style="display:inline;font-size:inherit;color:#B91C1C">서류 미비 ' + sm.dmiss + '명</b>' : '') + (sm.ot ? ' · OT ' + sm.ot + '시간' : '') + (sm.days ? ' · 특근 ' + sm.days + '일' : '') + '</span></div></div>';
     h += '<div class="cl-acts"><button class="big-btn" data-cs="xlsx">⬇ 엑셀 받기</button><button class="big-btn sec" data-cs="pdf">📄 PDF · 인쇄</button></div>';
@@ -243,6 +260,11 @@ export function setupClosing(c) {
       '<button class="cs-qbtn" data-cs="search" aria-pressed="' + (st.q !== null) + '">' + (st.q !== null ? '✕ 검색 닫기' : '🔍 이미 쓴 특이사항 찾기 <small>지난 달 것까지</small>') + '</button>';
     if (st.q !== null) h += '<div class="cs-qbox"><input id="cs-q" type="search" data-csq="1" maxlength="40" value="' + esc(st.q) + '" placeholder="이름 · 내용 · 유형 · 달 (예: 홍길순 인센티브, 9월 경조)" autocomplete="off"><div id="cs-sres">' + searchHtml() + '</div></div>';
     if (!locked()) h += '<button class="big-btn" data-cs="add">＋ 특이사항 추가</button>';
+    const stray = locked() ? [] : strayItems(st.items, M);
+    if (stray.length) h += '<div class="cs-stray"><b>🔁 ' + esc(ymLabel(ymAdd(M, 1))) + ' 1~' + CLOSE_DAY + '일에 ' + esc(ymLabel(ymAdd(M, 1))) + '로 적은 글 ' + stray.length + '건</b><small>' + esc(ymLabel(M)) + ' 일이면 「' + esc(ymLabel(M)) + '로 옮기기」를 눌러 주세요. ' + esc(ymLabel(ymAdd(M, 1))) + ' 일이 맞으면 그대로 두면 돼요.</small><ul>' +
+      stray.map(x => '<li><div><span class="cs-tag" style="--tc:' + (TCOL[x.it.type] || '#4B5563') + '">' + esc(x.it.type || '기타') + '</span> <b>' + esc(x.it.name || '') + '</b> <small>' + esc(partOf(x.it)) + ' · ' + esc(md(kstDay(x.it.at))) + ' 적음</small><br>' + esc(x.it.text || '') +
+        (x.dup ? '<br><em>⚠ ' + esc(ymLabel(M)) + '에 비슷한 글이 이미 있어요: ' + esc(x.dup.text || '') + ' → 같은 건이면 옮기지 말고 ' + esc(ymLabel(ymAdd(M, 1))) + ' 쪽을 지워 주세요</em>' : '') + '</div>' +
+        '<button class="ref" data-cs="moveym" data-id="' + esc(x.it.id) + '">' + esc(ymLabel(M)) + '로 옮기기</button></li>').join('') + '</ul></div>';
     h += shown.length ? '<ul class="cs-list">' + shown.map((r, i) => partHead(shown, i) + rowHtml(r)).join('') + '</ul>' : '<p class="note">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
     // 근속 도래
     const ten = tenureDue(tenPeople(st.staff, st.lp), M, st.tenDone);
@@ -260,7 +282,7 @@ export function setupClosing(c) {
     if (!locked()) h += '<button class="big-btn sec" data-cs="hradd">＋ 명단에 없는 분 직접 추가</button>';
     // 마감
     h += '<div class="cs-lock">' + (locked() ? '<p class="note" style="margin:0 0 8px">🔒 ' + esc(ymLabel(M)) + ' 마감됨 · 내용은 고정, 처리 상태(본사 전달 · 완료)만 바꿀 수 있어요. 새로 생긴 건은 다음 달로 넣어 주세요.</p><button class="ref" data-cs="unlockm">마감 풀기</button>'
-      : '<button class="big-btn sec" data-cs="lockm">🔒 ' + esc(ymLabel(M)) + ' 마감하기</button><p class="note">마감하면 이 달 내용이 고정돼요. 완료 안 된 건은 다음 달에 이월로 계속 보여요.</p>') + '</div>';
+      : '<button class="big-btn sec" data-cs="lockm">🔒 ' + esc(ymLabel(M)) + ' 마감하기</button><p class="note">마감하면 이 달 내용이 고정돼요. 매월 · 회차 건은 다음 달에도 나와요.</p>') + '</div>';
     return h + '</div>';
   }
   /** 파트가 바뀌는 줄 위에 '룸메이드 3건' 머리 */
@@ -308,6 +330,7 @@ export function setupClosing(c) {
       '<div id="cs-simbox">' + simHtml() + '</div>' +
       '<div class="cs-3"><label>OT(시간)<input data-csf="ot" inputmode="decimal" value="' + esc(f.ot) + '"></label><label>특근(일)<input data-csf="days" inputmode="decimal" value="' + esc(f.days) + '"></label><label>금액(원)<input data-csf="amount" inputmode="numeric" value="' + esc(f.amount) + '"></label></div>' +
       '<div class="cs-seg">' + [['once', '이번 한 번'], ['times', '회차 (나눠서)'], ['monthly', '매월 반복']].map(o => '<button data-cs="kind" data-v="' + o[0] + '" aria-pressed="' + (f.kind === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
+      '<p class="cs-khint">다음 달에도 확인해야 하는 건만 다음 달 목록에 넘어가요: 「매월 반복」(끝나는 월까지) · 「회차」. 「이번 한 번」은 그 달에만 있어요.' + (f.kind === 'once' && /^\d{4}-\d{2}$/.test(f.start) ? ' <button class="ref" data-cs="nextalso">📌 ' + esc(ymLabel(ymAdd(f.start, 1))) + '에도 보기</button>' : '') + '</p>' +
       '<div class="cs-2"><label>' + (f.kind === 'once' ? '적용 월' : '시작 월') + '<input type="month" data-csf="start" value="' + esc(f.start) + '"></label>' +
       (f.kind === 'times' ? '<label>몇 회<input data-csf="n" inputmode="numeric" value="' + esc(f.n) + '"></label>' : f.kind === 'monthly' ? '<label>끝나는 월 (비우면 계속)<input type="month" data-csf="end" value="' + esc(f.end) + '"></label>' : '') + '</div>' +
       '<label>동봉 서류 <small>(쉼표로)</small><input data-csf="docs" maxlength="120" value="' + esc(f.docs) + '" placeholder="예: 가족관계증명서, 청첩장"></label>' +
@@ -469,7 +492,7 @@ export function setupClosing(c) {
       span(r, 0, 7, '합계', 'tot', true); put(r, 8, P.sm.ot || '', 'tot'); put(r, 9, P.sm.days || '', 'tot'); put(r, 10, P.sm.amount || '', 'tot'); for (let i = 11; i <= 13; i++) put(r, i, '', 'tot'); r++;
     }
     r++;
-    span(r, 0, N - 1, '이월 = 지난달까지 완료되지 않아 이번 달에 다시 올린 건 · 회차 = 나눠서 지급하는 건의 이번 순서 · 서류 - = 해당 없음(하도급 일용)', 'foot');
+    span(r, 0, N - 1, '매월 = 끝나는 달까지 매달 나오는 건 · 회차 = 나눠서 지급하는 건의 이번 순서 · 서류 - = 해당 없음(하도급 일용)', 'foot');
     box(0, 0, 0, N - 1, 'title');
     const blob = W.book([{ name: '결산마감 특이사항', rows, cols: cw, merge, heights }]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = P.M.slice(2, 4) + '년 ' + +P.M.slice(5, 7) + '월 해운대 결산마감 특이사항.xlsx';
@@ -502,7 +525,7 @@ export function setupClosing(c) {
         '<td class="c">' + (r.carry ? '<span class="cy">' + e(ymLabel(r.ym)) + ' 이월</span>' : e(ymLabel(r.ym))) + (r.round ? '<br><span class="sm">' + e(r.round) + '</span>' : '') + '</td><td class="c"><span class="st" style="color:' + SCOL[r.st] + ';border-color:' + SCOL[r.st] + '">' + e(r.st) + '</span></td><td>' + e(r.it.memo || '') + '</td></tr>').join('')
         : '<tr><td colspan="11" class="c sm">이 달 특이사항 없음</td></tr>') + '</tbody>' +
       (P.sm.amount || P.sm.ot || P.sm.days ? '<tfoot><tr><td colspan="5" class="r"><b>합계</b></td><td class="r"><b>' + (P.sm.ot || '') + '</b></td><td class="r"><b>' + (P.sm.days || '') + '</b></td><td class="r"><b>' + won(P.sm.amount) + '</b></td><td colspan="3"></td></tr></tfoot>' : '') + '</table>' +
-      '<p class="ft">이월 = 지난달까지 완료되지 않아 이번 달에 다시 올린 건 · 회차 = 나눠서 지급하는 건의 이번 순서</p></body></html>';
+      '<p class="ft">매월 = 끝나는 달까지 매달 나오는 건 · 회차 = 나눠서 지급하는 건의 이번 순서</p></body></html>';
   }
   function pdfOut() {
     const w = window.open('', '_blank');
@@ -524,6 +547,12 @@ export function setupClosing(c) {
     else if (k === 'add') openForm(null);
     else if (k === 'edit') { const it = st.items.find(x => x.id === id); if (!it) return; if (locked() && it.start === st.ym) { say('마감된 달이에요. 처리 상태만 바꿀 수 있어요.'); return; } openForm(it); }
     else if (k === 'kind' && st.form) { st.form.kind = t.getAttribute('data-v'); c.draw(); }
+    else if (k === 'nextalso' && st.form) { st.form.kind = 'monthly'; st.form.end = ymAdd(st.form.start, 1); c.draw(); }   // 매월 반복 · 끝 = 다음 달 → 저장하면 다음 달 목록에도 나옴
+    else if (k === 'moveym') {
+      const M = st.ym, nx = ymAdd(M, 1), it = st.items.find(x => x.id === id); if (!it || it.start !== nx || locked()) return;
+      if (!confirm((it.name || '') + ' · ' + (it.type || '') + '\n' + (it.text || '') + '\n\n이 글을 ' + ymLabel(nx) + '에서 ' + ymLabel(M) + '로 옮길까요?')) return;
+      patchItem(id, x => { x.start = M; if (x.kind === 'monthly' && x.end && x.end < M) x.end = M; if (x.st && x.st[nx] && !(x.kind === 'monthly' || x.kind === 'times')) { x.st = Object.assign({}, x.st); x.st[M] = x.st[nx]; delete x.st[nx]; } x.moved = { from: nx, at: Date.now() }; }, ymLabel(M) + '로 옮겼어요.');
+    }
     else if (k === 'save') saveForm();
     else if (k === 'cancel') { st.form = st.hrForm = null; c.draw(); }
     else if (k === 'del' && st.form) { if (!confirm('이 특이사항을 지울까요? 지난달 기록에서도 빠져요.\n끝난 건은 지우지 말고 「완료」로 두는 게 좋아요.')) return; const fid = st.form.id; if (await patchItem(fid, x => { x.del = true; }, '지웠어요.')) st.form = null; c.draw(); }
