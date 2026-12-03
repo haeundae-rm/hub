@@ -5,7 +5,7 @@
 //       hksched/{YYYY-MM} = 그 달 휴무신청 · 직접 고정 · 관리자 칸 · 편성 결과 · 상태(작성중/확정)
 // 쓰는 사람: 소장·부소장만 (허브 첫 화면 '근무 스케줄 편성' 칸). 하우스키퍼·파트장 계정이 열면 보기 화면(view.html)으로 보냄 (11/22 기능 분리)
 import * as DB from '../../rm/app/store.js';
-import { printSchedule, exportSchedule } from './print.js?v=2026.12.01-13';
+import { printSchedule, exportSchedule } from './print.js?v=2026.12.03-12';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
 import { TAGS, TAG_LONG, tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-13';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
 const $ = id => document.getElementById(id);
