@@ -9,7 +9,7 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const WORK = ['A', 'E', 'C', 'B', 'D'];
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lbl = c => c && c.n ? ({ A: '주', C: '야', O: '휴' }[c.type] || '') + c.n : '';
-const KIND = { ot: '오더테이커', day: '주간 전담', rot: '로테이션' };
+const KIND = { ot: '오더테이커', day: '로테이션', rot: '로테이션' };
 const stamp = () => { const t = new Date(Date.now() + 9 * 3600e3).toISOString(); return t.slice(0, 10).replace(/-/g, '.') + ' ' + t.slice(11, 16); };
 
 const CSS = `
