@@ -1238,8 +1238,11 @@ function gMerge(d, L) {   // 맨 앞 단체에 모음: 이름 · 시간은 앞�
   rest.forEach(k => { const g = d.groups[k]; if (!g0.time && g.time) g0.time = g.time; g0.rooms = [...new Set(g0.rooms.concat(g.rooms))]; });
   d.groups = d.groups.filter((g, k) => !rest.includes(k)); return g0;
 }
+// 12/3 소장님: 단체 목록 = 입실 빠른 순 (정비 급한 것부터) · 시간 없는 단체는 맨 아래 · 색 · 번호(k)는 그대로 (격자 띠 색 안 바뀜)
+function gMin(t) { const m = /(\d{1,2})\s*(?:시|:)\s*(반|\d{1,2})?/.exec(String(t || '')); if (!m) return Infinity; const h = +m[1], mi = m[2] === '반' ? 30 : +(m[2] || 0); return h <= 23 && mi < 60 ? h * 60 + mi : Infinity; }
+function gOrder(gs) { return gs.map((g, k) => k).sort((a, b) => (gMin(gs[a].time) - gMin(gs[b].time)) || a - b); }
 function grpHtml(d) {
-  let h = '<div class="box glist"><h3>단체 현황</h3>' + (d.groups.length ? d.groups.map((g, k) => {
+  let h = '<div class="box glist"><h3>단체 현황' + (d.groups.length > 1 ? ' <small style="font-weight:600;color:var(--muted,#777)">· 입실 빠른 순</small>' : '') + '</h3>' + (d.groups.length ? gOrder(d.groups).map(k => { const g = d.groups[k];
     const idx = g.rooms.map(r => P.rooms.indexOf(r)).filter(i => i >= 0), a = idx.filter(i => d.rooms[i] && d.rooms[i].nm), f = a.filter(i => d.rooms[i].done);
     return '<div class="grp' + (gEdit && gEdit.k === k ? ' on' : '') + '" data-gk="' + k + '"><span class="sw" style="background:' + GCOL[k % 10] + '"></span><span><b>' + esc(g.name) + '</b> <small>' + esc(g.time) + '</small></span><span class="num">' + f.length + '/' + a.length + ' · ' + g.rooms.length + '실 <button class="gedb" data-gk="' + k + '">✏️ 고치기</button></span><span class="bar"><i style="width:' + (a.length ? f.length / a.length * 100 : 0) + '%"></i></span></div>';
   }).join('') : '<p class="hint">이날은 단체가 없어요</p>') + '<div class="btns" style="margin-top:6px"><button data-gnew="1">+ 새 단체</button></div><p class="hint">「✏️ 고치기」로 이름 · 시간 · 호실을 바꿔요 (방배정 확인 뒤에도 돼요). 격자 위 색 띠는 이 표대로 자동</p></div>';
@@ -2122,7 +2125,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.03-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.03-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2216,6 +2219,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.03-3"></script>
+<script type="module" src="jbr.js?v=2026.12.03-9"></script>
 </body>
 </html>
