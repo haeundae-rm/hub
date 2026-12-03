@@ -8,14 +8,14 @@
 //   · 보기 · 쓰기는 소장 · 부소장만 (규칙 v16 isBoss) + 화면 비밀번호. 하우스키퍼는 결산 버튼 자체가 안 보임
 //   · 내려받기 = 엑셀(요약 · 입퇴사 현황 · 특이사항 3장) · PDF(A4 가로 인쇄 → 'PDF로 저장')
 // 읽기 아끼기: 결산 화면을 열 때 한 번 (특이사항 전체 + 그 달 메모 + 그 달 입퇴사자), 저장하면 화면만 고침
-export const TYPES = ['임금인상', '인센티브', '경조', '소개비', '프로모션', '특근', 'OT', '대체공휴일', '근태정정', '조퇴', '연차', '공상 처리', '서류', '안내', '기타'];
+export const TYPES = ['퇴사', '임금인상', '인센티브', '경조', '소개비', '프로모션', '특근', 'OT', '대체공휴일', '근태정정', '조퇴', '연차', '공상 처리', '서류', '안내', '기타'];
 // 부서 = 파트. 이 순서대로 목록 · 엑셀 · PDF 가 묶여 정렬됨 (2026-12-03 소장님: 룸메이드 / 사우나 / 미화 / 관리자 등 파트별로)
 export const DEPTS = ['룸메이드', '정비보조', '하우스맨', '하우스키퍼', '오더테이커', '유아이티(보조)', '사우나', '미화', '관리자', '전체', '기타'];
 /** 이 건의 파트 (목록에 없는 옛 글자는 '기타') */
 export const partOf = it => (it && DEPTS.indexOf(it.dept) >= 0 ? it.dept : '기타');
 const partIdx = it => DEPTS.indexOf(partOf(it));
 export const STATES = ['요청', '본사 전달', '완료', '보류'];
-const TCOL = { 임금인상: '#1D4ED8', 인센티브: '#047857', 경조: '#7C3AED', 소개비: '#0E7490', 프로모션: '#B45309', 특근: '#9A3412', OT: '#9A3412', 대체공휴일: '#BE185D', 근태정정: '#4B5563', 조퇴: '#4B5563', 연차: '#0F766E', '공상 처리': '#B91C1C', 서류: '#4B5563', 안내: '#4B5563', 기타: '#4B5563' };
+const TCOL = { 퇴사: '#B91C1C', 임금인상: '#1D4ED8', 인센티브: '#047857', 경조: '#7C3AED', 소개비: '#0E7490', 프로모션: '#B45309', 특근: '#9A3412', OT: '#9A3412', 대체공휴일: '#BE185D', 근태정정: '#4B5563', 조퇴: '#4B5563', 연차: '#0F766E', '공상 처리': '#B91C1C', 서류: '#4B5563', 안내: '#4B5563', 기타: '#4B5563' };
 const SCOL = { 요청: '#B45309', '본사 전달': '#1D4ED8', 완료: '#047857', 보류: '#6B7280' };
 
 // ---------- 계산 (화면 · 엑셀 · 시험에서 같이 씀)
@@ -53,9 +53,30 @@ const kstDay = ms => new Date(+ms + 9 * 3600e3).toISOString().slice(0, 10);
 export function strayItems(items, M) {
   const nx = ymAdd(M, 1), a = nx + '-01', b = nx + '-' + String(CLOSE_DAY).padStart(2, '0');
   const mine = (items || []).filter(it => it && !it.del && activeIn(it, M));
-  return (items || []).filter(it => it && !it.del && it.start === nx && it.at && kstDay(it.at) >= a && kstDay(it.at) <= b)
+  return (items || []).filter(it => it && !it.del && it.tag !== 'resign' && it.start === nx && it.at && kstDay(it.at) >= a && kstDay(it.at) <= b)
     .map(it => ({ it, dup: mine.find(x => (x.name || '') === (it.name || '') && (x.type === it.type || textSim(x.text, it.text) >= 0.5)) || null }))
     .sort((x, y) => (+x.it.at || 0) - (+y.it.at || 0));
+}
+// ---------- 사직서 접수 → 특이사항 자동 (2026-12-03 소장님: 퇴사자도 특이사항에 자동으로)
+//   입퇴사 서류 앱(HrStaff)이 1시간마다 staff.left(퇴사일)를 보냄 → 결산을 열 때 퇴사일이 지난달 ~ 다음 달인 분을 close_items/res-{직원id} 로 넣음
+//   한 사람 한 건(id 고정) → 중복 없음. 지운 건(del)은 다시 안 넣음. 퇴사일이 정정되면 달 · 글을 따라 고침(손으로 고친 글은 그대로). 마감된 달엔 안 넣음
+export const resignId = staffId => ('res-' + staffId).slice(0, 40);
+export const resignText = p => '사직서 접수 · 마지막 근로일 ' + md(p.left) + (p.hired ? ' (입사 ' + p.hired + ')' : '');
+export const deptOf = job => (DEPTS.indexOf(job) >= 0 ? job : /메이드/.test(job || '') ? '룸메이드' : /관리|소장/.test(job || '') ? '관리자' : '기타');
+/** 넣거나 고칠 퇴사 건: [{ id, d(저장할 값), old }] — all = { id: 저장된 값(지운 것 포함) } · locked(ym) = 마감된 달? */
+export function resignDue(staff, all, today, locked) {
+  const cur = today.slice(0, 7), from = ymAdd(cur, -1), to = ymAdd(cur, 1), out = [];
+  (staff || []).forEach(p => {
+    if (!p || !p.id || !/^\d{4}-\d{2}-\d{2}$/.test(p.left || '')) return;
+    const ym = p.left.slice(0, 7); if (ym < from || ym > to || (locked && locked(ym))) return;
+    const id = resignId(p.id), old = all[id];
+    if (old && (old.del || (old.resign && old.resign.left === p.left))) return;             // 지웠거나 그대로
+    if (old && old.start && locked && locked(old.start)) return;                             // 원래 달이 마감됐으면 안 건드림
+    const d = old ? Object.assign({}, old, { start: ym, text: old.resign && old.text === resignText({ left: old.resign.left, hired: old.resign.hired }) ? resignText(p) : old.text, resign: { left: p.left, hired: p.hired || '' } })
+      : { name: p.name || '', staffId: p.id, dept: deptOf(p.job), type: '퇴사', text: resignText(p), ot: 0, days: 0, amount: 0, kind: 'once', start: ym, end: '', n: 0, docs: [], memo: '', tag: 'resign', resign: { left: p.left, hired: p.hired || '' }, st: {}, del: false, at: Date.now() };
+    delete d.id; out.push({ id, d, old });
+  });
+  return out;
 }
 export function summary(rows, hr) {
   const s = { n: rows.length, open: 0, carry: 0, amount: 0, ot: 0, days: 0, byType: {}, hin: 0, hout: 0, hrun: 0, dmiss: 0 };
@@ -143,7 +164,7 @@ export function docCheck(d) {
   return miss.length ? '미비 : ' + miss.join(' ') : '완비';
 }
 const won = n => (+n ? (+n).toLocaleString('ko-KR') : '');
-const md = d => (d ? +d.slice(5, 7) + '/' + +d.slice(8, 10) : '');
+function md(d) { return d ? +d.slice(5, 7) + '/' + +d.slice(8, 10) : ''; }
 
 // ---------- 🔍 검색 · 비슷한 글 (2026-11-29 소장님: 이미 쓴 특이사항을 또 쓰지 않게) — 이미 읽어 둔 특이사항 전체(지난 달 것까지)에서 찾음 → 읽기 더 안 씀
 const normQ = v => String(v || '').toLowerCase().replace(/[\s.,·/()\-~:;'"!?]+/g, '');
@@ -227,8 +248,23 @@ export function setupClosing(c) {
       if (lp) st.lp = lp.map(x => ({ id: x.id, name: x.data.name, hire: x.data.hire, quit: x.data.quit, grp: x.data.grp || '' }));   // 연차 명단: 이름 · 입사일 · 퇴사일만
       st.loadedAt = Date.now();
       await loadNote(st.ym);
+      await resignSync(xs);
     } catch (e) { st.err = '결산 자료를 못 읽었어요: ' + errTxt(e); }
     st.busy = false; c.draw();
+  }
+  async function resignSync(xs) {   // 사직서 접수된 분 → 특이사항 자동 (실패해도 화면은 그대로)
+    try {
+      const all = {}; xs.forEach(x => { all[x.id] = Object.assign({}, x.data); });
+      const cur = ymd().slice(0, 7); for (const y of [ymAdd(cur, -1), cur, ymAdd(cur, 1)]) await loadNote(y);
+      const due = resignDue(st.staff, all, ymd(), y => !!(st.notes[y] || {}).locked);
+      let n = 0;
+      for (const x of due) {
+        const d = Object.assign({}, x.d, { by: x.old ? x.d.by || '' : '자동 (입퇴사 서류)', upd: S.SERVER_TIME, uid: c.uid() });
+        await S.set('close_items/' + x.id, d);
+        st.items = st.items.filter(it => it.id !== x.id).concat([Object.assign({}, d, { id: x.id, upd: Date.now() })]); n++;
+      }
+      if (n) st.msg = '사직서 접수된 ' + n + '명을 특이사항에 넣었어요.';
+    } catch (e) { st.err = '퇴사자를 특이사항에 넣지 못했어요: ' + errTxt(e); }
   }
   async function loadNote(ym) { if (st.notes[ym] !== undefined) return; try { st.notes[ym] = (await S.get('close_month/' + ym)) || {}; } catch (e) { st.notes[ym] = {}; st.err = '그 달 메모를 못 읽었어요: ' + errTxt(e); } }
   const note = () => st.notes[st.ym] || {};
