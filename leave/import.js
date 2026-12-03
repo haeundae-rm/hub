@@ -1,7 +1,7 @@
 // hub/leave/import.js — 구글 시트(.xlsx 내려받기) → Firebase 옮기기 (처음 한 번, 2026-11-18)
 // 읽는 탭: 연차명단 · 연차기록 · 연차신청 · 배정기록(근무 달력). 읽는 규칙은 옛 Leave.gs(lvPeople_ · lvRecs_ · laApps_ · myWork)와 같게
 // 파일은 이 PC 브라우저에서만 열고, 바로 Firestore 로 씀 (다른 곳에 안 보냄)
-import { _int as I } from './api.js?v=2026.12.03-5';
+import { _int as I } from './api.js?v=2026.12.03-13';
 const { S, L, cleanName } = I;
 
 // ---------- xlsx(zip) 읽기 (브라우저 내장 압축 풀기)
