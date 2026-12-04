@@ -8,12 +8,11 @@
 // 💾 실제 저장 (11/27): 저장 켜진 날 = src 'app' (🌙 초안 만들기로 시작한 날 · 연습 켠 날). 고칠 때마다
 //   ① 바뀐 방 칸만 merge(r.{호실}) — 두 사람이 다른 방을 고쳐도 서로 안 덮음 ② jbr/{날}/log 에 전 · 후 기록 쌓기(지우기 없음)
 //   ③ 저장 대기 n건 표시 (오프라인이면 브라우저에 보관했다가 연결되면 자동 전송 — store.js 오프라인 보관) ④ 대기 중엔 자동 새로고침 안 함
-//   11/28(LIVE_FROM) 전엔 지난 날짜만 「실제 저장 연습 켜기」 가능 (켤 때 r0 · g0 = 켜기 전 자료 보관 → 「연습 끝내기」로 되돌림)
+//   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.04-10';
-const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
+const VER = '2026.12.04-11';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -117,7 +116,7 @@ export function schedRoster(m, days, sched) {
 
 function push() {
   const P = toP(docs, hks);
-  if (!P) { $('#main').innerHTML = '<div class="box" style="max-width:640px;margin:30px auto"><h3>아직 올라온 정비보고서가 없어요</h3><p class="hint">오더테이커 PC 정비 레포트 관리자 화면의 「정비보고서 연결」이 켜져 있으면 1분 안에 오늘 것이 올라와요. 지난 날짜는 위 「📥 엑셀로 채우기」로 한 번에 올릴 수 있어요.</p></div>'; tag(); return; }
+  if (!P) { $('#main').innerHTML = '<div class="box" style="max-width:640px;margin:30px auto"><h3>아직 올라온 정비보고서가 없어요</h3><p class="hint">오더테이커 PC 정비 레포트 관리자 화면의 「정비보고서 연결」이 켜져 있으면 1분 안에 오늘 것이 올라와요. </p></div>'; tag(); return; }
   if (window.JBR) window.JBR.set(P); else window.__jbrQ = P;
   tag();
 }
@@ -125,10 +124,10 @@ function tag() {
   const el = $('#liveTag'); if (!el) return;
   const t = docs.find(x => x.date === TODAY);
   const hbOk = hb && hb.on && Date.now() - (hb.at || 0) < 10 * 60e3;
-  let s = t ? (t.src === 'app' ? '앱 저장 ' + hm(t.at) : '엑셀 ' + hm(t.at) + ' 읽음') : '오늘 사본 없음';
+  let s = t ? (t.src === 'app' ? '앱 저장 ' + hm(t.at) : '엑셀 ' + hm(t.at) + ' 읽음') : '오늘 자료 아직 없음';
   s += hbOk ? ' · 연결 켜짐' : ' · <b style="color:#ffb4b4">연결 꺼짐</b>';
   if (meta.fromCache) s += ' · 오프라인';
-  el.innerHTML = s + ' · <b>' + (sv.pend ? '⏳ 저장 대기 ' + sv.pend + '건' : (docOf(TODAY) && docOf(TODAY).src === 'app') ? '💾 앱 원본' : '엑셀 사본 · 보기') + '</b> <label class="fillb" style="cursor:pointer;text-decoration:underline;margin-left:6px">📥 엑셀로 채우기<input type="file" id="fillFile" accept=".xlsx" hidden></label>' + (fill ? ' <span>' + esc(fill) + '</span>' : '');
+  el.innerHTML = s + ' · <b>' + (sv.pend ? '⏳ 저장 대기 ' + sv.pend + '건' : (docOf(TODAY) && docOf(TODAY).src === 'app') ? '💾 앱 원본' : docOf(TODAY) ? '⚠ 엑셀 사본 (비상) · 보기' : '') + '</b>' + (fill ? ' <span>' + esc(fill) + '</span>' : '');
 }
 
 function watch() {
@@ -210,84 +209,7 @@ async function ktLvSave(m, plan, why) {
   return { n: ch.length, ch, ktc };
 }
 
-// ---------- 지난 날짜 채우기: 정비보고서 엑셀(한 달 파일)을 이 브라우저에서 열어 1일~오늘까지 날짜마다 저장
-async function fillFrom(file) {
-  const say = m => { fill = m; tag(); };
-  try {
-    const v = new URLSearchParams(location.search).get('v') || VER;
-    const eng = await import('../../rm/app/engine.js?v=' + v), rs = await import('../../rm/app/rsync.js?v=' + v);
-    const buf = new Uint8Array(await file.arrayBuffer()), roster = await eng.readRoster(buf);
-    const mm = /(\d{1,2})\s*월/.exec(file.name), mon = mm ? ('0' + mm[1]).slice(-2) : TODAY.slice(5, 7);
-    let y = +TODAY.slice(0, 4); if (+mon > +TODAY.slice(5, 7)) y--;
-    const have = {}; docs.forEach(d => { have[d.date] = d; });
-    let n = 0, skip = 0, bad = [];
-    for (let k = 1; k <= 31; k++) {
-      const ds = y + '-' + mon + '-' + ('0' + k).slice(-2); if (ds > TODAY) break;
-      say(ds.slice(5) + ' 읽는 중…');
-      let r; try { r = await eng.buildFromXlsx(buf, ds); } catch (e) { bad.push(k + '일'); continue; }
-      if (!r.summary.ok) { bad.push(k + '일(양식)'); continue; }
-      if (have[ds] && have[ds].src === 'app') { skip++; continue; }
-      const snap = rs.snapOf(r, roster, ds, file.name);
-      await S.set('jbr/' + ds, Object.assign(snap, { at: S.SERVER_TIME, by: (role && role.label) || '' }));
-      n++;
-    }
-    say('✅ ' + n + '일 올림' + (skip ? ' · 앱 원본 ' + skip + '일은 그대로' : '') + (bad.length ? ' · 못 읽음: ' + bad.join(', ') : ''));
-  } catch (e) { say('❌ ' + (e && e.message || e)); }
-}
-
-// ---------- 📥 이 날 엑셀 → 앱 원본 (11/28: 야간에 엑셀로 짜서 「정비보고서 올리기」로 메이드 휴대폰에 넣은 날 → 주간은 앱 정비보고서로)
-//   지금 보는 날짜 한 날만. 엑셀 내용 그대로(이름 · 상태 · 메모 · 완료 · 연박 · 카드 · 단체) + src 'app' → 이제 그날은 앱에서 고치고 엑셀은 쉼
-//   PC 정비보고서 연결 창이 앱 자료와 메이드 휴대폰을 비교 → 같으면 아무것도 안 바꿈, 그 뒤 고친 것만 휴대폰으로
-async function takeFrom(file, ds) {
-  const say = m => { fill = m; tag(); };
-  try {
-    const v = new URLSearchParams(location.search).get('v') || VER;
-    const eng = await import('../../rm/app/engine.js?v=' + v), rs = await import('../../rm/app/rsync.js?v=' + v);
-    const buf = new Uint8Array(await file.arrayBuffer()), roster = await eng.readRoster(buf);
-    say(ds.slice(5) + ' 읽는 중…');
-    const r = await eng.buildFromXlsx(buf, ds);
-    if (!r.summary.ok && !confirm('엑셀 양식 검사에서 다른 점이 있어요:\n' + r.summary.checks.filter(x => !x.ok).map(x => '· ' + x.msg).join('\n') + '\n\n그래도 옮길까요?')) { say('취소했어요'); return; }
-    const snap = rs.snapOf(r, roster, ds, file.name), named = Object.keys(snap.r).filter(k => snap.r[k][1]).length;
-    if (!named) { say('❌ ' + ds.slice(5) + ' 시트에 정비자 이름이 없어요 — 파일 · 날짜를 확인해 주세요'); return; }
-    const cur = docOf(ds), curNamed = cur && cur.r ? Object.keys(cur.r).filter(k => cur.r[k][1]).length : 0;
-    if (!confirm(file.name + ' → ' + ds + '\n\n엑셀 ' + ds.slice(8) + '일 시트 그대로 앱 정비보고서로 옮길까요?\n· 정비자 ' + named + '실 · 출근 카드 ' + snap.cards.length + '명\n· 이제 이 날은 앱에서 고치고, 엑셀은 더 안 읽어요' +
-      (cur && cur.src === 'app' && curNamed ? '\n\n⚠ 이 날 앱에 이미 이름이 ' + curNamed + '실 있어요 — 엑셀 내용으로 바뀌어요' : ''))) { say('취소했어요'); return; }
-    const by2 = (role && role.label) || '';
-    await save(ds, 'set', Object.assign(snap, { src: 'app', took: S.SERVER_TIME, at: S.SERVER_TIME, by: by2 }), { k: 'take', file: file.name.slice(0, 80), n: named });
-    say('✅ ' + ds.slice(5) + ' 엑셀 → 앱 원본 (' + named + '실) — 이제 이 화면에서 고치세요');
-  } catch (e) { say('❌ ' + (e && e.message || e)); }
-}
-
-// ---------- 🛟 복구 (11/28 11:31 사고: 작업 중이던 오늘 보고서를 「초안 처음으로」) — 엑셀 파일(아침 그대로) + 변경 기록을 순서대로 다시 적용
-//   기준 = 이 엑셀 파일의 그날 시트 · 그 위에 마지막 「엑셀 → 앱 원본」(take) 뒤 ~ 마지막 「초안 만듦/처음으로」(new) 전 사이의 방 고침 · 단체 기록을 시간 순서대로
-//   (take 기록이 없으면 처음 기록부터) · 결과 저장 = 통째로(set) + 기록 k:'restore'
-async function restoreFrom(file, ds) {
-  const say = m => { fill = m; tag(); };
-  try {
-    const v = new URLSearchParams(location.search).get('v') || VER;
-    const eng = await import('../../rm/app/engine.js?v=' + v), rs = await import('../../rm/app/rsync.js?v=' + v);
-    say('기록 읽는 중…');
-    const L = (await S.getQuery('jbr/' + ds + '/log', [])).map(x => x.data).filter(x => x && x.at).sort((a, b) => Number(a.at) - Number(b.at));
-    const news = L.filter(x => x.k === 'new'), tNew = news.length ? Number(news[news.length - 1].at) : Infinity;
-    const takes = L.filter(x => x.k === 'take' && Number(x.at) < tNew), tTake = takes.length ? Number(takes[takes.length - 1].at) : 0;
-    const win = L.filter(x => Number(x.at) > tTake && Number(x.at) < tNew);
-    say(ds.slice(5) + ' 엑셀 읽는 중…');
-    const buf = new Uint8Array(await file.arrayBuffer()), roster = await eng.readRoster(buf), r0 = await eng.buildFromXlsx(buf, ds);
-    const snap = rs.snapOf(r0, roster, ds, file.name);
-    let nRoom = 0, nG = 0;
-    win.forEach(x => { if (x.k === 'room' && x.ch) Object.keys(x.ch).forEach(k => { const a = x.ch[k] && x.ch[k].a; if (Array.isArray(a)) { snap.r[k] = a.slice(0, 6); nRoom++; } });
-      if (x.k === 'groups' && Array.isArray(x.g)) { snap.groups = x.g; nG++; } });
-    const named = Object.keys(snap.r).filter(k => snap.r[k][1]).length, done = Object.keys(snap.r).filter(k => snap.r[k][4]).length;
-    if (!confirm('🛟 ' + ds + ' 복구\n\n· 기준: ' + file.name + ' 의 ' + ds.slice(8) + '일 시트 (정비자 ' + Object.keys(snap.r).filter(k => r0.data.rooms.find(y => String(y.room) === k && y.name)).length + '실)\n· 그 위에 오늘 고친 기록 ' + win.filter(x => x.k === 'room').length + '번 (' + nRoom + '칸)' + (nG ? ' · 단체 ' + nG + '번' : '') + ' 을 순서대로\n· 결과: 정비자 ' + named + '실 · 완료 ' + done + '실\n\n이대로 복구할까요?')) { say('복구 취소'); return; }
-    await save(ds, 'set', Object.assign(snap, { src: 'app', took: S.SERVER_TIME, at: S.SERVER_TIME, by: (role && role.label) || '', restored: S.SERVER_TIME }), { k: 'restore', file: file.name.slice(0, 80), n: nRoom, named, done });
-    say('✅ 복구했어요 — 정비자 ' + named + '실 · 완료 ' + done + '실 (기록 ' + nRoom + '칸 다시 적용)');
-  } catch (e) { say('❌ 복구 실패: ' + (e && e.message || e)); }
-}
-document.addEventListener('change', e => {
-  if (e.target.id !== 'restFile' || !e.target.files[0]) return;
-  const f = e.target.files[0], ds = window.JBR && window.JBR.day ? window.JBR.day() : TODAY; e.target.value = '';
-  restoreFrom(f, ds);
-});
+// 12/4 소장님 「엑셀 시절 흔적 전부 제거」: 📥 엑셀로 채우기 · 📥 이 날 엑셀 → 앱 원본 · 🛟 복구(엑셀 파일 + 기록) 뺌 — 실수는 ⏪ 변경 기록 「이 전으로」
 
 // ---------- 💾 실제 저장
 const docOf = ds => docs.find(x => x.date === ds);
@@ -337,8 +259,6 @@ function save(ds, op, data, log) {
 const by = () => (role && role.label) || '';
 const SV = {
   live: ds => !!(docOf(ds) && docOf(ds).src === 'app'),   // 11/27: 앱 원본인 날만 (엑셀 사본인 날은 키를 잘못 눌러도 원본이 안 바뀜 → 엑셀 연결이 계속)
-  canOn: ds => ds < LIVE_FROM && ds < TODAY && !!docOf(ds) && docOf(ds).src !== 'app',
-  canOff: ds => ds < LIVE_FROM && !!docOf(ds) && docOf(ds).src === 'app' && !!docOf(ds).r0,
   status: svStatus,
   pending: () => (sv.pend || 0) > 0,
   // 🌙 새 날짜 초안 (11/27 소장님): 기존 엑셀처럼 전 객실 '4 금일 퇴실 예정'만 — 전날 연박 · 미정비는 안 넘김. 연박 · 공실은 하우스맨이 전산 보고 표시
@@ -357,7 +277,6 @@ const SV = {
     const ron = recOn(ds); Object.keys(ron).forEach(k => { const x = ron[k], a = r[k]; if (!a) return; a[0] = x.clean ? '2' : ''; a[5] = 1; const mm = '🏨 ' + String(x.memo || '장기 투숙').slice(0, 30); if (!a[2]) a[2] = mm; else a[3] = mm; });   // 🏨 장기 투숙
     if (pre) Object.keys(pre).forEach(k => { if (r[k]) r[k] = clip(pre[k]); });
     const d = { date: ds, src: 'app', file: '', rooms: base.rooms.slice(), r, xl: {}, cards: [], groups: preG || [], at: S.SERVER_TIME, by: by(), made: S.SERVER_TIME };
-    if (ds < LIVE_FROM) Object.assign(d, { r0: r, g0: [], onAt: S.SERVER_TIME, onBy: by() });   // 연습: 「연습 끝내기」 가능
     save(ds, 'set', d, { k: 'new', pre: pre ? Object.keys(pre).length : 0, blk: Object.keys(bon).length, rec: Object.keys(ron).length });
     if (pre) { window.JBR.toast('🗓 ' + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 만들고 미리 표기를 저장했어요' + (Object.keys(bon).length ? ' · 🚧 기간 작업 ' + Object.keys(bon).length + '실 시설 메모' : '')); return; }
     window.JBR.toast((docOf(ds) && docOf(ds).src === 'app' ? '↺ ' : '🌙 ') + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 ' + (docOf(ds) && docOf(ds).src === 'app' ? '처음으로 되돌렸어요' : '만들었어요') + ' — 전 객실 4(퇴실 예정). 연박 · 공실 · 재실을 표시한 뒤 위 「🧩 자동 배정」에서 「📋 정비보고서 앱에서 불러오기」');
@@ -370,10 +289,6 @@ const SV = {
     const g = gs.map(x => ({ name: x.name || '', time: x.time || '', rooms: (x.rooms || []).join(',') }));
     save(ds, 'merge', { date: ds, groups: g, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'groups', g });
   },
-  on(ds) {
-    const d = docOf(ds); if (!d) return;
-    save(ds, 'merge', { src: 'app', r0: d.r || {}, g0: d.groups || [], onAt: S.SERVER_TIME, onBy: by() }, { k: 'on' }); if (window.JBR) window.JBR.toast('💾 ' + ds + ' 실제 저장을 켰어요 — 이제 고치는 내용이 저장돼요');
-  },
   // ⚠ 비상: 엑셀로 돌아가기 (11/27) — 앱 원본인 날을 엑셀 사본으로 되돌림 → 오더테이커 PC 정비보고서 연결이 그날 엑셀을 다시 읽어 메이드 휴대폰에 넘김. 앱 기록은 그대로 남음
   awards(m, list) { save('cfg-' + m, 'merge', { awards: list.map(a => ({ id: a.id, k: a.k || '', n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), c: Number(a.c) || 0, u: Number(a.u) || 0, x: Number(a.x) || 0, st: a.st || '당월 지급 대상', from: a.from || '', moved: a.moved || '' })), at: S.SERVER_TIME, by: by() }, { k: 'awards', n: list.length }); },
   // ➖ VOC 차감 (11/29 소장님): 심각한 위생·청결 VOC → 그 메이드 유닛 −1 (그달 한 날짜) → 그 유닛은 교육생처럼 시상 재원
@@ -385,15 +300,6 @@ const SV = {
       gb: (k.gb || []).filter(a => a && t(a[0])).map(a => ({ n: t(a[0]).slice(0, 20), g: a[1] === '유아이티' ? '유아이티' : '직원' })).slice(0, 200), io: (k.io || []).filter(a => a && t(a[0])).map(a => ({ n: t(a[0]).slice(0, 20), h: d10(a[1]), q: d10(a[2]) })).slice(0, 200) }, at: S.SERVER_TIME, by: by() }, { k: 'kt', what: String(what || '').slice(0, 80) }); },
   canBack: ds => !!(docOf(ds) && docOf(ds).src === 'app') && !docOf(ds).r0,
   back(ds) { save(ds, 'merge', { src: 'excel', at: S.SERVER_TIME, by: by(), backAt: S.SERVER_TIME }, { k: 'back' }); window.JBR.toast('⚠ ' + ds + ' 엑셀로 돌아갔어요 — 정비보고서 연결 PC가 1~2분 안에 그날 엑셀을 다시 읽어요'); },
-  async off(ds) {
-    try {
-      const d = await S.get('jbr/' + ds); if (!d || !d.r0) { window.JBR.toast('켜기 전 자료가 없어요'); return; }
-      const n = Object.assign({}, d, { r: d.r0, groups: d.g0 || [], src: 'excel', at: S.SERVER_TIME, by: by() });
-      ['r0', 'g0', 'onAt', 'onBy'].forEach(k => delete n[k]);
-      save(ds, 'set', n, { k: 'off' });
-      window.JBR.toast(ds + ' 저장 연습을 끝냈어요 — 켜기 전 자료로 되돌림');
-    } catch (e) { window.JBR.toast('❌ ' + (e && e.message || e)); }
-  },
   // ⏪ 이 시각으로 되돌리기 (12/4 소장님: 실수로 많은 방을 지웠을 때 「1시간 전으로」) — 변경 기록의 전(b) 값으로
   //   고른 기록 시각(T) 이후에 바뀐 방마다 T 뒤 첫 기록의 「전」 값을 넣음. 되돌린 것도 기록(k:'room', rw:T)이라 다시 되돌릴 수 있음 · 🛟 복구도 이어서 적용
   //   통째로 바뀐 기록(초안·엑셀→앱·복구·엑셀로 돌아감)이 사이에 있으면 안 함. 메이드 휴대폰은 서버 연동이 1~2분 안에 따라감
@@ -490,22 +396,8 @@ async function doLogin() {
 document.addEventListener('click', e => {
   const w = e.target.closest('[data-jwho]'); if (w) { e.stopPropagation(); login.who = +w.dataset.jwho; login.err = ''; drawLogin(); return; }
   if (e.target.closest('[data-jlogin]')) { e.stopPropagation(); doLogin(); return; }
-  if (e.target.closest('.fillb')) e.stopPropagation();
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'jpw') { e.stopPropagation(); doLogin(); } }, true);
-document.addEventListener('change', e => {
-  if (e.target.id !== 'fillFile' || !e.target.files[0]) return;
-  const f = e.target.files[0];
-  if (!confirm(f.name + '\n\n이 파일의 1일~오늘까지를 앱에 올릴까요? (같은 날짜 엑셀 사본은 새로 덮고, 앱에서 쓴 날은 그대로 둬요)')) return;
-  fillFrom(f);
-});
-document.addEventListener('change', e => {
-  if (e.target.id !== 'takeFile' || !e.target.files[0]) return;
-  const f = e.target.files[0], ds = window.JBR && window.JBR.day ? window.JBR.day() : TODAY; e.target.value = '';
-  if (ds < LIVE_FROM) { window.JBR.toast('11/28 부터 날짜만 옮길 수 있어요 — 위에서 날짜를 고르세요'); return; }
-  takeFrom(f, ds);
-});
-
 S.onUser(u => {
   const r = u && !u.anon ? ROLES.find(x => x.uid === u.uid || x.email === u.email) : null;
   if (u && !u.anon && !r) login.err = '지금 로그인된 계정은 정비보고서를 열 수 없어요. 아래에서 다시 들어가 주세요.';

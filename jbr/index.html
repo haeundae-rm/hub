@@ -31,7 +31,7 @@ h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px}
 .days button.today{box-shadow:inset 0 0 0 2px var(--org)}.days button.fut{opacity:.45}.tabs button.asgo{background:#2C8A55;color:#fff;font-weight:800;margin-right:6px}.tabs button.asgo:hover{background:#34A065}
 .c.rc:not(.done){box-shadow:inset 0 0 0 2px #7FB0EA}.c.bk:not(.done){box-shadow:inset 0 0 0 2px #F2B36B}.days button.pre{box-shadow:inset 0 -2px 0 #9FC3EE}
 .rstb{display:inline-block;background:#fff;color:#7A2E0B;border:1.5px solid #F08A24;font-weight:900;border-radius:8px;padding:3px 10px;margin-right:8px;cursor:pointer}.rstb:hover{background:#FFF1DC}
-.takeb{display:inline-block;background:#F08A24;color:#1B1206;font-weight:900;border-radius:8px;padding:4px 12px;margin-right:8px;cursor:pointer}.takeb:hover{background:#FF9F3F}
+
 .sndb{display:flex;align-items:center;gap:12px;justify-content:space-between;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px}.sndb span{display:flex;flex-direction:column;gap:2px}.sndb small{font-size:12.5px;opacity:.85}
 .sndb.mini{padding:3px 6px 3px 12px;margin:4px 0;font-size:13px;gap:10px}.sndb.mini span{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 8px}.sndb.mini small{font-size:12px;opacity:.7}.sndb.mini button.sec{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;border-color:#B9DFC5;color:#3F7A52}
 .sndb.wait{background:#FFF1DC;border:2px solid #F08A24;color:#7A2E0B}.sndb.ok{background:#E3F4E8;border:1.5px solid #9BD3AE;color:#1F5E33}
@@ -951,14 +951,14 @@ function svBar() {
   const sv = window.JBR && window.JBR.sv; if (!sv) return '';
   const lb = 'style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0"';
   if (P.days[day] && P.days[day].virtual) return '<div class="check svb"><b style="color:#1E5FA8">🗓 아직 초안 전인 날</b> — 엑셀 빈 시트처럼 전 객실 4로 보여요. 방을 골라 시설 · 우선정비 · 메모 등을 표기하면 <b>그 순간 이 날 초안이 만들어지고</b> 저장돼요 (🚧 기간 작업은 저절로 시설 메모)</div>';
-  if (live(day)) return '<div class="check svb" style="flex-wrap:wrap">' + (sv.canReset && sv.canReset(day) ? '<button class="rstb" data-jreset="1" title="전 객실 4(퇴실 예정)로 다시 — 지금 표시한 연박 · 공실 · 재실 · 메모가 지워져요">↺ 초안 처음으로</button>' : '') + '<label class="takeb" title="야간에 엑셀로 짠 날 → 그 날 시트 그대로 앱 정비보고서로 (이후 앱에서 고침)">📥 이 날 엑셀 → 앱 원본<input type="file" id="takeFile" accept=".xlsx" hidden></label><label class="takeb" style="background:#fff;border:1.5px solid #B23A48;color:#B23A48" title="실수로 되돌린 날: 엑셀 파일 + 오늘 고친 기록을 순서대로 다시 적용">🛟 복구<input type="file" id="restFile" accept=".xlsx" hidden></label> <b class="good">💾 저장 켜짐</b> — 고치는 즉시 저장소에 (방 하나씩) · <span id="svst">' + sv.status() + '</span> · <button data-jlog="1" ' + lb + '>📜 변경 기록</button>' +
-    (sv.canOff(day) ? ' · <button data-joff="1" ' + lb + '>연습 끝내기 (켜기 전 엑셀 자료로)</button>' : '') + (sv.canBack && sv.canBack(day) ? ' · <button data-jback="1" ' + lb + ' style="border:0;background:none;color:#B23A48;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">⚠ 비상: 엑셀로 돌아가기</button>' : '') + '</div>';
-  if (sv.canOn(day)) return '<div class="check svb"><span>이 날은 보기 · 연습만</span> · <button data-jon="1" ' + lb + '>💾 이 날짜로 실제 저장 연습 켜기</button> <small>(11/28 전 지난 날짜만)</small></div>';
+  if (live(day)) return '<div class="check svb" style="flex-wrap:wrap">' + (sv.canReset && sv.canReset(day) ? '<button class="rstb" data-jreset="1" title="전 객실 4(퇴실 예정)로 다시 — 지금 표시한 연박 · 공실 · 재실 · 메모가 지워져요">↺ 초안 처음으로</button>' : '') + '<b class="good">💾 저장 켜짐</b> — 고치는 즉시 저장소에 (방 하나씩) · <span id="svst">' + sv.status() + '</span> · <button data-jlog="1" ' + lb + '>📜 변경 기록</button>' +
+    (sv.canBack && sv.canBack(day) ? ' · <button data-jback="1" ' + lb + ' style="border:0;background:none;color:#B23A48;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">⚠ 비상: 엑셀로 돌아가기</button>' : '') + '</div>';
   return '';
 }
 function drawGrid() {
   const d = R(), c = calc(day), gi = gIndex(d), pr = prioRooms();
-  const xl = d.xl || {}, same = [['정비수', c.fam], ['로얄', c.roy], ['인원', c.ppl], ['미정비', c.mij], ['재실', c.jae], ['간단', c.gan * 0.5]].map(([k, v]) => [k, v, xl[k], xl[k] == null || Math.abs(v - xl[k]) < 1e-9]);
+  const xl = d.xl || {}, xc = !appOwn(day) && xl['정비수'] != null;   /* 12/4: 엑셀 요약 칸 대조는 엑셀 사본인 날만 (앱 원본 날 · 12월은 안 함) */
+  const same = [['정비수', c.fam], ['로얄', c.roy], ['인원', c.ppl], ['미정비', c.mij], ['재실', c.jae], ['간단', c.gan * 0.5]].map(([k, v]) => [k, v, xl[k], !xc || xl[k] == null || Math.abs(v - xl[k]) < 1e-9]);
   const okN = same.filter(s => s[3]).length;
   const typos = d.rooms.map((x, i) => [P.rooms[i], x]).filter(([r, x]) => typoOf(r, x).length);
   const tiles = [['금일 정비수', c.fam, same[0][3]], ['로얄', c.roy, same[1][3]], ['정비 인원', c.ppl, same[2][3]], ['인당', c.avg.toFixed(1)], ['미정비', c.mij, same[3][3]],
@@ -972,7 +972,8 @@ function drawGrid() {
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
     WTYPES.map(t => { const no = t[0] === 'RYL' || t[0] === 'PLT'; return '<tr' + (d.rooms.length && !wa.n[t[0]] ? ' class="z"' : '') + '><td><b>' + t[1] + '</b> <small>' + t[0] + ' · ' + t[2] + '</small></td><td class="r">' + wa.n[t[0]] + '</td><td class="r">' + wa.f[t[0]] + '</td><td class="r">' + (no ? '<small>제외</small>' : wa.n[t[0]] * WATER_PER) + '</td></tr>'; }).join('') +
     '</tbody></table><div class="wsum"><span>생수 사용<b>' + wa.total + '병</b></span><span>아직 정비 안 한 방<b>' + wa.left + '병</b></span></div><p class="hint">객실당 ' + WATER_PER + '병 · 로얄 · PLT 는 빼고 계산 (엑셀 정비보고서 표와 같은 기준)</p></div>';
-  if (!c.asg) h += '<div class="check"><span class="warn">아직 입력 전인 날이에요</span> — 배정이 들어오면 엑셀과 같은 계산이 바로 나와요</div>';
+  if (!c.asg) h += '<div class="check"><span class="warn">아직 입력 전인 날이에요</span> — 배정이 들어오면 계산이 바로 나와요</div>';
+  else if (!xc && !d.edited) { if (typos.length) h += '<div class="check"><a data-typos="1">⚠ 명단에 없는 이름 ' + typos.length + '실 (' + esc([...new Set(typos.flatMap(([r, x]) => typoOf(r, x)))].join(', ')) + ') — 눌러서 고르기</a></div>'; }
   else h += '<div class="check">' + (typos.length ? '<a data-typos="1">⚠ 명단에 없는 이름 ' + typos.length + '실 (' + esc([...new Set(typos.flatMap(([r, x]) => typoOf(r, x)))].join(', ')) + ') — 눌러서 고르기</a> · ' : '') + (d.edited ? '<span class="warn">연습 중 — 고친 내용은 저장되지 않아요</span> (🌙 초안으로 시작한 날 · 「💾 저장 켜기」를 누른 날만 저장) · <button data-reset="1" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">엑셀 자료로 되돌리기</button>' :
     (okN === 6 ? '<span class="good">엑셀 계산값과 같음 ' + okN + '/6</span> (금일 정비수 · 로얄 · 인원 · 미정비 · 재실 · 간단)' : '<span class="warn">엑셀과 다른 칸 ' + (6 - okN) + '개</span> ' + same.filter(s => !s[3]).map(s => s[0] + ' 앱 ' + s[1] + ' / 엑셀 ' + s[2]).join(', '))) + '</div>';
   h += svBar();
@@ -1626,7 +1627,7 @@ function drawClose(only) {
     (closeTab !== 'award' && closeTab !== 'smell' ? '<button class="pri" data-xlc="' + closeTab + '" title="지금 보는 표 하나만 엑셀로' + (closeTab === 'att' ? ' (근태현황 + 근태 요약)' : '') + '">⬇ 이 표 엑셀</button>' : '') + '<button class="pri" data-xlc="all" title="객실정비현황 · 청구금액 · 연장근로 · 유닛누계 4장을 한 파일로">⬇ 결산 4종 엑셀</button></div>';
   h += closeTab === 'att' || closeTab === 'exc' ? '<div class="box">' + html[closeTab] + '</div>' : '<div class="box"><div class="scroll">' + html[closeTab] + '</div><p class="hint">빨간 칸 = 엑셀 값과 다름 (마우스를 올리면 엑셀 값). 날짜를 고치면 이 표도 바로 다시 계산돼요.</p></div>';
   h += '<div class="box" style="margin-top:10px"><h3>단가 설정</h3><div class="row" style="flex-wrap:wrap"><label>정비 단가 <input class="inp num" id="o_rate" value="' + OPT.rate + '" style="width:110px"></label><label>연장 단가 <input class="inp num" id="o_ot" value="' + OPT.ot + '" style="width:100px"></label><label>연장 기준 <input class="inp num" id="o_min" value="' + OPT.otMin + '" style="width:70px"></label></div></div>';
-  h += '<p class="mark">' + (X.has === false ? '엑셀 결산 시트 값이 없는 달이라 앱 계산만 보여 줘요. 명단 = 정비보고서 「설정」 시트 (' + names.length + '명).' : '') + '</p>';
+  h += '<p class="mark">' + (X.has === false ? '엑셀 결산 시트 값이 없는 달이라 앱 계산만 보여 줘요. 명단 = ' + (M.rsrc === 'sched' ? '룸메이드 스케줄표 주간 명단' : '정비보고서 「설정」 시트') + ' (' + names.length + '명).' : '') + '</p>';
   const sc0 = document.querySelector('#main .scroll'), sl0 = sc0 ? sc0.scrollLeft : 0;   // 칸을 눌러도 옆으로 넘긴 자리 그대로
   $('#main').innerHTML = h;
   const sc1 = document.querySelector('#main .scroll'); if (sc1 && sl0) sc1.scrollLeft = sl0;
@@ -1778,8 +1779,6 @@ document.addEventListener('click', e => {
   if (t.dataset.xlc) { xlOut('close', t, t.dataset.xlc); return; }
   if (t.dataset.exr) { supLoad(monOf(day), true); draw(); return; }   // 📈 정비보조 다시 읽기
   if (t.dataset.reset) { window.JBR.reset(); toast('엑셀 자료로 되돌렸어요'); return; }
-  if (t.dataset.jon) { if (confirm(day + ' 을(를) 실제 저장으로 켤까요?\n\n· 고치는 내용이 저장소에 바로 저장되고 기록이 남아요\n· 이 날은 이제 엑셀 사본이 덮지 않아요\n· 「연습 끝내기」로 켜기 전 자료로 되돌릴 수 있어요' + (R().edited ? '\n· 지금 연습으로 고친 내용은 버려요' : ''))) { delete ED[day]; window.JBR.sv.on(day); } return; }
-  if (t.dataset.joff) { if (confirm(day + ' 저장 연습을 끝낼까요?\n\n켜기 전 엑셀 자료로 되돌리고 다시 보기 · 연습만 돼요. 변경 기록은 그대로 남아요.')) window.JBR.sv.off(day); return; }
   if (t.dataset.jlog) { window.JBR.sv.showLog(day); return; }
   if (t.dataset.jback) { if (confirm('⚠ 비상: ' + day + ' 을(를) 엑셀로 되돌릴까요?\n\n· 오더테이커 PC 「정비보고서 연결」이 그날 엑셀을 다시 읽어 메이드 휴대폰에 넘겨요 (예전 방식)\n· 엑셀 파일에 배정이 들어 있어야 해요 — 허브 자동 배정에서 「엑셀 파일로」 확정하거나 직접 입력\n· 앱에서 한 기록은 📜 변경 기록에 그대로 남아요')) window.JBR.sv.back(day); return; }
   if (t.dataset.jnew) { const x = t.dataset.jnew, ex = P.days[x];
@@ -2256,7 +2255,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-10'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-11'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2349,8 +2348,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-10"></script>
+<script src="kplt.js?v=2026.12.04-11"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-10"></script>
+<script type="module" src="jbr.js?v=2026.12.04-11"></script>
 </body>
 </html>
