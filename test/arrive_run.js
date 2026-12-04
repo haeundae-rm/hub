@@ -38,9 +38,12 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(600);
     return { ctx, p };
   };
-  const enter = async p => { await p.click('.arrb [data-arr]'); await sleep(200); await p.fill('#arrpaste', 'faq : 52 / for : 62 / htl 10'); await sleep(100); await p.click('[data-arrsave]'); await sleep(400); };
+  const enter = async p => { await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200); await p.fill('#arrpaste', 'faq : 52 / for : 62 / htl 10'); await sleep(100); await p.click('[data-arrsave]'); await sleep(400); };
   { const { ctx, p } = await open(1440);
-    ok(await p.locator('.arrb.empty [data-arr]').count() === 1, '처음엔 「🛬 도착 예정 넣기」 단추만 (작은 띠)');
+    ok(await p.locator('.arrb').count() === 0 && await p.locator('.cards .arb').count() === 1, '평소엔 띠 숨김 · 메이드 카드 줄 끝에 「🛬 도착 대비」 단추만');
+    await p.screenshot({ path: OUT + '/0_숨김.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+    await p.click('.cards .arb'); await sleep(200);
+    ok(await p.locator('.arrb.empty [data-arr]').count() === 1, '단추 누르면 띠가 보임 (아직 입력 전 = 「🛬 도착 예정 넣기」)');
     await p.screenshot({ path: OUT + '/0_넣기전.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
     await p.click('.arrb [data-arr]'); await sleep(200);
     await p.fill('#arrpaste', 'faq : 52 / for : 62 / htl 10'); await sleep(100);
@@ -63,6 +66,12 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     ok(/HTL 부족 10/.test(await p.locator('.arrb').innerText()), 'Enter = 저장 → HTL 80 − 공실 70 = 부족 10');
     ok(await p.locator('.c.sel, .c.cur').count() >= 0 && await p.evaluate(() => document.querySelectorAll('.c[data-i]').length) > 400, 'Backspace · 숫자 치는 동안 격자 단축키 안 먹음 (입력 칸)');
     await p.screenshot({ path: OUT + '/2_띠_1440.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+    await p.click('.cards .arb'); await sleep(200);
+    ok(await p.locator('.arrb').count() === 0 && /부족 3타입/.test(await p.locator('.cards .arb').innerText()), '다시 누르면 숨김 · 단추에 「부족 3타입」만 작게');
+    await p.screenshot({ path: OUT + '/6_숨김_부족표시.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+    await p.reload(); await p.waitForSelector('.c[data-i]'); await sleep(500);
+    ok(await p.locator('.arrb').count() === 0, '새로 열어도 숨긴 채 (이 PC 에 기억)');
+    await p.click('.cards .arb'); await sleep(200);
     ok(!p.errs.length, '오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W); await enter(p);
     const bx = await p.locator('.arrb').boundingBox(); ok(bx && bx.x >= 0 && bx.x + bx.width <= W + 1, W + 'px 띠가 화면 안');
