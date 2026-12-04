@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') };
 const BASE = 'https://haeundae-rm.github.io/';
-const SEED = JSON.parse(fs.readFileSync(process.argv[2])), XLSX = process.argv[3];
+const SEED = JSON.parse(fs.readFileSync(process.argv[2]));
 const OUT = '/tmp/jbr_shots'; fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -58,16 +58,10 @@ async function open(browser, seed) {
   for (const t of ['room', 'bill', 'ot', 'unit']) { const bt = await p.$('[data-ctab="' + t + '"]'); if (bt) { await bt.click(); await sleep(150); } }
   await p.screenshot({ path: OUT + '/2_close.png', fullPage: false });
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 3).join(' | '));
-  console.log('⑤ 빈 저장소 → 엑셀로 채우기');
+  console.log('⑤ 빈 저장소 → 안내 (12/4: 「📥 엑셀로 채우기」 뺌)');
   p = await open(b, {});
-  await p.waitForSelector('#fillFile', { state: 'attached', timeout: 5000 });
-  ok(/아직 올라온/.test(await p.innerText('#main')), '빈 화면 안내');
-  await p.setInputFiles('#fillFile', { name: '11월 정비보고서.xlsx', mimeType: 'application/octet-stream', buffer: fs.readFileSync(XLSX) });
-  await p.waitForFunction(() => /✅|❌/.test(document.querySelector('#liveTag').innerText), null, { timeout: 120000 });
-  const t = await p.innerText('#liveTag'); console.log('   ' + t);
-  const n = await p.evaluate(() => Object.keys(window.__seed).filter(k => k.startsWith('jbr/2026-11-')).length);
-  ok(/✅ 26일 올림/.test(t) && n === 26, '26일 올림 (' + n + ')');
-  await sleep(500); ok((await p.$$('.c[data-i]')).length > 400, '올린 뒤 격자');
+  await p.waitForFunction(() => /아직 올라온/.test(document.querySelector('#main').innerText), null, { timeout: 8000 });
+  ok(!(await p.$('#fillFile')) && !/엑셀로 채우기/.test(await p.innerText('body')), '빈 화면 안내 · 엑셀로 채우기 없음');
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 3).join(' | '));
   await b.close();
   console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
