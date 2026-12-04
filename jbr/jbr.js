@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.04-5';
+const VER = '2026.12.04-9';
 const LIVE_FROM = '2026-11-28';   // 11/27 소장님: 11/28부터 앱이 원본 (확정 = 메이드 휴대폰). 그 전 날짜는 연습(연습 끝내기 가능)
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
@@ -33,6 +33,33 @@ let FLC = null;
 const floorsOf = () => { const c = FLC || {}, o = {}, nm = v => String(v || '').replace(/\s+/g, '');
   [['a', c.aKey || DEF_CFG.aKey], ['b', c.bKey || DEF_CFG.bKey]].forEach(([k, M]) => Object.keys(M || {}).forEach(f => { const n = nm(M[f]); if (!n || !+f) return; const x = o[n] = o[n] || { a: [], b: [] }; if (!x[k].includes(+f)) x[k].push(+f); }));
   Object.values(o).forEach(x => { x.a.sort((p, q) => q - p); x.b.sort((p, q) => q - p); }); return o; };
+// 📊 PLT · 키즈 배정 현황 (12/4 소장님): meta/kplt { plt:{months:{'YYYY-MM':{n:{이름:횟수}, ppl:[이름]}}, file, at, by}, kids:{…} } = 엑셀 관리대장 지난 기록 (KP_FROM 전 달만)
+//   KP_FROM 달부터는 정비보고서 배정에서 저절로 (kplt.js). 실시간 창(지난달~) 밖 옛날 날은 한 번만 읽어 요약(KPO)
+const KP_FROM = '2026-12';
+let KPB = null, KPO = {}, kpOldFrom = '';
+const kpRedraw = () => { if (window.JBR && window.JBR.redraw) window.JBR.redraw(); };
+function kpOld(from) {
+  if (kpOldFrom === from || KP_FROM + '-01' >= from || !window.KPLT) return; kpOldFrom = from;
+  S.getQuery('jbr', [['date', '>=', KP_FROM + '-01'], ['date', '<', from]]).then(list => { const o = {};
+    list.map(x => x.data).filter(d => d && d.r && /^\d{4}-\d{2}-\d{2}$/.test(d.date)).forEach(d => { o[d.date] = window.KPLT.day(r => (d.r[r] || [])[1] || '', d.cards || []); });
+    KPO = o; kpRedraw(); }).catch(() => { kpOldFrom = ''; });
+}
+const kpPltOk = () => { const c = FLC || {}; return [...new Set([].concat(c.royalOk || DEF_CFG.royalOk || [], c.pltBlue || DEF_CFG.pltBlue || []).map(v => String(v || '').replace(/\s+/g, '')).filter(Boolean))]; };
+let XLP = null;
+const XLSXlib = () => XLP || (XLP = new Promise((ok, no) => { if (window.XLSX) return ok(window.XLSX); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { XLP = null; no(new Error('엑셀 읽기 도구를 불러오지 못했어요 — 인터넷 연결을 확인해 주세요')); }; document.head.appendChild(s); }));
+async function kpImport(file) {
+  const t = m => window.JBR && window.JBR.toast && window.JBR.toast(m);
+  try {
+    const X = await XLSXlib(), R = window.KPLT.readXl(X, new Uint8Array(await file.arrayBuffer()), file.name, KP_FROM);
+    if (!R.kind) { t('PLT 인지 키즈인지 모르겠어요 — 「PLT 헬퍼 배정 현황」 · 「키즈 헬퍼 배정 현황」 엑셀을 골라 주세요'); return; }
+    const ms = Object.keys(R.months).sort(); if (!ms.length) { t('엑셀에서 월별 기록(2026-05 같은 시트)을 찾지 못했어요'); return; }
+    const tot = ms.reduce((a, m) => a + Object.values(R.months[m].n).reduce((x, y) => x + y, 0), 0), nm = R.kind === 'plt' ? 'PLT' : '키즈';
+    if (!confirm('📥 ' + nm + ' 지난 기록을 넣을까요?\n\n' + file.name + '\n' + (+ms[0].slice(5)) + '월 ~ ' + (+ms[ms.length - 1].slice(5)) + '월 · ' + ms.length + '개월 · 모두 ' + tot + '회\n\n' + (+KP_FROM.slice(5)) + '월부터는 정비보고서 배정으로 저절로 세요. (이미 넣은 ' + nm + ' 기록이 있으면 새로 바꿔요)')) return;
+    await S.merge('meta/kplt', { [R.kind]: { months: R.months, file: String(file.name).slice(0, 80), at: Date.now(), by: (role && role.label) || '' } });
+    t('✅ ' + nm + ' 지난 기록 ' + ms.length + '개월을 넣었어요');
+  } catch (e) { t('❌ 넣지 못했어요: ' + (e && e.message || e)); }
+}
+document.addEventListener('change', e => { if (e.target.id !== 'kpFile' || !e.target.files[0]) return; const f = e.target.files[0]; e.target.value = ''; kpImport(f); });
 let BLK = [], REC = [];   // 🚧 meta/blocks list · 📌 meta/recur list (정기 표기 11/28)
 // 🏨 장기 투숙 (11/28 소장님: 1405 총지배인 객실 — 매일 투숙(연박) + 매주 화 재실 청소) — meta/recur { list:[{ id, room, dows:[0~6 일~토 = 재실 청소 요일], memo, from, to, by, at }], hist }
 //   그 기간 매일: 재실 청소 요일이면 2(재실) + 연박, 아니면 연박(정비 없음). 끝 날짜가 비면 계속
@@ -109,6 +136,7 @@ function watch() {
   const from = ym(TODAY, -1) + '-01';
   unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); if (!repOnce && docOf(TODAY) && !meta.fromCache) { repOnce = true; repLater(TODAY, 3000); } }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (규칙 v32 게시 전이면 이렇게 보여요)</p>'; }));
   unsub.push(S.listenDoc('meta/rsync', x => { hb = x; tag(); }, () => {}));
+  unsub.push(S.listenDoc('meta/kplt', x => { KPB = x || null; kpRedraw(); }, () => {})); kpOldFrom = ''; kpOld(from);   // 📊 PLT · 키즈 (12/4)
   unsub.push(S.listenDoc('meta/recur', x => { REC = ((x && x.list) || []).filter(r => r && r.room); REC_HIST = (x && x.hist) || []; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 📌 정기 표기 (11/28)
   unsub.push(S.listenDoc('meta/assign', x => { FLC = (x && x.cfg) || null; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🏢 층별 담당표 (11/29 카드 담당층)
   unsub.push(S.listenDoc('meta/blocks', x => { BLK = ((x && x.list) || []).filter(b => b && b.from && b.to && Array.isArray(b.rooms)); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🚧 기간 작업 (11/28)
@@ -438,7 +466,7 @@ const PRIOS = {
     PRL[ds] = L.map(p => Object.assign({}, p, { rooms: p.rooms.slice() }));
     track(S.set('meta/prio_' + ds, { date: ds, list: L, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); }
 };
-if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
+if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FROM, base: () => KPB, old: () => KPO, pltOk: kpPltOk, kidsEx: () => { const c = FLC || {}, a = c.aKey || DEF_CFG.aKey || {}, n = String(a[18] || a['18'] || '').replace(/\s+/g, ''); return n ? [n] : []; } };   // 12/4 소장님: 키즈 18층 담당(층별 담당표 A키)은 키즈 횟수에서 뺌 — 따로 수당 · 매일 최대 3실 window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
 window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
