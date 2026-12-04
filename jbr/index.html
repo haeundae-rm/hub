@@ -493,6 +493,7 @@ function jaeHtml(d) {
 // 💾 실제 저장 (11/27): 저장 켜진 날(live)은 고칠 때마다 바뀐 방만 저장소로 — jbr.js 가 window.JBR.sv 를 채움. 꺼진 날은 연습(저장 안 됨)
 const live = ds => !!(window.JBR && window.JBR.sv && window.JBR.sv.live(ds));
 const packX = x => x ? [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0] : ['', '', '', '', 0, 0];
+const UNI = new URLSearchParams(location.search).get('view') === 'unies';
 let P = null, day = TODAY, tab = 'grid', ED = {}, sel = new Set(), selG = false, cur = -1, undo = [], focus = '', lat = null, drag = null;
 const STYLES = [
   ['f6', '★ 추천: 네이비 접힘 + 빛바램', 'd-fold d-fade d-fnavy', '접힘'], ['f7', '작은 네이비 접힘 + 빛바램', 'd-fold d-fsm d-fade d-fnavy', '접힘'],
@@ -1639,6 +1640,7 @@ function drawClose(only) {
 }
 function draw() {
   if (!P) return;
+  if (UNI) { if (window.UNIES) window.UNIES.redraw(); return; }   // 📝 유니에스 일일업무보고 (12/4): ?view=unies 면 격자는 안 그림 (단축키 · 입력 칸이 보고서와 섞이지 않게) — unies.js 가 그림
   const L = $('#left'), top = L ? L.scrollTop : 0, ae = document.activeElement, aid = ae && ae.id, ss = ae && ae.selectionStart;
   const keepV = aid === 'fmemo' ? ae.value : null;   // 실시간 갱신 중에도 쓰던 메모가 안 지워지게
   document.body.classList.toggle('gm', tab === 'grid');
@@ -2260,7 +2262,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-12'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-13'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2348,13 +2350,14 @@ window.JBR = {
   day: () => day, toast: m => toast(m), redraw: () => { if (P && P.days[day]) draw(); },
   setCfg(m, d) { AWC[m] = d || null; if (tab === 'close') draw(); },
   cfgOf: m => AWC[m] || null,
+  data: () => P, calc: ds => calc(ds), roster: ds => rosterOf(ds),   // 📝 유니에스 일일업무보고 (12/4): 화면 위 「금일 정비수 · 정비 인원 · 인당」과 같은 계산을 그대로 씀
   sv: null
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-12"></script>
+<script src="kplt.js?v=2026.12.04-13"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-12"></script>
+<script type="module" src="jbr.js?v=2026.12.04-13"></script>
 </body>
 </html>
