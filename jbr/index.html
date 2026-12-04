@@ -855,8 +855,11 @@ function previewCards() {
   // 격자 아래쪽 방을 고치면 카드가 화면 밖 → 이름 칸 바로 아래(후보 줄)에도 같은 미리 보기
   const sg = $('#sug'); if (sg && line.length) sg.insertAdjacentHTML('beforeend', '<div class="pvl">인계 대비 ' + line.join(' · ') + '</div>');
 }
+// 12/4 소장님 「빼줘」: 11/28(앱 원본 첫날)부터 앱이 원본인 날 = 엑셀 대조 안 함 (그날 엑셀 요약 칸은 「엑셀 → 앱 원본」 때 들어온 옛 숫자)
+const APP_OWN_FROM = '2026-11-28';
+const appOwn = ds => (P.days[ds] || {}).src === 'app' && ds >= APP_OWN_FROM;
 function calc(ds) {
-  const d = dayData(ds), per = {}, appDay = (P.days[ds] || {}).src === 'app' && (d.xl || {})['미정비'] == null;   /* 엑셀 요약 숫자가 있는 날은 엑셀과 대조하므로 예전 기준(1 · 3) */ let fam = 0, roy = 0, asg = 0, fin = 0, mij = 0, jae = 0, gan = 0;
+  const d = dayData(ds), per = {}, appDay = appOwn(ds) || ((P.days[ds] || {}).src === 'app' && (d.xl || {})['미정비'] == null);   /* 엑셀 요약 숫자가 있는 연습 날은 엑셀과 대조하므로 예전 기준(1 · 3) */ let fam = 0, roy = 0, asg = 0, fin = 0, mij = 0, jae = 0, gan = 0;
   d.rooms.forEach((x, i) => {
     if (!x) return; const room = P.rooms[i];
     if (x.st === '2') jae++; if (/간단/.test(x.st)) gan++;
@@ -1490,7 +1493,7 @@ function phoneHtml(name) {
 // ---------- 결산
 function drawClose(only) {
   const m = (only && only.m) || monOf(day), M = P.months[m], X = M.xl, ds = Object.keys(P.days).filter(x => monOf(x) === m && !P.days[x].virtual), C = dedApply(m, ds, ds.map(x => calc(x))), names = M.roster;
-  let dBad = 0, dN = 0; ds.forEach((x, k) => { const xl = P.days[x].xl || {}, c = C[k]; if (!c.asg || xl['정비수'] == null) return; dN++; if ([[c.fam, '정비수'], [c.roy, '로얄'], [c.ppl, '인원'], [c.mij, '미정비'], [c.jae, '재실'], [c.gan * 0.5, '간단']].some(([v, q]) => Math.abs(v - (+xl[q] || 0)) > 1e-9)) dBad++; });
+  let dBad = 0, dN = 0, dOwn = 0; ds.forEach((x, k) => { const xl = P.days[x].xl || {}, c = C[k]; if (appOwn(x)) { if (c.asg) dOwn++; return; } if (!c.asg || xl['정비수'] == null) return; dN++; if ([[c.fam, '정비수'], [c.roy, '로얄'], [c.ppl, '인원'], [c.mij, '미정비'], [c.jae, '재실'], [c.gan * 0.5, '간단']].some(([v, q]) => Math.abs(v - (+xl[q] || 0)) > 1e-9)) dBad++; });
   const N = ds.length, eq = (a, b) => { const A = (a === '' || a == null) ? 0 : +a, B = (b === '' || b == null || typeof b === 'string') ? 0 : +b; return typeof b === 'string' && b.startsWith('#') ? (a === '' || a == null) : Math.abs(A - B) < 1e-6; };
   let bad = 0, cells = 0, trd = 0; const td = (v, x, cls, trU, mvU) => { cells++; if (X.has === false) x = undefined; /* 엑셀 결산 값이 없는 달 = 대조 안 함 */ let ok = x === undefined || eq(v, x), tr = false;
     if (!ok && trU && eq(v - trU, x)) { ok = true; tr = true; trd++; }   // 엑셀이 교육생 방을 뺀 칸
@@ -1588,7 +1591,7 @@ function drawClose(only) {
   h += '<div class="kpi"><small>' + (+m.slice(5)) + '월 정비수 (청구 기준)</small><b class="num">' + S.toLocaleString() + '</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S, X.bill['합계']) ? '엑셀과 같음 ✓' : eq(S - trS, X.bill['합계']) ? '엑셀 ' + X.bill['합계'].toLocaleString() + ' + 교육생 ' + trS + ' (엑셀이 뺌)' : '엑셀 ' + X.bill['합계'].toLocaleString()) + '</span></div>';
   h += '<div class="kpi"><small>청구 금액 (× ' + OPT.rate.toLocaleString() + '원)</small><b class="num">' + (S * OPT.rate).toLocaleString() + '원</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S * OPT.rate, X.bill['금액합']) ? '엑셀과 같음 ✓' : eq((S - trS) * OPT.rate, X.bill['금액합']) ? '엑셀보다 ' + (trS * OPT.rate).toLocaleString() + '원 많음 (교육생 몫)' : '엑셀 ' + X.bill['금액합'].toLocaleString() + '원') + '</span></div>';
   h += '<div class="kpi"><small>연장근로 (' + OPT.otMin + ' 이상 − ' + OPT.otBase + ') × ' + OPT.ot.toLocaleString() + '원</small><b class="num">' + OT + '유닛 · ' + (OT * OPT.ot).toLocaleString() + '원</b><span class="v">' + (X.has === false ? (OT !== OT0 ? '앱 계산 · 시상 · 차감 ' + (OT - OT0 > 0 ? '+' : '') + (OT - OT0) + ' 포함' : '앱 계산') : eq(OT, X.otT.tot) ? '엑셀과 같음 ✓' : OT !== OT0 && eq(OT0, X.otT.tot) ? '엑셀 ' + X.otT.tot + ' · 시상 · 차감 ' + (OT - OT0 > 0 ? '+' : '') + (OT - OT0) : '엑셀 ' + X.otT.tot + '유닛') + '</span></div>';
-  h += '<div class="kpi">' + (X.has === false ? '<small>날마다 엑셀 요약 칸과 대조</small><b class="num" style="color:' + (dBad ? 'var(--bad)' : 'var(--ok)') + '">' + (dBad ? '다른 날 ' + dBad : '모두 같음') + '</b><span class="v" style="color:var(--mute)">' + dN + '일 대조 (정비수 · 로얄 · 인원 · 미정비 · 재실 · 간단)</span></div></div>' : '<small>엑셀과 한 칸씩 대조 (네 시트)</small><b class="num" style="color:' + (bad ? 'var(--bad)' : 'var(--ok)') + '">' + (bad ? '다른 칸 ' + bad : '모두 같음') + '</b><span class="v" style="color:var(--mute)">' + cells.toLocaleString() + '칸 대조' + (trd ? ' · <b style="color:var(--org)">교육생 차이 ' + trd + '칸</b>' : '') + '</span></div></div>');
+  h += '<div class="kpi">' + (X.has === false ? '<small>날마다 엑셀 요약 칸과 대조</small><b class="num" style="color:' + (dBad ? 'var(--bad)' : 'var(--ok)') + '">' + (dBad ? '다른 날 ' + dBad : dN ? '모두 같음' : dOwn ? '앱 원본' : '모두 같음') + '</b><span class="v" style="color:var(--mute)">' + (dN ? dN + '일 대조 (정비수 · 로얄 · 인원 · 미정비 · 재실 · 간단)' : '대조할 엑셀 날 없음') + (dOwn ? ' · 앱 원본 ' + dOwn + '일은 대조 안 함' : '') + '</span></div></div>' : '<small>엑셀과 한 칸씩 대조 (네 시트)</small><b class="num" style="color:' + (bad ? 'var(--bad)' : 'var(--ok)') + '">' + (bad ? '다른 칸 ' + bad : '모두 같음') + '</b><span class="v" style="color:var(--mute)">' + cells.toLocaleString() + '칸 대조' + (trd ? ' · <b style="color:var(--org)">교육생 차이 ' + trd + '칸</b>' : '') + '</span></div></div>');
   const tr = per(TRAINEE).reduce((a, b) => a + b, 0);
   if (tr) h += '<div class="warnbox">📘 <b>교육생</b> 배정 ' + tr + '유닛 — 청구에 <b>' + (OPT.trainee ? '포함' : '제외') + '</b> (기준: 도급비는 받아야 하므로 포함 · 수당은 시상금으로 다른 분 이름으로 옮김' + (AS.moved ? ' — <b style="color:#5B3FB0">🔀 시상 대상자 ' + AS.order.filter(n => AS.got[n] > 0).length + '명에게 ' + AS.moved + '유닛을 나눠 보여요</b> (보라 칸 · 🏆 시상 탭에 자세히)' : '') + '). 엑셀은 10월 27일만 넣고 나머지 날 · 11월은 빼고 있어서, 그 칸은 <span style="background:#FFF1DC;padding:0 4px;border-radius:4px">주황</span>으로 표시해요. <label style="white-space:nowrap"><input type="checkbox" id="o_tr"' + (OPT.trainee ? ' checked' : '') + '> 교육생도 청구에 포함</label></div>';
   h += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><div class="stabs ctabs" style="max-width:900px;margin:0">' + tabs.map(t => '<button data-ctab="' + t[0] + '"' + (closeTab === t[0] ? ' class="on"' : '') + '>' + t[1] + (badOf[t[0]] ? ' <b style="color:var(--bad)">✗' + badOf[t[0]] + '</b>' : ' ✓') + '</button>').join('') + '</div>' +
@@ -2225,7 +2228,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2318,8 +2321,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-8"></script>
+<script src="kplt.js?v=2026.12.04-9"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-8"></script>
+<script type="module" src="jbr.js?v=2026.12.04-9"></script>
 </body>
 </html>
