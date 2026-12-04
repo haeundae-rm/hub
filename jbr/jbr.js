@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.04-13';
+const VER = '2026.12.04-14';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -405,7 +405,9 @@ S.onUser(u => {
   if (role && !was) watch();
   if (!role) { unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; drawLogin(); }
 });
-window.__jbr = { ver: VER, toP, SV, sv, schedRoster };
+window.__jbr = { ver: VER, toP, SV, sv, schedRoster, hks: () => hks, role: () => role };
+// 📝 유니에스 일일업무보고 (12/4 소장님): 허브 📱 현장관리 → ./jbr/?view=unies — 같은 로그인 · 같은 자료로 보고서 한 장만 (unies.js)
+if (new URLSearchParams(location.search).get('view') === 'unies') import('./unies.js?v=' + VER).then(m => m.start({ ver: VER, by })).catch(e => { console.warn(e); alert('보고서 화면을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); });
 // 12/4 소장님 문구: 저장 중에 나가려 하면 구체적으로. (크롬 탭 ✕ · 새로 고침은 브라우저가 정한 문구만 나와서 못 바꿈 → 이 화면의 ‹ 허브 · ✕ 창 닫기 단추만)
 function leaveOk(q) {
   if (!sv.pend) return true;
@@ -419,4 +421,4 @@ if (window.name === 'jbr_window') {
   document.title = '📋 정비보고서';
 }
 // 🔄 쉬는 순간 자동 새로고침 — 연습으로 고친 날이 있으면 안 바꿈
-if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !sv.pend && !(window.JBR && window.JBR.edited()) && !/읽는 중/.test(fill) });
+if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) });
