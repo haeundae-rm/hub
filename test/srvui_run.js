@@ -29,6 +29,7 @@ async function open(browser, SEED, url, who) {
   return p;
 }
 const D = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), now = Date.now();
+let H0 = 0;
 const CMP = { day: D, at: now, same: 12, miss: 1, wait: 2, pcPend: 0, list: [{ at: now - 3600e3, keys: ['추가|가람|1201'], pc: 'miss', pcMissing: ['추가|가람|1201'] }, { at: now - 600e3, keys: ['표시|1305'], pc: 'same', pcMissing: [] }] };
 (async () => {
   const b = await chromium.launch();
@@ -59,5 +60,20 @@ const CMP = { day: D, at: now, same: 12, miss: 1, wait: 2, pcPend: 0, list: [{ a
   await sleep(2000); t = await p.innerText('body');
   ok(/서버 연동이 9분째 멈췄어요/.test(t) && /PC 연결 창이/.test(t), '실제 반영 중 9분 멈춤 → 빨간 경고');
   ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
-  await b.close(); console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
+  await p.close();
+  console.log('⑤ 12/4 서버가 실제 반영 중이면 PC 창 끊김 경고 안 뜸');
+  const PC = { on: true, day: D, at: now - 26 * 60e3, state: 'ok', mode: 'auto' };
+  p = await open(b, { 'meta/rsync_srv': { day: D, mode: 'live', runMode: 'live', state: 'ok', at: now - 30e3 }, 'meta/rsync': PC }, 'hub/', 'hk');
+  await sleep(2000); t = await p.innerText('body');
+  ok(!/26분째 끊겼어요/.test(t), '실제 반영 중 · PC 26분 소식 없음 → 끊김 경고 없음');
+  await p.goto('https://haeundae-rm.github.io/hub/#work/up'); await sleep(1500); t = await p.innerText('body');
+  ok(!/정비보고서 연결/.test(t) && !/연결 창 열기/.test(t) && /서버 연동 · 실제 반영/.test(t), '보고서 올리기: PC 「정비보고서 연결」 카드 숨김 · 서버 카드만');
+  await p.close();
+  p = await open(b, { 'meta/rsync_srv': { day: D, mode: 'shadow', runMode: 'shadow', state: 'ok', at: now - 30e3 }, 'meta/rsync': PC }, 'hub/', 'hk');
+  await sleep(2000); t = await p.innerText('body');
+  H0 = Number(new Date(now + 9 * 3600e3).toISOString().slice(11, 13));
+  ok(H0 < 7 || H0 >= 18 || /26분째 끊겼어요/.test(t), '비교만일 땐 PC 끊김 경고 그대로');
+  await p.goto('https://haeundae-rm.github.io/hub/#work/up'); await sleep(1500); t = await p.innerText('body');
+  ok(/연결 창 열기/.test(t), '비교만(서버가 반영 안 함)일 땐 연결 창 카드 보임 (비상용)');
+  p.close(); await b.close(); console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })();

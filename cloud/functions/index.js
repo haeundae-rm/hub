@@ -5,15 +5,18 @@ const { setGlobalOptions } = require('firebase-functions/v2');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const logger = require('firebase-functions/logger');
-const admin = require('firebase-admin');
+// 12/4: firebase-admin 14 판은 옛 통째 방식(admin 점 firestore · messaging)이 없어짐 → 11/28 배포 뒤 모든 함수가 매번 오류였음. 나눠진 모듈로 가져옴
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 const { plan, dead } = require('./dreq');
 const B = require('./bday');
 const LO = require('./lost');
 
-admin.initializeApp();
+initializeApp();
 setGlobalOptions({ region: 'asia-northeast3', maxInstances: 2, memory: '256MiB', timeoutSeconds: 30 });
 
-const db = () => admin.firestore();
+const db = () => getFirestore();
 
 // 🔔 메이드 더티 요청 → 담당 정비보조 휴대폰에 푸시 (앱이 꺼져 있어도)
 //   요청 문서가 새로 생기거나 n(오늘 몇 번째)이 늘 때만. 휴대폰 목록은 push 에서 app=='dirty' 한 조건으로만 읽고 이름은 여기서 거름 (색인 필요 없음)
@@ -27,7 +30,7 @@ exports.dreqPush = onDocumentWritten({ document: 'sup/{date}/req/{maid}', retry:
   let sent = 0, fail = 0;
   const gone = [];
   if (p.targets.length) {
-    const res = await admin.messaging().sendEach(p.targets.map(t => ({
+    const res = await getMessaging().sendEach(p.targets.map(t => ({
       token: t.token,
       data: { title: p.title, body: p.body, tag: p.tag, url: p.url },   // 데이터만 보냄 → 휴대폰 sw.js 가 알림을 띄움
       webpush: { headers: { Urgency: 'high', TTL: '1800' } }
@@ -43,7 +46,7 @@ exports.dreqPush = onDocumentWritten({ document: 'sup/{date}/req/{maid}', retry:
   await Promise.all(gone.map(id => db().doc('push/' + id).delete().catch(() => {})));
   // 허브가 '함수 마지막 실행'을 볼 수 있게 (메이드 이름 · 몇 대 보냄만)
   await db().doc('meta/push_fn').set({
-    at: admin.firestore.FieldValue.serverTimestamp(), date: ev.params.date, maid: String(after.maid || ''),
+    at: FieldValue.serverTimestamp(), date: ev.params.date, maid: String(after.maid || ''),
     to: p.names, sent, fail, gone: gone.length, none: p.targets.length === 0
   }).catch(e => logger.error('meta/push_fn 저장 실패', e));
   logger.info('더티 요청 푸시', { maid: after.maid, to: p.names, sent, fail, gone: gone.length });
@@ -57,9 +60,9 @@ exports.bdayNotice = onSchedule({ schedule: '0 6 * * *', timeZone: 'Asia/Seoul',
   const names = B.todays(snap.docs.map(d => ({ id: d.id, data: d.data() })), day);
   for (const n of names) {
     const x = B.notice(n, day);
-    await db().doc('notices/' + x.id).set(Object.assign(x.doc, { at: admin.firestore.FieldValue.serverTimestamp() }));
+    await db().doc('notices/' + x.id).set(Object.assign(x.doc, { at: FieldValue.serverTimestamp() }));
   }
-  await db().doc('meta/bday_fn').set({ at: admin.firestore.FieldValue.serverTimestamp(), day, n: names.length }).catch(e => logger.error('meta/bday_fn 저장 실패', e));
+  await db().doc('meta/bday_fn').set({ at: FieldValue.serverTimestamp(), day, n: names.length }).catch(e => logger.error('meta/bday_fn 저장 실패', e));
   logger.info('생일 공지', { day, n: names.length });
 });
 
@@ -77,7 +80,7 @@ exports.lostDaily = onSchedule({ schedule: '10 6 * * *', timeZone: 'Asia/Seoul',
     catch (e) { fail++; logger.error('습득물 사진 지우기 실패', { id: x.id, err: String(e && e.message || e) }); }
   }
   // 실행 기록 (화면에 안 띄움 · 나중에 아침 점검이 '돌았는지' 확인용)
-  await db().doc('meta/lost_fn').set({ day, at: admin.firestore.FieldValue.serverTimestamp(), photosGone: gone.length - fail, fail });
+  await db().doc('meta/lost_fn').set({ day, at: FieldValue.serverTimestamp(), photosGone: gone.length - fail, fail });
   logger.info('습득물 사진 정리', { day, photosGone: gone.length - fail, fail });
 });
 
@@ -91,7 +94,7 @@ let RM = null;
 const rmMods = async () => { if (!RM) RM = { eng: await import('./rm/engine.mjs'), rs: await import('./rm/rsync.mjs') }; return RM; };
 const toMs = o => { const x = Object.assign({}, o); Object.keys(x).forEach(k => { if (x[k] && typeof x[k].toMillis === 'function') x[k] = x[k].toMillis(); }); return x; };
 exports.jbrSync = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seoul', retryCount: 0, memory: '512MiB', timeoutSeconds: 50 }, async () => {
-  const now = Date.now(), day = J.seoulDay(now), F = admin.firestore.FieldValue;
+  const now = Date.now(), day = J.seoulDay(now), F = FieldValue;
   const [jSnap, sSnap] = await Promise.all([db().doc('jbr/' + day).get(), db().doc('meta/rsync_srv').get()]);
   const srv = sSnap.exists ? sSnap.data() : {}, mode = srv.mode === 'live' ? 'live' : srv.mode === 'off' ? 'off' : 'shadow';
   const hb = x => db().doc('meta/rsync_srv').set(Object.assign({ day, at: F.serverTimestamp(), runMode: mode }, x), { merge: true });
@@ -117,7 +120,7 @@ exports.jbrSync = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seou
   const pc = pcSnap.exists ? pcSnap.data() : {};
   await db().doc('meta/rsync_cmp').set({ day, at: F.serverTimestamp(), list: cmp.list, same: cmp.same, miss: cmp.miss, wait: cmp.wait, pcPend: Number(pc.pend) || 0, pcAt: J.ms(pc.at), last: { n: p.lines.length, diff: p.diff.length, at: now } });
   if (mode !== 'live' || !p.ops.length) return hb({ state: 'ok', planned: c.hash, n: p.lines.length, hold: null });
-  if (p.big && srv.go !== c.hash) return hb({ state: 'hold', planned: c.hash, n: p.lines.length, hold: { hash: c.hash, n: p.lines.length, lines: entry.lines, at: now } });
+  // 12/4 소장님: 20건 넘어도 보류하지 않음 (실수는 정비보고서 📜 변경 기록 「⏪ 이 전으로」로 되돌리면 서버가 다시 따라감)
   // 반영 (PC 연결 창과 같은 길: 담당 = days/{날}/changes + sup/{날}/rm, 표시 = days/{날}/info/{객실} by '보고서')
   const done = [];
   for (const o of p.ops) {
