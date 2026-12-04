@@ -67,11 +67,13 @@ const CMP = { day: D, at: now, same: 12, miss: 1, wait: 2, pcPend: 0, list: [{ a
   await sleep(2000); t = await p.innerText('body');
   ok(!/26분째 끊겼어요/.test(t), '실제 반영 중 · PC 26분 소식 없음 → 끊김 경고 없음');
   await p.goto('https://haeundae-rm.github.io/hub/#work/up'); await sleep(1500); t = await p.innerText('body');
-  ok(/PC 연결 창 쉼 — 서버가 반영 중/.test(t), '보고서 올리기 카드: 「PC 연결 창 쉼」');
+  ok(!/정비보고서 연결/.test(t) && !/연결 창 열기/.test(t) && /서버 연동 · 실제 반영/.test(t), '보고서 올리기: PC 「정비보고서 연결」 카드 숨김 · 서버 카드만');
   await p.close();
   p = await open(b, { 'meta/rsync_srv': { day: D, mode: 'shadow', runMode: 'shadow', state: 'ok', at: now - 30e3 }, 'meta/rsync': PC }, 'hub/', 'hk');
   await sleep(2000); t = await p.innerText('body');
   H0 = Number(new Date(now + 9 * 3600e3).toISOString().slice(11, 13));
   ok(H0 < 7 || H0 >= 18 || /26분째 끊겼어요/.test(t), '비교만일 땐 PC 끊김 경고 그대로');
+  await p.goto('https://haeundae-rm.github.io/hub/#work/up'); await sleep(1500); t = await p.innerText('body');
+  ok(/연결 창 열기/.test(t), '비교만(서버가 반영 안 함)일 땐 연결 창 카드 보임 (비상용)');
   p.close(); await b.close(); console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })();

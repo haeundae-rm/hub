@@ -366,10 +366,36 @@ const SV = {
       window.JBR.toast(ds + ' 저장 연습을 끝냈어요 — 켜기 전 자료로 되돌림');
     } catch (e) { window.JBR.toast('❌ ' + (e && e.message || e)); }
   },
+  // ⏪ 이 시각으로 되돌리기 (12/4 소장님: 실수로 많은 방을 지웠을 때 「1시간 전으로」) — 변경 기록의 전(b) 값으로
+  //   고른 기록 시각(T) 이후에 바뀐 방마다 T 뒤 첫 기록의 「전」 값을 넣음. 되돌린 것도 기록(k:'room', rw:T)이라 다시 되돌릴 수 있음 · 🛟 복구도 이어서 적용
+  //   통째로 바뀐 기록(초안·엑셀→앱·복구·엑셀로 돌아감)이 사이에 있으면 안 함. 메이드 휴대폰은 서버 연동이 1~2분 안에 따라감
+  async rewind(ds, T) {
+    const d = docOf(ds); if (!d || d.src !== 'app') { alert('앱 원본인 날만 되돌릴 수 있어요'); return false; }
+    const L = (await S.getQuery('jbr/' + ds + '/log', [])).map(x => x.data).filter(x => x && x.at).sort((a, b) => Number(a.at) - Number(b.at));
+    const win = L.filter(x => Number(x.at) >= T), big = win.filter(x => ['new', 'take', 'restore', 'back', 'on', 'off'].indexOf(x.k) >= 0);
+    if (big.length) { alert('이 시각 뒤에 보고서가 통째로 바뀐 기록이 있어 되돌릴 수 없어요 (' + big.map(x => hm(x.at) + ' ' + x.k).join(', ') + ').\n🛟 복구를 써 주세요.'); return false; }
+    const want = {};
+    win.forEach(x => { const c = x.ch || {}; Object.keys(c).forEach(k => { if (!(k in want) && Array.isArray(c[k] && c[k].b)) want[k] = clip(c[k].b); }); });
+    const cur = d.r || {}, ch = {};
+    Object.keys(want).forEach(k => { const b = clip(cur[k] || []); if (JSON.stringify(b) !== JSON.stringify(want[k])) ch[k] = { b, a: want[k] }; });
+    const gw = win.some(x => x.k === 'groups'), gPrev = L.filter(x => Number(x.at) < T && x.k === 'groups').pop();
+    const n = Object.keys(ch).length;
+    if (!n && !(gw && gPrev)) { alert(hm(T) + ' 뒤로 바뀐 방이 없어요 (이미 그때와 같아요).'); return false; }
+    const named = k => (ch[k].a[1] ? 1 : 0) - (ch[k].b[1] ? 1 : 0), plus = Object.keys(ch).reduce((s, k) => s + named(k), 0);
+    if (!confirm('⏪ ' + ds + ' 을 ' + hm(T) + ' 바로 전으로 되돌릴까요?\n\n· 방 ' + n + '칸이 그때 값으로 돌아가요 (정비자 ' + (plus >= 0 ? '+' : '') + plus + '실)' + (gw && gPrev ? '\n· 단체도 그때 것으로' : '') + '\n· 그 뒤 고친 다른 일(시상·근태 등)은 그대로\n· 메이드 휴대폰엔 1~2분 안에 들어가요\n· 이 되돌리기도 기록에 남아서 다시 되돌릴 수 있어요\n\n' + Object.keys(ch).sort().slice(0, 12).join(', ') + (n > 12 ? ' …' : ''))) return false;
+    const r = {}; Object.keys(ch).forEach(k => { r[k] = ch[k].a; });
+    const data = { date: ds, r, src: 'app', at: S.SERVER_TIME, by: by() };
+    if (gw && gPrev && Array.isArray(gPrev.g)) data.groups = gPrev.g;
+    await save(ds, 'merge', data, { k: 'room', n, ch, rw: T });
+    if (window.JBR) window.JBR.toast('⏪ ' + hm(T) + ' 전으로 되돌렸어요 — 방 ' + n + '칸');
+    return true;
+  },
   async showLog(ds) {
     let m = document.getElementById('jlogm');
     if (!m) { m = document.createElement('div'); m.id = 'jlogm'; m.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:90;display:flex;align-items:center;justify-content:center'; document.body.appendChild(m);
-      m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-jlogx]')) m.remove(); }); }
+      m.addEventListener('click', async e => { if (e.target === m || e.target.closest('[data-jlogx]')) { m.remove(); return; }
+        const b = e.target.closest('[data-jrw]'); if (b) { b.disabled = true; try { if (await SV.rewind(m.dataset.ds, Number(b.dataset.jrw))) SV.showLog(m.dataset.ds); else b.disabled = false; } catch (er) { alert('되돌리기 실패: ' + (er && er.message || er)); b.disabled = false; } } }); }
+    m.dataset.ds = ds;
     const box = h => { m.innerHTML = '<div style="background:#fff;border-radius:12px;width:min(760px,94vw);max-height:84vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>📜 ' + ds + ' 변경 기록</b><button data-jlogx="1">닫기</button></div>' + h + '</div>'; };
     box('<p class="hint">불러오는 중…</p>');
     try {
@@ -377,9 +403,10 @@ const SV = {
       const fmt = c => Object.keys(c).sort().map(k => { const b = c[k].b || [], a = c[k].a || [];
         const d = FLD.map((f, i) => (String(b[i] || '') === String(a[i] || '') ? '' : i >= 4 ? f + (a[i] ? ' ✓' : ' 풀림') : f + ' 「' + esc(b[i] || '') + '」→「' + esc(a[i] || '') + '」')).filter(Boolean);
         return '<b>' + k + '</b> ' + d.join(', '); }).join('<br>');
-      const what = x => x.k === 'room' ? fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
+      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : '') + fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
+      const rw = !!(docOf(ds) && docOf(ds).src === 'app' && role);   // 하우스키퍼도 (현장에서 바로 되돌리게 · 확인 창 있음)
       const t = x => { const d = seoul(Number(x.at || 0)); return hm(x.at) + ':' + ('0' + d.getUTCSeconds()).slice(-2); };
-      box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');
+      box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td><td style="padding:5px 4px;vertical-align:top;white-space:nowrap">' + (x.ch && Object.keys(x.ch).length && rw ? '<button data-jrw="' + Number(x.at) + '" title="이 기록 바로 전 상태로 되돌리기">⏪ 이 전으로</button>' : '') + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');
     } catch (e) { box('<p style="color:#B23A48">기록을 읽지 못했어요: ' + esc(e && e.message || e) + '</p>'); }
   }
 };
@@ -459,10 +486,16 @@ S.onUser(u => {
   if (!role) { unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; drawLogin(); }
 });
 window.__jbr = { ver: VER, toP, SV, sv, schedRoster };
+// 12/4 소장님 문구: 저장 중에 나가려 하면 구체적으로. (크롬 탭 ✕ · 새로 고침은 브라우저가 정한 문구만 나와서 못 바꿈 → 이 화면의 ‹ 허브 · ✕ 창 닫기 단추만)
+function leaveOk(q) {
+  if (!sv.pend) return true;
+  return confirm('⏳ 지금 저장 중이에요 (' + sv.pend + '건 남음)\n\n지금 나가면 방금 고친 내용 일부가 저장되지 않을 수 있어요.\n저장 안 된 칸은 메이드 휴대폰에도 들어가지 않아요.\n' + (navigator.onLine === false ? '\n※ 지금 인터넷이 끊겨 있어요. 이 창을 닫지 말고 연결될 때까지 기다려 주세요.\n' : '') + '\n화면 위쪽에 「✅ 모두 저장됨」이 보인 뒤 나가 주세요 (보통 1~2초).\n\n그래도 지금 ' + q + '?');
+}
+{ const hb0 = document.getElementById('hubBtn'); if (hb0 && window.name !== 'jbr_window') hb0.addEventListener('click', e => { if (!leaveOk('나갈까요')) { e.preventDefault(); e.stopPropagation(); } }, true); }
 // 🪟 따로 창 (11/27): 허브에서 새 창으로 열렸으면 「‹ 허브」 대신 「✕ 창 닫기」 — 이 창에선 다른 메뉴로 못 넘어가게
 if (window.name === 'jbr_window') {
   const hb = document.getElementById('hubBtn');
-  if (hb) { hb.textContent = '✕ 창 닫기'; hb.title = '허브는 원래 창에 그대로 있어요'; hb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (sv.pend && !confirm('저장 대기 ' + sv.pend + '건이 남았어요. 그래도 닫을까요?')) return; try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (er) {} window.close(); }, true); }
+  if (hb) { hb.textContent = '✕ 창 닫기'; hb.title = '허브는 원래 창에 그대로 있어요'; hb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!leaveOk('닫을까요')) return; try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (er) {} window.close(); }, true); }
   document.title = '📋 정비보고서';
 }
 // 🔄 쉬는 순간 자동 새로고침 — 연습으로 고친 날이 있으면 안 바꿈
