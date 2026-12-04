@@ -42,7 +42,8 @@ export function start(c) {
   el.addEventListener('click', onClick);
   el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } }, false);
   // 12/4 소장님: 출근 인원 등을 치는 순간 인당(평균 정비) · 합계가 바로 다시 계산되게 (저장 전에도). 글 칸(비고)은 그대로
-  el.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k && !TEXT.includes(k)) redraw(); });
+  //   12/4 소장님 「출근 10 → 인당 89」: 치는 도중 화면 전체를 다시 그리면 휴대폰 · 한글 입력기에서 첫 글자 뒤 칸이 바뀌어 「1」만 들어가는 일 → 입력 칸은 그대로 두고 숫자 글자만 바꿈
+  el.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k && !TEXT.includes(k)) live(); });
   window.addEventListener('resize', fit);
   redraw();
 }
@@ -184,6 +185,16 @@ function redraw() {
     '<div class="un-wrap"><div id="unPaper" class="un-p' + (edit ? ' edit' : '') + '">' + paper(day) + '</div></div>';
   fit();
   if (keep) { const x = el.querySelector('[data-ds="' + keep.ds + '"][data-k="' + keep.k + '"]'); if (x) { x.focus(); try { x.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+}
+// 입력 칸 · 글 칸은 건드리지 않고, 계산된 숫자 글자만 새 값으로 (같은 틀이라 순서대로 맞춰 봄)
+function live() {
+  collect();
+  const p = document.getElementById('unPaper'); if (!p) return;
+  const t = document.createElement('div'); t.innerHTML = paper(day);
+  const texts = root => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentNode.closest('textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) }), L = []; let n; while ((n = w.nextNode())) L.push(n); return L; };
+  const A = texts(p), B = texts(t);
+  if (A.length !== B.length) { redraw(); return; }
+  A.forEach((n, i) => { if (n.nodeValue !== B[i].nodeValue) n.nodeValue = B[i].nodeValue; });
 }
 function fit() { const p = document.getElementById('unPaper'); if (p) p.classList.toggle('narrow', p.clientWidth < 600); }
 
