@@ -53,6 +53,15 @@ main{padding:10px max(2vw,12px) 40px}
 .tile small{color:var(--mute);font-size:12px}
 .tile.ok b::after{content:' ✓';color:var(--ok);font-size:14px}
 .tile.wt{font:inherit;text-align:left;cursor:pointer;background:#EEF6FC;border-color:#CFE3F3}.tile.wt b{color:#1D5E96}.tile.wt b i{font-style:normal;font-size:13px;margin-left:2px;color:#5b7f9f}.tile.wt:hover,.tile.wt.on{border-color:#4A86C5;box-shadow:0 0 0 2px #4A86C533}
+.arrb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#FFF8F0;border:1px solid #F2C9A0;border-radius:10px;padding:5px 10px;margin:-2px 0 10px;font-size:13px;color:#5b4a3a}
+.arrb>b{color:#8A4B0F;white-space:nowrap}.arrb .ach{display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:2px 10px;font-weight:800;white-space:nowrap;background:#FDE3E3;color:#B71C1C;border:1px solid #F3B5B5}
+.arrb .ach small{font-weight:600;color:#9a5a5a;font-size:11px}.arrb .ach.mid{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.arrb .ach.ok{background:#E3F4E8;color:#1E7A45;border-color:#B9E2C6}.arrb .rest{color:#1E7A45;font-weight:700;white-space:nowrap}
+.arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.arrb .who{color:#9a8a7a;font-size:11px;white-space:nowrap}
+.arrb.empty{background:#fff;border-style:dashed}.arrb.empty .ab{margin-left:0}
+.apop{border-color:#F2C9A0;max-width:620px}.apop .ap1{display:flex;gap:6px;margin:2px 0 8px}.apop .ap1 input{flex:1;font:inherit;padding:6px 8px;border:1px solid #ccd;border-radius:8px;min-width:0}
+.apop .ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}.apop label{display:flex;align-items:center;gap:6px;border:1px solid #EEE3D6;border-radius:8px;padding:4px 8px;background:#FFFCF8}
+.apop label b{min-width:34px;color:#1B2A4A}.apop label small{color:#8a93a0;font-size:11px;flex:1;white-space:nowrap}.apop label input{width:52px;font:inherit;font-weight:800;text-align:right;padding:4px 6px;border:1px solid #ccd;border-radius:6px}
+.apop .af{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.apop .af button{font:inherit;font-weight:800;border-radius:8px;padding:6px 14px;cursor:pointer;border:1px solid #8A4B0F;background:#8A4B0F;color:#fff}.apop .af button.sec{background:#fff;color:#8A4B0F}
 .wpop{background:#fff;border:1px solid #CFE3F3;border-radius:14px;padding:10px 14px;margin:-2px 0 10px;max-width:560px;box-shadow:0 6px 20px #1B2A4A14}
 .wpop .wh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.wpop .wh b{color:#1B2A4A}.wpop .wh button{border:0;background:none;font-size:16px;cursor:pointer;color:#5b6474}
 .wpop table{width:100%;border-collapse:collapse;font-size:13px}.wpop th{background:#F2F6FA;color:#1B2A4A;font-weight:700;text-align:left;padding:4px 8px;border:0}.wpop td{padding:4px 8px;border:0;border-bottom:1px solid #EEF1F4;text-align:left}
@@ -903,6 +912,46 @@ function waterOf(ds) {
   const cnt = k => WTYPES.filter(t => t[0] !== 'RYL' && t[0] !== 'PLT').reduce((a, t) => a + k[t[0]], 0);
   return { n, f, total: cnt(n) * WATER_PER, left: (cnt(n) - cnt(f)) * WATER_PER };
 }
+// 🛬 타입별 도착 대비 (12/4 소장님): 미정비 입실(정비 안 된 방에 고객 몰림) 막기 — 오전 오더테이커가 한화 전산 보고 타입별 도착 예정 수를 넣으면
+//   타입마다 「도착 예정 − 지금 바로 팔 수 있는 방(공실 + 정비 완료)」= 부족 수를 위 띠에 큰 순으로. 고칠 때마다 바로 다시 셈
+//   팔 수 있는 방 = 상태 없는 공실(연박 X) + 1 퇴실 · 3 이월 · 4 퇴실 예정 중 완료(✓). 2 재실 · 연박 · 간단 = 손님 있음. 🚧 기간 작업 방은 뺌
+//   타입 = 417객실 타입기준표 약자(RTYPE) 그대로, 나머지는 호수로 FAQ(1~4호) · HTL(5~11호) · FOR(12~17호)
+const tcode = r => RTYPE[r] || ((s => s <= 4 ? 'FAQ' : s >= 12 ? 'FOR' : 'HTL')(+String(r).slice(-2)));
+const ATY0 = ['FAQ', 'HTL', 'FOR'];
+const atypes = () => { const L = ATY0.slice(); P.rooms.forEach(r => { const t = tcode(r); if (!L.includes(t)) L.push(t); }); return L; };
+const arrParse = s => { const o = {}; String(s || '').replace(/([A-Za-z]{2,4})\s*[:：=\-]?\s*(\d{1,3})/g, (m, t, n) => { o[t.toUpperCase()] = +n; return m; }); return o; };
+const arrStr = o => Object.keys(o).filter(t => o[t] !== '' && o[t] != null && isFinite(+o[t])).map(t => t + ':' + (+o[t])).join(',');
+let arrOpen = false, arrDraft = null, arrFoc = null, arrDay = '';
+function arrCalc(ds) {
+  const A = window.JBR && window.JBR.arr ? window.JBR.arr(ds) : null; if (!A || !A.s) return null;
+  const want = arrParse(A.s), d = dayData(ds), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(ds) : {}, T = {};
+  atypes().forEach(t => { T[t] = { t, want: want[t] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0 }; });
+  Object.keys(want).forEach(t => { T[t] = T[t] || { t, want: want[t], ok: 0, vac: 0, fin: 0, todo: 0, tot: 0 }; });
+  d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (bk[r]) return;
+    if (/^[134]$/.test(x.st)) { if (x.done) { y.ok++; y.fin++; } else y.todo++; } else if (!x.st && !x.yl) { y.ok++; y.vac++; } });
+  const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - y.ok) }));
+  return { A, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: L.reduce((a, y) => a + y.want, 0), ok: L.reduce((a, y) => a + Math.min(y.ok, y.want), 0) };
+}
+function arrBar() {
+  if (arrOpen && arrDay !== day) { arrOpen = false; arrDraft = null; }
+  const C = arrCalc(day), canEdit = !!(window.JBR && window.JBR.arrSave);
+  let h = '';
+  if (!C) { if (day >= TODAY && canEdit) h = '<div class="arrb empty"><button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">🛬 도착 예정 넣기</button><span>타입별 도착 예정 수를 넣으면 어느 타입 정비가 몇 실 부족한지 여기 보여 드려요</span></div>'; }
+  else {
+    const bad = C.L.filter(y => y.short > 0), good = C.L.filter(y => !y.short);
+    const chip = y => '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
+    h = '<div class="arrb"><b>🛬 도착 대비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>') +
+      '<span class="who">도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '') + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + '</div>';
+  }
+  if (arrOpen && canEdit) {
+    const D = arrDraft || {}, C2 = C || { L: [] }, cnt = {}; P.rooms.forEach(r => { const t = tcode(r); cnt[t] = (cnt[t] || 0) + 1; });
+    h += '<div class="wpop apop"><div class="wh"><b>🛬 ' + (+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 타입별 도착 예정 (한화 전산 보고)</b><button data-arrx="1" aria-label="닫기">✕</button></div>' +
+      '<div class="ap1"><input id="arrpaste" placeholder="한 줄로 붙여 넣어도 돼요 — 예: FAQ 52 / FOR 62 / HTL 30" autocomplete="off"></div><div class="ag">' +
+      atypes().map(t => '<label><b>' + t + '</b><small>' + (cnt[t] || 0) + '실</small><input data-arrt="' + t + '" inputmode="numeric" value="' + (D[t] != null ? esc(D[t]) : '') + '" placeholder="0"></label>').join('') + '</div>' +
+      '<div class="af"><button data-arrsave="1">저장 · 위 띠에 보이기</button>' + (C ? '<button class="sec" data-arrclr="1">이 날 지우기</button>' : '') + '<span class="hint" style="margin:0">빈 칸 = 0 · 저장하면 다른 PC 에도 바로 보여요</span></div></div>';
+  }
+  return h;
+}
 // 이름 찾기: 초성(ㄱㅎㄷ) · 앞글자(고해) · 섞어서(고ㅎ) 모두
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho = ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; };
@@ -979,6 +1028,7 @@ function drawGrid() {
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
     WTYPES.map(t => { const no = t[0] === 'RYL' || t[0] === 'PLT'; return '<tr' + (d.rooms.length && !wa.n[t[0]] ? ' class="z"' : '') + '><td><b>' + t[1] + '</b> <small>' + t[0] + ' · ' + t[2] + '</small></td><td class="r">' + wa.n[t[0]] + '</td><td class="r">' + wa.f[t[0]] + '</td><td class="r">' + (no ? '<small>제외</small>' : wa.n[t[0]] * WATER_PER) + '</td></tr>'; }).join('') +
     '</tbody></table><div class="wsum"><span>생수 사용<b>' + wa.total + '병</b></span><span>아직 정비 안 한 방<b>' + wa.left + '병</b></span></div><p class="hint">객실당 ' + WATER_PER + '병 · 로얄 · PLT 는 빼고 계산 (엑셀 정비보고서 표와 같은 기준)</p></div>';
+  h += arrBar();
   if (!c.asg) h += '<div class="check"><span class="warn">아직 입력 전인 날이에요</span> — 배정이 들어오면 계산이 바로 나와요</div>';
   else if (!xc && !d.edited) { if (typos.length) h += '<div class="check"><a data-typos="1">⚠ 명단에 없는 이름 ' + typos.length + '실 (' + esc([...new Set(typos.flatMap(([r, x]) => typoOf(r, x)))].join(', ')) + ') — 눌러서 고르기</a></div>'; }
   else h += '<div class="check">' + (typos.length ? '<a data-typos="1">⚠ 명단에 없는 이름 ' + typos.length + '실 (' + esc([...new Set(typos.flatMap(([r, x]) => typoOf(r, x)))].join(', ')) + ') — 눌러서 고르기</a> · ' : '') + (d.edited ? '<span class="warn">연습 중 — 고친 내용은 저장되지 않아요</span> (🌙 초안으로 시작한 날 · 「💾 저장 켜기」를 누른 날만 저장) · <button data-reset="1" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">엑셀 자료로 되돌리기</button>' :
@@ -1050,6 +1100,7 @@ function drawGrid() {
     if (gal) h += galHtml(); }
   h = '<div class="wrap' + (drawer ? '' : ' one') + '"><div class="left" id="left">' + cpHtml() + h + (cpOn() ? '' : '<div class="ebar" id="ebar">' + barHtml(d) + '</div>') + '<div class="gridbox ' + (STYLES.find(x => x[0] === doneStyle) || STYLES[0])[2] + (focus ? ' focusing' : '') + (cpOn() ? ' cpm' : '') + '" id="gridbox">' + g + '</div></div>' + (drawer ? '<div class="side">' + sideHtml(d, c) + '</div>' : '') + '</div>';
   $('#main').innerHTML = h;
+  if (arrDraft && arrFoc) { const f = arrFoc === '#' ? $('#arrpaste') : document.querySelector('[data-arrt="' + arrFoc + '"]'); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } }
 }
 function barHtml(d) {
   const n = sel.size, one = n === 1 ? d.rooms[[...sel][0]] : null, room1 = n === 1 ? P.rooms[[...sel][0]] : '';
@@ -1295,6 +1346,17 @@ document.addEventListener('keydown', e => { if (!document.getElementById('mpop')
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); mpSave('esc'); return; }
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); mpSave('ok'); } }, true);
 document.addEventListener('input', e => { if (e.target.id === 'mpin') mpCheck(); }, true);
+// 🛬 도착 예정 입력 상자: 친 값은 arrDraft 에 (다른 PC 고침으로 화면이 다시 그려져도 안 지워지게) · 한 줄 붙여 넣기 = 칸 채우기 · Enter = 저장
+document.addEventListener('input', e => { const t = e.target; if (!arrDraft) return;
+  if (t.dataset && t.dataset.arrt) { arrDraft[t.dataset.arrt] = t.value.replace(/\D/g, '').slice(0, 3); return; }
+  if (t.id === 'arrpaste') { const o = arrParse(t.value); if (!Object.keys(o).length) return; Object.assign(arrDraft, o); document.querySelectorAll('[data-arrt]').forEach(f => { if (o[f.dataset.arrt] != null) f.value = o[f.dataset.arrt]; }); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && arrDraft && e.target.dataset && (e.target.dataset.arrt || e.target.id === 'arrpaste')) { e.preventDefault(); arrSaveNow(); } }, true);
+document.addEventListener('focusin', e => { arrFoc = e.target.dataset && e.target.dataset.arrt ? e.target.dataset.arrt : e.target.id === 'arrpaste' ? '#' : null; });
+function arrSaveNow() {
+  if (!arrDraft || !window.JBR || !window.JBR.arrSave) return; const s = arrStr(arrDraft);
+  if (!s) { toast('도착 예정 수를 하나 이상 넣어 주세요'); return; }
+  window.JBR.arrSave(day, s); arrOpen = false; arrDraft = null; arrFoc = null; draw(); toast('🛬 도착 예정을 저장했어요 — 위 띠에 타입별 부족 수가 보여요');
+}
 function sugHtml(q) {
   if (!q) return '';
   const parts = q.split(','), last = parts[parts.length - 1].trim(), { L, work } = suggest(last);
@@ -1771,6 +1833,9 @@ document.addEventListener('click', e => {
   if (t.dataset.preset) { preset1125(); draw(); return; }
   if (t.dataset.prt) { printReport(); return; }
   if (t.dataset.pdf) { savePdf(t); return; }
+  if (t.dataset.arr || t.dataset.arrx) { arrOpen = !t.dataset.arrx && !arrOpen; arrDay = day; arrDraft = arrOpen ? (() => { const A = window.JBR && window.JBR.arr && window.JBR.arr(day); return A ? arrParse(A.s) : {}; })() : null; draw(); if (arrOpen) { const f = document.querySelector('[data-arrt]'); if (f) f.focus(); } return; }
+  if (t.dataset.arrsave) { arrSaveNow(); return; }
+  if (t.dataset.arrclr) { if (!confirm((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 도착 예정을 지울까요?')) return; window.JBR.arrSave(day, ''); arrOpen = false; arrDraft = null; draw(); toast('🛬 도착 예정을 지웠어요'); return; }
   if (t.dataset.water) { waterOpen = !waterOpen; jaeOpen = false; draw(); return; }
   if (t.dataset.jae) { jaeOpen = !jaeOpen; waterOpen = false; draw(); return; }
   if (t.dataset.asgo) { asgOpen(t.dataset.asgo); return; }
@@ -2263,7 +2328,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-16'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-17'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2357,8 +2422,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-16"></script>
+<script src="kplt.js?v=2026.12.04-17"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-16"></script>
+<script type="module" src="jbr.js?v=2026.12.04-17"></script>
 </body>
 </html>
