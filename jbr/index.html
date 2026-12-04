@@ -161,6 +161,8 @@ main{padding:10px max(2vw,12px) 40px}
 @media (max-width:1235px){.eb1 .lb{display:none}.eb1 .plate{min-width:118px;padding-right:8px}.eb1 .namebox{min-width:120px}.ebar .eb1 .btns button{padding:3px 7px}.eb1{gap:6px 7px}}
 @media (max-width:980px){.eb1{flex-wrap:wrap}}
 @media (max-width:1235px){.eb2{gap:6px 7px}.eb2 .btns button{padding:2px 7px}}
+@media (max-width:1060px){.ebar .eb1 .btns button{padding:3px 5px}}   /* 12/4 (테트리스): 1000px 에서 키패드 줄(1 퇴실 … 🏨 장기 투숙)이 20px 넘침 → 단추 옆 여백만 2px씩 줄임 */
+.eb1{flex-wrap:wrap}.eb1 .namebox{flex:1 1 120px}   /* 12/4: 오른쪽 목록(단체 · 🟠 · 🟣)을 열면 줄이 좁아 「✕ 배정 취소 · 단체 · 🚧 · 🏨」가 잘려 안 보였음 → 넘칠 때만 다음 줄로 (평소엔 이름 칸이 먼저 줄어 한 줄 그대로) */
 @media (max-width:1040px){.eb2{flex-wrap:wrap}.eb2 #fmemo{flex-basis:100%}}
 #mpop .mpl{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:12.5px;text-align:left;padding:0;cursor:pointer}
 .ebar .btns{gap:4px}.ebar .btns button{min-height:34px;padding:3px 9px}
@@ -2258,7 +2260,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-11'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-12'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2351,8 +2353,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-11"></script>
+<script src="kplt.js?v=2026.12.04-12"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-11"></script>
+<script type="module" src="jbr.js?v=2026.12.04-12"></script>
 </body>
 </html>
