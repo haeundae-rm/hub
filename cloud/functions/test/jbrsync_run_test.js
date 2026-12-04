@@ -43,13 +43,11 @@ const tick = async (sec) => { NOW += sec * 1000; await F.jbrSync(); };
   ok(chg.every(k => DB['sup/' + day + '/rm/' + k.split('/').pop()]), '정비 지원(sup/{날}/rm)에도');
   const lg2 = DB['uploads/rsync_' + day]; ok(lg2.log[lg2.log.length - 1].how === '서버' && lg2.ids.length === 6, '기록 uploads/rsync_{날}: how 서버 · ids 2+4');
   await tick(60); ok(Object.keys(DB).filter(k => k.startsWith('days/' + day + '/changes/a')).length === 4, '다음 분: 두 번 넣지 않음');
-  console.log('③ 20건 넘으면 보류 → 허브 go');
+  console.log('③ 12/4 20건 넘어도 보류 없이 바로');
   for (let i = 0; i < 25; i++) { const k = String(1001 + i); DB['jbr/' + day].rooms.push(k); DB['jbr/' + day].r[k] = R('1', '가람'); }
   await tick(60); await tick(60);
-  ok(DB['meta/rsync_srv'].state === 'hold' && DB['meta/rsync_srv'].hold.n === 25, '25건 → 보류 (hold)');
-  ok(Object.keys(DB).filter(k => k.startsWith('days/' + day + '/changes/a')).length === 4, '보류 중엔 안 씀');
-  DB['meta/rsync_srv'].go = DB['meta/rsync_srv'].hold.hash; await tick(60);
-  ok(Object.keys(DB).filter(k => k.startsWith('days/' + day + '/changes/a')).length === 29 && !DB['meta/rsync_srv'].hold, '허브에서 「반영」(go) → 25건 들어감 · 보류 풀림');
+  ok(DB['meta/rsync_srv'].state === 'ok' && !DB['meta/rsync_srv'].hold, '25건 → 보류 안 함');
+  ok(Object.keys(DB).filter(k => k.startsWith('days/' + day + '/changes/a')).length === 29, '25건 바로 들어감');
   console.log('④ 엑셀 날 · off');
   DB['jbr/' + day].src = 'excel'; await tick(60); ok(DB['meta/rsync_srv'].state === 'excel', '엑셀 사본인 날은 쉼');
   DB['meta/rsync_srv'].mode = 'off'; await tick(60); ok(DB['meta/rsync_srv'].state === 'off', 'off');

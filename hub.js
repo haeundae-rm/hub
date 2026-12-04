@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.04-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.04-1';
-import * as PIN from './pin.js?v=2026.12.04-1';
-import { setupClose } from './close.js?v=2026.12.04-1';
-import { setupSupAtt } from './supatt.js?v=2026.12.04-1';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.04-1';
-import { setupHand } from './handatt.js?v=2026.12.04-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.04-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.04-1';
-import { setupMeal } from './meal.js?v=2026.12.04-1';
-import * as BD from './bday.js?v=2026.12.04-1';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.04-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.04-2';
+import * as PIN from './pin.js?v=2026.12.04-2';
+import { setupClose } from './close.js?v=2026.12.04-2';
+import { setupSupAtt } from './supatt.js?v=2026.12.04-2';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.04-2';
+import { setupHand } from './handatt.js?v=2026.12.04-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.04-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.04-2';
+import { setupMeal } from './meal.js?v=2026.12.04-2';
+import * as BD from './bday.js?v=2026.12.04-2';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.04-1';
+const VER = '2026.12.04-2';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -809,7 +809,7 @@ function rsItems(v, now, H) {
   const it = (lv, title, sub) => ({ lv, title, sub, href: RS_URL, rs: 1 });
   const gap = Math.round((now - Number(r.at || 0)) / 60000);
   // 12/4 소장님 「진짜 실시간 연동으로」: 서버가 실제 반영 중(5분 안 소식)이면 PC 창은 쉬는 게 정상 → 끊김·대기 경고 안 띄움
-  if (srvLive(v, now)) return gap > 15 ? [it('ok', 'PC 연결 창 쉼 — 서버가 반영 중', '오더테이커 PC 창은 닫아도 돼요 (서버가 5분 넘게 멈추면 다시 맡음)')] : [];
+  if (srvLive(v, now)) return [];   // 12/4: 서버가 반영 중이면 PC 연결 창 얘기는 아예 안 함 (카드도 숨김)
   if (gap > 15 && H >= 7 && H < 18) return [it('bad', '정비보고서 연결이 ' + gap + '분째 끊겼어요', '오더테이커 PC에서 연결 창이 닫혔거나 PC가 꺼졌어요 · 그동안은 손으로 해 주세요')];
   if (r.state === 'perm') return [it('bad', '정비보고서 폴더를 다시 허락해 주세요', '오더테이커 PC 연결 창에서 "다시 허락하기"')];
   if (r.state === 'stop') return [it('bad', '정비보고서 연결 멈춤', String(r.msg || '').slice(0, 150))];
@@ -817,6 +817,7 @@ function rsItems(v, now, H) {
   return [it('ok', '정비보고서 연결됨', hm(r.at) + ' 확인' + (r.fileAt ? ' · 엑셀 저장 ' + hm(r.fileAt) : '') + (r.mode === 'auto' ? ' · 자동 반영' : ' · 확인 후 반영') + (r.diff ? ' · 엑셀과 다름 ' + r.diff : ''))];
 }
 function rsCardHtml() {
+  if (srvLive(view.st || {}, Date.now())) return '';   // 12/4 소장님 「연결 창 안 켜도 되면 삭제」 — 서버가 멈췄거나 꺼졌을 때만 비상용으로 보임
   const v = view.st || {}, r = v.rs && !v.rs.__err ? v.rs : null, x = v.d ? rsItems(v, Date.now(), Number(seoul().toISOString().slice(11, 13)))[0] : null;
   return '<div class="card"><h2>📄 정비보고서 연결 <small>엑셀 → 앱 자동 반영</small></h2>' +
     (x ? '<p class="' + (x.lv === 'bad' ? 'err' : x.lv === 'wait' ? 'waitbox' : 'okbox') + '">' + (x.lv === 'ok' ? '✅ ' : x.lv === 'bad' ? '❗ ' : '⏳ ') + esc(x.title) + '<br><small>' + esc(x.sub) + '</small></p>'

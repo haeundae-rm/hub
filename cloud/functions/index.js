@@ -120,7 +120,7 @@ exports.jbrSync = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seou
   const pc = pcSnap.exists ? pcSnap.data() : {};
   await db().doc('meta/rsync_cmp').set({ day, at: F.serverTimestamp(), list: cmp.list, same: cmp.same, miss: cmp.miss, wait: cmp.wait, pcPend: Number(pc.pend) || 0, pcAt: J.ms(pc.at), last: { n: p.lines.length, diff: p.diff.length, at: now } });
   if (mode !== 'live' || !p.ops.length) return hb({ state: 'ok', planned: c.hash, n: p.lines.length, hold: null });
-  if (p.big && srv.go !== c.hash) return hb({ state: 'hold', planned: c.hash, n: p.lines.length, hold: { hash: c.hash, n: p.lines.length, lines: entry.lines, at: now } });
+  // 12/4 소장님: 20건 넘어도 보류하지 않음 (실수는 정비보고서 📜 변경 기록 「⏪ 이 전으로」로 되돌리면 서버가 다시 따라감)
   // 반영 (PC 연결 창과 같은 길: 담당 = days/{날}/changes + sup/{날}/rm, 표시 = days/{날}/info/{객실} by '보고서')
   const done = [];
   for (const o of p.ops) {
