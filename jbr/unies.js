@@ -4,7 +4,7 @@
 // 자동으로 채우는 것
 //   · 정비 실수 · 출근 인원 · 평균 정비 = 정비보고서 화면 위 숫자와 같은 계산 (calc: 정비수 = 금일 정비수 + 로얄 × 2 유닛, 출근 = 「정비 인원」, 평균 = 「인당」)
 //     → 정비보조(더티) 등 룸메이드 명단 밖 분: 출근에서 빠지고(정비보고서와 같음), 그분이 한 방도 정비 실수에서 뺌
-//   · H/K 출근 = 하우스맨 근무 스케줄 hksched/{YYYY-MM} 그날 근무(A · E · C · B · D) — 관리자 줄 포함 · H/K 현원 = 관리자 + 하우스맨 수
+//   · H/K 출근 = 하우스맨 근무 스케줄 hksched/{YYYY-MM} 그날 근무(A · E · C · B · D) — 관리자 줄 포함 · H/K 현원 = 관리자 + 하우스맨 수 (스케줄표 값 고정 — 수정 칸 없음, 12/4 소장님)
 //   · R/M 현원 = 룸메이드 스케줄 HK 전파 사본(rmsched_hk) 그날까지 가장 최근 명단 (퇴사 표시 · 교육생 자리 뺌)
 // 손으로 넣는 것 (✏ 수정): 점유율 · 15시 정비율 · 비고 · 특이사항. TO · 미화(P/A) · 사우나(S/N) · 기준유닛 · 미만 · 교육생은 한 번 넣으면 다음 날로 이어짐 (상시 인원)
 // 손으로 고친 자동 칸(출근 인원 등)은 그날 값으로 저장 → 이후 자동 갱신이 덮어쓰지 않음. 칸을 비우고 저장하면 다시 자동
@@ -106,7 +106,8 @@ function tcell(ds, k, ph) {
   return esc(v).replace(/\n/g, '<br>');
 }
 function paper(ds) {
-  const hkHy = valA(ds, 'hkHy'), hkIn = valA(ds, 'hkIn'), rmHy = valA(ds, 'rmHy'), rmIn = pplOf(ds);
+  const hkHy = (hk(ds) || {}).hy,   // H/K 현원 = 스케줄표 그대로 (12/4 소장님: 손으로 안 고침)
+     hkIn = valA(ds, 'hkIn'), rmHy = valA(ds, 'rmHy'), rmIn = pplOf(ds);
   const C = k => carry(ds, k);
   const n0 = v => (v == null ? 0 : v);
   const hyAll = n0(hkHy) + C('paHy') + C('snHy') + n0(rmHy), inAll = n0(hkIn) + C('paIn') + C('snIn') + n0(rmIn);
@@ -126,7 +127,7 @@ function paper(ds) {
   const vHy = r => (r[1] === 'hk' ? hkHy : C(r[3])), vIn = r => (r[1] === 'hk' ? hkIn : C(r[4]));
   const showN2 = edit || rows.some(r => has(raw(ds, r[5])));
   h += sec('02', '인도급') + '<table class="un-t"><thead><tr><th class="l">구분</th><th>TO</th><th>현원</th><th>출근</th><th>휴무 · 연차</th>' + (showN2 ? '<th class="nt">비고</th>' : '') + '</tr></thead><tbody>' +
-    rows.map(r => '<tr><th class="l"><i class="dot ' + r[1] + '"></i>' + r[0] + '</th><td>' + cell(ds, r[2], C(r[2]), { lbl: r[0] + ' TO' }) + '</td><td>' + cell(ds, r[3], f0(vHy(r)), { lbl: r[0] + ' 현원' }) + '</td><td>' + cell(ds, r[4], f0(vIn(r)), { lbl: r[0] + ' 출근' }) + '</td><td><span class="v">' + (vHy(r) == null || vIn(r) == null ? '–' : vHy(r) - vIn(r)) + '</span></td>' + (showN2 ? '<td class="nt">' + tcell(ds, r[5]) + '</td>' : '') + '</tr>').join('') +
+    rows.map(r => '<tr><th class="l"><i class="dot ' + r[1] + '"></i>' + r[0] + '</th><td>' + cell(ds, r[2], C(r[2]), { lbl: r[0] + ' TO' }) + '</td><td>' + cell(ds, r[3], f0(vHy(r)), { lbl: r[0] + ' 현원', ro: r[1] === 'hk', cls: r[1] === 'hk' && edit ? 'auto' : '' }) + '</td><td>' + cell(ds, r[4], f0(vIn(r)), { lbl: r[0] + ' 출근' }) + '</td><td><span class="v">' + (vHy(r) == null || vIn(r) == null ? '–' : vHy(r) - vIn(r)) + '</span></td>' + (showN2 ? '<td class="nt">' + tcell(ds, r[5]) + '</td>' : '') + '</tr>').join('') +
     '<tr class="un-tot"><th class="l">소계</th><td>' + inTo + '</td><td>' + rows.reduce((a, r) => a + n0(vHy(r)), 0) + '</td><td>' + rows.reduce((a, r) => a + n0(vIn(r)), 0) + '</td><td>' + rows.reduce((a, r) => a + n0(vHy(r)) - n0(vIn(r)), 0) + '</td>' + (showN2 ? '<td class="nt"></td>' : '') + '</tr></tbody></table>';
   // 03 유닛
   const std = C('std'), lo = C('rmLo'), tr = C('rmTr'), showN3 = edit || has(raw(ds, 'nRm'));
@@ -276,6 +277,7 @@ body.unies-on{overflow:hidden}body.unies-on header{display:none}
 .un-t.wk .on{background:#FFF6E6}.un-p .un-t.wk thead th.on{background:#FCE7C2;border-bottom:3px solid #B8894A}
 .un-t.wk .av{background:#F6EEDF;font-weight:800;color:#7A5A22;width:64px}.un-t.wk thead th.av{background:#EAD9B9;color:#6B4A12;font-size:11.5px}
 .un-t .mu,.un-p .mu{color:#B6BFCB}
+.un-p .v.auto::after{content:'스케줄';display:block;font-size:10px;font-weight:600;color:#94A3B8}
 .un-six{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.un-six>div{border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;min-height:64px}
 .un-six b{display:block;font-size:12px;color:#B8894A;margin-bottom:4px}.un-six .tx{font-size:13px;color:#334155}
 .un-none{margin:0;padding:12px;border:1px dashed #D5DCE4;border-radius:10px;text-align:center;color:#94A3B8;font-size:13px}

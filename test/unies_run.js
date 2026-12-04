@@ -77,6 +77,7 @@ const txt = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' '
     // ③ 수정
     await p.click('[data-un="edit"]'); await sleep(200);
     ok(await p.locator('#unPaper input').count() > 10, '✏ 수정 → 칸이 입력으로');
+    ok(await p.locator('[data-k="hkHy"]').count() === 0 && await p.locator('.v.auto').count() === 1, 'H/K 현원은 수정 칸 없음 (스케줄표 값 고정)');
     await p.fill('[data-ds="' + TODAY + '"][data-k="ppl"]', String(k - 2));
     await p.fill('[data-ds="' + TODAY + '"][data-k="occ"]', '96');
     await p.fill('[data-ds="' + TODAY + '"][data-k="paIn"]', '11');
