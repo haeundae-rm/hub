@@ -17,7 +17,7 @@ const SEED = {
   ['jbr/' + add(TODAY, -2)]: day(add(TODAY, -2), { 2901: '가람, 나래, 다솜', 1807: '사랑', 1808: '아라' }),
   ['jbr/' + add(TODAY, -1)]: day(add(TODAY, -1), { 2901: '가람, 라온, 마루', 1809: '사랑', 1810: '자람', 1811: '차미' }),
   ['jbr/' + TODAY]: day(TODAY, { 1807: '카라' }, ['바다', '이슬']),
-  'meta/assign': { cfg: { royalOk: ['가람', '나래', '다솜'], pltBlue: ['라온', '마루', '바다'] } },
+  'meta/assign': { cfg: { royalOk: ['가람', '나래', '다솜'], pltBlue: ['라온', '마루', '바다'], aKey: { 18: '아라' } } },
   'meta/kplt': { plt: { months: { '2026-10': { n: { 가람: 3, 나래: 1, 다솜: 2, 라온: 3, 마루: 2, 바다: 1 }, ppl: PLT }, '2026-11': { n: { 가람: 2, 나래: 3, 다솜: 1, 라온: 4, 마루: 3, 바다: 2 }, ppl: PLT } } },
     kids: { months: { '2026-11': { n: { 사랑: 3, 아라: 1, 자람: 2, 하늘: 1, 한결: 1 }, ppl: ETC.concat(PLT) } } } }
 };
@@ -64,6 +64,7 @@ const SEED = {
       await p.screenshot({ path: OUT + '/1_PLT_배정직후.png', clip: await p.locator('#left').boundingBox().then(bx => ({ x: bx.x, y: bx.y, width: bx.width, height: 560 })) });
       await p.click('[data-kpt="kids"]'); await sleep(300);
       ok(await cum('사랑') === 5 && await cum('카라') === 1, '키즈 누적 (사랑 11월 3 + 12월 2 = 5)');
+      ok(await p.locator('.kpc[data-kpn="아라"]').count() === 0 && /빠진 분: 아라/.test(await p.locator('#kpp').innerText()), '키즈: 18층 담당(A키)은 횟수 · 명단에서 빠짐 (빠진 분 표시)');
       const i1808 = ROOMS.indexOf('1808');
       await p.click('.c[data-i="' + i1808 + '"]'); await p.fill('#cmd', '파랑'); await p.press('#cmd', 'Enter'); await sleep(500);
       ok(await cum('파랑') === 1, '키즈 방 배정도 바로 반영');

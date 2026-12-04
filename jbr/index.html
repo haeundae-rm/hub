@@ -816,7 +816,7 @@ function kpBtn() { return '<button class="kpb' + (kpOpen ? ' on' : '') + '" data
 function kpHtml() {
   if (!window.KPLT) return '';
   const K = (window.JBR && window.JBR.kp) || null, base = K ? K.base() : null, from = K ? K.from : '2026-12';
-  const C = KPLT.calc({ kind: kpKind, base: base && base[kpKind], from, days: kpDays(day), pltOk: K ? K.pltOk() : [], upTo: day, onDay: day });
+  const C = KPLT.calc({ kind: kpKind, base: base && base[kpKind], from, days: kpDays(day), pltOk: K ? K.pltOk() : [], ex: kpKind === 'kids' && K && K.kidsEx ? K.kidsEx() : [], upTo: day, onDay: day });
   const hasWork = C.rows.some(r => r.work), only = !kpAll && hasWork;
   const rows = only ? C.rows.filter(r => r.work || r.now) : C.rows;
   const lab = { lo: '적게 함', mid: '평균', hi: '많이 함', na: '기록 없음' };
@@ -834,6 +834,7 @@ function kpHtml() {
   h += '<div class="lg"><span><s style="background:#5B93E0"></s>적게 함 (' + Math.round(C.lv[0] * 100) + '% 아래)</span><span><s style="background:#58B37C"></s>평균</span><span><s style="background:#F0A05A"></s>많이 함 (' + Math.round(C.lv[1] * 100) + '% 넘음)</span>' +
     '<span>· 적게 한 분부터 · 큰 숫자 = ' + (C.first ? (+C.first.slice(5)) + '월' : '') + '부터 누적 · 막대 가운데 선 = 평균(100%)</span>' +
     '<span>· ' + (base && base[kpKind] ? (+from.slice(5) - 1 || 12) + '월까지 엑셀 기록 + ' : '') + (+from.slice(5)) + '월부터 정비보고서 배정 (방 하나 = 1회, 바로 반영)</span>' +
+    (C.ex.length ? '<span>· 빠진 분: ' + esc(C.ex.join(' · ')) + ' (18층 담당 — 키즈 따로 수당)</span>' : '') +
     (base && base[kpKind] ? ' <label class="lnk" title="엑셀 관리대장을 다시 올리면 ' + (+from.slice(5)) + '월 전 기록을 새로 바꿔요">엑셀 다시 넣기<input type="file" id="kpFile" accept=".xlsx" hidden></label>' : '') + '</div></div>';
   return h;
 }
@@ -2224,7 +2225,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2317,8 +2318,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-7"></script>
+<script src="kplt.js?v=2026.12.04-8"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-7"></script>
+<script type="module" src="jbr.js?v=2026.12.04-8"></script>
 </body>
 </html>
