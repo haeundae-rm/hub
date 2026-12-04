@@ -185,7 +185,7 @@ const asp = p => p.innerText('#asp');
   console.log('⑧ 시설 · 회수 단추 (11/29 소장님: 악취처럼 누르는 단추 + 메모 칸 그대로)');
   await p.setViewportSize({ width: 1500, height: 950 }); await sleep(250); await p.evaluate(() => { window.scrollTo(0, 0); const L = document.getElementById('left'); if (L) L.scrollTop = 0; }); await sleep(150);
   await cell('505').click(); await p.click('[data-memo="시설"]'); await sleep(150);
-  ok(await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent).join(',')) === '전등,영선,걸레받이,비데,샤워기,하수구캡', '시설 창 단추 6개 (전등 · 영선 · 걸레받이 · 비데 · 샤워기 · 하수구캡)');
+  ok(await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent).join(',')) === '전등,영선,걸레받이,비데,샤워기,하수구캡,팝업고장,샤워부스 선반,변기막힘,냉장고문,세면대,싱크대', '시설 창 단추 12개 (12/4 팝업고장 · 샤워부스 선반 · 변기막힘 · 냉장고문 · 세면대 · 싱크대 추가)');
   ok(await p.locator('#mpin').count() === 1 && await p.locator('#mpop [data-mpraw="시설작업완료"]').count() === 1, '시설 메모 칸 · ✓ 완료 단추 그대로');
   await p.click('#mpop [data-mpv="하수구캡"]'); await sleep(300); ok((await doc0('505'))[2] === '시설(하수구캡)', '하수구캡 → 시설(하수구캡)');
   await cell('506').click(); await p.click('[data-memo="시설"]'); await p.fill('#mpin', '에어컨 고장'); await p.keyboard.press('Enter'); await sleep(300); ok((await doc0('506'))[2] === '시설(에어컨 고장)', '메모 칸 직접 → 시설(에어컨 고장)');
@@ -234,6 +234,20 @@ const asp = p => p.innerText('#asp');
   await p.click('#mpop [data-mpv="와인잔"]'); await sleep(300); ok((await mm('513'))[0] === '회수(다리미·와인잔)' && (await mm('514'))[0] === '회수(와인잔)', '여러 방 와인잔 → 513 회수(다리미·와인잔) · 514 회수(와인잔) (방마다 다른 것 그대로)');
   await p.click('#mpop [data-mpv="와인잔"]'); await sleep(300); ok((await mm('513'))[0] === '회수(다리미)' && (await mm('514'))[0] === '', '다시 누르면 두 방 모두 와인잔만 빠짐');
   await p.keyboard.press('Escape');
+  console.log('⑧-3 12/4 단추 추가: 시설 6개 · 악취 쉰내');
+  await cell('515').click(); await sleep(100); await p.click('[data-memo="악취"]'); await sleep(150);
+  ok((await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent))).includes('쉰내'), '악취 창에 「쉰내」');
+  await p.click('#mpop [data-mpv="쉰내"]'); await sleep(300); ok((await doc0('515'))[2] === '악취(쉰내)', '쉰내 → 악취(쉰내)');
+  await cell('515').click(); await sleep(100); if (!(await p.locator('.c.sel').count())) { await cell('515').click(); await sleep(100); }
+  await p.click('[data-memo="시설"]'); await p.click('#mpop [data-mpv="샤워부스 선반"]'); await sleep(250); await p.click('#mpop [data-mpv="변기막힘"]'); await sleep(300);
+  ok((await doc0('515'))[3] === '시설(샤워부스 선반·변기막힘)', '시설 → 시설(샤워부스 선반·변기막힘) · 악취(쉰내) 그대로'); await p.keyboard.press('Escape');
+  for (const w of [1000, 1093, 1288, 1440]) for (const k of ['시설', '악취']) {
+    await p.setViewportSize({ width: w, height: 900 }); await sleep(250); await cell('515').scrollIntoViewIfNeeded(); await cell('515').click(); await sleep(100);
+    if (!(await p.locator('.c.sel').count())) { await cell('515').click(); await sleep(100); }
+    await p.click('[data-memo="' + k + '"]'); await sleep(200);
+    const o = await p.locator('#mpop').boundingBox(); ok(o && o.x >= 0 && o.x + o.width <= w && o.y >= 0 && o.y + o.height <= 900, w + 'px: ' + k + ' 창이 화면 안');
+    await p.screenshot({ path: '/tmp/chips_' + k + '_' + w + '.png' }); await p.keyboard.press('Escape'); await sleep(100); }
+  await p.setViewportSize({ width: 1500, height: 950 }); await sleep(250);
   console.log('⑧-2 VIP = 르씨엘과 같은 색 · 톤 (💧 없이)');
   await cell('509').click(); await p.click('[data-memo="VIP"]'); await sleep(300);
   await cell('510').click(); await p.click('[data-memo="르씨엘"]'); await sleep(300);
