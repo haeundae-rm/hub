@@ -21,13 +21,13 @@
   // kind 'plt' | 'kids' · base = meta/kplt[kind] { months:{ 'YYYY-MM': { n:{이름:횟수}, ppl:[이름] } } } · from = 앱 집계 시작 달 'YYYY-MM'
   // days = { 'YYYY-MM-DD': day() 결과 } (upTo 까지) · pltOk = PLT 가능자 · upTo = 그 날까지 · onDay = 그날 (오늘 표시)
   function calc(o) {
-    const kind = o.kind, M = {}, from = o.from, ok = new Set((o.pltOk || []).map(nm));
+    const kind = o.kind, M = {}, from = o.from, ok = new Set((o.pltOk || []).map(nm)), ex = new Set((o.ex || []).map(nm));   // ex = 아예 빼는 분 (12/4 키즈: 18층 담당 — 따로 수당 받고 매일 하심)
     const bm = (o.base && o.base.months) || {};
-    Object.keys(bm).filter(m => m < from && m <= o.upTo.slice(0, 7)).forEach(m => { const x = bm[m] || {}, n = {}; Object.keys(x.n || {}).forEach(k => { n[nm(k)] = (n[nm(k)] || 0) + (+x.n[k] || 0); });
-      M[m] = { n, ppl: new Set((x.ppl || []).map(nm).concat(Object.keys(n))), xl: true }; });
+    Object.keys(bm).filter(m => m < from && m <= o.upTo.slice(0, 7)).forEach(m => { const x = bm[m] || {}, n = {}; Object.keys(x.n || {}).forEach(k => { if (!ex.has(nm(k))) n[nm(k)] = (n[nm(k)] || 0) + (+x.n[k] || 0); });
+      M[m] = { n, ppl: new Set((x.ppl || []).map(nm).concat(Object.keys(n)).filter(k => !ex.has(k))), xl: true }; });
     Object.keys(o.days || {}).filter(ds => ds.slice(0, 7) >= from && ds <= o.upTo).sort().forEach(ds => { const d = o.days[ds], m = ds.slice(0, 7), X = M[m] = M[m] || { n: {}, ppl: new Set(), xl: false };
-      d.ppl.forEach(n => { if (kind === 'kids' || ok.has(n)) X.ppl.add(n); });
-      d[kind].forEach(n => { X.n[n] = (X.n[n] || 0) + 1; X.ppl.add(n); }); });
+      d.ppl.forEach(n => { if (!ex.has(n) && (kind === 'kids' || ok.has(n))) X.ppl.add(n); });
+      d[kind].forEach(n => { if (ex.has(n)) return; X.n[n] = (X.n[n] || 0) + 1; X.ppl.add(n); }); });
     const ms = Object.keys(M).sort(), cur = o.upTo.slice(0, 7), P = {};
     ms.forEach(m => { const X = M[m]; X.tot = Object.values(X.n).reduce((a, b) => a + b, 0); X.cnt = X.ppl.size; X.avg = X.cnt ? X.tot / X.cnt : 0;
       X.ppl.forEach(n => { const p = P[n] = P[n] || { n, cum: 0, fair: 0, mons: 0, mon: 0 }; p.cum += X.n[n] || 0; p.fair += X.avg; p.mons++; if (m === cur) p.mon = X.n[n] || 0; }); });
@@ -38,7 +38,7 @@
     const rows = [...names].map(n => { const p = P[n] || { n, cum: 0, fair: 0, mons: 0, mon: 0 }, rate = p.fair > 0 ? p.cum / p.fair : null;
       return Object.assign({}, p, { rate, st: rate == null ? 'na' : rate < lv[0] ? 'lo' : rate > lv[1] ? 'hi' : 'mid', work: today.ppl.includes(n), now: today[kind].filter(x => x === n).length, ok: kind !== 'plt' || ok.has(n) }); })
       .sort((a, b) => (a.rate == null ? -1 : a.rate) - (b.rate == null ? -1 : b.rate) || a.cum - b.cum || a.n.localeCompare(b.n, 'ko'));
-    return { rows, months: ms.map(m => ({ m, tot: M[m].tot, cnt: M[m].cnt, xl: M[m].xl })), cur, today: today[kind], first: ms[0] || '', lv };
+    return { ex: [...ex], rows, months: ms.map(m => ({ m, tot: M[m].tot, cnt: M[m].cnt, xl: M[m].xl })), cur, today: today[kind], first: ms[0] || '', lv };
   }
   // 엑셀 「26년 PLT / 키즈 헬퍼 배정 현황」 → { kind, months } (XLSX = SheetJS) — 'YYYY-MM' 이름 시트 · B열 「이름」 줄 아래 · 날짜 칸 숫자 합
   function readXl(XLSX, buf, fileName, before) {
