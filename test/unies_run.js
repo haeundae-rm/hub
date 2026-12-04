@@ -78,6 +78,8 @@ const txt = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' '
     await p.click('[data-un="edit"]'); await sleep(200);
     ok(await p.locator('#unPaper input').count() > 10, '✏ 수정 → 칸이 입력으로');
     await p.fill('[data-ds="' + TODAY + '"][data-k="ppl"]', String(k - 2));
+    { const av0 = (await p.locator('.un-t.wk tbody tr').nth(4).locator('td.on').innerText()).trim();
+      ok(av0 === String(Math.round(n / (k - 2) * 10) / 10) && new RegExp('출근 ' + (expHkIn + 10 + 6 + k - 2)).test(await txt(p, '.un-kpi')), '저장 전에도 치는 순간 평균 정비(' + av0 + ') · 01 출근이 다시 계산'); }
     await p.fill('[data-ds="' + TODAY + '"][data-k="occ"]', '96%');
     ok(await p.locator('.upw:has([data-k="occ"][data-ds="' + TODAY + '"]) i').innerText() === '%', '점유율 칸 옆에 % 표시');
     await p.fill('[data-ds="' + TODAY + '"][data-k="paIn"]', '11');

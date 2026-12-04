@@ -38,6 +38,8 @@ export function start(c) {
   document.title = '📝 유니에스 일일업무보고';
   el.addEventListener('click', onClick);
   el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } }, false);
+  // 12/4 소장님: 출근 인원 등을 치는 순간 인당(평균 정비) · 합계가 바로 다시 계산되게 (저장 전에도). 글 칸(비고)은 그대로
+  el.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k && !TEXT.includes(k)) redraw(); });
   window.addEventListener('resize', fit);
   redraw();
 }
