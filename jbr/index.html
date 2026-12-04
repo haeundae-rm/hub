@@ -119,7 +119,7 @@ main{padding:10px max(2vw,12px) 40px}
 .c .mm{flex-wrap:nowrap;flex-direction:column;align-items:flex-start;gap:1px;max-height:38px;overflow:hidden}
 #spop{position:fixed;z-index:72;left:50%;top:50%;transform:translate(-50%,-50%);max-height:calc(100vh - 24px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:12px 14px;width:min(360px,94vw);display:flex;flex-direction:column;gap:8px}#spop b{font-size:15px}#spop small{font-size:12px;color:var(--mute)}#spop .sl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}#spop .inp{font-size:16px}#spop .srow{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}#spop .srow.end{opacity:.5}#spop .mpc{display:flex;flex-wrap:wrap;gap:4px}#spop .mpc button{border:1px solid #BCD7F2;background:#EEF5FD;color:#1C4E80;border-radius:8px;padding:5px 12px;font-weight:700;min-width:38px}#spop .mpc button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 #mpop{position:fixed;z-index:70;max-height:calc(100vh - 16px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:10px 12px;width:300px;display:flex;flex-direction:column;gap:6px}#mpop b{font-size:15px}#mpop small,#mpop .mph{font-size:12px;color:var(--mute)}#mpop .inp{width:100%;font-size:16px}
-#mpop .mpc{display:flex;flex-wrap:wrap;gap:4px}#mpop .mpc button{border:1px solid #D6C6F0;background:#F4EEFC;color:#4B2C82;border-radius:8px;padding:4px 10px;font-weight:700}
+#mpop .mpc{display:flex;flex-wrap:wrap;gap:4px}#mpop .mpc button{border:1px solid #D6C6F0;background:#F4EEFC;color:#4B2C82;border-radius:8px;padding:4px 10px;font-weight:700}#mpop .mpc button.on{background:#4B2C82;color:#fff;border-color:#4B2C82}#mpop .mpc button.on::before{content:'✓ '}
 #mpop .mpn{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;background:#FFF4E8;border:1px solid #F7C99A;border-radius:8px;padding:6px 8px;cursor:pointer}#mpop .mpn small{color:var(--mute);font-weight:500}
 #mpop .mps{font-size:13px;background:#FFF1DC;border-radius:8px;padding:5px 8px;color:#7A2E0B}#mpop .mps.lt{background:#F1EAFE;color:#4C1D95}#mpop .mpr2{display:flex;gap:6px}#mpop .mpr2 .inp{font-size:14px}#mpop .mpr2 select{width:86px;flex:none}#mpop .mpb .lout{background:#7C3AED;color:#fff;border-color:#7C3AED}
 .eb2 .btns .mpr{border-color:#F7B57A;color:#9A3412;font-weight:800}.eb2 .btns .mpr.on{background:#F08A24;color:#fff}.eb2 .btns .mlt{border-color:#C4B5FD;color:#5B21B6;font-weight:800}.eb2 .btns .mlt.on{background:#7C3AED;color:#fff}
@@ -452,6 +452,13 @@ const SMELLS = ['담배', '생선', '음식', '하수구', '향수', '화장품�
 const FACS = ['전등', '영선', '걸레받이', '비데', '샤워기', '하수구캡'], PICKUPS = ['VIP린넨', '온수매트', '다리미', '아기욕조', '아기의자', '추가이불', '와인잔'];
 const memoKind = m => { m = String(m || ''); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
 const isBtnMemo = m => !!memoKind(m);
+// ☑ 12/4 소장님: 시설 · 회수는 여러 개 — 단추 = 넣기/빼기 (다시 누르면 빠짐), 직접 쓰고 Enter = 더하기 → 「회수(다리미·와인잔)」
+//   묶는 글자는 「·」 (쉼표는 메이드 휴대폰 글에서 빠짐 — rm engine shown)
+const MULTI = { 시설: 1, 회수: 1 };
+const mItems = (kind, m) => { const s = String(m || ''); if (memoKind(s) !== kind || /작업완료$/.test(s)) return []; const x = new RegExp('^' + kind + '\\((.*)\\)$').exec(s);
+  const rest = x ? x[1] : s.replace(new RegExp('^' + kind + '\\s*'), ''); return rest.split(/\s*[·,]\s*/).map(t => t.trim()).filter(Boolean); };
+const mText = (kind, arr) => arr.length ? kind + '(' + arr.join('·') + ')' : kind;
+const mRoomItems = (kind, x) => mItems(kind, [x && x.m1, x && x.m2].find(m => memoKind(m) === kind));
 let mpop = null;   // { kind, idx:[] }
 const MCOL = { '🚧': '#FFE2B8', '🏨': '#D7E8FF',  재입: '#FFE36E', VIP: '#BFE8C9', 르씨엘: '#BFE8C9', 룸체: '#F9C9DD', RC: '#F9C9DD', 당직: '#CDE8F8', 악취: '#DCCBF3', 조기퇴실: '#F6B6B6', 미정비: '#D4D4D4', 가입력: '#FFF1A8', 'H/U': '#C9D6F2', 시설: '#E8DCC8', 회수: '#CFEBE4', 우선: '#FFD2A6' };
 // 🎨 계속 챙길 메모 (11/28 소장님): 르씨엘 = 💧 + 연파랑 · 악취 = 처음 연보라, 글자는 기존 그대로. 둘 다 완료여도 흐려지지 않음 (.loud)
@@ -1153,16 +1160,20 @@ function ltNow() { const l = ltCur(); return l ? '<div class="mps lt">🟣 지�
 // 🗨 자세히 창 — 버튼 바로 아래. Enter = 저장 (비우면 「룸체」 「악취」만), Esc = 닫기
 function drawMpop(btn) {
   let o = document.getElementById('mpop'); if (o) o.remove(); if (!mpop) return;
+  if (btn && btn.getBoundingClientRect) mpop.at = btn.getBoundingClientRect(); else if (mpop.at) btn = { getBoundingClientRect: () => mpop.at };
   const K = DETAIL[mpop.kind], d = R(), one = mpop.idx.length === 1 ? d.rooms[mpop.idx[0]] : null;
   const curM = one ? [one.m1, one.m2].find(m => memoKind(m) === mpop.kind) || '' : ''; let curV = /해제|탈취완료|작업완료/.test(curM) ? '' : curM.replace(/^(룸체→?|악취\(?|시설\(?|회수\(?|우선)\s*|\)$|까지$/g, '').trim();
+  const mul = MULTI[mpop.kind], picked = mul ? mpop.idx.map(i => mRoomItems(mpop.kind, d.rooms[i])) : [];
+  if (mul) curV = '';   // 여러 개: 칸은 더할 것만 (지금 들어간 것은 ✓ 단추로)
   if (mpop.kind === '우선' && !curV && prCur()) curV = prCur().until || '';
   if (mpop.kind === '늦은퇴실') { const l = ltCur(); curV = l && l.at ? l.at : ''; }
   let rec = []; try { rec = JSON.parse(localStorage.getItem('jbr_smell') || '[]'); } catch (e) {}
-  const chips = mpop.kind === '악취' ? SMELLS.concat(rec.filter(x => !SMELLS.includes(x))).slice(0, 10) : mpop.kind === '시설' ? FACS : mpop.kind === '회수' ? PICKUPS : mpop.kind === '우선' ? PRIO_CHIPS : mpop.kind === '늦은퇴실' ? ['11시', '12시', '13시', '14시', '15시'] : [];
+  const base = mpop.kind === '시설' ? FACS : PICKUPS, extra = mul ? [...new Set(picked.flat())].filter(x => !base.includes(x)) : [];
+  const chips = mpop.kind === '악취' ? SMELLS.concat(rec.filter(x => !SMELLS.includes(x))).slice(0, 10) : mul ? base.concat(extra) : mpop.kind === '우선' ? PRIO_CHIPS : mpop.kind === '늦은퇴실' ? ['11시', '12시', '13시', '14시', '15시'] : [];
   const multi = mpop.kind === '룸체' && mpop.idx.length > 1;
   o = document.createElement('div'); o.id = 'mpop';
-  o.innerHTML = '<b>' + K.q + '</b><small>' + (mpop.idx.length > 1 ? mpop.idx.length + '실 · ' : P.rooms[mpop.idx[0]] + '호 · ') + (mpop.kind === '우선' ? 'Enter 저장 · Esc 닫기' : mpop.kind === '늦은퇴실' ? 'Enter 저장 (시각은 비워도 돼요) · Esc 닫기' : 'Enter 저장 · 비우고 Enter = 「' + mpop.kind + '」만 · Esc 닫기') + '</small>' +
-    (chips.length ? '<div class="mpc">' + chips.map(x => '<button data-mpv="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' : '') +
+  o.innerHTML = '<b>' + K.q + '</b><small>' + (mpop.idx.length > 1 ? mpop.idx.length + '실 · ' : P.rooms[mpop.idx[0]] + '호 · ') + (mul ? '여러 개 골라도 돼요 · 다시 누르면 빠짐 · 직접 쓰고 Enter = 더하기 · Esc 닫기' : mpop.kind === '우선' ? 'Enter 저장 · Esc 닫기' : mpop.kind === '늦은퇴실' ? 'Enter 저장 (시각은 비워도 돼요) · Esc 닫기' : 'Enter 저장 · 비우고 Enter = 「' + mpop.kind + '」만 · Esc 닫기') + '</small>' +
+    (chips.length ? '<div class="mpc">' + chips.map(x => '<button data-mpv="' + esc(x) + '"' + (mul && picked.length && picked.every(a => a.includes(x)) ? ' class="on"' : '') + '>' + esc(x) + '</button>').join('') + '</div>' : '') +
     (multi ? '<p class="mph">여러 방은 호실 없이 「룸체」만 — 방 하나씩 고르면 호실을 적을 수 있어요</p>' : '<input id="mpin" class="inp' + (mpop.kind === '룸체' ? ' num' : '') + '" autocomplete="off" placeholder="' + K.ph + '" value="' + esc(curV) + '"' + (mpop.kind === '룸체' ? ' inputmode="numeric" maxlength="4"' : ' maxlength="30"') + '><span id="mpst" class="mph"></span>') +
     (mpop.kind === '우선' ? prNow() + '<div class="mpr2"><input class="inp" id="mpname" maxlength="20" placeholder="이름 (선택) · 예: 카이스트 HTL" value="' + esc(prCur() ? (prCur().name === '우선' ? '' : prCur().name) : '') + '"><select class="inp" id="mprank">' + [1, 2, 3].map(k => '<option value="' + k + '"' + ((prCur() ? prCur().rank : 1) === k ? ' selected' : '') + '>' + k + '순위</option>').join('') + '</select></div><small>지정하면 주황으로 빛나고 메이드 휴대폰에 알림 · 퇴실 · 퇴실 예정 · 이월 방만</small>' : '') +
     (mpop.kind === '늦은퇴실' ? ltNow() : '') +
@@ -1203,6 +1214,23 @@ function mpSave(how, val) {
     const okI = idx.filter(i => canLate(d.rooms[i])); if (!okI.length) { toast('퇴실 예정 · 재실 · 연박 · 미정비 방만 늦은 퇴실로 지정할 수 있어요'); return; }
     window.JBR.late.add(day, okI.map(i => P.rooms[i]), at); mpop = null; drawMpop();
     toast('🟣 ' + okI.map(i => P.rooms[i]).slice(0, 4).join(', ') + ' 늦은 퇴실' + (at ? ' (' + at + ' 예정)' : '') + ' — 메이드 휴대폰에 보라로' + (okI.length < idx.length ? ' · ' + (idx.length - okI.length) + '실은 공실 · 퇴실 · 완료라 뺌' : '')); focusCmd(); return; }
+  if (MULTI[kind] && (how === 'ok' || how === 'tog')) {   // ☑ 시설 · 회수 여러 개 — 방마다 다른 메모 · 다른 항목은 그대로
+    const d0 = R(), typed = val != null ? '' : ((document.getElementById('mpin') || {}).value || '').trim();
+    const add = how === 'tog' ? [val] : typed.split(/\s*[·,]\s*/).map(t => t.replace(new RegExp('^' + kind + '\\(?|\\)$', 'g'), '').trim()).filter(Boolean);
+    const off = how === 'tog' && idx.every(i => mRoomItems(kind, d0.rooms[i]).includes(val));   // 고른 방 모두에 있으면 빼기
+    if (how === 'ok' && !add.length && idx.every(i => mRoomItems(kind, d0.rooms[i]).length)) { mpop = null; drawMpop(); focusCmd(); return; }   // 그대로 닫기
+    const full = x => x && x.m1 && x.m2 && memoKind(x.m1) !== kind && memoKind(x.m2) !== kind;   // 메모 두 칸이 다른 것으로 차 있음 (예: 미정비 = 이름 + 「미정비」) → 덮어쓰지 않음
+    const okI = off ? idx : idx.filter(i => !full(d0.rooms[i])), skipF = idx.filter(i => !okI.includes(i)).map(i => P.rooms[i]);
+    if (!okI.length) { toast('⚠ ' + skipF.slice(0, 3).join(', ') + ' 메모 두 칸이 다 차 있어요 (' + [d0.rooms[idx[0]].m1, d0.rooms[idx[0]].m2].join(' / ') + ') — 지우지 않으려고 안 넣었어요'); return; }
+    apply(okI, x => {
+      const slot = memoKind(x.m1) === kind ? 'm1' : memoKind(x.m2) === kind ? 'm2' : ''; let a = mItems(kind, slot ? x[slot] : '');
+      a = off ? a.filter(t => t !== val) : a.concat(add.filter(t => !a.includes(t)));
+      if (off && !a.length) { if (slot) x[slot] = ''; if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }   // 마지막 하나를 빼면 메모도 지움
+      const t = mText(kind, a); if (slot) x[slot] = t; else if (!x.m1) x.m1 = t; else x.m2 = t; });
+    const rs = idx.map(i => P.rooms[i]).slice(0, 3).join(', ') + (idx.length > 3 ? ' 외' : ''), one = idx.length === 1 ? [R().rooms[idx[0]]].map(x => [x.m1, x.m2].find(m => memoKind(m) === kind) || '')[0] : null;
+    toast(rs + ' → ' + (how === 'tog' ? '「' + val + '」 ' + (off ? '뺌' : '넣음') : add.length ? '「' + add.join('·') + '」 더함' : kind) + (one != null ? ' · 지금 ' + (one || kind + ' 메모 없음') : ' (방마다 다른 항목은 그대로)') + (skipF.length ? ' · ⚠ ' + skipF.slice(0, 3).join(', ') + ' 은 메모 두 칸이 차 있어 뺌' : ''));
+    if (how === 'tog') { drawMpop(); return; }   // 창은 열어 둠 — 이어서 다른 것도 누르기
+    mpop = null; drawMpop(); focusCmd(); return; }
   if (kind === '우선' && how === 'ok' && !(val != null ? val : ((document.getElementById('mpin') || {}).value || '').trim())) { toast('몇 시까지인지 적거나 빠른 단추를 눌러 주세요'); return; }
   let v = val != null ? val : ((document.getElementById('mpin') || {}).value || '').trim();
   if (how === 'ok' && (kind === '룸체' || kind === '우선') && v && val == null && !mpCheck()) return;
@@ -1250,7 +1278,7 @@ function mpSave(how, val) {
   focusCmd();
 }
 document.addEventListener('click', e => { const o = document.getElementById('mpop'); if (!o) return; const b = e.target.closest('[data-mpx],[data-mpv],[data-mpraw]');
-  if (b && o.contains(b)) { e.stopPropagation(); if (b.dataset.mpraw) mpSave('raw', b.dataset.mpraw); else if (b.dataset.mpv) mpSave('ok', b.dataset.mpv); else mpSave(b.dataset.mpx); return; }
+  if (b && o.contains(b)) { e.stopPropagation(); if (b.dataset.mpraw) mpSave('raw', b.dataset.mpraw); else if (b.dataset.mpv) mpSave(MULTI[mpop.kind] ? 'tog' : 'ok', b.dataset.mpv); else mpSave(b.dataset.mpx); return; }
   if (!o.contains(e.target) && !e.target.closest('[data-memo]')) { mpop = null; drawMpop(); } }, true);
 document.addEventListener('keydown', e => { if (!document.getElementById('mpop')) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); mpSave('esc'); return; }
