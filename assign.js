@@ -44,8 +44,8 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const isCook = r => { const n = Number(r), f = Math.floor(n / 100), q = n % 100; return ((f >= 5 && f <= 22) || f === 25 || f === 26) && q >= 12; };
   const isTarget = x => (['1', '2', '3', '4'].includes(String(x.st == null ? '' : x.st).trim()) || /간단/.test(String(x.st == null ? '' : x.st))) && !/미정비/.test((x.m1 || '') + (x.m2 || ''));
   const T = rooms.filter(isTarget).map(x => Object.assign({}, x, { room: String(x.room), floor: Number(x.floor) || Math.floor(Number(x.room) / 100), suf: String(x.room).slice(-2),
-    theme: !!x.theme, late: !!x.theme || /14시|VIP|르씨엘/i.test((x.m1 || '') + (x.m2 || '')), w: ROYAL.includes(String(x.room)) ? 2 : /간단/.test(String(x.st)) ? 0.5 : 1,
-    vip: /VIP|르씨엘/i.test((x.m1 || '') + (x.m2 || '')), cook: isCook(x.room), early: !!x.grp && Number(x.gh) > 0 && Number(x.gh) <= 14, grp: x.grp ? (Number(x.gh) > 0 ? Number(x.gh) : 17) : 0 }));
+    theme: !!x.theme, late: !!x.theme || /14시|VIP(?!\s*린넨)|르씨엘/i.test((x.m1 || '') + (x.m2 || '')), w: ROYAL.includes(String(x.room)) ? 2 : /간단/.test(String(x.st)) ? 0.5 : 1,
+    vip: /VIP(?!\s*린넨)|르씨엘/i.test((x.m1 || '') + (x.m2 || '')), cook: isCook(x.room), early: !!x.grp && Number(x.gh) > 0 && Number(x.gh) <= 14, grp: x.grp ? (Number(x.gh) > 0 ? Number(x.gh) : 17) : 0 }));
   const TX = Object.fromEntries(T.map(x => [x.room, x]));
   const W = {}; Object.keys(HO).forEach(n => { W[n] = { cap: HO[n], load: 0, rooms: [], why: [] }; });
   // 11/15 특화 벽배딩 (23·24F 01~06): 노동 강도 때문에 그 층 A키 6 : B키 4 정도로 나눔 — 번호 뒤쪽 40% 를 B키 구역으로 봄 (B키가 출근했을 때만)

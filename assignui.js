@@ -35,7 +35,7 @@ const TYPE_ORDER = ['HTL', 'FAQ', 'FOR', 'FOB', 'HTP', 'HTJ', 'FQJ', 'FAK', 'FAW
 function carryBlock(x) {
   const m = (x.m1 || '') + ' ' + (x.m2 || ''), r = String(x.room);
   if (ROYAL.includes(r) || r === '2901') return '로얄·2901';
-  if (/VIP|르씨엘/i.test(m)) return 'VIP';
+  if (/VIP(?!\s*린넨)|르씨엘/i.test(m)) return 'VIP';
   if ((A.data.themes || []).some(t => String(t.room) === r)) return '테마';
   if ((A.data.groups || []).some(g => (g.rooms || []).map(String).includes(r))) return '단체';
   if (/\d{1,2}\s*시/.test(m)) return '시간 지정';
@@ -937,10 +937,10 @@ function draw() {
 function mixNote() {
   const esc = H.esc, R = A.res, info = roomInfo(), gs = A.grpSet || new Set(), v2 = [], gh = [];
   Object.keys(R.workers).forEach(n => { const rs = R.workers[n].rooms.filter(r => r !== '2901');
-    const v = rs.filter(r => info[r] && /VIP|르씨엘/i.test((info[r].m1 || '') + (info[r].m2 || ''))).length, g = rs.filter(r => gs.has(String(r))).length;
+    const v = rs.filter(r => info[r] && /VIP(?!\s*린넨)|르씨엘/i.test((info[r].m1 || '') + (info[r].m2 || ''))).length, g = rs.filter(r => gs.has(String(r))).length;
     if (v >= 2) v2.push(n + ' ' + v + '실');
     if (g >= 3 && rs.length - g < Math.ceil(rs.length * 0.2 - 1e-9)) gh.push(n + ' ' + g + ':' + (rs.length - g)); });
-  const TH = new Set((A.data.themes || []).map(t => String(t.room))), pri = r => info[r] && (TH.has(String(r)) || /14시|VIP|르씨엘/i.test((info[r].m1 || '') + (info[r].m2 || '')));
+  const TH = new Set((A.data.themes || []).map(t => String(t.room))), pri = r => info[r] && (TH.has(String(r)) || /14시|VIP(?!\s*린넨)|르씨엘/i.test((info[r].m1 || '') + (info[r].m2 || '')));
   const rp = [], wb = [], WB = new Set(cfg().wallBed || DEF_CFG.wallBed || []);
   Object.keys(R.workers).forEach(n => { const rs = R.workers[n].rooms;
     if (rs.some(r => ROYAL.includes(r))) { const o = rs.filter(r => !ROYAL.includes(r) && pri(r)); if (o.length) rp.push(n + ' ' + o.join('·')); }
@@ -949,7 +949,7 @@ function mixNote() {
   const extra = (rp.length ? '<br><span style="color:var(--warn)">로얄 + 다른 우선정비: ' + esc(rp.join(', ')) + '</span>' : '') +
     (wb.length ? '<br>벽배딩(23·24F 01~06) 3실 이상: ' + esc(wb.join(', ')) : '') +
     (tm.length ? '<br>2인 1조: ' + tm.map(x => x.k >= 3 ? '<span style="color:var(--warn)">' + esc(x.t) + '</span>' : esc(x.t)).join(', ') : '');
-  const nw = (R.stats.vipNo || []).filter(n => R.workers[n] && R.workers[n].rooms.some(r => info[r] && /VIP|르씨엘/i.test((info[r].m1 || '') + (info[r].m2 || ''))));
+  const nw = (R.stats.vipNo || []).filter(n => R.workers[n] && R.workers[n].rooms.some(r => info[r] && /VIP(?!\s*린넨)|르씨엘/i.test((info[r].m1 || '') + (info[r].m2 || ''))));
   return (nw.length ? '<br><span style="color:var(--warn)">신입(3개월 미만)인데 VIP: ' + esc(nw.join(', ')) + '</span>' : '') +
     ((R.stats.vipNo || []).length ? '<br>VIP 빼는 신입: ' + esc(R.stats.vipNo.join(', ')) : '') +
     (v2.length ? '<br>VIP 2실 이상: ' + esc(v2.join(', ')) : '') + (gh.length ? '<br>단체 많음 (단체:일반): ' + esc(gh.join(', ')) + ' — 정비 지원 검토' : '') + extra;
