@@ -5,10 +5,11 @@
 // 읽기: 열 때 한 번 (최근 두 달 + 고른 달, 날짜 한 조건) · 사진은 줄을 눌렀을 때만 (lost_img)
 import * as S from '../../rm/app/store.js';
 import * as XW from '../xlsxw.js?v=2026.11.22-2';
-import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime } from './lostcalc.js?v=2026.12.02-4';
+import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime, search } from './lostcalc.js?v=2026.12.04-1';
+import * as LA from './lostai.js?v=2026.12.04-1';
 import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-4';
 
-const VER = '2026.12.02-4';
+const VER = '2026.12.04-1';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -31,6 +32,12 @@ let user = null, role = null, login = { who: 0, err: '', busy: false };
 let date = ymd(), tab = 'day', list = [], from = '', busy = false, msg = '', ed = null, pics = {}, loadedAt = 0, cal = false, imp = null;
 // 📅 대장이 있는 달 목록 meta/lost_months { list:['2026-10', …] } (11/28 소장님: 10월을 옮겼는데 10월 단추가 안 보임) — 옮기기 · 저장 때 더하고, 처음엔 옛 달을 한 번 훑어 채움
 let MONS = new Set(), monsLoaded = false;
+// 🔍 찾기 (12/4): 검색창 하나 (물건 · 특이사항 · 호실 · 층) + 기간 + 상태, 아래 「비슷한 물건」 (낱말 묶음 + AI)
+const PER = [['1m', '1달', 31], ['3m', '3달', 92], ['6m', '6달', 183], ['1y', '1년', 366], ['all', '전체', 0]];
+let F = { q: '', per: '3m', from: '', to: '', st: '', more: 0, ai: null };
+const fNeed = () => F.from || '2000-01-01';
+function setPer(k) { const P = PER.filter(x => x[0] === k)[0]; F.per = k; F.to = ''; F.from = P && P[2] ? addDays(ymd(), -P[2]) : ''; F.more = 0; F.ai = null; }
+setPer('3m');
 async function loadMonths() {
   if (monsLoaded) return; monsLoaded = true;
   try { const m = await S.get('meta/lost_months'); if (m && Array.isArray(m.list)) { m.list.forEach(x => MONS.add(x)); return; }
@@ -44,7 +51,7 @@ function roleOf(u) { if (!u || u.anon) return null; return ROLES.filter(r => r.u
 
 // ---------- 읽기
 async function load(force) {
-  const need = [addDays(ymd(), -62), date.slice(0, 7) + '-01'].sort()[0];
+  const need = [addDays(ymd(), -62), date.slice(0, 7) + '-01'].concat(tab === 'find' ? [fNeed()] : []).sort()[0];   // 찾기는 고른 기간 처음부터
   if (!force && from && from <= need) { draw(); return; }
   busy = true; draw();
   try {
@@ -173,6 +180,55 @@ function calHtml() {
   return h + '</div>';
 }
 
+// ---------- 🔍 찾기
+const aiKey = () => F.q.trim() + '|' + F.from + '|' + F.to + '|' + F.st;
+function findRes() {
+  const R = search(list, F.q, { from: F.from, to: F.to, st: F.st });
+  const seen = new Set(R.hit.map(x => x.id)); R.like = R.like.filter(y => !seen.has(y.x.id)); R.like.forEach(y => seen.add(y.x.id));
+  R.ai = F.ai && F.ai.key === aiKey() && F.ai.res ? F.ai.res.filter(y => !seen.has(y.x.id)) : [];
+  return R;
+}
+function findHtml() {
+  const scope = (F.from ? md(F.from) : '처음') + ' ~ ' + (F.to ? md(F.to) : '오늘');
+  return '<div class="card find"><div class="fbox"><input class="t" id="fq" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(F.q) + '" placeholder="물건 · 특이사항 · 호실 (예: 파우치, 1316 지갑, 13층)"><button class="add" data-fgo="1">찾기</button></div>' +
+    '<div class="fper">' + PER.map(p => '<button data-per="' + p[0] + '" aria-pressed="' + (F.per === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
+    '<div class="frng"><input class="t" id="ff" type="date" value="' + esc(F.from) + '" max="' + ymd() + '" aria-label="시작 날"><span>~</span><input class="t" id="ft" type="date" value="' + esc(F.to) + '" max="' + ymd() + '" aria-label="끝 날"></div>' +
+    '<div class="fper st">' + [['', '모두'], ['open', '보관 중'], ['done', '조치 완료']].map(p => '<button data-fst="' + p[0] + '" aria-pressed="' + (F.st === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
+    '<p class="note">' + scope + ' · 띄어 쓰면 모두 맞는 것만 (예: 「1316 지갑」) · 숫자 1~2자리나 「13층」은 그 층</p></div>' +
+    '<div id="fres">' + findResHtml() + '</div>';
+}
+function findResHtml() {
+  if (busy) return '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>';
+  const R = findRes(), N = 50 + F.more, words = R.q.words.length;
+  const rows = L => L.slice(0, N).map(x => rowHtml(x, true)).join('') + (L.length > N ? '<button class="chip" data-fmore="1" style="width:100%;margin-top:8px">더 보기 (' + (L.length - N) + '건 더)</button>' : '');
+  const likeRows = (L, ai) => L.map(y => '<div class="likewhy">' + (ai ? '🤖 ' : '≈ ') + esc(y.why || '비슷함') + '</div>' + rowHtml(y.x, true)).join('');
+  let h = '<div class="card"><h2>' + (R.empty ? '이 기간 습득물 ' : '찾은 것 ') + R.hit.length + '건<small>' + (F.st === 'open' ? '보관 중만' : F.st === 'done' ? '조치 완료만' : '') + '</small></h2>' +
+    (R.hit.length ? rows(R.hit) : '<p class="note">' + (R.empty ? '이 기간에 습득물이 없어요.' : '똑같은 말로 적힌 물건은 없어요.' + (words ? ' 아래 「비슷한 물건」을 보세요.' : ' 호실 · 기간을 바꿔 보세요.')) + '</p>') + '</div>';
+  if (R.empty) return h + '<p class="note" style="text-align:center">위에 물건 이름이나 호실을 적으면 찾아 줘요.</p>';
+  if (!words) return h;
+  const A = F.ai && F.ai.key === aiKey() ? F.ai : null;
+  h += '<div class="card like"><h2>비슷한 물건 ' + (R.like.length + R.ai.length) + '건<small>단어가 달라도 가능성 있는 것</small></h2>' +
+    (R.like.length ? likeRows(R.like, false) : '') + (R.ai.length ? likeRows(R.ai, true) : '') +
+    (A && A.busy ? '<p class="note">🤖 AI가 대장을 살피는 중… (몇 초)</p>' : A && A.err ? '<p class="err">' + esc(A.err) + '</p>' : A && A.res ? (R.ai.length ? '' : '<p class="note">🤖 AI도 더 찾은 게 없어요.</p>') :
+      (!R.like.length ? '<p class="note">낱말 묶음으로는 못 찾았어요.</p>' : '') + '<button class="big sec" data-fai="1" style="margin-top:8px">🤖 AI로 비슷한 물건 더 찾기</button>') +
+    '<p class="note">≈ 같은 무리 말 (예: 파우치 ↔ 화장품 가방 · 지갑) · 🤖 AI가 고른 것 — 맞는지 실물로 꼭 확인해 주세요. AI엔 물건 이름만 보내요.</p></div>';
+  return h;
+}
+function drawFind() { const el = $('#fres'); if (el && tab === 'find' && !ed && !imp) el.innerHTML = findResHtml(); else draw(); }
+async function findAI() {
+  if (!F.q.trim() || (F.ai && F.ai.key === aiKey() && (F.ai.busy || F.ai.res))) return;
+  const key = aiKey(); F.ai = { key, busy: true }; drawFind();
+  const R = findRes(), shown = new Set(R.hit.concat(R.like.map(y => y.x)).map(x => x.id));
+  const Q = R.q, fl = r => /^\d{3,4}$/.test(r || '') ? String(Number(String(r).slice(0, -2))) : '';
+  const pool = list.filter(x => x && x.date && !shown.has(x.id) && (!F.from || x.date >= F.from) && (!F.to || x.date <= F.to) && (!F.st || (F.st === 'done' ? isDone(x) : !isDone(x))) &&
+    (!Q.room.length || Q.room.indexOf(String(x.room)) >= 0) && (!Q.floor.length || Q.floor.indexOf(fl(x.room)) >= 0));
+  const what = F.q.trim().split(/\s+/).filter(t => !/^\d{1,4}(호|층|f|F)?$/.test(t)).join(' ');
+  let res = null, err = '';
+  try { res = pool.length ? await LA.similar(S, what, pool) : []; } catch (e) { err = 'AI가 답하지 못했어요 — 잠시 뒤 다시 눌러 주세요 (' + String(e && (e.code || e.message) || e).slice(0, 60) + ')'; }
+  if (!F.ai || F.ai.key !== key) return;   // 그사이 글을 바꿨으면 버림
+  F.ai = err ? { key, err } : { key, res }; drawFind();
+}
+
 // ---------- 그리기
 function badges(x) {
   return '<i class="badge' + (isValuable(x) ? ' v' : '') + '">' + esc(x.cat) + '</i>' + (x.police ? '<i class="badge v">🚨 경찰</i>' : '') +
@@ -183,7 +239,7 @@ function rowHtml(x, showDate) {
   return '<div class="row" data-open="' + esc(x.id) + '"><div class="rm">' + esc(x.room) + '<small>' + (showDate ? md(x.date) : hm(x.clientAt || x.at)) + '</small></div>' +
     '<div class="it"><b>' + esc(x.item) + (x.n ? ' 📷' : '') + '</b><span>' + badges(x) + (x.note ? ' · ' + esc(x.note) : '') + (x.memo ? ' · ' + esc(x.memo) : '') + '</span></div>' +
     '<div class="ac"><button class="chk" data-chk="' + esc(x.id) + '" aria-pressed="' + !!x.chk + '">' + (x.chk ? '확인 ✓' : '확인') + '</button>' +
-    (x.act ? '<span class="act' + (isDone(x) ? ' done' : '') + '">' + esc(x.act) + (x.actDay ? ' ' + md(x.actDay).replace(/\(.\)/, '') : '') + '</span>' : !isDone(x) && showDate ? '<span class="act">' + age + '일째</span>' : '') + '</div></div>';
+    (x.act ? '<span class="act' + (isDone(x) ? ' done' : '') + '">' + esc(x.act) + (x.actDay ? ' ' + md(x.actDay).replace(/\(.\)/, '') : '') + '</span>' : !isDone(x) && showDate ? '<span class="act">' + (age ? age + '일째' : '오늘') + '</span>' : '') + '</div></div>';
 }
 function loginHtml() {
   return '<div class="card"><h2>로그인</h2><div class="seg">' + ROLES.map((r, i) => '<button data-who="' + i + '" aria-pressed="' + (login.who === i) + '">' + r.label + '</button>').join('') + '</div>' +
@@ -218,7 +274,7 @@ function draw() {
   const today = ymd(), T = todo(list, today), V = valuables(list, date.slice(0, 7));
   const nTodo = T.police.length + T.dispose.length + T.food.length;
   let h = '<div class="tabs"><button data-tab="day" aria-pressed="' + (tab === 'day') + '">날짜별 대장</button><button data-tab="val" aria-pressed="' + (tab === 'val') + '">귀중품</button>' +
-    '<button data-tab="todo" aria-pressed="' + (tab === 'todo') + '">처리 대기' + (nTodo ? '<i>' + nTodo + '</i>' : '') + '</button></div>';
+    '<button data-tab="todo" aria-pressed="' + (tab === 'todo') + '">처리 대기' + (nTodo ? '<i>' + nTodo + '</i>' : '') + '</button><button data-tab="find" aria-pressed="' + (tab === 'find') + '">🔍 찾기</button></div>';
   if (msg) h += '<div class="card"><p class="err" style="margin:0">' + esc(msg) + '</p></div>';
   if (tab === 'day') {
     const L = list.filter(x => x.date === date).sort(byTime);
@@ -230,6 +286,8 @@ function draw() {
       (busy ? '<p class="note">읽는 중…</p>' : L.length ? L.map(x => rowHtml(x, false)).join('') : '<p class="note">이날 접수된 습득물이 없어요. 앱을 안 쓴 접수는 [+ 수기 기재]로 적어 주세요.</p>') + '</div>' +
       '<div class="card"><div class="g3 tools"><button class="big sec" data-xls="1">📥 ' + Number(date.slice(5, 7)) + '월 엑셀</button><label class="big sec">📤 대장 옮기기<input type="file" id="impf" accept=".xlsx" hidden></label><button class="big sec" data-ref="1">↻ 새로</button></div>' +
       '<p class="note">메이드가 정비 레포트 🧳 습득물로 접수하면 여기에 저절로 들어와요. 실물을 받으면 [확인], 처리하면 줄을 눌러 조치를 골라 주세요 (조치일은 자동).</p></div>';
+  } else if (tab === 'find') {
+    h += findHtml();
   } else if (tab === 'val') {
     const open = V.filter(x => !isDone(x)).length;
     h += '<div class="card"><h2>귀중품 모아보기 · ' + Number(date.slice(5, 7)) + '월 <small>보관 중 ' + open + ' · 조치 완료 ' + (V.length - open) + '</small></h2>' +
@@ -241,11 +299,13 @@ function draw() {
       sec('🍱 음식 3일 지남', '습득물 냉장고', T.food) +
       sec('✋ 확인 안 한 접수', '오늘 · 어제 — 실물을 받았으면 [확인]', T.unchecked);
   }
+  const fo = document.activeElement && document.activeElement.id === 'fq' ? document.activeElement.selectionStart : -1;
   // 12/2: 다시 그려도 스크롤 그대로 (조치 단추 누르면 창이 맨 위로 튀던 것)
   const op = document.querySelector('#sheet .panel'), pTop = op ? op.scrollTop : 0, wTop = window.scrollY;
   $('#main').innerHTML = h;
   $('#sheet').innerHTML = imp ? impHtml() : ed ? editHtml() : '';
   { const np = document.querySelector('#sheet .panel'); if (op && np) np.scrollTop = pTop; if (window.scrollY !== wTop) window.scrollTo(0, wTop); }
+  if (fo >= 0 && $('#fq') && !ed) { const q = $('#fq'); q.focus(); try { q.setSelectionRange(fo, fo); } catch (e) {} }
   { const mb = document.querySelector('.mons [aria-pressed="true"]'); if (mb && mb.parentNode.scrollWidth > mb.parentNode.clientWidth) mb.parentNode.scrollLeft = mb.offsetLeft - mb.parentNode.clientWidth / 2; }   // 달이 많아지면 고른 달이 보이게
 }
 
@@ -269,7 +329,12 @@ document.addEventListener('click', e => {
   }
   if (t.hasAttribute('data-chk')) { e.stopPropagation(); toggleChk(t.getAttribute('data-chk')); return; }
   if (t.hasAttribute('data-open')) { openEdit(t.getAttribute('data-open')); return; }
-  if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); draw(); return; }
+  if (t.hasAttribute('data-tab')) { tab = t.getAttribute('data-tab'); history.replaceState(null, '', tab === 'find' ? '#find' : '#' + date); if (tab === 'find') load(); else draw(); return; }
+  if (t.hasAttribute('data-per')) { setPer(t.getAttribute('data-per')); load(); return; }
+  if (t.hasAttribute('data-fst')) { F.st = t.getAttribute('data-fst'); F.more = 0; draw(); return; }
+  if (t.hasAttribute('data-fmore')) { F.more += 100; drawFind(); return; }
+  if (t.hasAttribute('data-fgo')) { const q = $('#fq'); if (q) F.q = q.value; drawFind(); findAI(); return; }
+  if (t.hasAttribute('data-fai')) { findAI(); return; }
   if (t.hasAttribute('data-d')) { const n = addDays(date, Number(t.getAttribute('data-d'))); if (n <= ymd()) { date = n; history.replaceState(null, '', '#' + date); load(); } return; }
   if (t.hasAttribute('data-mon')) { const m = t.getAttribute('data-mon'); cal = true; goDate(m === ymd().slice(0, 7) ? ymd() : lastDay(m)); return; }   // 달 → 그 달 끝날(이번 달은 오늘) + 달력 펼침
   if (t.hasAttribute('data-today')) { cal = false; goDate(ymd()); return; }
@@ -288,10 +353,14 @@ async function doLogin() {
   catch (e) { login.err = /network|offline/i.test(String(e && (e.code || e.message))) ? '인터넷 연결을 확인해 주세요.' : '비밀번호가 맞지 않아요.'; }
   login.busy = false; draw();
 }
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pw') doLogin(); });
-document.addEventListener('change', e => { if (e.target.id === 'impf' && e.target.files[0]) { impFile(e.target.files[0]); e.target.value = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pw') doLogin(); if (e.key === 'Enter' && e.target.id === 'fq') { e.preventDefault(); F.q = e.target.value; e.target.blur(); drawFind(); findAI(); } });
+document.addEventListener('input', e => { if (e.target.id === 'fq') { F.q = e.target.value; F.more = 0; drawFind(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'ff' || e.target.id === 'ft') { F[e.target.id === 'ff' ? 'from' : 'to'] = e.target.value; F.per = ''; F.more = 0; F.ai = null; if (F.from && F.to && F.from > F.to) { const x = F.from; F.from = F.to; F.to = x; } load(); return; }
+  if (e.target.id === 'impf' && e.target.files[0]) { impFile(e.target.files[0]); e.target.value = ''; } });
 const h0 = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash); if (h0 && h0[1] <= ymd()) date = h0[1];
 if (/^#todo$/.test(location.hash)) tab = 'todo';
+if (/^#find$/.test(location.hash)) tab = 'find';
 S.onUser(u => {
   user = u || false; role = roleOf(u);
   if (u && !u.anon && !role) login.err = '지금 로그인된 계정은 습득물 대장을 볼 수 없어요. 아래에서 다시 들어가 주세요.';
