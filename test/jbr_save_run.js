@@ -51,10 +51,11 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   const b = await chromium.launch();
   const p = await open(b, SEED);
   const D = '2026-11-25';
-  console.log('① 오늘은 켜기 단추 없음 · 지난 날짜엔 있음');
+  console.log('① 「실제 저장 연습 켜기」 단추 없음 (12/4 엑셀 시절 흔적 정리)');
   ok(!(await p.$('[data-jon]')), '오늘(' + TODAY + ') 켜기 단추 없음');
+  if (!(await p.$('#days [data-d="' + D + '"]'))) { await p.click('[data-mon="2026-11"]'); await sleep(200); }   // 12월에 돌리면 11월로
   await p.click('#days [data-d="' + D + '"]'); await sleep(200);
-  ok(!!(await p.$('[data-jon]')), '11/25 「실제 저장 연습 켜기」 보임');
+  ok(!(await p.$('[data-jon]')) && !(await p.$('#takeFile')) && !(await p.$('#restFile')) && !(await p.$('#fillFile')), '11/25 도 켜기 · 엑셀 → 앱 원본 · 복구 · 엑셀로 채우기 없음');
 
   console.log('② 연습(꺼진 날)은 저장 안 됨');
   const before = JSON.stringify(await doc(p, D));
@@ -62,12 +63,12 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   ok(before === JSON.stringify(await doc(p, D)), '저장소 그대로');
   await p.click('[data-reset]'); await sleep(150);
 
-  console.log('③ 켜기');
-  await p.click('[data-jon]'); await sleep(300);
+  console.log('③ 앱 원본 날 (src app)');
+  await p.evaluate(async () => { const S = await import('../../rm/app/store.js'); await S.merge('jbr/2026-11-25', { src: 'app' }); }); await sleep(300);
   let d = await doc(p, D);
-  ok(d.src === 'app' && d.r0 && d.r0['1203'] && Array.isArray(d.g0), 'src app · 켜기 전 자료(r0 · g0) 보관');
+  ok(d.src === 'app', 'src app');
   ok(!!(await p.$('.svb')) && /저장 켜짐/.test(await p.innerText('.svb')), '저장 켜짐 띠');
-  ok((await logs(p, D)).some(x => x.k === 'on' && x.uid && x.by === '하우스키퍼'), '기록: 켬 (uid · 하우스키퍼)');
+  ok(!(await p.$('[data-joff]')), '「연습 끝내기」 없음');
 
   console.log('④ 칸 단위 저장');
   const r0 = JSON.stringify(d.r);
@@ -118,18 +119,12 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   console.log('⑩ 변경 기록 보기');
   await p.click('[data-jlog]'); await p.waitForFunction(() => { const m = document.getElementById('jlogm'); return m && !/불러오는/.test(m.innerText); });
   const lt = await p.innerText('#jlogm');
-  ok(/1203/.test(lt) && /실제 저장 켬/.test(lt) && /하우스키퍼/.test(lt) && /단체/.test(lt), '기록 표: ' + lt.split('\n').slice(1, 4).join(' / '));
+  ok(/1203/.test(lt) && /하우스키퍼/.test(lt) && /단체/.test(lt), '기록 표: ' + lt.split('\n').slice(1, 4).join(' / '));
   await p.screenshot({ path: OUT + '/3_save_log.png' });
   await p.click('[data-jlogx]');
 
-  console.log('⑪ 연습 끝내기 → 켜기 전 자료로');
-  await p.click('[data-joff]'); await sleep(400);
-  d = await doc(p, D);
-  ok(d.src === 'excel' && !d.r0 && !d.g0 && JSON.stringify(d.r) === JSON.stringify(dayDoc(D, 1).r), '원래 자료 · src excel · r0 지움');
-  ok(!!(await p.$('[data-jon]')), '다시 켜기 단추');
-  ok((await logs(p, D)).some(x => x.k === 'off'), '기록: 끝냄 (기록은 안 지움, ' + (await logs(p, D)).length + '건)');
-
   console.log('⑬ 우선정비 끌어 지정: 퇴실(1) · 퇴실 예정(4) · 미정비(3) 방만');
+  if (!(await p.$('#days [data-d="2026-11-24"]'))) { await p.click('[data-mon="2026-11"]'); await sleep(200); }
   await p.click('#days [data-d="2026-11-24"]'); await sleep(200);
   const i1 = await cellOf(p, '1201'), i2 = await cellOf(p, '1217');
   await p.click('.c[data-i="' + i1 + '"]'); await p.click('.c[data-i="' + i2 + '"]', { modifiers: ['Shift'] }); await sleep(150);
@@ -145,8 +140,8 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   await p.click('[data-memo="우선"]'); await sleep(150); await p.fill('#mpin', '16'); await p.keyboard.press('Enter'); await sleep(300);
   ok(await p.evaluate(i => document.querySelector('.c[data-i="' + i + '"]').classList.contains('pr'), await cellOf(p, one)), '퇴실(1) · 배정된 ' + one + '호 하나만 골라도 🟠 우선정비 (발광)');
 
-  console.log('⑫ 저장은 앱 원본인 날만 · 오늘은 연습 못 켬');
-  ok(await p.evaluate(() => !window.JBR.sv.live('2026-12-01') && !window.JBR.sv.live('2026-11-24') && !window.JBR.sv.canOn(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10))), '앱 원본(src app)인 날만 저장 · 엑셀 사본 날은 키를 눌러도 안 바뀜 · 오늘 연습 켜기 없음');
+  console.log('⑫ 저장은 앱 원본인 날만 · 연습 켜기 없음');
+  ok(await p.evaluate(() => !window.JBR.sv.live('2026-12-01') && !window.JBR.sv.live('2026-11-24') && !window.JBR.sv.canOn && !window.JBR.sv.canOff), '앱 원본(src app)인 날만 저장 · 엑셀 사본 날은 키를 눌러도 안 바뀜 · 오늘 연습 켜기 없음');
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 3).join(' | '));
   await b.close();
   console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
