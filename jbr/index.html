@@ -92,7 +92,7 @@ main{padding:10px max(2vw,12px) 40px}
 .kpc.mid{border-left-color:#2E9E5B}.kpc.mid .bar i{background:#58B37C}.kpc.mid .kq em{color:#1E7F4D}
 .kpc.hi{border-left-color:#E8730C}.kpc.hi .bar i{background:#F0A05A}.kpc.hi .kq em{color:#B4540A}
 .kpc.na .kq em{color:#6B7280}.kpc.away{opacity:.45}.kpc.now{background:#F6F1FC;box-shadow:inset 0 0 0 1.5px #7E57C2}.kpc .now{position:absolute;top:-7px;right:6px;background:#5E35B1;color:#fff;font:800 10px 'Noto Sans KR',sans-serif;border-radius:6px;padding:0 5px;line-height:15px}
-.kpc.focus{outline:3px solid var(--org)}
+.kpc.focus{outline:3px solid var(--org)}.kpc .kq .rt{color:#4B2C7A;font-weight:800}
 .kpp .lg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:8px;align-items:center}.kpp .lg s{display:inline-block;width:10px;height:10px;border-radius:3px;text-decoration:none;vertical-align:-1px;margin-right:3px}
 .kpp .imp{border:1px dashed #CDB9E6;background:#FBF8FF;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#4B2C7A;margin-bottom:8px}.kpp .imp label{display:inline-block;border:1px solid #7E57C2;background:#fff;border-radius:8px;padding:3px 10px;font-weight:800;cursor:pointer;margin-left:6px}
 .kpp .lnk{border:0;background:none;color:#6B5A86;text-decoration:underline;font:inherit;font-size:11.5px;cursor:pointer;padding:0}
@@ -816,7 +816,9 @@ function kpBtn() { return '<button class="kpb' + (kpOpen ? ' on' : '') + '" data
 function kpHtml() {
   if (!window.KPLT) return '';
   const K = (window.JBR && window.JBR.kp) || null, base = K ? K.base() : null, from = K ? K.from : '2026-12';
-  const C = KPLT.calc({ kind: kpKind, base: base && base[kpKind], from, days: kpDays(day), pltOk: K ? K.pltOk() : [], ex: kpKind === 'kids' && K && K.kidsEx ? K.kidsEx() : [], upTo: day, onDay: day });
+  const C = KPLT.calc({ kind: kpKind, base: base && base[kpKind], from, days: kpDays(day), pltOk: K ? K.pltOk() : [], ex: kpKind === 'kids' && K && K.kidsEx ? K.kidsEx() : [], rotFrom: KPLT.ROT_FROM[kpKind] || '', upTo: day, onDay: day });
+  const rf = KPLT.ROT_FROM[kpKind] || '', rfT = rf ? (+rf.slice(5, 7)) + '/' + (+rf.slice(8)) : '';
+  if (rf) C.rows.sort((a, b) => a.rot - b.rot || (a.last || '0') .localeCompare(b.last || '0') || (a.rate == null ? -1 : a.rate) - (b.rate == null ? -1 : b.rate));   // 🧸 키즈 = 순번 순 (자동 배정과 같음)
   const hasWork = C.rows.some(r => r.work), only = !kpAll && hasWork;
   const rows = only ? C.rows.filter(r => r.work || r.now) : C.rows;
   const lab = { lo: '적게 함', mid: '평균', hi: '많이 함', na: '기록 없음' };
@@ -829,10 +831,11 @@ function kpHtml() {
   h += rows.length ? '<div class="kpg">' + rows.map(r => '<button class="kpc ' + r.st + (r.work || !hasWork ? '' : ' away') + (r.now ? ' now' : '') + (focus === r.n ? ' focus' : '') + '" data-kpn="' + esc(r.n) + '" title="' + esc(r.n + ' · 누적 ' + r.cum + '회 · 균등 기준 ' + r.fair.toFixed(1) + '회 · 이번 달 ' + r.mon + '회 · ' + r.mons + '개월' + (kpKind === 'plt' && !r.ok ? ' · PLT 가능자 명단 밖' : '')) + '">' +
       (r.now ? '<span class="now">이 날 ' + (r.now > 1 ? r.now + '실' : '배정') + '</span>' : '') +
       '<span class="a"><span>' + esc(r.n) + '</span><b>' + r.cum + '<i>회</i></b></span><span class="bar"><i style="width:' + Math.min(100, (r.rate || 0) * 50).toFixed(1) + '%"></i></span>' +
-      '<span class="kq">이번 달 ' + r.mon + '회<em>' + (r.rate == null ? lab.na : Math.round(r.rate * 100) + '% ' + lab[r.st]) + '</em></span></button>').join('') + '</div>'
+      '<span class="kq">' + (rf ? '<b class="rt">' + rfT + '~ ' + r.rot + '회</b>' : '이번 달 ' + r.mon + '회') + '<em>' + (r.rate == null ? lab.na : Math.round(r.rate * 100) + '% ' + lab[r.st]) + '</em></span></button>').join('') + '</div>'
     : '<p class="hint" style="margin:4px 0">' + (kpKind === 'plt' ? 'PLT 가능자 명단이 비어 있어요 (자동 배정 ⚙️ 로얄 가능 · PLT 가능)' : '이 달 출근 기록이 아직 없어요') + '</p>';
   h += '<div class="lg"><span><s style="background:#5B93E0"></s>적게 함 (' + Math.round(C.lv[0] * 100) + '% 아래)</span><span><s style="background:#58B37C"></s>평균</span><span><s style="background:#F0A05A"></s>많이 함 (' + Math.round(C.lv[1] * 100) + '% 넘음)</span>' +
-    '<span>· 적게 한 분부터 · 큰 숫자 = ' + (C.first ? (+C.first.slice(5)) + '월' : '') + '부터 누적 · 막대 가운데 선 = 평균(100%)</span>' +
+    (rf ? '<span>· <b>순번 = ' + rfT + '부터 센 횟수</b> (적은 분 → 오래전에 한 분 먼저 · 자동 배정도 이 순서) · 색 · 큰 숫자는 지난 기록 참고</span>' : '') +
+    '<span>· ' + (rf ? '' : '적게 한 분부터 · ') + '큰 숫자 = ' + (C.first ? (+C.first.slice(5)) + '월' : '') + '부터 누적 · 막대 가운데 선 = 평균(100%)</span>' +
     '<span>· ' + (base && base[kpKind] ? (+from.slice(5) - 1 || 12) + '월까지 엑셀 기록 + ' : '') + (+from.slice(5)) + '월부터 정비보고서 배정 (방 하나 = 1회, 바로 반영)</span>' +
     (C.ex.length ? '<span>· 빠진 분: ' + esc(C.ex.join(' · ')) + ' (18층 담당 — 키즈 따로 수당)</span>' : '') +
     (base && base[kpKind] ? ' <label class="lnk" title="엑셀 관리대장을 다시 올리면 ' + (+from.slice(5)) + '월 전 기록을 새로 바꿔요">엑셀 다시 넣기<input type="file" id="kpFile" accept=".xlsx" hidden></label>' : '') + '</div></div>';
@@ -2225,7 +2228,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2318,8 +2321,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-8"></script>
+<script src="kplt.js?v=2026.12.04-9"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-8"></script>
+<script type="module" src="jbr.js?v=2026.12.04-9"></script>
 </body>
 </html>

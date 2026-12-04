@@ -25,18 +25,23 @@
     const bm = (o.base && o.base.months) || {};
     Object.keys(bm).filter(m => m < from && m <= o.upTo.slice(0, 7)).forEach(m => { const x = bm[m] || {}, n = {}; Object.keys(x.n || {}).forEach(k => { if (!ex.has(nm(k))) n[nm(k)] = (n[nm(k)] || 0) + (+x.n[k] || 0); });
       M[m] = { n, ppl: new Set((x.ppl || []).map(nm).concat(Object.keys(n)).filter(k => !ex.has(k))), xl: true }; });
+    // 앱 날(12월~): 출근 고려 — 그날 할 수 있던 분(출근 · PLT 는 가능자)이 그날 건수를 똑같이 나눈 몫을 균등 기준에 더함 (12/4 소장님 「입장 횟수 고려」)
+    const DF = {}, R = {};   // DF = 앱 날 균등 몫 합 · R = 순번(rotFrom 부터 횟수 · 마지막 날)
     Object.keys(o.days || {}).filter(ds => ds.slice(0, 7) >= from && ds <= o.upTo).sort().forEach(ds => { const d = o.days[ds], m = ds.slice(0, 7), X = M[m] = M[m] || { n: {}, ppl: new Set(), xl: false };
-      d.ppl.forEach(n => { if (!ex.has(n) && (kind === 'kids' || ok.has(n))) X.ppl.add(n); });
-      d[kind].forEach(n => { if (ex.has(n)) return; X.n[n] = (X.n[n] || 0) + 1; X.ppl.add(n); }); });
+      const el = new Set(); d.ppl.forEach(n => { if (!ex.has(n) && (kind === 'kids' || ok.has(n))) el.add(n); });
+      const got = d[kind].filter(n => !ex.has(n)); got.forEach(n => { X.n[n] = (X.n[n] || 0) + 1; el.add(n); });
+      el.forEach(n => { X.ppl.add(n); DF[n] = (DF[n] || 0) + got.length / el.size; });
+      if (o.rotFrom && ds >= o.rotFrom) got.forEach(n => { const r = R[n] = R[n] || { k: 0, last: '' }; r.k++; r.last = ds; }); });
     const ms = Object.keys(M).sort(), cur = o.upTo.slice(0, 7), P = {};
     ms.forEach(m => { const X = M[m]; X.tot = Object.values(X.n).reduce((a, b) => a + b, 0); X.cnt = X.ppl.size; X.avg = X.cnt ? X.tot / X.cnt : 0;
-      X.ppl.forEach(n => { const p = P[n] = P[n] || { n, cum: 0, fair: 0, mons: 0, mon: 0 }; p.cum += X.n[n] || 0; p.fair += X.avg; p.mons++; if (m === cur) p.mon = X.n[n] || 0; }); });
+      X.ppl.forEach(n => { const p = P[n] = P[n] || { n, cum: 0, fair: 0, mons: 0, mon: 0 }; p.cum += X.n[n] || 0; if (X.xl) p.fair += X.avg; p.mons++; if (m === cur) p.mon = X.n[n] || 0; }); });
+    Object.keys(DF).forEach(n => { if (P[n]) P[n].fair += DF[n]; });
     const lv = LV[kind], today = (o.days && o.days[o.onDay]) || { plt: [], kids: [], ppl: [] };
     // 보이는 분 = 이번 달 명단 (앱 달이면 출근한 분 · PLT 는 가능자) — 이번 달 자료가 아직 없으면 가장 최근 달 명단
     const show = M[cur] ? M[cur].ppl : ms.length ? M[ms[ms.length - 1]].ppl : new Set();
     const names = new Set([...show].concat(kind === 'plt' ? [...ok] : []));
     const rows = [...names].map(n => { const p = P[n] || { n, cum: 0, fair: 0, mons: 0, mon: 0 }, rate = p.fair > 0 ? p.cum / p.fair : null;
-      return Object.assign({}, p, { rate, st: rate == null ? 'na' : rate < lv[0] ? 'lo' : rate > lv[1] ? 'hi' : 'mid', work: today.ppl.includes(n), now: today[kind].filter(x => x === n).length, ok: kind !== 'plt' || ok.has(n) }); })
+      return Object.assign({}, p, { rate, st: rate == null ? 'na' : rate < lv[0] ? 'lo' : rate > lv[1] ? 'hi' : 'mid', work: today.ppl.includes(n), now: today[kind].filter(x => x === n).length, ok: kind !== 'plt' || ok.has(n), rot: (R[n] || {}).k || 0, last: (R[n] || {}).last || '' }); })
       .sort((a, b) => (a.rate == null ? -1 : a.rate) - (b.rate == null ? -1 : b.rate) || a.cum - b.cum || a.n.localeCompare(b.n, 'ko'));
     return { ex: [...ex], rows, months: ms.map(m => ({ m, tot: M[m].tot, cnt: M[m].cnt, xl: M[m].xl })), cur, today: today[kind], first: ms[0] || '', lv };
   }
@@ -56,5 +61,7 @@
     });
     return { kind, months };
   }
-  window.KPLT = { ROOMS, LV, day, calc, readXl, nm };
+  // 🧸 키즈 순번 시작일 (12/4 소장님: 지난 쏠림은 참고만, 이날부터 공평하게 돌아가며) — 자동 배정도 이 날부터 센 횟수로 순번
+  const ROT_FROM = { kids: '2026-12-05' };
+  window.KPLT = { ROOMS, LV, ROT_FROM, day, calc, readXl, nm };
 })();
