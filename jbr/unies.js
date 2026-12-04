@@ -98,7 +98,8 @@ function cell(ds, k, shown, o) {
   const r = raw(ds, k), isAuto = !CARRY.includes(k) && !PCT.includes(k) && !TEXT.includes(k) && k !== 'supB' && k !== 'supD' && k !== 'supE';
   const ph = isAuto ? (autoOf(ds, k) == null ? '' : autoOf(ds, k)) : CARRY.includes(k) ? carry(ds, k) : '';
   const val = has(r) ? r : (CARRY.includes(k) ? '' : '');
-  return '<input class="ui' + (isAuto && has(recOf(ds)[k]) ? ' ov' : '') + (CARRY.includes(k) && has(r) ? ' set' : '') + '" data-ds="' + ds + '" data-k="' + k + '" inputmode="decimal" value="' + esc(val) + '" placeholder="' + esc(ph) + '" aria-label="' + esc(o.lbl || k) + '">';
+  const pct = PCT.includes(k);   // 12/4 소장님: 점유율 · 15시 정비율은 숫자만 쳐도 % (칸 옆에 % 늘 보임, 「96%」로 쳐도 됨)
+  return (pct ? '<span class="upw">' : '') + '<input class="ui' + (isAuto && has(recOf(ds)[k]) ? ' ov' : '') + (CARRY.includes(k) && has(r) ? ' set' : '') + '" data-ds="' + ds + '" data-k="' + k + '" inputmode="decimal" value="' + esc(val) + '" placeholder="' + esc(ph) + '" aria-label="' + esc(o.lbl || k) + '">' + (pct ? '<i>%</i></span>' : '');
 }
 function tcell(ds, k, ph) {
   const v = raw(ds, k) || '';
@@ -183,7 +184,7 @@ function fit() { const p = document.getElementById('unPaper'); if (p) p.classLis
 
 // ---------- 누르기 · 저장
 function collect() {
-  document.querySelectorAll('#un [data-k]').forEach(x => { const ds = x.dataset.ds, k = x.dataset.k, v = x.value.trim(); const cur = recOf(ds)[k];
+  document.querySelectorAll('#un [data-k]').forEach(x => { const ds = x.dataset.ds, k = x.dataset.k, v = PCT.includes(k) ? x.value.replace(/[%\s]/g, '') : x.value.trim(); const cur = recOf(ds)[k];
     if ((has(cur) ? String(cur) : '') === v) { if (draft[ds]) delete draft[ds][k]; return; }
     (draft[ds] = draft[ds] || {})[k] = v; });
 }
@@ -282,6 +283,7 @@ body.unies-on{overflow:hidden}body.unies-on header{display:none}
 .un-ft{margin:20px 0 0;text-align:right;font-size:11px;color:#A0AAB6}
 /* 수정 */
 .un-p .ui{width:100%;max-width:70px;font:700 15px Inter,'Noto Sans KR',sans-serif;text-align:center;border:1.5px dashed #9FB3C8;border-radius:7px;padding:4px 2px;background:#fff;color:#0B2A4A}
+.un-p .upw{display:inline-flex;align-items:center;gap:1px;max-width:100%}.un-p .upw i{font-style:normal;font-weight:700;font-size:12px;color:#64748B}.un-p .upw .ui{min-width:0}
 .un-p .ui::placeholder{color:#9AA6B4;font-weight:600}
 .un-p .ui.ov{border:2px solid #E8730C;background:#FFF4E8}.un-p .ui.set{border:2px solid #5B8DEF;background:#EFF4FF}
 .un-p .ui:focus,.un-p .ut:focus{outline:3px solid #B8894A55}

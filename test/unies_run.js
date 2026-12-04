@@ -78,7 +78,8 @@ const txt = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' '
     await p.click('[data-un="edit"]'); await sleep(200);
     ok(await p.locator('#unPaper input').count() > 10, '✏ 수정 → 칸이 입력으로');
     await p.fill('[data-ds="' + TODAY + '"][data-k="ppl"]', String(k - 2));
-    await p.fill('[data-ds="' + TODAY + '"][data-k="occ"]', '96');
+    await p.fill('[data-ds="' + TODAY + '"][data-k="occ"]', '96%');
+    ok(await p.locator('.upw:has([data-k="occ"][data-ds="' + TODAY + '"]) i').innerText() === '%', '점유율 칸 옆에 % 표시');
     await p.fill('[data-ds="' + TODAY + '"][data-k="paIn"]', '11');
     await p.fill('[data-ds="' + TODAY + '"][data-k="tIn"]', '12층 카펫 교체 진행');
     await p.screenshot({ path: OUT + '/2_수정중_1288.png', fullPage: false });
@@ -86,7 +87,7 @@ const txt = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' '
     const ppl2 = (await p.locator('.un-t.wk tbody tr').nth(3).locator('td.on').innerText()).trim(), av2 = (await p.locator('.un-t.wk tbody tr').nth(4).locator('td.on').innerText()).trim();
     ok(+ppl2 === k - 2 && av2 === String(Math.round(n / (k - 2) * 10) / 10), '출근 인원 고치면 평균 정비도 다시 계산 (' + ppl2 + '명 · ' + av2 + ')');
     const saved = await p.evaluate(m => window.__seed['jbr/cfg-' + m], TODAY.slice(0, 7));
-    ok(saved && saved.unies && saved.unies[TODAY] && saved.unies[TODAY].ppl === k - 2 && saved.unies[TODAY].occ === 96, '저장 = jbr/cfg-' + TODAY.slice(0, 7) + '.unies.' + TODAY);
+    ok(saved && saved.unies && saved.unies[TODAY] && saved.unies[TODAY].ppl === k - 2 && saved.unies[TODAY].occ === 96, '「96%」로 쳐도 96 으로 저장 · 저장 = jbr/cfg-' + TODAY.slice(0, 7) + '.unies.' + TODAY);
     // 정비보고서가 바뀌어도(한 명 더 정비) 손으로 고친 출근 인원은 그대로
     await p.evaluate(([d, m]) => { const x = window.__seed['jbr/' + d]; const free = Object.keys(x.r).find(r => !x.r[r][1] && !/^(3|29)/.test(r)); x.r[free] = ['1', m, '', '', 1, 0]; }, [TODAY, MAIDS[0]]);
     await p.evaluate(() => { const s = window.__seed; s.__poke = 1; });
