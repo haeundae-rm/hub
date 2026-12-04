@@ -52,6 +52,7 @@ table.t{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
 .neg{color:var(--red);font-weight:700}
 .badge{display:inline-block;font:700 11px var(--f-body);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:1px}
 .b-pre{background:var(--pink);color:var(--pink-ink)}
+.b-part{background:#E8EEF7;color:#1D3A6E}
 .b-out{background:var(--soft);color:var(--muted)}
 .b-new{background:#E3F1E8;color:var(--green)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
@@ -82,7 +83,7 @@ table.t{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{flex:1;border:0;background:transparent;padding:9px 6px;font-weight:700;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
-.grpsw{flex:0 0 auto;min-width:190px;background:#fff}.grpsw button{color:var(--navy,#1D3A6E)}.grpsw button[aria-pressed="true"]{color:#fff}
+.grpsw{flex:0 0 auto;min-width:270px;background:#fff}.grpsw button{color:var(--navy,#1D3A6E);white-space:nowrap}.grpsw button[aria-pressed="true"]{color:#fff}
 .err{color:var(--red);font-weight:700;font-size:14px}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .facts div{background:var(--soft);border-radius:10px;padding:8px 10px}
@@ -183,7 +184,7 @@ table.nt{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.3}
 <body>
 <header class="top" id="top" hidden>
   <div class="top-row"><h1>연차 관리<small id="gsub">룸메이드 · 한화리조트 해운대</small></h1>
-    <span class="seg grpsw" id="grpsw"><button data-grp="" aria-pressed="true">룸메이드</button><button data-grp="hk" aria-pressed="false">하우스키핑</button></span>
+    <span class="seg grpsw" id="grpsw"><button data-grp="" aria-pressed="true">룸메이드</button><button data-grp="hk" aria-pressed="false">하우스·미화·사우나</button></span>
     <label class="asof">기준일 <input type="date" id="asof"></label><a class="back" href="../">← 허브</a></div>
   <nav class="tabs" id="tabs">
     <button data-tab="sum" aria-pressed="true">현황</button><button data-tab="apps">신청서</button><button data-tab="month">월 사용 입력</button><button data-tab="people">명단</button><button data-tab="print">대장 출력</button><button data-tab="dev">휴대폰 승인</button><button data-tab="imp">옮기기</button>
@@ -198,7 +199,12 @@ var askDel = '';
 // 파트 (11/21): '' = 룸메이드 (원래 명단) · 'hk' = 하우스키핑. 현황 · 월 사용 입력 · 명단 · 대장 출력이 고른 파트만 보여 줌
 var grp = (function(){ try { return localStorage.getItem('lv_grp') || ''; } catch (e) { return ''; } })();
 function inG(p){ return (p.grp || '') === grp; }
-function GL(){ return grp === 'hk' ? '하우스키핑' : '룸메이드'; }
+function GL(){ return grp === 'hk' ? '하우스·미화·사우나' : '룸메이드'; }
+// 12/3 소장님 「연차대장 두 갈래: 룸메이드 / 하우스 · 미화 · 사우나 통합」 — 하우스키핑 안 파트 (leave_people.part, 없으면 하우스)
+var PARTS = ['하우스', '미화', '사우나'];
+function PT(p){ return p.grp === 'hk' ? (PARTS.indexOf(p.part) >= 0 ? p.part : '하우스') : ''; }
+function byPart(a){ return grp === 'hk' ? a.map(function(p, i){ return [p, i]; }).sort(function(x, y){ return (PARTS.indexOf(PT(x[0])) - PARTS.indexOf(PT(y[0]))) || (x[1] - y[1]); }).map(function(x){ return x[0]; }) : a; }
+function partBadge(p){ return p.grp === 'hk' ? '<span class="badge b-part">'+esc(PT(p))+'</span>' : ''; }
 var LK = null, LKerr = '';   // ✅ 대장 확정본 목록 (12/1) — null = 아직 안 읽음
 var tok = null, D = null, tab = 'sum', ym = '', edits = {}, dlg = null, busy = false, first = true, apM = '';
 function lsGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -270,13 +276,13 @@ function sumHtml(){
   var soon = a.filter(function(p){ return p.next && p.next.date <= addDays(D.asOf, 31); });
   var h = '<div class="kpis"><div class="kpi"><b>'+a.length+'</b><span>연차 대상 (재직)</span></div><div class="kpi"><b>'+n1(rem)+'</b><span>잔여 연차 합계</span></div><div class="kpi'+(low ? ' warn' : '')+'"><b>'+low+'</b><span>잔여 0 이하</span></div><div class="kpi"><b>'+soon.length+'</b><span>한 달 안에 새로 발생</span></div></div>';
   h += '<div class="tw"><table class="t"><thead><tr><th>NO</th><th>성함</th><th>입사일</th><th>근속</th><th class="n">발생</th><th class="n">사용</th><th class="n">지급</th><th class="n">잔여</th><th class="n">무급</th><th>다음 발생</th></tr></thead><tbody>'+
-    D.people.filter(function(p){ return p.target && inG(p); }).map(function(p, i){
+    byPart(D.people.filter(function(p){ return p.target && inG(p); })).map(function(p, i){
       var q = p.quit && p.quit < D.asOf;
-      return '<tr class="'+(q ? 'quit' : '')+'" data-p="'+esc(p.name)+'"><td>'+(i + 1)+'</td><td><b>'+esc(p.name)+'</b>'+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+(q ? '<span class="badge b-out">퇴사</span>' : '')+'</td><td>'+dot(p.hire)+'</td><td>'+tenure(p)+'</td>'+
+      return '<tr class="'+(q ? 'quit' : '')+'" data-p="'+esc(p.name)+'"><td>'+(i + 1)+'</td><td><b>'+esc(p.name)+'</b>'+partBadge(p)+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+(q ? '<span class="badge b-out">퇴사</span>' : '')+'</td><td>'+dot(p.hire)+'</td><td>'+tenure(p)+'</td>'+
         '<td class="n">'+n1(p.gen)+'</td><td class="n">'+n1(p.used)+'</td><td class="n">'+(p.paid ? n1(p.paid) : '')+'</td><td class="n'+(p.remain <= 0 ? ' neg' : '')+'"><b>'+n1(p.remain)+'</b></td><td class="n">'+(p.unpaid ? n1(p.unpaid) : '')+'</td>'+
         '<td>'+(p.next && !q ? dot(p.next.date)+' <span class="muted">+'+p.next.n+'</span>' : '')+'</td></tr>';
     }).join('')+'</tbody></table></div><p class="muted">발생은 입사 기념일 기준으로 자동 계산돼요 (1년 미만: 매달 같은 날짜에 1개 · 1년마다 15개, 2년마다 1개씩 늘어남). 줄을 누르면 수정·지급·조정을 할 수 있어요.</p>';
-  if (grp === 'hk') { var np = a.filter(function(p){ return !p.hkPin; });
+  if (grp === 'hk') { var np = a.filter(function(p){ return !p.hkPin && PT(p) === '하우스'; });
     h += '<p class="muted">🧹 하우스키퍼는 허브 첫 화면 <b>하우스키퍼 → 연차 현황</b>에서 이름을 고르고 본인 4자리를 넣으면 자기 연차만 봐요. 4자리는 줄을 눌러 \'연차 현황 비밀번호\'에 정해 주세요.'+(np.length ? ' <b class="neg">아직 안 정한 분 '+np.length+'명: '+np.map(function(p){ return esc(p.name); }).join(', ')+'</b>' : '')+'</p>';
     if (!a.length) h += '<div class="card"><p class="muted" style="margin:0">아직 하우스키핑 명단이 없어요. <b>옮기기</b> 탭의 \'하우스키핑 연차 대장 가져오기\'로 엑셀 대장을 넣어 주세요.</p><button class="btn pri" data-tab="imp" style="margin-top:8px">옮기기 열기</button></div>'; }
   return h;
@@ -361,7 +367,7 @@ function monthHtml(){
   h += '<div class="card">'+list.map(function(p){
       var cur = p.months[ym] || { used: 0, unpaid: 0 }, e = edits[p.name] || {}, ap = (p.appMonths || {})[ym];
       var u = e.used !== undefined ? e.used : n1(cur.used), w = e.unpaid !== undefined ? e.unpaid : n1(cur.unpaid);
-      return '<div class="mrow" data-m="'+esc(p.name)+'"><div class="nm">'+esc(p.name)+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+'<small>잔여 '+n1(p.remain)+'</small>'+
+      return '<div class="mrow" data-m="'+esc(p.name)+'"><div class="nm">'+esc(p.name)+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+partBadge(p)+'<small>잔여 '+n1(p.remain)+'</small>'+
         (ap ? '<small class="apn">앱 승인 '+[ap.used ? '연차 '+n1(ap.used) : '', ap.unpaid ? '무급 '+n1(ap.unpaid) : ''].filter(Boolean).join(' · ')+'</small>' : '')+'</div>'+
         stp('used', u, e.used !== undefined, '연차')+stp('unpaid', w, e.unpaid !== undefined, '무급')+'</div>';
     }).join('')+'</div>';
@@ -373,7 +379,7 @@ function peopleHtml(){
   var t = D.people.filter(function(p){ return p.target && inG(p); }), o = D.people.filter(function(p){ return !p.target && inG(p); });
   var h = '<div class="row"><h2 class="grow" style="margin:0;font-size:16px">연차 명단 '+t.length+'명</h2><button class="btn pri" id="addp">+ 직접 추가</button></div>';
   h += '<div class="tw"><table class="t"><thead><tr><th>성함</th><th>입사일</th><th>선지급</th>'+(grp === 'hk' ? '<th>연차 현황 비번</th>' : '')+'<th>같은 사람(다른 표기)</th><th>사번</th><th>생년월일</th><th>연락처</th><th>퇴사일</th></tr></thead><tbody>'+
-    t.map(function(p){ return '<tr data-p="'+esc(p.name)+'"><td><b>'+esc(p.name)+'</b></td><td>'+dot(p.hire)+'</td><td>'+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+'</td>'+(grp === 'hk' ? '<td>'+(p.hkPin ? '정함' : '<b class="neg">없음</b>')+'</td>' : '')+'<td>'+esc(p.alias.join(', '))+'</td><td>'+esc(p.emp)+'</td><td>'+esc(dot(p.birth))+'</td><td>'+esc(p.phone)+'</td><td>'+dot(p.quit)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    t.map(function(p){ return '<tr data-p="'+esc(p.name)+'"><td><b>'+esc(p.name)+'</b>'+partBadge(p)+'</td><td>'+dot(p.hire)+'</td><td>'+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+'</td>'+(grp === 'hk' ? '<td>'+(p.hkPin ? '정함' : '<b class="neg">없음</b>')+'</td>' : '')+'<td>'+esc(p.alias.join(', '))+'</td><td>'+esc(p.emp)+'</td><td>'+esc(dot(p.birth))+'</td><td>'+esc(p.phone)+'</td><td>'+dot(p.quit)+'</td></tr>'; }).join('')+'</tbody></table></div>';
   var miss = t.filter(function(p){ return (!p.quit || p.quit >= D.asOf) && (!p.emp || !p.birth); }).length;
   if (miss) h += '<p class="muted" style="margin:0">사번·생년월일이 빈 분 '+miss+'명 — 휴가신청서에 자동으로 들어가는 칸이라 채워 두면 좋아요. (줄을 눌러 입력)</p>';
   if (o.length) h += '<div class="card"><h2>연차 대상 아님 ('+o.length+'명)</h2><p class="muted" style="margin:0 0 8px">외국인·일용직 등. 정비 배정에 나와도 다시 묻지 않아요.</p><div class="row">'+o.map(function(p){ return '<button class="chip" style="border-color:var(--line)" data-p="'+esc(p.name)+'">'+esc(p.name)+'</button>'; }).join('')+'</div></div>';
@@ -381,11 +387,11 @@ function peopleHtml(){
 }
 function printHtml(){
   var y = Number(D.asOf.slice(0, 4)), prev = prevYm(D.asOf.slice(0, 7));
-  return '<div class="card"><h2>연차관리대장 (본사 제출용)</h2><p class="muted">A4 가로 한 장 · 월별 사용, 누적 사용, 발생, 잔여 · 선지급제는 분홍색</p><div class="row"><select id="py" class="btn">'+[y, y - 1].map(function(v){ return '<option>'+v+'</option>'; }).join('')+'</select><button class="btn pri" id="pl">대장 미리보기</button></div></div>'+
+  return '<div class="card"><h2>연차관리대장 (본사 제출용)</h2><p class="muted">A4 가로 한 장 · 월별 사용, 누적 사용, 발생, 잔여 · 선지급제는 분홍색</p><div class="row"><select id="py" class="btn">'+[y, y - 1].map(function(v){ return '<option>'+v+'</option>'; }).join('')+'</select><button class="btn pri" id="pl">대장 미리보기 · PDF</button><button class="btn" id="plx">⬇ 엑셀 받기</button></div></div>'+
     keepHtml()+
     '<div class="card"><h2>월별 잔여 연차 안내 (게시·배포용)</h2><p class="muted">A4 세로 · 당월 사용과 잔여를 큰 글씨로</p><div class="row"><input type="month" id="pm" value="'+prev+'" class="btn"><button class="btn pri" id="pn">안내문 미리보기</button></div></div>'+
     '<div class="card"><h2>휴가신청서 모아 출력</h2><p class="muted">회사 양식 그대로 · 한 장에 한 건 · 고른 달에 걸친 승인 신청서 (\'신청서\' 탭에서도 같은 버튼)</p><div class="row"><input type="month" id="pf" value="'+D.asOf.slice(0, 7)+'" class="btn"><button class="btn pri" id="pfgo">신청서 미리보기</button></div></div>'+
-    '<p class="muted">미리보기에서 \'인쇄 / PDF 저장\'을 누르고, 대상을 \'PDF로 저장\'으로 고르면 파일로 받을 수 있어요.</p>';
+    '<p class="muted">미리보기에서 \'인쇄 / PDF 저장\'을 누르고, 대상을 \'PDF로 저장\'으로 고르면 파일로 받을 수 있어요. 엑셀은 \'⬇ 엑셀 받기\'로 바로 받아져요 (맨 위 룸메이드 / 하우스·미화·사우나 를 바꿔 각각).</p>';
 }
 // ✅ 월 확정본 (12/1 소장님 「연차대장도 확정한 내용은 앱에 기록」): 대장 미리보기 → 「✅ 이 대장 확정」 → 그때 모양 그대로 앱(서버)에 보관 · 언제든 다시 보기 · 인쇄
 function keepHtml(){
@@ -419,11 +425,11 @@ function preview(kind, arg){
   var html = kind === 'ledger' ? ledgerHtml(Number(arg)) : noticeHtml(arg);
   $('#pagecss').textContent = '@page{size:A4 '+(kind === 'ledger' ? 'landscape' : 'portrait')+';margin:'+(kind === 'ledger' ? '10mm 8mm' : '14mm 12mm')+'}';
   $('#print').innerHTML = html;
-  $('#pv').innerHTML = '<div class="pv-bar"><b>'+(kind === 'ledger' ? arg + '년 연차관리대장' : '월별 잔여 연차 안내')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button>'+(kind === 'ledger' ? '<button class="btn" id="lkeep" data-y="'+esc(arg)+'">✅ 이 대장 확정 (앱에 보관)</button>' : '')+'<button class="btn" id="pvx">닫기</button></div><div class="pv">'+html+'</div>';
+  $('#pv').innerHTML = '<div class="pv-bar"><b>'+(kind === 'ledger' ? arg + '년 연차관리대장' : '월별 잔여 연차 안내')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button>'+(kind === 'ledger' ? '<button class="btn" id="lxls" data-y="'+esc(arg)+'">⬇ 엑셀</button><button class="btn" id="lkeep" data-y="'+esc(arg)+'">✅ 이 대장 확정 (앱에 보관)</button>' : '')+'<button class="btn" id="pvx">닫기</button></div><div class="pv">'+html+'</div>';
 }
-function ledgerRows(y){ return D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 4) <= String(y) && (!p.quit || p.quit.slice(0, 4) >= String(y)); }); }
+function ledgerRows(y){ return byPart(D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 4) <= String(y) && (!p.quit || p.quit.slice(0, 4) >= String(y)); })); }
 function ledgerHtml(y){
-  var rows = ledgerRows(y);
+  var rows = ledgerRows(y), hk = grp === 'hk';
   var cut = D.asOf.slice(0, 7), mm = []; for (var i = 1; i <= 12; i++) mm.push(y + '-' + ('0' + i).slice(-2));
   var tot = { m: mm.map(function(){ return 0; }), yr: 0, used: 0, gen: 0, rem: 0, un: 0 };
   var body = rows.map(function(p, i){
@@ -434,18 +440,54 @@ function ledgerHtml(y){
       return '<td class="num">'+(v ? n1(v) : '')+'</td>';
     }).join('');
     tot.yr += yr; tot.used += p.used; tot.gen += p.gen; tot.rem += p.remain; tot.un += un;
-    return '<tr class="'+(p.pre ? 'pre' : '')+'"><td>'+(i + 1)+'</td><td class="nm">'+esc(p.name)+'</td><td>'+dot(p.hire).slice(2)+'</td>'+cells+
+    return '<tr class="'+(p.pre ? 'pre' : '')+'"><td>'+(i + 1)+'</td><td class="nm">'+esc(p.name)+'</td>'+(hk ? '<td>'+esc(PT(p))+'</td>' : '')+'<td>'+dot(p.hire).slice(2)+'</td>'+cells+
       '<td class="num"><b>'+n1(yr)+'</b></td><td class="num">'+n1(p.used)+'</td><td class="num">'+n1(p.gen)+'</td><td class="num rem'+(p.remain < 0 ? ' neg' : '')+'">'+n1(p.remain)+'</td><td class="num">'+(un ? n1(un) : '')+'</td><td style="font-size:8.5px">'+esc(p.quit ? '퇴사 ' + dot(p.quit).slice(2) : p.paid ? '지급 ' + n1(p.paid) : '')+'</td></tr>';
   }).join('');
   return '<div class="sheet land"><div class="ph"><div><h1>'+GL()+' 연차관리대장</h1><div class="sub">한화리조트 해운대 · 주식회사 유니에스 · '+y+'년</div></div>'+
     '<div class="meta" style="display:flex;align-items:flex-end;gap:10px"><span>기준일 '+dot(D.asOf)+'<br>대상 '+rows.length+'명</span><span class="sign" style="margin:0"><div><div class="h">작성</div><div class="b"></div></div><div><div class="h">소장</div><div class="b"></div></div></span></div></div>'+
-    '<table class="lg"><colgroup><col style="width:3%"><col style="width:7%"><col style="width:6.5%">'+mm.map(function(){ return '<col style="width:4.1%">'; }).join('')+'<col style="width:5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:4%"><col></colgroup>'+
-    '<thead><tr><th>NO</th><th>성명</th><th>입사일자</th>'+mm.map(function(m, k){ return '<th class="mo">'+(k + 1)+'월</th>'; }).join('')+'<th>'+y+'<br>사용</th><th>누적<br>사용</th><th>누적<br>발생</th><th>잔여<br>연차</th><th>무급</th><th>비고</th></tr></thead><tbody>'+body+
-    '<tr class="tot"><td colspan="3">합계</td>'+tot.m.map(function(v, k){ return mm[k] > cut ? '<td class="fut"></td>' : '<td class="num">'+(v ? n1(v) : '')+'</td>'; }).join('')+'<td class="num">'+n1(tot.yr)+'</td><td class="num">'+n1(tot.used)+'</td><td class="num">'+n1(tot.gen)+'</td><td class="num">'+n1(tot.rem)+'</td><td class="num">'+(tot.un ? n1(tot.un) : '')+'</td><td></td></tr></tbody></table>'+
+    '<table class="lg"><colgroup><col style="width:3%"><col style="width:7%">'+(hk ? '<col style="width:4.5%">' : '')+'<col style="width:6.5%">'+mm.map(function(){ return '<col style="width:4.1%">'; }).join('')+'<col style="width:5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:4%"><col></colgroup>'+
+    '<thead><tr><th>NO</th><th>성명</th>'+(hk ? '<th>파트</th>' : '')+'<th>입사일자</th>'+mm.map(function(m, k){ return '<th class="mo">'+(k + 1)+'월</th>'; }).join('')+'<th>'+y+'<br>사용</th><th>누적<br>사용</th><th>누적<br>발생</th><th>잔여<br>연차</th><th>무급</th><th>비고</th></tr></thead><tbody>'+body+
+    '<tr class="tot"><td colspan="'+(hk ? 4 : 3)+'">합계</td>'+tot.m.map(function(v, k){ return mm[k] > cut ? '<td class="fut"></td>' : '<td class="num">'+(v ? n1(v) : '')+'</td>'; }).join('')+'<td class="num">'+n1(tot.yr)+'</td><td class="num">'+n1(tot.used)+'</td><td class="num">'+n1(tot.gen)+'</td><td class="num">'+n1(tot.rem)+'</td><td class="num">'+(tot.un ? n1(tot.un) : '')+'</td><td></td></tr></tbody></table>'+
     '<div class="pf"><span><i class="legend"></i>연차 선지급제 (매월 1일 급여 정산) · 발생: 입사 기념일 기준 (1년 미만 월 1일, 1년 15일, 2년마다 1일 가산) · 잔여 = 누적 발생 − 누적 사용 − 회사 지급 · 0.5 = 반차</span><span>출력 '+dot(D.today)+'</span></div></div>';
 }
+// ⬇ 연차관리대장 엑셀 (12/3 소장님 「룸메이드 / 하우스·미화·사우나 두 갈래로 엑셀 · PDF」) — 화면 대장(ledgerHtml)과 같은 줄 · 같은 숫자 · 선지급제 분홍
+function ledgerXlsx(y){
+  var rows = ledgerRows(y), hk = grp === 'hk', cut = D.asOf.slice(0, 7), mm = []; for (var i = 1; i <= 12; i++) mm.push(y + '-' + ('0' + i).slice(-2));
+  var B = { bd: 'all', h: 'center', sz: 10 }, st = function(o){ return Object.assign({}, B, o || {}); };
+  var H = st({ b: 1, c: '#FFFFFF', bg: '#1D3A6E', wrap: 1 }), HM = st({ b: 1, c: '#FFFFFF', bg: '#2C4466' });
+  var C = function(pre){ return st(pre ? { bg: '#FCE7F3' } : {}); }, N = function(pre){ return st(Object.assign({ b: 1, h: 'left', ind: 1 }, pre ? { bg: '#FCE7F3' } : {})); };
+  var F = st({ bg: '#F1F3F6' }), T = st({ b: 1, bg: '#EEF2F7' }), num = function(v){ return v ? Math.round(v * 10) / 10 : ''; };
+  var head = ['NO', '성명'].concat(hk ? ['파트'] : [], ['입사일자'], mm.map(function(m, k){ return (k + 1) + '월'; }), [y + ' 사용', '누적 사용', '누적 발생', '잔여 연차', '무급', '비고']);
+  var lead = hk ? 4 : 3, W = head.length;
+  var out = [[{ v: GL() + ' 연차관리대장 · ' + y + '년', s: 'title' }], [{ v: '한화리조트 해운대 · 주식회사 유니에스 · 기준일 ' + dot(D.asOf) + ' · 대상 ' + rows.length + '명', s: 'sub' }], [],
+    head.map(function(h, k){ return { v: h, s: k >= lead && k < lead + 12 ? HM : H }; })];
+  var tot = { m: mm.map(function(){ return 0; }), yr: 0, used: 0, gen: 0, rem: 0, un: 0 };
+  rows.forEach(function(p, i){
+    var yr = 0, un = 0, pre = !!p.pre, r = [{ v: i + 1, s: C(pre) }, { v: p.name, s: N(pre) }];
+    if (hk) r.push({ v: PT(p), s: C(pre) });
+    r.push({ v: dot(p.hire), s: C(pre) });
+    mm.forEach(function(m, k){ var v = (p.months[m] || {}).used || 0; un += (p.months[m] || {}).unpaid || 0; yr += v; tot.m[k] += v; r.push(m > cut ? { v: '', s: F } : { v: num(v), s: C(pre) }); });
+    tot.yr += yr; tot.used += p.used; tot.gen += p.gen; tot.rem += p.remain; tot.un += un;
+    r.push({ v: num(yr) || 0, s: st(Object.assign({ b: 1 }, pre ? { bg: '#FCE7F3' } : {})) }, { v: num(p.used) || 0, s: C(pre) }, { v: num(p.gen) || 0, s: C(pre) },
+      { v: num(p.remain) || 0, s: st(Object.assign({ b: 1 }, p.remain < 0 ? { c: '#C0262D' } : {}, pre ? { bg: '#FCE7F3' } : {})) }, { v: num(un), s: C(pre) },
+      { v: p.quit ? '퇴사 ' + dot(p.quit) : p.paid ? '지급 ' + n1(p.paid) : '', s: C(pre) });
+    out.push(r);
+  });
+  var tr = [{ v: '합계', s: T }]; for (var j = 1; j < lead; j++) tr.push({ v: '', s: T });
+  tot.m.forEach(function(v, k){ tr.push(mm[k] > cut ? { v: '', s: F } : { v: num(v), s: T }); });
+  tr.push({ v: num(tot.yr) || 0, s: T }, { v: num(tot.used) || 0, s: T }, { v: num(tot.gen) || 0, s: T }, { v: num(tot.rem) || 0, s: T }, { v: num(tot.un), s: T }, { v: '', s: T });
+  out.push(tr, [], [{ v: '분홍 = 연차 선지급제 (매월 1일 급여 정산) · 발생: 입사 기념일 기준 (1년 미만 월 1일, 1년 15일, 2년마다 1일 가산) · 잔여 = 누적 발생 − 누적 사용 − 회사 지급 · 0.5 = 반차', s: 'note' }]);
+  var r0 = 4 + rows.length, LC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[W - 1], merge = ['A1:' + LC + '1', 'A2:' + LC + '2', 'A' + (r0 + 1) + ':' + 'ABCD'[lead - 1] + (r0 + 1), 'A' + (r0 + 3) + ':' + LC + (r0 + 3)];
+  var cols = [5, 11].concat(hk ? [7] : [], [11], mm.map(function(){ return 5.2; }), [8, 9, 9, 9, 6, 14]);
+  var fn = '연차관리대장_' + (hk ? '하우스·미화·사우나' : '룸메이드') + '_' + y + '년_' + D.asOf.replace(/-/g, '') + '.xlsx';
+  import('../xlsxw.js?v=' + ((window.__lv || {}).ver || '')).then(function(XW){
+    var blob = XW.book([{ name: (hk ? '하우스·미화·사우나' : '룸메이드') + ' ' + y, rows: out, cols: cols, merge: merge, freeze: 4, freezeCol: 2, rowH: 20, center: 1, heights: { 3: 30 } }]);
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('⬇ ' + fn + ' 받았어요');
+  }, function(e){ toast('엑셀을 못 만들었어요: ' + (e && e.message || e)); });
+}
 function noticeHtml(m){
-  var rows = D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 7) <= m && (!p.quit || p.quit.slice(0, 7) >= m); });
+  var rows = byPart(D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 7) <= m && (!p.quit || p.quit.slice(0, 7) >= m); }));
   var a = m.split('-');
   return '<div class="sheet port"><div class="ph"><div><h1>'+GL()+' 연차 현황 안내</h1><div class="sub">'+Number(a[0])+'년 '+Number(a[1])+'월 사용분 반영 · 한화리조트 해운대</div></div><div class="meta">기준일 '+dot(D.asOf)+'</div></div>'+
     '<table class="nt"><thead><tr><th>NO</th><th>성명</th><th>입사일자</th><th>당월 사용</th><th>누적 사용</th><th>발생 연차</th><th>잔여 연차</th><th>비고</th></tr></thead><tbody>'+
@@ -479,8 +521,8 @@ function drawDlg(){
     '<label class="fld">연락처<input id="f-phone" inputmode="tel" value="'+esc(p.phone)+'"><span class="hint">메이드가 신청할 때 적으면 자동으로 채워져요</span></label><label class="fld">퇴사일<input id="f-quit" type="date" value="'+esc(p.quit)+'"></label>'+
     '<label class="fld">같은 사람(정비보고서 다른 표기)<input id="f-alias" value="'+esc((p.alias || []).join(', '))+'" placeholder="예) 혜진"></label><label class="fld">첫해 월차 차감 (만근 미달)<input id="f-minus" type="number" min="0" max="11" value="'+esc(p.minus || '')+'"></label></div>'+
     '<div class="row"><label class="row" style="gap:6px;font-weight:700"><input type="checkbox" id="f-pre"'+(p.pre ? ' checked' : '')+'> 연차 선지급제 (매달 1개 급여 정산)</label><span class="grow"></span><label class="row" style="gap:6px;font-weight:700"><input type="checkbox" id="f-out"'+(p.target ? '' : ' checked')+'> 연차 대상 아님</label></div>'+
-    '<div class="grid2"><label class="fld">파트<select id="f-grp"><option value=""'+(p.grp ? '' : ' selected')+'>룸메이드</option><option value="hk"'+(p.grp === 'hk' ? ' selected' : '')+'>하우스키핑</option></select></label>'+
-    (p.grp === 'hk' ? '<label class="fld">연차 현황 비밀번호 (4자리)<input id="f-hkpin" inputmode="numeric" maxlength="4" value="'+esc(p.hkPin || '')+'" placeholder="예) 0428"><span class="hint">허브 \'하우스키퍼 → 연차 현황\'에서 본인 연차를 볼 때 넣는 번호 · 다른 분과 겹치면 안 돼요</span></label>' : '<span class="hint" style="align-self:end">하우스키핑으로 바꾸고 저장하면 연차 현황 비밀번호 칸이 나와요</span>')+'</div>'+
+    '<div class="grid2"><label class="fld">파트<select id="f-grp"><option value=""'+(p.grp ? '' : ' selected')+'>룸메이드</option>'+PARTS.map(function(k){ return '<option value="hk:'+k+'"'+(p.grp === 'hk' && PT(p) === k ? ' selected' : '')+'>'+k+(k === '하우스' ? ' (하우스키퍼)' : '')+'</option>'; }).join('')+'</select></label>'+
+    (p.grp === 'hk' ? '<label class="fld">연차 현황 비밀번호 (4자리)<input id="f-hkpin" inputmode="numeric" maxlength="4" value="'+esc(p.hkPin || '')+'" placeholder="예) 0428"><span class="hint">허브 \'하우스키퍼 → 연차 현황\'에서 본인 연차를 볼 때 넣는 번호 · 다른 분과 겹치면 안 돼요'+(PT(p) !== '하우스' ? ' · 미화 · 사우나는 비워 둬도 돼요' : '')+'</span></label>' : '<span class="hint" style="align-self:end">하우스 · 미화 · 사우나로 바꾸면 연차 현황 비밀번호 칸이 나와요</span>')+'</div>'+
     '<label class="fld">메모<input id="f-memo" value="'+esc(p.memo)+'"></label>';
   if (dlg.mode === 'edit') {
     h += '<div class="card" style="padding:12px;background:var(--soft);border:0"><b style="font-size:14px">회사 지급 · 조정</b><div class="row" style="margin-top:8px"><select id="x-kind" class="btn"><option>지급</option><option>조정</option></select><input id="x-ym" type="month" class="btn" value="'+D.asOf.slice(0, 7)+'"><input id="x-days" class="btn" style="width:80px" inputmode="decimal" placeholder="개수"><input id="x-memo" class="btn grow" placeholder="메모 (예: 회사 일괄 지급)"><button class="btn pri" id="x-add">추가</button></div>'+
@@ -497,7 +539,7 @@ function readForm(){
   return { name: g('name'), hire: g('hire'), emp: g('emp'), birth: g('birth'), phone: g('phone'), quit: g('quit'), memo: g('memo'),
     alias: g('alias').split(/[,\/]/).map(function(s){ return s.trim(); }).filter(Boolean), minus: Number(g('minus')) || 0,
     pre: !!($('#f-pre') && $('#f-pre').checked), target: !($('#f-out') && $('#f-out').checked),
-    grp: $('#f-grp') ? $('#f-grp').value : (dlg.p.grp || ''), hkPin: $('#f-hkpin') ? $('#f-hkpin').value.replace(/\D/g, '') : (dlg.p.hkPin || '') };
+    grp: $('#f-grp') ? $('#f-grp').value.split(':')[0] : (dlg.p.grp || ''), part: $('#f-grp') ? ($('#f-grp').value.split(':')[1] || '') : (dlg.p.part || ''), hkPin: $('#f-hkpin') ? $('#f-hkpin').value.replace(/\D/g, '') : (dlg.p.hkPin || '') };
 }
 function savePerson(){
   var p;
@@ -542,7 +584,7 @@ document.addEventListener('click', function(e){
     }
     return;
   }
-  if (t.closest('.pv-bar')) { if (t.id === 'doprint') window.print(); if (t.id === 'lkeep' && !busy) keepNow(Number(t.getAttribute('data-y'))); if (t.id === 'pvx') { $('#pv').innerHTML = ''; } return; }
+  if (t.closest('.pv-bar')) { if (t.id === 'doprint') window.print(); if (t.id === 'lkeep' && !busy) keepNow(Number(t.getAttribute('data-y'))); if (t.id === 'lxls') ledgerXlsx(Number(t.getAttribute('data-y'))); if (t.id === 'pvx') { $('#pv').innerHTML = ''; } return; }
   var lkv = t.closest('[data-lkv]'); if (lkv) { keepView(lkv.getAttribute('data-lkv')); return; }
   if (busy) return;
   var dl = t.closest('[data-del]');
@@ -560,6 +602,7 @@ document.addEventListener('click', function(e){
   var pr = t.closest('[data-p]'); if (pr) { openPerson(pr.getAttribute('data-p')); return; }
   if (t.id === 'addp') { openPerson(''); return; }
   if (t.id === 'pl') { preview('ledger', $('#py').value); return; }
+  if (t.id === 'plx') { ledgerXlsx(Number($('#py').value)); return; }
   if (t.id === 'pn') { preview('notice', $('#pm').value); return; }
   var st = t.closest('[data-st]');
   if (st) { var row = st.closest('[data-m]'), k = st.getAttribute('data-st'), inp = row.querySelector('[data-k="'+k+'"]'); var v = Math.max(0, Math.round(((Number(inp.value) || 0) + Number(st.getAttribute('data-d'))) * 2) / 2); setEdit(row.getAttribute('data-m'), k, String(v)); return; }
@@ -600,6 +643,6 @@ document.addEventListener('change', function(e){
 // 시작은 app.js (로그인 확인 → load() 또는 gate())
 window.LVP = { load: load, gate: gate, set: set, render: render, toast: toast, run: run, D: function(){ return D; }, tab: function(){ return tab; }, setTab: function(t){ tab = t; render(); }, busy: function(){ return busy; } };
 </script>
-<script type="module" src="app.js?v=2026.12.03-13"></script>
+<script type="module" src="app.js?v=2026.12.04-4"></script>
 </body>
 </html>
