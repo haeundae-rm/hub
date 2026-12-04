@@ -449,9 +449,9 @@ function parseHM(v) {
   if (h < 6 || h > 23) return null; return { h, mi };
 }
 const hmText = o => (o.h < 12 ? '오전 ' + o.h : o.h === 12 ? '낮 12' : '오후 ' + (o.h - 12)) + '시' + (o.mi ? ' ' + o.mi + '분' : '') + ' (' + ('0' + o.h).slice(-2) + ':' + ('0' + o.mi).slice(-2) + ')';
-const SMELLS = ['담배', '생선', '음식', '하수구', '향수', '화장품냄새', '락스'];   // 11/28 소장님 변경
+const SMELLS = ['담배', '생선', '음식', '하수구', '향수', '화장품냄새', '락스', '쉰내'];   // 11/28 소장님 변경 · 12/4 쉰내
 // 11/29 소장님: 시설 · 회수도 악취처럼 누르는 단추 (메모 칸은 그대로) → 「시설(전등)」 「회수(다리미)」
-const FACS = ['전등', '영선', '걸레받이', '비데', '샤워기', '하수구캡'], PICKUPS = ['VIP린넨', '온수매트', '다리미', '아기욕조', '아기의자', '추가이불', '와인잔'];
+const FACS = ['전등', '영선', '걸레받이', '비데', '샤워기', '하수구캡', '팝업고장', '샤워부스 선반', '변기막힘', '냉장고문', '세면대', '싱크대'], PICKUPS = ['VIP린넨', '온수매트', '다리미', '아기욕조', '아기의자', '추가이불', '와인잔'];
 const memoKind = m => { m = String(m || ''); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
 const isBtnMemo = m => !!memoKind(m);
 // ☑ 12/4 소장님: 시설 · 회수는 여러 개 — 단추 = 넣기/빼기 (다시 누르면 빠짐), 직접 쓰고 Enter = 더하기 → 「회수(다리미·와인잔)」
@@ -1178,7 +1178,7 @@ function drawMpop(btn) {
   if (mpop.kind === '늦은퇴실') { const l = ltCur(); curV = l && l.at ? l.at : ''; }
   let rec = []; try { rec = JSON.parse(localStorage.getItem('jbr_smell') || '[]'); } catch (e) {}
   const base = mpop.kind === '시설' ? FACS : PICKUPS, extra = mul ? [...new Set(picked.flat())].filter(x => !base.includes(x)) : [];
-  const chips = mpop.kind === '악취' ? SMELLS.concat(rec.filter(x => !SMELLS.includes(x))).slice(0, 10) : mul ? base.concat(extra) : mpop.kind === '우선' ? PRIO_CHIPS : mpop.kind === '늦은퇴실' ? ['11시', '12시', '13시', '14시', '15시'] : [];
+  const chips = mpop.kind === '악취' ? SMELLS.concat(rec.filter(x => !SMELLS.includes(x))).slice(0, 11) : mul ? base.concat(extra) : mpop.kind === '우선' ? PRIO_CHIPS : mpop.kind === '늦은퇴실' ? ['11시', '12시', '13시', '14시', '15시'] : [];
   const multi = mpop.kind === '룸체' && mpop.idx.length > 1;
   o = document.createElement('div'); o.id = 'mpop';
   o.innerHTML = '<b>' + K.q + '</b><small>' + (mpop.idx.length > 1 ? mpop.idx.length + '실 · ' : P.rooms[mpop.idx[0]] + '호 · ') + (mul ? '여러 개 골라도 돼요 · 다시 누르면 빠짐 · 직접 쓰고 Enter = 더하기 · Esc 닫기' : mpop.kind === '우선' ? 'Enter 저장 · Esc 닫기' : mpop.kind === '늦은퇴실' ? 'Enter 저장 (시각은 비워도 돼요) · Esc 닫기' : 'Enter 저장 · 비우고 Enter = 「' + mpop.kind + '」만 · Esc 닫기') + '</small>' +
@@ -2260,7 +2260,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.04-12'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.04-13'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2353,8 +2353,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.04-12"></script>
+<script src="kplt.js?v=2026.12.04-13"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.04-12"></script>
+<script type="module" src="jbr.js?v=2026.12.04-13"></script>
 </body>
 </html>
