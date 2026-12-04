@@ -1,0 +1,106 @@
+// 🔍 습득물 찾기 시험 (2026-12-04) — node test/lost_find_run.js [사진폴더]  (예시 이름만)
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = { hub: path.resolve(__dirname, '..') };
+const BASE = 'https://haeundae-rm.github.io/';
+const OUT = process.argv[2] || path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
+const fmt = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+const now = Date.now(), DAY = fmt(now), d = k => fmt(now - k * 864e5);
+let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function seed() {
+  const s = {}; let k = 0; const L = (dd, room, item, cat, x) => { const id = d(dd) + '_' + room + '_' + (k++).toString(36); s['lost/' + id] = Object.assign({ v: 1, date: d(dd), room, item, cat, police: cat === '귀중품', place: '', note: '', by: '김예시', src: 'app', n: 0, chk: true, act: '', actDay: '', actBy: '', memo: '', clientAt: now - dd * 864e5 }, x || {}); };
+  L(0, '1316', '화장품 파우치 (분홍)', '잡화');
+  L(2, '1408', '검정 지갑', '귀중품', { act: '귀중품 보관함' });
+  L(4, '1302', '손가방', '잡화', { memo: '고객 연락함 · 택배 요청' });
+  L(6, '2201', '검정 바람막이', '의류');
+  L(9, '1316', '에어팟 프로', '귀중품', { act: 'F/D', actDay: d(8) });
+  L(12, '814', '아이폰 충전기', '잡화');
+  L(20, '1311', '세면도구 가방', '잡화', { note: '욕실 선반' });
+  L(25, '2905', '아기 젖병 2개', '기타');
+  L(30, '1503', '작은 메이크업 백', '잡화');
+  L(50, '1316', '선글라스', '잡화', { act: '폐기', actDay: d(20) });
+  L(120, '1701', '블랙 반지갑', '귀중품', { act: '경찰 인계', actDay: d(100) });
+  for (let i = 0; i < 6; i++) L(14 + i, String(600 + i * 101), ['우산', '캔맥주', '양말', '수영복', '모자', '텀블러'][i], ['잡화', '음식', '의류', '의류', '의류', '잡화'][i]);
+  s['meta/relay'] = { ok: true, at: now - 60000 };
+  return s;
+}
+async function open(browser, w) {
+  const ctx = await browser.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: w < 500 ? 860 : 900 }, deviceScaleFactor: w < 500 ? 2 : 1 });
+  await ctx.addInitScript(s => { window.__seed = s; window.__hubFast = 1;
+    window.__fakeLostAI = async (p, names) => { window.__aiP = p; await new Promise(r => setTimeout(r, 300)); const i = names.findIndex(n => /메이크업/.test(n)); return { match: i >= 0 ? [{ i, why: '메이크업 백 = 화장품 가방' }] : [] }; }; }, seed());
+  await ctx.route('**/*', async route => {
+    const u = route.request().url();
+    if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const rel = u.slice(BASE.length).split('?')[0].split('#')[0]; const [app, ...rest] = rel.split('/'); let f = rest.join('/') || 'index.html';
+    if (f.endsWith('/')) f += 'index.html';
+    const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : ROOT[app] ? path.join(ROOT[app], f) : '';
+    if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
+    const ct = /\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/octet-stream';
+    return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
+  });
+  const p = await ctx.newPage(); p.errs = [];
+  p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load|404/.test(m.text())) p.errs.push(m.text()); });
+  await p.goto(BASE + 'hub/lost/');
+  await p.waitForSelector('[data-login]'); await p.click('[data-who="0"]'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
+  await p.waitForSelector('[data-tab="find"]');
+  return p;
+}
+const shot = async (p, f) => { await p.addStyleTag({ content: '.top{position:static!important}' }); await p.screenshot({ path: path.join(OUT, f), fullPage: true }); };
+const txt = async (p, s) => p.innerText(s).catch(() => '');
+(async () => {
+  const b = await chromium.launch();
+  const p = await open(b, 400);
+  console.log('① 찾기 탭 · 글자 찾기');
+  await p.click('[data-tab="find"]'); await p.waitForSelector('#fq');
+  ok(/이 기간 습득물 16건/.test(await txt(p, '#fres')), '빈 칸이면 3달 안 전부 (120일 전 것 빠짐)');
+  await p.type('#fq', '파우치'); await sleep(150);
+  let r = await txt(p, '#fres');
+  ok(/찾은 것 1건/.test(r) && /화장품 파우치/.test(r), '「파우치」 → 화장품 파우치');
+  ok(/비슷한 물건/.test(r) && /검정 지갑/.test(r) && /손가방/.test(r), '비슷한 물건: 지갑 · 손가방');
+  ok(await p.evaluate(() => document.activeElement.id) === 'fq', '치는 동안 입력 칸 그대로');
+  await shot(p, '1_파우치_휴대폰.png');
+  await p.click('[data-fai]'); await sleep(600);
+  r = await txt(p, '#fres');
+  ok(/🤖/.test(r) && /메이크업 백/.test(r), 'AI로 더 찾기 → 메이크업 백');
+  ok(!/1311|선반|김예시/.test(await p.evaluate(() => window.__aiP)), 'AI엔 호실 · 메모 · 이름 안 보냄');
+  await shot(p, '2_AI_더찾기_휴대폰.png');
+  console.log('② 호실 · 층 · 기간 · 상태');
+  await p.fill('#fq', '1316'); await sleep(150);
+  ok(/찾은 것 3건/.test(await txt(p, '#fres')), '1316 → 3달 안 3건');
+  await p.fill('#fq', '13층'); await sleep(150);
+  r = await txt(p, '#fres'); ok(/찾은 것 5건/.test(r), '13층 → 1316×3 · 1302 · 1311 = 5건');
+  await p.fill('#fq', '1316 에어팟'); await sleep(150);
+  ok(/찾은 것 1건/.test(await txt(p, '#fres')), '「1316 에어팟」 둘 다 맞는 것만');
+  await p.fill('#fq', '선글라스'); await p.click('[data-per="1m"]'); await sleep(200);
+  ok(/찾은 것 0건/.test(await txt(p, '#fres')), '1달이면 50일 전 선글라스 안 나옴');
+  await p.click('[data-per="all"]'); await sleep(200);
+  ok(/찾은 것 1건/.test(await txt(p, '#fres')), '전체면 나옴');
+  await p.fill('#fq', '지갑'); await sleep(150);
+  ok(/찾은 것 2건/.test(await txt(p, '#fres')), '전체 기간 지갑 2건 (블랙 반지갑 120일 전)');
+  await p.click('[data-fst="open"]'); await sleep(150);
+  ok(/찾은 것 1건/.test(await txt(p, '#fres')), '보관 중만 → 1건');
+  await p.click('[data-fst=""]');
+  await p.fill('#fq', '바람막기'); await sleep(150);
+  ok(/검정 바람막이/.test(await txt(p, '.like')), '오타 「바람막기」 → 비슷한 물건에 바람막이');
+  await p.fill('#fq', '검은 지갑'); await sleep(150);
+  ok(/검정 지갑/.test(await txt(p, '.like')), '「검은 지갑」 → 검정 지갑');
+  await p.fill('#fq', '택배'); await sleep(150);
+  ok(/손가방/.test(await txt(p, '#fres')), '특이사항 글도 찾음');
+  console.log('③ 줄 눌러 고치기');
+  await p.click('#fres .row'); await sleep(200);
+  ok(await p.locator('#le-memo').count() === 1, '찾은 줄 누르면 고치기 창');
+  await p.click('[data-edx]'); await sleep(100);
+  ok((await p.inputValue('#fq')) === '택배', '창 닫아도 검색 글 그대로');
+  ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
+  for (const w of [1000, 1093, 1288, 1440]) {
+    const q = await open(b, w); await q.click('[data-tab="find"]'); await q.waitForSelector('#fq');
+    await q.type('#fq', '파우치'); await sleep(150); await q.click('[data-fai]'); await sleep(600);
+    const box = await q.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth, w: m.width }; });
+    ok(!box.over && !q.errs.length, w + 'px 넘침 없음 · 오류 없음');
+    await q.evaluate(() => scrollTo(0, 0)); await q.screenshot({ path: path.join(OUT, '3_' + w + 'px.png'), fullPage: false });
+    await q.context().close();
+  }
+  await b.close();
+  console.log(`\n${pass} 통과 / ${fail} 실패`); process.exit(fail ? 1 : 0);
+})();
