@@ -187,7 +187,7 @@ function makeRows(d, day) {
     if (room in GROUP) tags.push('단체:' + GROUP[room]);
     else if (!d.groups.length && ['', 'FFFFFFFF', 'THEME0'].indexOf((r.grp_fill || '').toUpperCase()) < 0) tags.push('단체');
     if (THEME.has(room)) tags.push('테마');
-    if (/VIP|르씨엘/iu.test(memo)) tags.push('VIP');
+    if (/VIP(?!\s*린넨)|르씨엘/iu.test(memo)) tags.push('VIP');   // 12/4 소장님: 「VIP린넨」(회수 물품)은 VIP 방 아님 — 14시 우선 정비 X
     if (memo.includes('룸체인지') || memo.includes('룸체')) tags.push('룸체');
     if (memo.includes('당직')) tags.push('당직');
     let m = TIME_AFTER.exec(memo);
