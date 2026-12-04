@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.04-9';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.04-9';
-import * as PIN from './pin.js?v=2026.12.04-9';
-import { setupClose } from './close.js?v=2026.12.04-9';
-import { setupSupAtt } from './supatt.js?v=2026.12.04-9';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.04-9';
-import { setupHand } from './handatt.js?v=2026.12.04-9';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.04-9';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.04-9';
-import { setupMeal } from './meal.js?v=2026.12.04-9';
-import * as BD from './bday.js?v=2026.12.04-9';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.04-10';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.04-10';
+import * as PIN from './pin.js?v=2026.12.04-10';
+import { setupClose } from './close.js?v=2026.12.04-10';
+import { setupSupAtt } from './supatt.js?v=2026.12.04-10';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.04-10';
+import { setupHand } from './handatt.js?v=2026.12.04-10';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.04-10';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.04-10';
+import { setupMeal } from './meal.js?v=2026.12.04-10';
+import * as BD from './bday.js?v=2026.12.04-10';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.04-9';
+const VER = '2026.12.04-10';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -194,9 +194,9 @@ function statusItems(v) {
   else if (u && u.date === v.d) {
     if (u.state === 'done') add('ok', '오늘 배정표 반영 완료', hm(u.doneAt) + (u.who ? ' · ' + u.who : '') + (u.rooms ? ' · 객실 ' + u.rooms + '개' : ''));
     else if (u.state === 'wait') add(now - Number(u.at) > 4 * 60000 ? 'bad' : 'wait', now - Number(u.at) > 4 * 60000 ? '배정표 반영이 늦어요' : '배정표 시트에 넣는 중', hm(u.at) + ' 올림 · 중계 상태를 같이 보세요');
-    else add('bad', '오늘 배정표 반영 실패', String(u.msg || '') + ' — 정비 레포트에서 다시 올려 주세요');
+    else add('bad', '오늘 배정표 반영 실패', String(u.msg || '') + ' — 정비보고서에서 「📱 메이드 휴대폰 보내기」(보낸 뒤엔 「비상용 다시 보내기」)를 다시 눌러 주세요');
   } else if (u && u.date === v.tm) add('ok', '내일(' + md(v.tm) + ') 배정표까지 올림', hm(u.doneAt || u.at) + (u.who ? ' · ' + u.who : ''));
-  else add(H >= 7 ? 'bad' : 'wait', '오늘 정비보고서가 아직 안 올라왔어요', '정비 레포트 → 배정 → 정비보고서 올리기');
+  else add(H >= 7 ? 'bad' : 'wait', '오늘 배정이 아직 메이드 휴대폰에 안 갔어요', '📑 정비보고서 → 🧩 자동 배정 → 「📱 메이드 휴대폰 보내기」');
   // 더티 배분
   const sp = v.sup;
   if (sp && sp.__err) add('wait', '더티 배분 상태를 못 읽었어요', sp.__err);
