@@ -30,6 +30,13 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const baseOf = n => (QUOTA[n] != null ? QUOTA[n] : Math.min(BASE_DEF, HO[n] != null ? HO[n] : BASE_DEF));
   const STAGE = Object.keys(QUOTA).filter(n => QUOTA[n] < 8);
   const FAK = ['1807', '1808', '1809', '1810', '1811'], FAK_OWNER_MAX = 3;
+  // 12/4 소장님 형평성 (📊 PLT · 키즈 배정 현황과 같은 자료, assignui 가 계산해 넘김)
+  //   opts.plt = {이름: 누적 − 균등 기준(출근 고려)} → + 면 많이 한 분. 2901 고를 때 이번 달 횟수(hist) 대신 (±8회까지 · 1회 4점)
+  //   opts.kids = {이름: [12/5부터 키즈 횟수, 며칠 전에 했나(안 했으면 99)]} → 18층 담당(A키) 말고는 키즈 방 1실마다 (내 횟수 − 오늘 출근자 중 가장 적은 횟수) × KID_PEN (4회까지)
+  //     가벼운 벌점이라 층 하나 더 붙는 것(12)보다 2회 이상 차이 날 때만 옮김 — 동선이 크게 나빠지면 동선 우선 (하우스맨 부담 줄이기)
+  const PLTD = opts.plt && typeof opts.plt === 'object' ? opts.plt : null;
+  const KIDS = opts.kids && typeof opts.kids === 'object' ? opts.kids : null, KID_PEN = opts.kidPen != null ? opts.kidPen : 8;
+  const pltOf = n => Math.max(-8, Math.min(8, Number(PLTD[n]) || 0));
   const B_SUF = ['10', '11', '15', '16', '17'];
   const tick = opts.onProgress || (() => {});
 
@@ -54,6 +61,9 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   // 11/15 2인 1조 (부부): 두 분 합친 층 수로 셈 — 2개 층 이내가 좋고, 어쩔 수 없으면 3개 층까지 (4개 층은 큰 벌점). 짝의 담당 방은 내 방처럼 봄
   const MATE = {}, LEAD = {}, TEAM3 = opts.team3 != null ? opts.team3 : 250; const TEAM_ROY = opts.teamRoy != null ? opts.teamRoy : 120;
   (opts.teams || []).forEach(p => { const [a, b] = (Array.isArray(p) ? p : String(p).split(',')).map(s => String(s).trim()); if (a && b && a !== b && W[a] && W[b]) { MATE[a] = b; MATE[b] = a; LEAD[a] = true; } });
+  const kidOf = n => (KIDS && KIDS[n] ? Number(KIDS[n][0]) || 0 : 0);
+  const kidAgo = n => { const a = KIDS && KIDS[n] ? Number(KIDS[n][1]) : 99; return a >= 99 ? 0 : Math.max(0, 3 - a) * 0.5; };   // 같은 횟수면 최근에 한 분이 조금 뒤로 (3일 안 = 0.5~1.5점)
+  const KID_MIN = KIDS ? Math.min(...Object.keys(W).filter(n => n !== A_KEY[18]).map(kidOf).concat([99])) : 0;
   const owner = {};
   const floors = n => new Set(W[n].rooms.map(r => Math.floor(r / 100)));
   const rem = n => W[n].cap - W[n].load;
@@ -208,10 +218,10 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   if (p) { const n3 = /당직|H\/U|h\/u/.test((p.m1 || '') + (p.m2 || '')) ? 1 : 3;
     let c;
     if (!V2) {
-      c = PLT_OK.filter(n => W[n] && !W[n].rooms.some(r => ROYAL.includes(r)) && (floors(n).has(29) || floors(n).size < FLOOR_MAX)).sort((a, b) => (PREV2901.includes(a) ? 1 : 0) - (PREV2901.includes(b) ? 1 : 0) || (PLT_BLUE.includes(a) ? 0 : 1) - (PLT_BLUE.includes(b) ? 0 : 1) || (HIST[a] || 0) - (HIST[b] || 0) || floors(a).size - floors(b).size).slice(0, n3);
+      c = PLT_OK.filter(n => W[n] && !W[n].rooms.some(r => ROYAL.includes(r)) && (floors(n).has(29) || floors(n).size < FLOOR_MAX)).sort((a, b) => (PREV2901.includes(a) ? 1 : 0) - (PREV2901.includes(b) ? 1 : 0) || (PLT_BLUE.includes(a) ? 0 : 1) - (PLT_BLUE.includes(b) ? 0 : 1) || (PLTD ? pltOf(a) - pltOf(b) : (HIST[a] || 0) - (HIST[b] || 0)) || floors(a).size - floors(b).size).slice(0, n3);
     } else {
       // v2: 금지 없이 벌점 순서 — 로얄 2실 > 전날 > 파란 명단 아님 > 이번 달 횟수 > 로얄 1실 > 층 수. 가능자 명단이 모자라면 정량 없는 9 이상 분까지
-      const pen = n => (royalN(n) >= 4 ? 60 : royalN(n) >= 2 ? 30 : 0) + (PREV2901.includes(n) ? 40 : 0) + (PLT_BLUE.includes(n) ? 0 : 6) + (HIST[n] || 0) * 3 + (royalN(n) > 0 && royalN(n) < 2 ? 2 : 0) + floors(n).size * 0.5 + (!floors(n).has(29) && floors(n).size >= FLOOR_MAX ? 100 : 0) + (MATE[n] ? 8 : 0);
+      const pen = n => (royalN(n) >= 4 ? 60 : royalN(n) >= 2 ? 30 : 0) + (PREV2901.includes(n) ? 40 : 0) + (PLT_BLUE.includes(n) ? 0 : 6) + (PLTD ? pltOf(n) * 4 : (HIST[n] || 0) * 3) + (royalN(n) > 0 && royalN(n) < 2 ? 2 : 0) + floors(n).size * 0.5 + (!floors(n).has(29) && floors(n).size >= FLOOR_MAX ? 100 : 0) + (MATE[n] ? 8 : 0);
       const pool = PLT_OK.filter(n => W[n] && !(RQ_NO[n] && RQ_NO[n].has('plt')));
       c = pool.sort((a, b) => pen(a) - pen(b) || PLT_OK.indexOf(a) - PLT_OK.indexOf(b)).slice(0, n3);
       if (c.length < n3) {
@@ -320,6 +330,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
       Object.keys(RQ_SPLIT).forEach(f => { const k = rqSplitN(n, +f); if (k != null && k < 99) { const o = onF(n, +f); if (o > k) c += (o - k) * 200; } });
       const gm = rqGrpMax(n); if (gm != null) { const g = grpOf(n).g; if (g > gm) c += (g - gm) * RQ_GRP_PEN; } }
     if (lateN(n) > LATE_MAX) c += 100; if (fakN(n) > (n === A_KEY[18] ? FAK_OWNER_MAX : 1)) c += 300;
+    if (KIDS && n !== A_KEY[18]) { const k = fakN(n); if (k) c += k * (Math.min(4, kidOf(n) - KID_MIN) * KID_PEN + kidAgo(n)); }
     return c;
   }
   const pc = (a, b) => { const set = new Set([a, b]); if (MATE[a]) set.add(MATE[a]); if (MATE[b]) set.add(MATE[b]); let c = 0; set.forEach(n => { c += costOf(n); }); return c; };

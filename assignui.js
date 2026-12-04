@@ -3,11 +3,12 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.03-5';
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.03-5';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.04-11';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.04-11';
+import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.12.03-5';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.04-11';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -82,6 +83,28 @@ function carryPick(qty) {
 const unitOf = x => (ROYAL.includes(String(x.room)) ? 2 : /간단/.test(String(x.st)) ? 0.5 : 1);
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// 📊 PLT · 키즈 형평성 (12/4 소장님): 정비보고서 📊 창과 같은 자료 — meta/kplt(엑셀 지난 기록) + jbr/{날} 배정(12월~, 하루 요약은 이 브라우저에 보관해 다음엔 최근 며칠만 읽음)
+const KP_FROM = '2026-12';
+async function kpLoad() {
+  const K = window.KPLT; if (!K || !A) return;
+  let C = {}; try { C = JSON.parse(lsGet('kp_days') || '{}') || {}; } catch (e) { C = {}; }
+  const ks = Object.keys(C).sort(), since = ks.length ? H.addDays(ks[ks.length - 1], -3) : KP_FROM + '-01';
+  const [base, list] = await Promise.all([H.S.get('meta/kplt').catch(() => null), H.S.getQuery('jbr', [['date', '>=', since < KP_FROM + '-01' ? KP_FROM + '-01' : since]]).catch(() => [])]);
+  list.map(x => x.data).filter(d => d && d.r && /^\d{4}-\d{2}-\d{2}$/.test(d.date)).forEach(d => { C[d.date] = K.day(r => (d.r[r] || [])[1] || '', d.cards || []); });
+  lsSet('kp_days', JSON.stringify(C)); if (A) A.kp = { base: base || {}, days: C };
+}
+// 그 날 전날까지로 → { plt:{이름: 누적 − 균등 기준}, kids:{이름:[순번 횟수, 며칠 전]} } · 자료 없으면 null (엔진은 예전처럼 이번 달 횟수)
+function kpOpts() {
+  const K = window.KPLT; if (!K || !A || !A.kp) return null;
+  const up = H.addDays(A.date, -1), c = cfg(), days = {}; Object.keys(A.kp.days).forEach(d => { if (d < A.date) days[d] = A.kp.days[d]; });
+  const P = K.calc({ kind: 'plt', base: A.kp.base.plt, from: KP_FROM, days, pltOk: [].concat(c.royalOk || [], c.pltBlue || []), upTo: up, onDay: up });
+  const ex = c.aKey && c.aKey[18] ? [c.aKey[18]] : [], rf = K.ROT_FROM.kids;
+  const Kd = K.calc({ kind: 'kids', base: A.kp.base.kids, from: KP_FROM, days, ex, rotFrom: rf, upTo: up, onDay: up });
+  const plt = {}; P.rows.forEach(r => { plt[r.n] = Math.round((r.cum - r.fair) * 100) / 100; });
+  const dd = d => Math.round((Date.parse(A.date) - Date.parse(d)) / 864e5);
+  const kids = {}; Kd.rows.forEach(r => { kids[r.n] = [r.rot, r.last ? dd(r.last) : 99]; });
+  return { plt, kids };
+}
 
 export async function openAssign(hub, o) {
   H = hub;
@@ -106,6 +129,7 @@ export async function openAssign(hub, o) {
   const last = hist.filter(x => x.date < A.date).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   A.prev = last ? last.names.join(', ') : '';
   buildRows(); draw();
+  kpLoad().catch(() => {});
 }
 function close() { const b = document.getElementById('asp'); if (b) b.remove(); document.body.classList.remove('sb-lock'); if (A && A.worker) A.worker.terminate(); A = null; }
 // 담당표·정량 (11/13 설정 화면): meta/assign.cfg 가 있으면 그것, 없으면 엔진 기본값(DEF_CFG). 예전 meta/assign.quota 도 이어받음
@@ -435,7 +459,8 @@ function run(again) {
     draw();
   };
   w.onerror = e => { if (!A) return; A.worker = null; A.running = false; A.err = '배정 계산을 못 했어요: ' + (e.message || e); draw(); };
-  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip) }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
+  const kp = kpOpts();
+  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, plt: kp ? kp.plt : undefined, kids: kp ? kp.kids : undefined, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip) }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
   A.input = input;   // 📝 배정 의견 · asg_days 에 같이 남김 (나중에 같은 계산을 다시 돌려 보려고)
   w.postMessage(input);
 }
