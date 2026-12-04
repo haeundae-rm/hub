@@ -22,7 +22,10 @@ const md = d => +d.slice(5, 7) + '/' + +d.slice(8);
 const WORK = ['A', 'E', 'C', 'B', 'D'];
 
 // 엑셀 리디자인본 값이 처음 기본값 (한 번 고치면 그 값이 다음 날로 이어짐)
-const DEF = { to: 75, hkTo: 11, paTo: 13, paHy: 13, paIn: 10, snTo: 8, snHy: 8, snIn: 6, std: 9, rmLo: 0, rmTr: 0 };
+const DEF = { paHy: 13, paIn: 10, snHy: 8, snIn: 6, std: 9, rmLo: 0, rmTr: 0 };
+// TO 고정 (12/4 소장님): 사우나 8 · 미화 13 · 룸메이드 45 · 하우스맨 11 = 총 77 — 수정 칸 없음 (바뀌면 여기만 고침)
+const TO = { hkTo: 11, paTo: 13, snTo: 8, rmTo: 45 };
+const TO_ALL = TO.hkTo + TO.paTo + TO.snTo + TO.rmTo;
 const CARRY = Object.keys(DEF);
 const TEXT = ['n1', 'nHk', 'nPa', 'nSn', 'nRm', 'nSup', 'tIn', 'tCl', 'tEt'];
 const PCT = ['occ', 'r15'];
@@ -39,7 +42,8 @@ export function start(c) {
   el.addEventListener('click', onClick);
   el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } }, false);
   // 12/4 소장님: 출근 인원 등을 치는 순간 인당(평균 정비) · 합계가 바로 다시 계산되게 (저장 전에도). 글 칸(비고)은 그대로
-  el.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k && !TEXT.includes(k)) redraw(); });
+  //   12/4 소장님 「출근 10 → 인당 89」: 치는 도중 화면 전체를 다시 그리면 휴대폰 · 한글 입력기에서 첫 글자 뒤 칸이 바뀌어 「1」만 들어가는 일 → 입력 칸은 그대로 두고 숫자 글자만 바꿈
+  el.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k && !TEXT.includes(k)) live(); });
   window.addEventListener('resize', fit);
   redraw();
 }
@@ -113,23 +117,23 @@ function paper(ds) {
   const C = k => carry(ds, k);
   const n0 = v => (v == null ? 0 : v);
   const hyAll = n0(hkHy) + C('paHy') + C('snHy') + n0(rmHy), inAll = n0(hkIn) + C('paIn') + C('snIn') + n0(rmIn);
-  const inTo = C('hkTo') + C('paTo') + C('snTo');
+  const inTo = TO.hkTo + TO.paTo + TO.snTo;
   const w = dow(ds);
   let h = '<div class="un-hd"><div><small>HANWHA RESORT HAEUNDAE · 객실과</small><h1>일일 업무 보고</h1><p>인원 및 객실정비 현황</p></div>' +
     '<div class="un-dt"><b class="num">' + ds.slice(5).replace('-', '.') + '</b><span>' + ds.slice(0, 4) + ' · ' + WD[w] + '요일</span></div></div>';
   // 01
   const n1 = raw(ds, 'n1');
   h += sec('01', '전체 인원 현황') + '<div class="un-kpi">' +
-    [['TO', cell(ds, 'to', C('to'), { lbl: '전체 TO' })], ['현원', '<span class="v">' + hyAll + '</span>'], ['출근', '<span class="v">' + inAll + '</span>'], ['휴무 · 연차', '<span class="v">' + (hyAll - inAll) + '</span>'],
+    [['TO', '<span class="v">' + TO_ALL + '</span>'], ['현원', '<span class="v">' + hyAll + '</span>'], ['출근', '<span class="v">' + inAll + '</span>'], ['휴무 · 연차', '<span class="v">' + (hyAll - inAll) + '</span>'],
       ['출근율', '<span class="v gd">' + (hyAll ? Math.round(inAll / hyAll * 1000) / 10 : 0) + '<i>%</i></span>']].map(x => '<div><small>' + x[0] + '</small>' + x[1] + '</div>').join('') + '</div>' +
-    '<p class="un-sub">TO 구성 &nbsp;인도급 <b>' + inTo + '</b>명 · 유닛 <b>' + (C('to') - inTo) + '</b>명</p>' +
+    '<p class="un-sub">TO 구성 &nbsp;인도급 <b>' + inTo + '</b>명 · 유닛 <b>' + TO.rmTo + '</b>명</p>' +
     (edit || has(n1) ? '<div class="un-note"><span>비고</span><div>' + tcell(ds, 'n1', '전체 인원 비고') + '</div></div>' : '');
   // 02 인도급
   const rows = [['H/K', 'hk', 'hkTo', 'hkHy', 'hkIn', 'nHk'], ['P/A', 'pa', 'paTo', 'paHy', 'paIn', 'nPa'], ['S/N', 'sn', 'snTo', 'snHy', 'snIn', 'nSn']];
   const vHy = r => (r[1] === 'hk' ? hkHy : C(r[3])), vIn = r => (r[1] === 'hk' ? hkIn : C(r[4]));
   const showN2 = edit || rows.some(r => has(raw(ds, r[5])));
   h += sec('02', '인도급') + '<table class="un-t"><thead><tr><th class="l">구분</th><th>TO</th><th>현원</th><th>출근</th><th>휴무 · 연차</th>' + (showN2 ? '<th class="nt">비고</th>' : '') + '</tr></thead><tbody>' +
-    rows.map(r => '<tr><th class="l"><i class="dot ' + r[1] + '"></i>' + r[0] + '</th><td>' + cell(ds, r[2], C(r[2]), { lbl: r[0] + ' TO' }) + '</td><td>' + cell(ds, r[3], f0(vHy(r)), { lbl: r[0] + ' 현원' }) + '</td><td>' + cell(ds, r[4], f0(vIn(r)), { lbl: r[0] + ' 출근' }) + '</td><td><span class="v">' + (vHy(r) == null || vIn(r) == null ? '–' : vHy(r) - vIn(r)) + '</span></td>' + (showN2 ? '<td class="nt">' + tcell(ds, r[5]) + '</td>' : '') + '</tr>').join('') +
+    rows.map(r => '<tr><th class="l"><i class="dot ' + r[1] + '"></i>' + r[0] + '</th><td>' + '<span class="v">' + TO[r[2]] + '</span>' + '</td><td>' + cell(ds, r[3], f0(vHy(r)), { lbl: r[0] + ' 현원' }) + '</td><td>' + cell(ds, r[4], f0(vIn(r)), { lbl: r[0] + ' 출근' }) + '</td><td><span class="v">' + (vHy(r) == null || vIn(r) == null ? '–' : vHy(r) - vIn(r)) + '</span></td>' + (showN2 ? '<td class="nt">' + tcell(ds, r[5]) + '</td>' : '') + '</tr>').join('') +
     '<tr class="un-tot"><th class="l">소계</th><td>' + inTo + '</td><td>' + rows.reduce((a, r) => a + n0(vHy(r)), 0) + '</td><td>' + rows.reduce((a, r) => a + n0(vIn(r)), 0) + '</td><td>' + rows.reduce((a, r) => a + n0(vHy(r)) - n0(vIn(r)), 0) + '</td>' + (showN2 ? '<td class="nt"></td>' : '') + '</tr></tbody></table>';
   // 03 유닛
   const std = C('std'), lo = C('rmLo'), tr = C('rmTr'), showN3 = edit || has(raw(ds, 'nRm'));
@@ -181,6 +185,16 @@ function redraw() {
     '<div class="un-wrap"><div id="unPaper" class="un-p' + (edit ? ' edit' : '') + '">' + paper(day) + '</div></div>';
   fit();
   if (keep) { const x = el.querySelector('[data-ds="' + keep.ds + '"][data-k="' + keep.k + '"]'); if (x) { x.focus(); try { x.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+}
+// 입력 칸 · 글 칸은 건드리지 않고, 계산된 숫자 글자만 새 값으로 (같은 틀이라 순서대로 맞춰 봄)
+function live() {
+  collect();
+  const p = document.getElementById('unPaper'); if (!p) return;
+  const t = document.createElement('div'); t.innerHTML = paper(day);
+  const texts = root => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentNode.closest('textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) }), L = []; let n; while ((n = w.nextNode())) L.push(n); return L; };
+  const A = texts(p), B = texts(t);
+  if (A.length !== B.length) { redraw(); return; }
+  A.forEach((n, i) => { if (n.nodeValue !== B[i].nodeValue) n.nodeValue = B[i].nodeValue; });
 }
 function fit() { const p = document.getElementById('unPaper'); if (p) p.classList.toggle('narrow', p.clientWidth < 600); }
 

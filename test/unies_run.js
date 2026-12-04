@@ -77,6 +77,13 @@ const txt = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' '
     // ③ 수정
     await p.click('[data-un="edit"]'); await sleep(200);
     ok(await p.locator('#unPaper input').count() > 10, '✏ 수정 → 칸이 입력으로');
+    { const tu = add(MON, 1), sel = '[data-ds="' + tu + '"][data-k="ppl"]', h0 = await p.locator(sel).evaluate(e => { e.__keep = 1; return 1; });
+      await p.click(sel); await p.keyboard.type('10', { delay: 80 }); await sleep(150);
+      const same = await p.locator(sel).evaluate(e => e.__keep === 1 && document.activeElement === e);
+      const av = (await p.locator('.un-t.wk tbody tr').nth(4).locator('td').nth(1).innerText()).trim(), nn = +(await p.locator('.un-t.wk tbody tr').nth(1).locator('td').nth(1).innerText());
+      ok(same && await p.inputValue(sel) === '10' && av === String(Math.round(nn / 10 * 10) / 10), '화요일 출근 「10」 한 글자씩 → 칸은 그대로(커서 유지) · 인당 ' + av + ' (= ' + nn + ' ÷ 10)');
+      await p.fill(sel, ''); await sleep(100); }
+    ok(await p.locator('[data-k$="To"],[data-k="to"]').count() === 0 && /TO 77/.test(await txt(p, '.un-kpi')) && /인도급 32명 · 유닛 45명/.test(await txt(p, '.un-sub')), 'TO 고정 77 (사우나 8 · 미화 13 · 룸메이드 45 · 하우스맨 11) — 수정 칸 없음');
     await p.fill('[data-ds="' + TODAY + '"][data-k="ppl"]', String(k - 2));
     { const av0 = (await p.locator('.un-t.wk tbody tr').nth(4).locator('td.on').innerText()).trim();
       ok(av0 === String(Math.round(n / (k - 2) * 10) / 10) && new RegExp('출근 ' + (expHkIn + 10 + 6 + k - 2)).test(await txt(p, '.un-kpi')), '저장 전에도 치는 순간 평균 정비(' + av0 + ') · 01 출근이 다시 계산'); }
