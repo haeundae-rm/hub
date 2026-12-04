@@ -234,9 +234,12 @@ const asp = p => p.innerText('#asp');
   await p.click('#mpop [data-mpv="와인잔"]'); await sleep(300); ok((await mm('513'))[0] === '회수(다리미·와인잔)' && (await mm('514'))[0] === '회수(와인잔)', '여러 방 와인잔 → 513 회수(다리미·와인잔) · 514 회수(와인잔) (방마다 다른 것 그대로)');
   await p.click('#mpop [data-mpv="와인잔"]'); await sleep(300); ok((await mm('513'))[0] === '회수(다리미)' && (await mm('514'))[0] === '', '다시 누르면 두 방 모두 와인잔만 빠짐');
   await p.keyboard.press('Escape');
-  console.log('⑧-3 12/4 단추 추가: 시설 6개 · 악취 쉰내');
+  console.log('⑧-3 12/4 단추 추가: 시설 6개 · 악취 쉰내 · 「연고」 빼기 · 화장품냄새 → 화장품');
+  await p.evaluate(() => localStorage.setItem('jbr_smell', JSON.stringify(['연고', '페인트', '화장품냄새'])));
   await cell('515').click(); await sleep(100); await p.click('[data-memo="악취"]'); await sleep(150);
-  ok((await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent))).includes('쉰내'), '악취 창에 「쉰내」');
+  { const cs = await p.$$eval('#mpop .mpc button', bs => bs.map(b => b.textContent));
+    ok(cs.join() === '담배,생선,음식,하수구,향수,화장품,락스,쉰내,페인트', '악취 단추 = 화장품 · 쉰내 · 최근 「페인트」, 「연고」 · 「화장품냄새」 없음 (' + cs.join() + ')');
+    ok(await p.evaluate(() => localStorage.getItem('jbr_smell')) === '["페인트"]', '저장된 최근 목록에서도 「연고」 지움'); }
   await p.click('#mpop [data-mpv="쉰내"]'); await sleep(300); ok((await doc0('515'))[2] === '악취(쉰내)', '쉰내 → 악취(쉰내)');
   await cell('515').click(); await sleep(100); if (!(await p.locator('.c.sel').count())) { await cell('515').click(); await sleep(100); }
   await p.click('[data-memo="시설"]'); await p.click('#mpop [data-mpv="샤워부스 선반"]'); await sleep(250); await p.click('#mpop [data-mpv="변기막힘"]'); await sleep(300);

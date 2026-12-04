@@ -449,7 +449,8 @@ function parseHM(v) {
   if (h < 6 || h > 23) return null; return { h, mi };
 }
 const hmText = o => (o.h < 12 ? '오전 ' + o.h : o.h === 12 ? '낮 12' : '오후 ' + (o.h - 12)) + '시' + (o.mi ? ' ' + o.mi + '분' : '') + ' (' + ('0' + o.h).slice(-2) + ':' + ('0' + o.mi).slice(-2) + ')';
-const SMELLS = ['담배', '생선', '음식', '하수구', '향수', '화장품냄새', '락스', '쉰내'];   // 11/28 소장님 변경 · 12/4 쉰내
+const SMELLS = ['담배', '생선', '음식', '하수구', '향수', '화장품', '락스', '쉰내'];   // 11/28 소장님 변경 · 12/4 쉰내 · 화장품냄새 → 화장품
+const SMELL_DROP = ['연고', '화장품냄새'];   // 12/4 소장님: 「연고」(전에 이 컴퓨터에서 직접 쓴 냄새라 최근 단추로 남아 있던 것) 빼기 · 옛 이름 「화장품냄새」도
 // 11/29 소장님: 시설 · 회수도 악취처럼 누르는 단추 (메모 칸은 그대로) → 「시설(전등)」 「회수(다리미)」
 const FACS = ['전등', '영선', '걸레받이', '비데', '샤워기', '하수구캡', '팝업고장', '샤워부스 선반', '변기막힘', '냉장고문', '세면대', '싱크대'], PICKUPS = ['VIP린넨', '온수매트', '다리미', '아기욕조', '아기의자', '추가이불', '와인잔'];
 const memoKind = m => { m = String(m || ''); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
@@ -1177,7 +1178,7 @@ function drawMpop(btn) {
   if (mul) curV = '';   // 여러 개: 칸은 더할 것만 (지금 들어간 것은 ✓ 단추로)
   if (mpop.kind === '우선' && !curV && prCur()) curV = prCur().until || '';
   if (mpop.kind === '늦은퇴실') { const l = ltCur(); curV = l && l.at ? l.at : ''; }
-  let rec = []; try { rec = JSON.parse(localStorage.getItem('jbr_smell') || '[]'); } catch (e) {}
+  let rec = []; try { rec = JSON.parse(localStorage.getItem('jbr_smell') || '[]'); const r2 = rec.filter(x => !SMELL_DROP.includes(x)); if (r2.length !== rec.length) { rec = r2; localStorage.setItem('jbr_smell', JSON.stringify(rec)); } } catch (e) {}
   const base = mpop.kind === '시설' ? FACS : PICKUPS, extra = mul ? [...new Set(picked.flat())].filter(x => !base.includes(x)) : [];
   const chips = mpop.kind === '악취' ? SMELLS.concat(rec.filter(x => !SMELLS.includes(x))).slice(0, 11) : mul ? base.concat(extra) : mpop.kind === '우선' ? PRIO_CHIPS : mpop.kind === '늦은퇴실' ? ['11시', '12시', '13시', '14시', '15시'] : [];
   const multi = mpop.kind === '룸체' && mpop.idx.length > 1;
@@ -1248,7 +1249,7 @@ function mpSave(how, val) {
   if (how === 'del') v = '';
   if (kind === '우선' && v) { const o = parseHM(v); if (!o) { toast('시간을 못 읽었어요'); return; } v = o.h + '시' + (o.mi ? ' ' + o.mi + '분' : ''); pHM = ('0' + o.h).slice(-2) + ':' + ('0' + o.mi).slice(-2);
     noti = pHM; }   // 11/28 소장님: 우선정비는 단추 하나 — 늘 🟠 우선정비로 등록 (메이드 휴대폰 알림)
-  if (how === 'ok' && kind === '악취' && v && !SMELLS.includes(v)) { try { const rec = JSON.parse(localStorage.getItem('jbr_smell') || '[]').filter(x => x !== v); rec.unshift(v); localStorage.setItem('jbr_smell', JSON.stringify(rec.slice(0, 4))); } catch (e) {} }
+  if (how === 'ok' && kind === '악취' && v && !SMELLS.includes(v) && !SMELL_DROP.includes(v)) { try { const rec = JSON.parse(localStorage.getItem('jbr_smell') || '[]').filter(x => x !== v); rec.unshift(v); localStorage.setItem('jbr_smell', JSON.stringify(rec.slice(0, 4))); } catch (e) {} }
   const text = how === 'raw' ? v : how === 'del' ? '' : !v || (kind === '룸체' && idx.length > 1) ? kind : kind === '룸체' ? '룸체→' + v : kind === '우선' ? '우선 ' + v + '까지' : kind + '(' + v + ')';
   let moved = 0, idx2 = idx, skipU = 0;
   if (kind === '우선' && text) { const d0 = R(); idx2 = idx.filter(i => canPrio(d0.rooms[i]) || (d0.rooms[i] && d0.rooms[i].st === '2')); skipU = idx.length - idx2.length;   // 연박 · 공실엔 우선 메모도 안 붙임 (재실 2 는 메모만)
