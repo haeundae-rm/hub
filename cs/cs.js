@@ -1,6 +1,6 @@
 // hub/cs/cs.js — 👥 미화 · 사우나 근무자 앱 첫 화면 (12/5 소장님: 별도 앱 · 공통 4자리)
 import * as DB from '../../rm/app/store.js';
-import * as CR from '../misched/crew.js?v=2026.12.05-16';
+import * as CR from '../misched/crew.js?v=2026.12.05-18';
 
 const $ = id => document.getElementById(id);
 document.getElementById('crewCss').textContent = CR.CREW_CSS;
@@ -34,7 +34,7 @@ async function go() {
   const r = await CR.join(v);
   st.busy = false;
   if (r === true) { drawMenu(); return; }
-  st.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 반장님께 다시 확인해 주세요.'; drawIn();
+  st.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawIn();
 }
 $('main').addEventListener('click', async e => {
   if (e.target.id === 'crewGo') go();
