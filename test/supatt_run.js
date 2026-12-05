@@ -50,7 +50,7 @@ async function open(b, opt) {
   p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load|404/.test(m.text())) p.errs.push(m.text()); });
   await p.goto(BASE + 'hub/');
   await p.waitForSelector('#pw'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
-  await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(400);
+  await p.waitForFunction(() => document.querySelector('.hb-row, .hm-tile, .hm-sec')); await sleep(400);
   await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
   await p.click('[data-cmenu="sup"]'); await sleep(200);   // 12/1 결산 = 항목 목록
   await p.waitForSelector('table.sa-t', { timeout: 8000 });   // 12/1: 들어오면 바로 지난달 표 (만들기 단추 없이)

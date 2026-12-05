@@ -74,7 +74,7 @@ async function open(browser, vp, kind, hash, who) {
   p.on('dialog', d => d.accept());
   await p.goto(BASE + 'hub/' + (hash || ''));
   await p.waitForSelector('#pw'); if (who) await p.click('[data-who="' + who + '"]'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
-  await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec'));
+  await p.waitForFunction(() => document.querySelector('.hb-row, .hm-tile, .hm-sec'));
   await sleep(600);
   return p;
 }
@@ -85,7 +85,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
   console.log('① 휴대폰 첫 화면 (할 일 있음)');
   let p = await open(b, phone, 'busy');
-  const tiles = await p.locator('.hm-tile').allInnerTexts();
+  const tiles = await p.locator('.hb-row').allInnerTexts();
   ok(tiles.length === 13, '업무 버튼 13개 (📑 정비보고서 · 🗓️ 룸메이드 스케줄 더함): ' + tiles.map(t => t.split('\n').find(x => /[가-힣]/.test(x) && !/^(승인|입사|퇴사일|확인|\d)/.test(x))).join(', '));
   const todo = await p.locator('.hm-todo li').allInnerTexts();
   ok(todo.some(t => /승인 대기 2건/.test(t)), '할 일: 휴가신청서 승인 대기 2건 (지운 것·승인된 것 빼고)');
@@ -94,7 +94,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(todo.some(t => /중계 멈춤/.test(t)), '할 일: 시트 중계 멈춤');
   ok(todo.some(t => /더티 지원 필요 1명/.test(t) && /메이드4/.test(t)), '할 일: 방이 늘어 더티 지원 필요 1명 (레포트 방 변경)');
   ok(!(await p.evaluate(() => [...document.querySelectorAll('.hm-todo li')].some(li => /정상/.test(li.innerText)))), '정상 항목은 첫 화면에 안 나옴');
-  ok(/승인 2/.test(await p.locator('.hm-tile[href="./leave/"]').innerText()), '연차 버튼에 승인 2 표시');
+  ok(/승인 2/.test(await p.locator('.hb-row[href="./leave/"]').innerText()), '연차 버튼에 승인 2 표시');
   const r0 = await p.evaluate(() => window.__reads);
   ok(!(await p.evaluate(() => /더티/.test(document.querySelector('main').innerText.replace(/더티 배분 · 활동판|더티 배분이|더티 배분 만들기|더티 지원 필요[^\n]*/g, '')))), '첫 화면에서 더티 칸 안 그림');
   const bdt = await p.locator('.hm-bday').innerText().catch(() => '');
@@ -119,7 +119,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await shot(p, '3_오늘정비_더티활동.png');
   console.log('③ 휴대폰 뒤로 → 첫 화면');
   await p.goBack(); await sleep(300);
-  ok(await p.locator('.hm-tile').count() === 13 && !/#/.test(p.url().replace(BASE + 'hub/', '')), '뒤로 한 번에 첫 화면 (탭 이동은 기록 안 쌓임)');
+  ok(await p.locator('.hb-row').count() === 13 && !/#/.test(p.url().replace(BASE + 'hub/', '')), '뒤로 한 번에 첫 화면 (탭 이동은 기록 안 쌓임)');
   await p.click('[data-go="people"]'); await sleep(300);
   ok(await p.locator('.pn-bg').count() === 1 && /비밀번호 정하기/.test(await p.innerText('.pn-bg')), '🔒 처음: 화면 비밀번호 정하기');
   await pin(p, ['1234', '1235']); ok(/달라요/.test(await p.innerText('.pn-bg')), '두 번 다르면 다시');
@@ -138,7 +138,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(ro && !ro.hide.includes('새보조') && ro.hide.includes('퇴보조'), '숨겨 있던 이름 다시 보이고, 퇴사는 뺌 ' + JSON.stringify(ro && ro.hide));
   await p.click('[data-sb="close"]').catch(() => {}); await sleep(300);
   await p.click('[data-home]'); await sleep(300);
-  ok(await p.locator('.hm-tile').count() === 13, '‹ 버튼 → 첫 화면');
+  ok(await p.locator('.hb-row').count() === 13, '‹ 버튼 → 첫 화면');
   for (const [g, re] of [['quality', /인스펙션[\s\S]*VOC/], ['field', /공지 확인[\s\S]*휴대폰 오류[\s\S]*오늘 1건/], ['apps', /정비 레포트[\s\S]*정비 지원/]]) {
     await p.click('[data-go="' + g + '"]'); await sleep(250);
     ok(re.test(await p.innerText('main')), g + ' 안쪽 내용');
@@ -192,7 +192,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await shot(p, '9_현장관리.png');
   await p.click('[data-rmclose]'); await sleep(200);
   await p.click('[data-home]'); await sleep(200);
-  ok(/오류 1/.test(await p.locator('.hm-tile[data-go="field"]').innerText()), '현장 관리 버튼에 오류 1');
+  ok(/오류 1/.test(await p.locator('.hb-row[data-go="field"]').innerText()), '현장 관리 버튼에 오류 1');
   console.log('⑦ 📢 공지 올리기 (현장 관리)');
   await p.click('[data-go="field"]'); await p.waitForFunction(() => /시험 공지/.test((document.getElementById('ntcard') || {}).innerText || ''), null, { timeout: 4000 }).catch(() => {});
   ok(/시험 공지[\s\S]*기존 앱에서 올림/.test(await p.innerText('#ntcard')), '기존 공지는 보기만 (고치기 버튼 없음)');
@@ -241,8 +241,8 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(/인사 화면 비밀번호/.test(await p.innerText('.pn-bg')), '30분 지나면 다시 물음');
   await pin(p, ['9999']); await p.waitForFunction(() => /맞지/.test(document.querySelector('.pn-err').innerText), null, { timeout: 3000 }).catch(() => {}); ok(/맞지 않아요\. \(1\/5\)/.test(await p.innerText('.pn-bg')), '틀리면 막음 (1/5)');
   await p.click('.pn-no'); await sleep(200);
-  ok(!/#people/.test(p.url()) && await p.locator('.hm-tile').count() === 13, '취소하면 첫 화면 그대로');
-  const [req] = await Promise.all([p.waitForSelector('.pn-bg'), p.click('.hm-tile[href="./leave/"]')]);
+  ok(!/#people/.test(p.url()) && await p.locator('.hb-row').count() === 13, '취소하면 첫 화면 그대로');
+  const [req] = await Promise.all([p.waitForSelector('.pn-bg'), p.click('.hb-row[href="./leave/"]')]);
   ok(/연차 · 근무 화면 비밀번호/.test(await p.innerText('.pn-bg')) && /hub\/(#.*)?$/.test(p.url()), '연차·근무 버튼도 물음 (넘어가기 전)');
   await p.click('.pn-no'); await sleep(200);
   await p.goto(BASE + 'hub/#people'); await sleep(900); await keep();
@@ -274,7 +274,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await p.click('[data-actclose]'); await sleep(300);
   ok(await p.locator('#actp').count() === 0, '✕ 로 닫힘');
   await p.click('[data-home]'); await sleep(300);
-  ok(await p.locator('.hm-tile').count() === 13, '첫 화면으로');
+  ok(await p.locator('.hb-row').count() === 13, '첫 화면으로');
   ok(/모두 정상/.test(await p.innerText('main')), '할 일 없으면 "모두 정상" 한 줄');
   await shot(p, '6_첫화면_모두정상.png');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
@@ -422,7 +422,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
   console.log('⑨ 하우스키퍼 공용 계정 (허브)');
   p = await open(b, phone, 'busy', '', 2);
-  const ht = await p.locator('.hm-tile').allInnerTexts();
+  const ht = await p.locator('.hb-row').allInnerTexts();
   ok(ht.length === 9 && !ht.some(t => t.split('\n').some(l => /^(인사|룸메이드 연차 · 근무|결산|룸메이드 스케줄)$/.test(l.trim()))), '하우스키퍼: 인사 · 연차 · 결산 버튼 없음 (' + ht.length + '개)');
   ok(/하우스키퍼/.test(await p.innerText('#today')), '머리 줄에 하우스키퍼');
   const htodo = await p.innerText('main');
@@ -431,7 +431,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await p.goto(BASE + 'hub/#hk'); await sleep(900);
   ok(await p.locator('a.go[href="./sched/view.html"]').count() === 1 && await p.locator('a.go[href="./sched/"]').count() === 0, '하우스키퍼 칸: 근무 스케줄 보기만 (편성 칸 없음)');
   await p.goto(BASE + 'hub/#people'); await sleep(900);
-  ok(await p.locator('.hm-tile').count() === 9 && !/입퇴사 진행|비밀번호가 필요/.test(await p.innerText('main')), '주소로 #people → 첫 화면');
+  ok(await p.locator('.hb-row').count() === 9 && !/입퇴사 진행|비밀번호가 필요/.test(await p.innerText('main')), '주소로 #people → 첫 화면');
   await p.goto(BASE + 'hub/sched/#2026-12'); await sleep(1500);
   ok(/\/sched\/view\.html#2026-12$/.test(p.url()) && !(await p.locator('#gen').count()), '하우스키퍼가 편성 주소로 들어오면 보기 화면으로 넘어감 (자동 편성 버튼 없음)');
   await p.goto(BASE + 'hub/'); await sleep(900);
@@ -482,10 +482,10 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   console.log('⑪ 소장 확인');
   const ctxN = JSON.parse(await p.evaluate(() => sessionStorage.getItem('fx')));
   p = await open(b, phone, 'calm');
-  await fx(ctxN); await p.reload(); await p.waitForSelector('.hm-tile'); await sleep(700);
+  await fx(ctxN); await p.reload(); await p.waitForSelector('.hb-row'); await sleep(700);
   const bt = await p.innerText('main');
   ok(new RegExp('야간 보고서 .* 밤 확인 대기[\\s\\S]*발주 필요: 비누').test(bt), '허브 할 일: 야간 보고서 확인 대기 · 발주 필요: 비누');
-  ok(/확인 1/.test(await p.locator('.hm-tile[data-go="hk"]').innerText()), '하우스키퍼 칸에 확인 1');
+  ok(/확인 1/.test(await p.locator('.hb-row[data-go="hk"]').innerText()), '하우스키퍼 칸에 확인 1');
   await p.goto(BASE + 'hub/night/#' + ND);
   await p.waitForSelector('[data-ok="소장"]', { timeout: 6000 });
   ok(await p.locator('[data-ok]').count() === 1, '소장은 소장 칸에만 확인 버튼');
