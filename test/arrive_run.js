@@ -62,8 +62,10 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.click('.arrb [data-arr]'); await sleep(200); await p.click('[data-arrt="HTL"]'); await p.keyboard.press('Control+A'); await p.keyboard.type('8');
     await p.evaluate(() => window.JBR.redraw()); await sleep(200); await p.keyboard.type('0');
     ok(await p.inputValue('[data-arrt="HTL"]') === '80', '치는 중 화면이 다시 그려져도 친 숫자 그대로 · 이어서 침 (80)');
-    await p.keyboard.press('Enter'); await sleep(400);
-    ok(/HTL 부족 10/.test(await p.locator('.arrb').innerText()), 'Enter = 저장 → HTL 80 − 공실 70 = 부족 10');
+    await p.keyboard.press('Enter'); await sleep(150);
+    ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.arrt) === 'HTP', 'Enter = 아래 칸(HTP)으로 (12/5)');
+    await p.click('[data-arrsave]'); await sleep(400);
+    ok(/HTL 부족 10/.test(await p.locator('.arrb').innerText()), '저장 → HTL 80 − 공실 70 = 부족 10');
     ok(await p.locator('.c.sel, .c.cur').count() >= 0 && await p.evaluate(() => document.querySelectorAll('.c[data-i]').length) > 400, 'Backspace · 숫자 치는 동안 격자 단축키 안 먹음 (입력 칸)');
     await p.screenshot({ path: OUT + '/2_띠_1440.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
     await p.click('.cards .arb'); await sleep(200);
@@ -73,6 +75,23 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     ok(await p.locator('.arrb').count() === 0, '새로 열어도 숨긴 채 (이 PC 에 기억)');
     await p.click('.cards .arb'); await sleep(200);
     ok(!p.errs.length, '오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
+  // 12/5 소장님: 한화 전산 「정비현황」 순서대로 칸 · Enter 로 아래로 · 소계 자동 (예: 5,64,1,9,83,3,2,155,2,2,0,0,2,2 = 330)
+  const ORD = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'], VAL = [5, 64, 1, 9, 83, 3, 2, 155, 2, 2, 0, 0, 2, 2];
+  for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
+    await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
+    const order = await p.$$eval('[data-arrt]', L => L.map(x => x.dataset.arrt));
+    ok(order.slice(0, 14).join() === ORD.join(), W + 'px 칸 순서 = 전산 순서 ' + order.join(' '));
+    ok(await p.evaluate(() => document.activeElement.dataset.arrt) === 'FAK', '열면 맨 위 FAK 칸에 바로 커서');
+    for (const v of VAL.slice(0, -1)) { await p.keyboard.type(String(v)); await p.keyboard.press('Enter'); await sleep(30); }
+    await p.keyboard.type('2'); await sleep(100);
+    ok(await p.inputValue('[data-arrt="HTL"]') === '155' && await p.inputValue('[data-arrt="RYL"]') === '2', '숫자 치고 Enter 만으로 FAK → RYL 까지 내려감');
+    ok(await p.locator('#arrsum').innerText() === '330', '소계 자동 330 (전산 소계와 같음)');
+    const ap = await p.locator('.apop').boundingBox(); ok(ap.x >= 0 && ap.x + ap.width <= W + 1, W + 'px 입력 상자가 화면 안');
+    await p.screenshot({ path: OUT + '/7_전산순서_' + W + 'px.png', clip: { x: 0, y: Math.max(0, ap.y - 40), width: W, height: Math.min(1000, ap.height + 60) } });
+    await p.keyboard.press('Enter'); await sleep(400);
+    { const n = await p.locator('.apop').count(), w = n ? '' : await p.locator('.arrb').innerText(); ok(!n && /도착 330/.test(w), '마지막 RYL 에서 Enter = 저장 → 띠 「도착 330」'); ok(!/RY 부족/.test(w), 'RY2 가 RY 로 잘못 읽히지 않음'); }
+    if (W === 1440) await p.screenshot({ path: OUT + '/8_저장뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+    ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W); await enter(p);
     const bx = await p.locator('.arrb').boundingBox(); ok(bx && bx.x >= 0 && bx.x + bx.width <= W + 1, W + 'px 띠가 화면 안');
     await p.screenshot({ path: OUT + '/3_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(1000, bx.y + bx.height + 260) } });
