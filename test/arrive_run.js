@@ -104,7 +104,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const top = await p.locator('#arrTop').innerText();
     ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && /HTL\s*−109/.test(top) && /FAQ\s*−60/.test(top) && /FOR\s*−54/.test(top) && /\+8/.test(top), '띠 닫아도 머리줄에 부족 큰 3타입 + 「+8」: ' + top.replace(/\s+/g, ' '));
     const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#fsBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
-    ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x >= fb.x + fb.width) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
+    ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x + tb.width <= ab.x + 1) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
     await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
     { const lb = await p.locator('#arrTop .al').boundingBox(), rb = await p.locator('#arrTop .ar').boundingBox();
       ok(lb.y + lb.height <= rb.y + 1 && /정비율 \d+%/.test(await p.locator('#arrTop .al').innerText()), W + 'px 머리줄 요약 2줄 (위 = 시각 · 정비율, 아래 = 부족) 겹침 없음'); }

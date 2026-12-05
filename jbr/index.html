@@ -458,16 +458,33 @@ header h1{font-size:clamp(14px,1.15vw,19px)}
 .days .mhint{align-self:center;margin-left:6px;font-size:clamp(10.5px,.78vw,13px);color:#cfd8e6;opacity:.75;white-space:nowrap}
 @keyframes monIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @media (max-width:900px){.days{overflow-x:auto}.days button{flex:0 0 auto;min-width:30px;padding:3px 5px}}
+
+/* ---------- 12/6 소장님 디자인 결정 (7 · 7-1 · 13 · 14): 제목 띠 한 줄 · 글자 알약 · 내보내기 ▾ · 회청색 바탕 */
+:root{--bg:#F4F6F9;--line:#E0E5EC}
+header{border-bottom:3px solid #C8A96A}
+.hrow .hb{display:inline-flex;align-items:center;gap:2px;text-decoration:none;color:#fff;font-weight:700;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:3px 12px 3px 8px;min-height:32px}
+.hrow .hb i{font-style:normal;font-size:20px;line-height:1;margin-top:-2px}.hrow .hb:hover{background:rgba(255,255,255,.1)}
+.tabs{align-items:center}
+.tabs button,.tabs .fs{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;font-weight:700}
+.tabs button:hover{background:rgba(255,255,255,.1)}
+.tabs button.on{background:rgba(255,255,255,.2);border-color:#fff;color:#fff;box-shadow:inset 0 -2px 0 #C8A96A}
+.tabs button.asgo,.tabs button.asgo:hover{background:#fff;color:#10233F;border-color:#fff;font-weight:800;margin:0 0 0 4px}
+.xp{position:relative;display:inline-flex}
+.xmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid #E0E5EC;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(16,35,63,.22);min-width:200px}
+.xmenu[hidden]{display:none}
+.xmenu button.fs{background:#fff;color:#111827;border:0;border-radius:8px;text-align:left;padding:8px 12px;min-height:38px;font-size:14px;width:100%}
+.xmenu button.fs:hover{background:#F2F5FA}
 </style>
 </head>
 <body>
 <header>
-  <div class="hrow"><h1>정비보고서</h1><a class="tag" id="hubBtn" href="../" style="text-decoration:none;color:#fff;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4)">‹ 허브</a><span class="tag" id="liveTag">불러오는 중</span><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button><button class="fs" id="fsBtn" data-fs="1">⛶ 전체 화면</button><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
-    <div class="tabs" id="tabs"><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button></div></div>
+  <div class="hrow"><a class="tag hb" id="hubBtn" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
+    <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu">내보내기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
   <div class="days" id="days"></div>
 </header>
 <main id="main"><p>불러오는 중…</p></main>
 <div class="toast" id="toast"></div>
+<script src="../ui/dlg.js?v=1"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -1845,11 +1862,16 @@ function draw() {
   const L2 = $('#left'); if (L2) L2.scrollTop = top;
   if (aid && /^(gname|gtime|grooms|pname|ptime|quick|cmd|fmemo)$/.test(aid)) { const el = document.getElementById(aid); if (el) { if (keepV != null && aid === 'fmemo') { el.value = keepV; el.rows = Math.min(3, Math.max(1, keepV.split('\n').length)); } el.focus(); try { el.setSelectionRange(ss, ss); } catch (e) {} } }
 }
-document.addEventListener('fullscreenchange', () => { const b = $('#fsBtn'); if (b) b.textContent = document.fullscreenElement ? '⛶ 전체 화면 끄기' : '⛶ 전체 화면'; });
+// ⬇ 내보내기 ▾ (12/6): 인쇄 · PDF · 엑셀 · 월 전체 엑셀을 한 단추 안에 — 고르면 닫힘 · 바깥 누르면 닫힘
+document.addEventListener('click', e => { const m = $('#xmenu'), b = e.target.closest && e.target.closest('[data-exp]'); if (!m) return;
+  if (b) { m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
+  if (!m.hidden) { m.hidden = true; const eb = document.querySelector('[data-exp]'); if (eb) eb.setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('keydown', e => { const m = $('#xmenu'); if (e.key === 'Escape' && m && !m.hidden) m.hidden = true; });
+document.addEventListener('fullscreenchange', () => { const b = $('#fsBtn'); if (b) b.textContent = document.fullscreenElement ? '⛶ 확대 끄기' : '⛶ 화면 확대'; });
 window.addEventListener('resize', () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'));
 
 // ---------- 이벤트
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-i],[data-gk],[data-impgo]'); if (!t) return;   // 11/30: 단체 줄(div)은 button 이 아니라 눌러도 안 열렸음
   if (t.dataset.cp) { const k = t.dataset.cp; if (!CP) return;
     if (k === 'eng') Object.keys(CP.quota).forEach(ty => { for (const r of CP.order[ty] || []) { if (cpLeft(ty) <= 0) break; CP.sel.add(String(r)); } });
@@ -1885,7 +1907,7 @@ document.addEventListener('click', e => {
     if (t.dataset.ktedu) { ktEduAsk = n; draw(); return; }   // 12/3 소장님: 「교육을 며칠 하셨나요?」 먼저 물음
     const q = t.dataset.ktqlw ? r.lw : r.e.quit; K.io = K.io.filter(a => a[0] !== n); K.io.push([n, r.e.hire || '', q || '']); ktSave(m, K, n + ' 퇴사일 ' + q); toast(n + ' 님 퇴사일 ' + (+q.slice(5, 7)) + '/' + (+q.slice(8)) + '로 정했어요'); return; }
   if (t.dataset.klv && !klvBusy) { const m = monOf(day), C = (AWC[m] || {}).ktc;   // 📋 근태현황 확정 → 연차대장 (12/3)
-    if (!C && !confirm((+m.slice(5)) + '월 근태현황을 확정하고 연차대장(📋 연차 관리 ' + (+m.slice(5)) + '월 사용 연차)에 넣을까요?\n\n· 근태현황 연차 1 · 반차 0.5 · 선지급제는 1개 더\n· 연차대장의 그 달 사용 연차를 이 값으로 바꿔요 (무급은 그대로)\n· 확정한 뒤 근태현황을 고치면 연차대장도 자동으로 다시 맞춰져요')) return;
+    if (!C && !(await UI.ask((+m.slice(5)) + '월 근태현황을 확정하고 연차대장(📋 연차 관리 ' + (+m.slice(5)) + '월 사용 연차)에 넣을까요?\n\n· 근태현황 연차 1 · 반차 0.5 · 선지급제는 1개 더\n· 연차대장의 그 달 사용 연차를 이 값으로 바꿔요 (무급은 그대로)\n· 확정한 뒤 근태현황을 고치면 연차대장도 자동으로 다시 맞춰져요'))) return;
     klvRun(m, 'ok'); return; }
   if (t.dataset.ktset != null && ktPop) { const m = monOf(day), T = ktLast, r = T && T.rows.find(z => z.n === ktPop.n), i = ktPop.i, c = r && r.cells[i]; if (!c) return;   // 📅 근태현황 칸에 연차 · 교육 등
     let v = t.dataset.ktset; if (v === '?') { v = (($('#ktother') || {}).value || '').trim().slice(0, 12); if (!v) { toast('넣을 글자를 적어 주세요'); return; } }
@@ -1895,9 +1917,9 @@ document.addEventListener('click', e => {
   if (t.dataset.awsmell) { const m = monOf(day), L = awList(m), c = +t.dataset.awc || 1; L.push({ id: 'a' + Date.now().toString(36), k: '기타 시상', n: t.dataset.awsmell, why: '악취 시상', c: 1, u: AW_PER, x: 0, st: '당월 지급 대상' }); awSave(m, L); toast(t.dataset.awsmell + ' 님 「악취 시상」 1건을 시상 탭에 넣었어요 (악취 ' + c + '건 — 건수는 시상 탭에서 고쳐요)'); return; }
   if (t.dataset.dedadd) { const m = monOf(day), L = dedList(m); L.push({ id: 'd' + Date.now().toString(36), n: '', why: '위생 · 청결 VOC', u: 1, d: '', room: '' }); dedSave(m, L); return; }
   if (t.dataset.dedroll != null) { const m = monOf(day), L = dedList(m), a = L[+t.dataset.dedroll]; if (!a) return; const pk = dedPick(m, a.n, Number(a.u) || 1, a.d); if (!pk) { toast(a.n + ' 님이 ' + (Number(a.u) || 1) + '유닛 이상 일한 날이 없어요'); return; } Object.assign(a, pk); dedSave(m, L); toast(a.n + ' 님 차감 날짜 → ' + (+pk.d.slice(5, 7)) + '/' + (+pk.d.slice(8)) + ' ' + pk.room); return; }
-  if (t.dataset.deddel != null) { const m = monOf(day), L = dedList(m), a = L[+t.dataset.deddel]; if (a && confirm((a.n || '이 줄') + ' 차감을 지울까요?')) { L.splice(+t.dataset.deddel, 1); dedSave(m, L); } return; }
+  if (t.dataset.deddel != null) { const m = monOf(day), L = dedList(m), a = L[+t.dataset.deddel]; if (a && (await UI.ask((a.n || '이 줄') + ' 차감을 지울까요?'))) { L.splice(+t.dataset.deddel, 1); dedSave(m, L); } return; }
   if (t.dataset.awadd) { const m = monOf(day), L = awList(m); L.push({ id: 'a' + Date.now().toString(36), k: '우수사원 시상', n: '', why: '칭찬 VOC', c: 1, u: AW_PER, x: 0, st: '당월 지급 대상' }); awSave(m, L); return; }
-  if (t.dataset.awdel != null) { const m = monOf(day), L = awList(m), a = L[+t.dataset.awdel]; if (a && confirm((a.n || '이 줄') + ' 시상을 지울까요?')) { L.splice(+t.dataset.awdel, 1); awSave(m, L); } return; }
+  if (t.dataset.awdel != null) { const m = monOf(day), L = awList(m), a = L[+t.dataset.awdel]; if (a && (await UI.ask((a.n || '이 줄') + ' 시상을 지울까요?'))) { L.splice(+t.dataset.awdel, 1); awSave(m, L); } return; }
   if (t.dataset.awcarry) { const m = monOf(day), pm = prevM(m), P0 = awList(pm), L = awList(m), C = P0.filter(a => a.st === '이월' && !a.moved);
     awSave(m, C.map(a => Object.assign({}, a, { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), st: '당월 지급 대상', from: a.from || pm })).concat(L));
     awSave(pm, P0.map(a => (a.st === '이월' && !a.moved ? Object.assign({}, a, { moved: m }) : a))); toast('지난달 이월 ' + C.length + '명을 맨 위로 가져왔어요'); return; }
@@ -1908,7 +1930,7 @@ document.addEventListener('click', e => {
   if (t.dataset.gcancel) { gEdit = null; draw(); return; }
   if (t.dataset.gmerge) { const d = R(), L = t.dataset.gmerge.split(',').map(Number).filter(k => d.groups[k]); if (L.length < 2) return;
     const n = new Set([].concat(...L.map(k => d.groups[k].rooms))).size;
-    if (!confirm('「' + d.groups[L[0]].name + '」 ' + L.length + '개를 하나로 합칠까요?\n\n' + L.map(k => '· ' + d.groups[k].name + ' ' + (d.groups[k].time || '시간 없음') + ' · ' + d.groups[k].rooms.length + '실').join('\n') + '\n→ 겹치는 방을 빼고 ' + n + '실 (이름 · 시간은 첫째 것)\n· 변경 기록에 남아요')) return;
+    if (!(await UI.ask('「' + d.groups[L[0]].name + '」 ' + L.length + '개를 하나로 합칠까요?\n\n' + L.map(k => '· ' + d.groups[k].name + ' ' + (d.groups[k].time || '시간 없음') + ' · ' + d.groups[k].rooms.length + '실').join('\n') + '\n→ 겹치는 방을 빼고 ' + n + '실 (이름 · 시간은 첫째 것)\n· 변경 기록에 남아요'))) return;
     const g = gMerge(d, L); saveGroups(d); gEdit = null; draw(); toast('「' + g.name + '」 하나로 합쳤어요 — ' + g.rooms.length + '실'); return; }
   if (t.dataset.gdel) { const d = R(); d.groups.splice(gEdit.k, 1); saveGroups(d); gEdit = null; draw(); toast('단체를 지웠어요'); return; }
   if (t.dataset.gsave) {
@@ -1916,7 +1938,7 @@ document.addEventListener('click', e => {
     if (!name) { toast('단체명을 적어 주세요'); return; } if (!rooms.length) { toast('호실을 넣어 주세요'); return; }
     let g = { name, time, rooms: [...new Set(rooms)] };
     const same = d.groups.findIndex((x, k) => k !== gEdit.k && gKey(x.name) === gKey(name));   // 11/30: 같은 이름이 이미 있으면 새로 만들지 않고 그 단체에 호실을 더함
-    if (same >= 0 && confirm('「' + d.groups[same].name + '」 단체가 이미 있어요 (' + d.groups[same].rooms.length + '실).\n\n이 호실을 그 단체에 더해 하나로 둘까요?\n· 「취소」 = 저장 안 하고 돌아가기')) {
+    if (same >= 0 && (await UI.ask('「' + d.groups[same].name + '」 단체가 이미 있어요 (' + d.groups[same].rooms.length + '실).\n\n이 호실을 그 단체에 더해 하나로 둘까요?\n· 「취소」 = 저장 안 하고 돌아가기'))) {
       const x = d.groups[same]; x.rooms = [...new Set(x.rooms.concat(g.rooms))]; if (!x.time && time) x.time = time; if (gEdit.k >= 0) d.groups.splice(gEdit.k, 1); g = x;
     } else if (same >= 0) return;
     else if (gEdit.k < 0) d.groups.push(g); else d.groups[gEdit.k] = g;
@@ -1970,7 +1992,7 @@ document.addEventListener('click', e => {
   if (t.dataset.arr || t.dataset.arrx) { arrOpen = !t.dataset.arrx && !arrOpen; arrDay = day; arrDraft = arrOpen ? (() => { const A = window.JBR && window.JBR.arr && window.JBR.arr(day); return A ? arrParse(A.s) : {}; })() : null; draw(); if (arrOpen) { const f = document.querySelector('[data-arrt]'); if (f) f.focus(); } return; }
   if (t.dataset.arrtog) { arrShow = !arrShow; localStorage.setItem('jbr_arrOn', arrShow ? '1' : ''); if (!arrShow) { arrOpen = false; arrDraft = null; } draw(); return; }
   if (t.dataset.arrsave) { arrSaveNow(); return; }
-  if (t.dataset.arrclr) { if (!confirm((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 도착 예정을 지울까요?')) return; window.JBR.arrSave(day, ''); arrOpen = false; arrDraft = null; draw(); toast('🛬 도착 예정을 지웠어요'); return; }
+  if (t.dataset.arrclr) { if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 도착 예정을 지울까요?'))) return; window.JBR.arrSave(day, ''); arrOpen = false; arrDraft = null; draw(); toast('🛬 도착 예정을 지웠어요'); return; }
   if (t.dataset.water) { waterOpen = !waterOpen; jaeOpen = false; draw(); return; }
   if (t.dataset.jae) { jaeOpen = !jaeOpen; waterOpen = false; draw(); return; }
   if (t.dataset.impl) { impOpen = !impOpen; if (impOpen && tab !== 'grid') tab = 'grid'; draw(); return; }
@@ -1982,19 +2004,19 @@ document.addEventListener('click', e => {
   if (t.dataset.stay) { stayOpen(); return; }
   if (t.dataset.stayfix) { stayApply([day]); return; }
   if (t.dataset.jreset) { const nm = R().rooms.filter(x => x && x.nm).length;
-    if (!confirm((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 초안을 처음으로 되돌릴까요?\n\n· 전 객실 4(퇴실 예정)로 다시 깔려요\n· 지금 표시한 연박 · 공실 · 재실 · 메모 · 단체가 모두 지워져요' + (nm ? '\n· ⚠ 이름이 들어간 방 ' + nm + '실도 지워져요' : '') + '\n· 변경 기록에는 남아요')) return;
+    if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 초안을 처음으로 되돌릴까요?\n\n· 전 객실 4(퇴실 예정)로 다시 깔려요\n· 지금 표시한 연박 · 공실 · 재실 · 메모 · 단체가 모두 지워져요' + (nm ? '\n· ⚠ 이름이 들어간 방 ' + nm + '실도 지워져요' : '') + '\n· 변경 기록에는 남아요'))) return;
     window.JBR.sv.newDay(day); sel.clear(); cur = -1; return; }
-  if (t.dataset.jsend) { if (window.JBR.sv && window.JBR.sv.pending && window.JBR.sv.pending()) { toast('저장 대기 중인 칸이 있어요 — 저장된 뒤 눌러 주세요'); return; } const g = (P.days[day] || {}).asg || {}; if (!confirm((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 배정을 메이드 휴대폰에 ' + (g.sentAt ? '다시 ' : '') + '보낼까요?\n\n' + (g.sentAt ? '· 비상용이에요 — PC 정비보고서 연결 창이 꺼졌을 때 등. 평소엔 고친 건 1분 안팎에 저절로 따라가요\n' : '') + '· 지금 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요')) return; asgOpen('send'); return; }
+  if (t.dataset.jsend) { if (window.JBR.sv && window.JBR.sv.pending && window.JBR.sv.pending()) { toast('저장 대기 중인 칸이 있어요 — 저장된 뒤 눌러 주세요'); return; } const g = (P.days[day] || {}).asg || {}; if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 배정을 메이드 휴대폰에 ' + (g.sentAt ? '다시 ' : '') + '보낼까요?\n\n' + (g.sentAt ? '· 비상용이에요 — PC 정비보고서 연결 창이 꺼졌을 때 등. 평소엔 고친 건 1분 안팎에 저절로 따라가요\n' : '') + '· 지금 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; asgOpen('send'); return; }
   if (t.dataset.xld) { xlOut('day', t); return; }
   if (t.dataset.xlm) { xlOut('month', t); return; }
   if (t.dataset.xlc) { xlOut('close', t, t.dataset.xlc); return; }
   if (t.dataset.exr) { supLoad(monOf(day), true); draw(); return; }   // 📈 정비보조 다시 읽기
   if (t.dataset.reset) { window.JBR.reset(); toast('엑셀 자료로 되돌렸어요'); return; }
   if (t.dataset.jlog) { window.JBR.sv.showLog(day); return; }
-  if (t.dataset.jback) { if (confirm('⚠ 비상: ' + day + ' 을(를) 엑셀로 되돌릴까요?\n\n· 오더테이커 PC 「정비보고서 연결」이 그날 엑셀을 다시 읽어 메이드 휴대폰에 넘겨요 (예전 방식)\n· 엑셀 파일에 배정이 들어 있어야 해요 — 허브 자동 배정에서 「엑셀 파일로」 확정하거나 직접 입력\n· 앱에서 한 기록은 📜 변경 기록에 그대로 남아요')) window.JBR.sv.back(day); return; }
+  if (t.dataset.jback) { if ((await UI.ask('⚠ 비상: ' + day + ' 을(를) 엑셀로 되돌릴까요?\n\n· 오더테이커 PC 「정비보고서 연결」이 그날 엑셀을 다시 읽어 메이드 휴대폰에 넘겨요 (예전 방식)\n· 엑셀 파일에 배정이 들어 있어야 해요 — 허브 자동 배정에서 「엑셀 파일로」 확정하거나 직접 입력\n· 앱에서 한 기록은 📜 변경 기록에 그대로 남아요'))) window.JBR.sv.back(day); return; }
   if (t.dataset.jnew) { const x = t.dataset.jnew, ex = P.days[x];
-    if (confirm(x + ' 초안을 만들까요?\n\n· 전 객실 4(금일 퇴실 예정)로 시작해요 — 전날 연박 · 미정비는 안 넘겨요\n· 연박 · 공실 · 재실을 표시한 뒤 위 「🧩 자동 배정」 → 「📋 정비보고서 앱에서 불러오기」' + (ex ? '\n· 이 날 엑셀 사본은 이 초안으로 바뀌어요 (이 날은 이제 엑셀이 안 덮어요)' : '') + (x < '2026-11-28' ? '\n· 11/28 전이라 연습이에요 — 메이드 휴대폰엔 안 가요' : '\n· 이 날은 앱이 원본이에요 — 확정하면 메이드 휴대폰에 들어가고, 근무 중 고친 것도 정비보고서 연결 PC를 통해 넘어가요'))) { window.JBR.sv.newDay(x); day = x; delete ED[x]; } return; }
-  if (t.dataset.clearp) { if (PRIO[day] && PRIO[day].demo) { PRIO[day] = []; LATE[day] = {}; draw(); return; } if (!confirm('오늘 우선정비 지정을 모두 지울까요? (메이드 휴대폰에서도 사라져요)')) return; prioList().splice(0); prioSave(); return; }
+    if ((await UI.ask(x + ' 초안을 만들까요?\n\n· 전 객실 4(금일 퇴실 예정)로 시작해요 — 전날 연박 · 미정비는 안 넘겨요\n· 연박 · 공실 · 재실을 표시한 뒤 위 「🧩 자동 배정」 → 「📋 정비보고서 앱에서 불러오기」' + (ex ? '\n· 이 날 엑셀 사본은 이 초안으로 바뀌어요 (이 날은 이제 엑셀이 안 덮어요)' : '') + (x < '2026-11-28' ? '\n· 11/28 전이라 연습이에요 — 메이드 휴대폰엔 안 가요' : '\n· 이 날은 앱이 원본이에요 — 확정하면 메이드 휴대폰에 들어가고, 근무 중 고친 것도 정비보고서 연결 PC를 통해 넘어가요')))) { window.JBR.sv.newDay(x); day = x; delete ED[x]; } return; }
+  if (t.dataset.clearp) { if (PRIO[day] && PRIO[day].demo) { PRIO[day] = []; LATE[day] = {}; draw(); return; } if (!(await UI.ask('오늘 우선정비 지정을 모두 지울까요? (메이드 휴대폰에서도 사라져요)'))) return; prioList().splice(0); prioSave(); return; }
   if (t.dataset.delp != null) { prioList().splice(+t.dataset.delp, 1); prioSave(); return; }
   if (t.dataset.out) { const l = LATE[day][t.dataset.out]; l.out = !l.out; if (l.out) { const r = t.dataset.out, i = P.rooms.indexOf(r), x = R().rooms[i]; toast('🔔 ' + (x && x.nm ? x.nm + ' 님 휴대폰: ' : '') + r + '호 퇴실됐어요 — 바로 정비 시작'); } draw(); return; }
   if (t.dataset.tail) {
