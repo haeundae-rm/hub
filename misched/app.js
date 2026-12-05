@@ -6,7 +6,7 @@
 //   「✏️ 편성」 탭 = 반장님 4자리 (pin.js 'cs' → misched/pin, 처음 값 · 바꾸기는 소장 · 부소장). 소장 · 부소장은 4자리 없이 편성
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
-import * as CR from './crew.js?v=2026.12.05-16';
+import * as CR from './crew.js?v=2026.12.05-18';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import * as C from './core.js?v=2026.12.05-16';
 {
@@ -386,7 +386,7 @@ async function crewGo() {
   const v = ($('crewCode') || {}).value || ''; login.busy = true; login.err = ''; drawLogin();
   const r = await CR.join(v); login.busy = false;
   if (r === true) { enter(CR.CREW); return; }
-  login.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 반장님께 다시 확인해 주세요.'; drawLogin();
+  login.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawLogin();
 }
 async function doLogin() {
   const pw = ($('pw') || {}).value || ''; if (!pw) { login.err = '비밀번호를 적어 주세요.'; drawLogin(); return; }

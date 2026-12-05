@@ -30,7 +30,7 @@ export async function setCode(code) { await DB.set('misched_secret/code', { code
 // 4자리 입력 칸 (큰 글씨 · 숫자 키패드)
 export const codeBoxHtml = (err, busy) => `<div class="crewin"><input id="crewCode" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="● ● ● ●" aria-label="공통 비밀번호 4자리">
   ${err ? `<p class="err">${err}</p>` : ''}<button id="crewGo" ${busy ? 'disabled' : ''}>${busy ? '확인 중…' : '들어가기'}</button>
-  <p class="hint">반장님께 받은 <b>숫자 4자리</b>예요. 한 번 넣으면 이 휴대폰은 다시 묻지 않아요.</p></div>`;
+  <p class="hint">관리자에게 받은 <b>숫자 4자리</b>예요. 한 번 넣으면 이 휴대폰은 다시 묻지 않아요.</p></div>`;
 export const CREW_CSS = `.crewin input{width:100%;font-size:34px;letter-spacing:14px;text-align:center;padding:14px;border:2px solid #DCE1E8;border-radius:16px;font-weight:900}
 .crewin button{width:100%;min-height:58px;border:0;border-radius:16px;background:#10233F;color:#fff;font-size:20px;font-weight:900;margin-top:10px}
 .crewin .err{color:#B23A48;font-weight:800;margin:8px 0 0}.crewin .hint{font-size:15px;color:#4B5563;margin:12px 0 0;line-height:1.5}`;
