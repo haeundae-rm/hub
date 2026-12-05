@@ -7,7 +7,7 @@
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-13';
+import * as C from './core.js?v=2026.12.05-14';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,13 +37,13 @@ const P = () => PARTS[S.part];
 const docPath = (part, ym) => 'misched/' + part + '_' + ym;
 const isWide = () => S.view === 'month';
 const editing = () => S.tab === 'edit';
-const by = () => editing() && !S.role.boss ? '반장' : S.role.label;   // 4자리로 들어온 편성 = 반장
+const by = () => editing() && !S.role.boss ? (P().open ? '근무자' : '반장') : S.role.label;   // 4자리로 들어온 편성 = 반장
 
 // ---------- 불러오기 · 저장
 async function load() {
   S.loaded = false; draw();
   try {
-    S.doc = clone(await DB.get(docPath(S.part, S.ym)));
+    S.doc = clone(await DB.get(docPath(S.part, S.ym))); S.dirty = {}; S.dirtyAll = false;
     S.prev = clone(await DB.get(docPath(S.part, C.shiftYm(S.ym, -1))));
   } catch (e) { S.doc = null; S.prev = null; toast('불러오지 못했어요: ' + (e && (e.code || e.message) || e)); }
   if (S.doc && S.doc.rows) S.doc.rows.forEach(r => { const nd = nDays(S.ym); r.v = Array.from({ length: nd }, (_, i) => r.v[i] || ''); });
@@ -53,23 +53,34 @@ async function load() {
   draw();
 }
 function setSave(t) { $('saveSt').textContent = t; }
-function save() {
-  clearTimeout(S.saveT); setSave('저장 대기…');
-  S.saveT = setTimeout(async () => {
-    S.saveT = 0;
-    const d = clone(S.doc); d.upd = Date.now(); d.updBy = by();
-    try { await DB.set(docPath(d.part, d.ym), d); setSave('저장됨 ' + hm(Date.now()).slice(-5)); }
-    catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
-  }, 600);
+// 12/5 사우나: 여러 근무자가 동시에 자기 칸을 적음 → 저장할 때 최신본을 다시 읽어 내가 바꾼 칸만 얹음 (명단 · 인원 · 완료 등은 통째로)
+async function merged() {
+  const d = clone(S.doc);
+  if (S.dirtyAll) return d;
+  let R = null; try { R = clone(await DB.get(docPath(d.part, d.ym))); } catch (e) { return d; }
+  if (!R || !R.rows) return d;
+  Object.keys(S.dirty).forEach(k => { const [id, dd] = k.split('|'), r = R.rows.find(x => x.id === id), mine = d.rows.find(x => x.id === id); if (r && mine) r.v[+dd - 1] = mine.v[+dd - 1]; });
+  if (R.sent && Object.keys(S.dirty).length && !R.sent.edited) R.sent.edited = true;
+  return R;
 }
-function change(fn, quiet) {
+function save(now) {
+  clearTimeout(S.saveT); setSave('저장 대기…');
+  return new Promise(res => { S.saveT = setTimeout(async () => {
+    S.saveT = 0;
+    const d = await merged(); d.upd = Date.now(); d.updBy = by();
+    try { await DB.set(docPath(d.part, d.ym), d); S.dirty = {}; S.dirtyAll = false; S.doc = d; setSave('저장됨 ' + hm(Date.now()).slice(-5)); draw(); res(true); }
+    catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); res(false); }
+  }, now ? 0 : 600); });
+}
+function change(fn, quiet, cell) {
+  if (cell) S.dirty[cell] = 1; else S.dirtyAll = true;
   S.undo.push(JSON.stringify(S.doc)); if (S.undo.length > 40) S.undo.shift();
   const was = S.doc.sent && S.doc.sent.at;
   fn(S.doc);
   if (was && S.doc.sent && S.doc.sent.at === was && !S.doc.sent.edited) S.doc.sent.edited = true;   // 보낸 뒤 고침
-  save(); if (!quiet) draw();
+  save(!!cell); if (!quiet) draw();
 }
-function undo() { if (!S.undo.length) return; S.doc = JSON.parse(S.undo.pop()); save(); draw(); toast('되돌렸어요'); }
+function undo() { if (!S.undo.length) return; S.doc = JSON.parse(S.undo.pop()); S.dirtyAll = true; save(); draw(); toast('되돌렸어요'); }
 
 // ---------- 그리기
 function draw() {
@@ -78,7 +89,7 @@ function draw() {
   $('ttl').innerHTML = esc(P().ic + ' ' + P().t + ' 스케줄') + '<small>' + (S.role ? esc(by()) + ' · ' : '') + (!editing() ? '편성 완료된 근무표' : isWide() ? '한 달 표' : '칸을 눌러 고르세요') + '</small>';
   if (!S.role) { f.hidden = true; return; }
   let h = '<div class="seg">' + Object.keys(PARTS).map(k => `<button data-part="${k}" class="${k === S.part ? 'on' : ''}">${PARTS[k].ic} ${PARTS[k].t}</button>`).join('') + '</div>';
-  h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss ? '' : ' 🔒'}</button></div>`;
+  h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss || P().open ? '' : ' 🔒'}</button></div>`;
   const nm = (+S.ym.slice(5, 7)) + '월';
   h += `<div class="mbar"><button data-mon="-1" aria-label="지난달">‹</button><div class="t">${S.ym.slice(0, 4)}년 ${nm}<small>${P().t} 근무표</small></div><button data-mon="1" aria-label="다음달">›</button></div>`;
   if (!S.loaded) { m.innerHTML = h + '<div class="empty"><b>불러오는 중…</b></div>'; f.hidden = true; return; }
@@ -91,7 +102,7 @@ function draw() {
     m.innerHTML = h; f.hidden = true; return;
   }
   h += stateHtml();
-  if (S.role.boss) h += `<div class="pcbar"><button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
+  if (S.role.boss) h += `<div class="pcbar">${P().open ? '' : `<button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button>`}<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
   h += lackHtml();
   h += isWide() ? monthHtml(S.doc) : weekHtml(S.doc);
   m.innerHTML = h;
@@ -116,7 +127,7 @@ function weekHtml(D, ro) {
     for (let k = 0; k < lead; k++) o += '<div class="d x"></div>';
     for (let d = w.from; d <= w.to; d++) {
       const c = r.v[d - 1], wd = wdOf(S.ym, d);
-      o += `<${ro ? 'div' : 'button'} class="d ${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.chg[r.id + '|' + d] ? 'chg' : ''} ${!ro && S.lk === d ? 'lk' : ''}" data-r="${r.id}" data-d="${d}" aria-label="${esc(r.name)} ${d}일 ${esc(c)}"><i>${WD[wd]} ${d}</i><em class="${String(c).includes('+') ? 'm' : ''}">${esc(c)}</em></${ro ? 'div' : 'button'}>`;
+      o += `<${ro ? 'div' : 'button'} class="d ${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${cc(c)} ${!ro && S.chg[r.id + '|' + d] ? 'chg' : ''} ${!ro && S.lk === d ? 'lk' : ''}" data-r="${r.id}" data-d="${d}" aria-label="${esc(r.name)} ${d}일 ${esc(c)}"><i>${WD[wd]} ${d}</i><em class="${String(c).includes('+') ? 'm' : ''}">${esc(c)}</em></${ro ? 'div' : 'button'}>`;
     }
     for (let k = lead + (w.to - w.from + 1); k < 7; k++) o += '<div class="d x"></div>';
     return o;
@@ -152,7 +163,7 @@ function monthHtml(D, ro) {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<tr class="gs"><td class="nmc" style="background:var(--tile)">${esc(r.grp)}</td><td colspan="${nd + 1 + R.length}"></td></tr>`; }
     const pc = C.personCount(D, r);
     h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${esc(r.name || '(이름 없음)')}${roleTag(r)}</td>`;
-    for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.lk === d ? 'lk' : ''}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
+    for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${cc(c)} ${!ro && S.lk === d ? 'lk' : ''}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
     h += `<td class="n">${pc.work}</td>` + R.map(k => `<td class="n">${pc[k] || ''}</td>`).join('') + '</tr>';
   });
   h += '</tbody><tfoot><tr><td class="nmc" style="background:#EEF2F8">출근 인원</td>';
@@ -166,16 +177,16 @@ function monthHtml(D, ro) {
 // ---------- 📅 보기: 편성 완료본(pub)만 — 근무자 · 하우스키퍼 · 파트장
 function viewHtml() {
   const pub = S.doc && S.doc.pub;
-  if (!pub || !pub.rows || !pub.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표는 아직 편성 중이에요</b><p class="hint" style="text-align:center">반장님이 「편성 완료」를 누르면 여기에 보여요.</p></div>`;
+  if (!pub || !pub.rows || !pub.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표는 아직 편성 중이에요</b><p class="hint" style="text-align:center">${P().open ? '' : '반장님이 '}「편성 완료」를 누르면 여기에 보여요.</p></div>`;
   const V = { part: S.part, ym: S.ym, rows: pub.rows, min: S.doc.min, minJ: S.doc.minJ };
-  let h = `<div class="state"><span class="pill ok">✓ ${esc(pub.by || '')} ${esc(hm(pub.at))} 편성 완료</span>${S.doc.sent && S.doc.sent.edited ? '<span class="pill w">반장님이 고치는 중 (완료되면 바뀜)</span>' : ''}</div>`;
+  let h = `<div class="state"><span class="pill ok">✓ ${esc(pub.by || '')} ${esc(hm(pub.at))} 편성 완료</span>${S.doc.sent && S.doc.sent.edited ? '<span class="pill w">고치는 중 (완료되면 바뀜)</span>' : ''}</div>`;
   if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
   h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
   if (!isWide()) { const W = C.weeksOf(S.ym), w = W[S.wi] || W[0]; h += '<div class="card"><div class="cnt" style="margin:0"><span class="lb">출근</span>' + Array.from({ length: (wdOf(S.ym, w.from) + 6) % 7 }, () => '<span></span>').join('') + Array.from({ length: w.to - w.from + 1 }, (_, k) => `<span class="${C.short(V, w.from + k) ? 'low' : ''}">${WD[wdOf(S.ym, w.from + k)]}<b>${C.dayCount(V, w.from + k)}</b></span>`).join('') + '</div></div>'; }
   return h;
 }
 async function openEdit() {
-  if (S.role.boss || PIN.passed('cs')) { S.tab = 'edit'; draw(); return; }
+  if (S.role.boss || P().open || PIN.passed('cs')) { S.tab = 'edit'; draw(); return; }
   let has = false; try { has = await PIN.exists('cs'); } catch (e) { toast('인터넷을 확인해 주세요'); return; }
   if (!has) { toast('소장님이 아직 반장 비밀번호를 정하지 않았어요'); return; }
   if (await PIN.gate('✏️ ' + P().t + ' 편성', 'cs')) { S.tab = 'edit'; draw(); }
@@ -188,19 +199,22 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg();
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
 // 이름 옆: 사우나는 직무(캐셔 · 남탕 · 여탕), 미화는 조 제목줄이 있어 이름만
 const roleTag = r => S.part === 'sauna' && r.grp ? `<span class="job j-${esc(r.grp)}">${esc(r.grp)}</span>` : '';
+// 12/5 소장님: 사우나 A · B · C 색 따로 (미화는 그대로)
+const cc = c => !c ? 'e' : C.isWork(S.part, c) ? (S.part === 'sauna' ? 'k-' + esc(c) : '') : 'c-' + esc(c);
 const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무', '/': '휴무' };
 function chipsHtml(sel, withRest) {
   const codes = C.KINDS[S.part].codes.filter(c => c && (withRest || C.isWork(S.part, c)) && (withRest || !/^교|교육|퇴사/.test(c)));
-  return `<div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
+  return `<div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${cc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
 }
 // 12/5 소장님: 휴대폰도 칸을 누르면 카드 → 위 = 쉬는 날 · 기타(누르면 바로), 아래 = 근무조(여러 개 → 「넣기」)
 function pickHtml(r, cur) {
   const all = C.KINDS[S.part].codes.filter(Boolean), work = all.filter(c => C.isWork(S.part, c) && !/^교|교육/.test(c)), rest = all.filter(c => !work.includes(c));
   const mine = C.canDo(r.base).filter(c => work.includes(c)), other = work.filter(c => !mine.includes(c));
-  const btn = c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${cur === c ? 'on' : ''}">${esc(c)}${REST_T[c] ? `<small>${REST_T[c]}</small>` : ''}</button>`;
+  const btn = c => `<button data-c="${esc(c)}" class="${cc(c)} ${cur === c ? 'on' : ''}">${esc(c)}${REST_T[c] ? `<small>${REST_T[c]}</small>` : ''}</button>`;
   return (mine.length ? `<p class="pkh">${esc(r.name)} 님 근무조</p><div class="codes mine">${mine.map(btn).join('')}</div>` : '')
     + `<p class="pkh">쉬는 날 · 기타</p><div class="codes">${rest.map(btn).join('')}</div>`
-    + `<p class="pkh">다른 근무조</p><div class="codes">${other.map(btn).join('')}</div>`;
+    + `<p class="pkh">${mine.length ? '다른 근무조' : '근무조'}</p><div class="codes">${other.map(btn).join('')}</div>`
+    + (P().blank ? `<div class="codes"><button data-c="" data-clr="1" class="e">지우기 (빈칸)</button></div>` : '');
 }
 // 12/5 소장님: 칸 하나 = 근무 하나 (A 또는 C 중 그날 하는 것). 누르면 바로 들어감
 function pickDlg(r, d) {
@@ -209,8 +223,8 @@ function pickDlg(r, d) {
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
-    const c = b.dataset.c; if (!c) return;
-    closeDlg(); change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }); S.chg[r.id + '|' + d] = 1; draw();
+    const c = b.dataset.c; if (c == null || (!c && !b.dataset.clr)) return;
+    closeDlg(); change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }, false, r.id + '|' + d); S.chg[r.id + '|' + d] = 1; draw();
   };
 }
 const baseWord = a => !a.length ? '' : a.length === 1 ? '평소 ' + a[0] : '평소 ' + a[0] + ' · 필요하면 ' + a.slice(1).join(' · ');
@@ -231,13 +245,13 @@ function personDlg(r) {
     if (b.dataset.del) { if (!confirm(r.name + ' 님을 이 달 명단에서 뺄까요?')) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
     if (!b.dataset.ok) return;
     const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = bsel.join('+');
-    if (!base) { toast('기본 근무조를 하나 이상 골라 주세요'); return; }
+    if (!base && !P0.blank) { toast('할 수 있는 근무조를 하나 이상 골라 주세요'); return; }
     if (!name) { toast('이름을 넣어 주세요'); return; }
     if (S.doc.rows.some(x => x.name === name && x.id !== r.id)) { toast('같은 이름이 이미 있어요'); return; }
     closeDlg();
     change(D => {
       if (isNew) { D.rows.push(C.newRow(S.part, S.ym, { name, grp, base })); }
-      else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; const om = C.mainOf(S.part, ob), nm = C.mainOf(S.part, base); if (om !== nm) x.v = x.v.map(c => c === om || c === ob ? nm : c); }
+      else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; const om = C.mainOf(S.part, ob), nm = C.mainOf(S.part, base); if (om !== nm && !P0.blank) x.v = x.v.map(c => c === om || c === ob ? nm : c); }
       if (P0.grps.length) { const o = g => { const i = P0.grps.indexOf(g); return i < 0 ? 99 : i; }; D.rows.sort((a, b) => o(a.grp) - o(b.grp)); }
     });
   };
@@ -287,7 +301,7 @@ document.addEventListener('click', e => {
   if (ds.wi) { S.wi = +ds.wi; S.chg = {}; draw(); return; }
   if (ds.mode) { S.mode = ds.mode; draw(); return; }
   if (ds.view) { S.view = ds.view; localStorage.setItem('misched_view', S.view); draw(); return; }
-  if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
+  if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; S.dirty = {}; S.dirtyAll = true; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
   if (ds.undo) { undo(); return; }
   if (ds.min) { minDlg(); return; }
   if (ds.lk) { goLack(+ds.lk); return; }

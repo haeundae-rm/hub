@@ -6,7 +6,7 @@ export { KINDS, nDays, wdOf, isHol, norm };
 
 export const PARTS = {
   mihwa: { t: '미화', ic: '🧹', base: 'A', rest: ['주', '연', '공', '대휴'], grps: ['외부조', '내부조', '객실', '지원', '로비조', '공조'], gl: '조' },
-  sauna: { t: '사우나', ic: '🧖', base: 'A', rest: ['/'], grps: ['캐셔', '남탕', '여탕'], gl: '직무' }
+  sauna: { t: '사우나', ic: '🧖', base: 'A', rest: ['/'], grps: ['캐셔', '남탕', '여탕'], gl: '직무', blank: true, open: true }   // 12/5 소장님: 사우나 = 빈칸에서 근무자가 직접 표기 · 누구나 편성
 };
 export const WD = '일월화수목금토';
 export const workCodes = part => KINDS[part].codes.filter(c => c && !KINDS[part].rest.includes(c) && !/^교/.test(c) && c !== '교육');
@@ -35,7 +35,7 @@ export const mainOf = (part, b) => String(b || '').split('+').filter(Boolean)[0]
 export const canDo = b => String(b || '').split('+').filter(Boolean);
 export function emptyDoc(part, ym) { return { part, ym, rows: [], min: null, sent: null }; }
 export function newRow(part, ym, o = {}) {
-  const base = o.base || PARTS[part].base, m = mainOf(part, base);
+  const base = o.base || (PARTS[part].blank && o.base === '' ? '' : PARTS[part].base), m = PARTS[part].blank ? '' : mainOf(part, base);
   return { id: newId(), name: o.name || '', grp: o.grp || '', base, v: Array.from({ length: nDays(ym) }, (_, i) => (o.v && o.v[i]) || m) };
 }
 
@@ -49,7 +49,7 @@ export function newMonth(part, ym, prev) {
     if (!r.name || (r.v || []).includes('퇴사')) return;
     const byWd = {};
     for (let d = Math.max(1, pn - 6); d <= pn; d++) byWd[wdOf(prev.ym, d)] = r.v[d - 1];
-    const v = Array.from({ length: nd }, (_, i) => { const c = byWd[wdOf(ym, i + 1)]; return c === '주' || c === '/' ? c : mainOf(part, r.base); });
+    const v = Array.from({ length: nd }, (_, i) => { const c = byWd[wdOf(ym, i + 1)]; return PARTS[part].blank ? '' : c === '주' || c === '/' ? c : mainOf(part, r.base); });
     D.rows.push({ id: newId(), name: r.name, grp: r.grp || '', base: r.base || PARTS[part].base, v });
   });
   return D;

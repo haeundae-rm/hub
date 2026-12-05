@@ -174,6 +174,30 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
     await q.screenshot({ path: path.join(OUT, '7_부족_위치_폰.png') });
     ok(!q.errs.length, '휴대폰 사우나 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
   }
+  { // 12/5 사우나: 누구나 편성 (4자리 없음) · 새 달은 빈칸 · A B C 색 · 지우기 · 입력하면 바로 저장 · 동시에 적어도 남의 칸 안 지움
+    console.log('⑥-2 사우나 빈칸 · 누구나 · 바로 저장');
+    const s11 = Object.assign({}, SEED['misched/sauna_2026-12'], { ym: '2026-11', rows: SEED['misched/sauna_2026-12'].rows.map(r => Object.assign({}, r, { v: r.v.slice(0, 30) })) });
+    const q = await page(b, PH, 'hk', 'hub/misched/?p=sauna', Object.assign({}, SEED, { 'misched/sauna_2026-12': null, 'misched/sauna_2026-11': s11 }));
+    await q.waitForSelector('[data-tab="edit"]'); ok(!/🔒/.test(await q.innerText('[data-tab="edit"]')), '사우나 편성 탭 자물쇠 없음');
+    await q.click('[data-tab="edit"]'); await q.waitForSelector('[data-new]'); ok(!(await q.$('.pin, #pinIn')), '4자리 안 물음');
+    await q.click('[data-new]'); await sleep(900);
+    let SD = await doc(q, 'misched/sauna_2026-12'); ok(SD && SD.rows.length === 5 && SD.rows.every(r => r.v.every(c => c === '')), '새 달 = 모두 빈칸 (A B C 미리 안 넣음)');
+    const R0 = SD.rows[0].id, R1 = SD.rows[1].id, cell = d => '[data-r="' + R0 + '"][data-d="' + d + '"]';
+    ok(!(await q.$('[data-save]')), '저장 버튼 없음 (입력하면 바로 저장)');
+    await q.click(cell(3)); await q.waitForSelector('.dlg [data-clr]'); await q.click('.dlg [data-c="A"]'); await sleep(300);
+    ok((await doc(q, 'misched/sauna_2026-12')).rows[0].v[2] === 'A', '누르자마자 저장 (A)');
+    await q.evaluate(([k, id]) => { const d = window.__seed[k]; d.rows.find(r => r.id === id).v[4] = 'C'; d.upd = Date.now(); }, ['misched/sauna_2026-12', R1]);
+    await q.click(cell(4)); await q.waitForSelector('.dlg .codes'); await q.click('.dlg [data-c="B"]'); await sleep(300);
+    await q.click(cell(2)); await q.waitForSelector('.dlg .codes'); await q.click('.dlg [data-c="C"]'); await sleep(300);
+    SD = await doc(q, 'misched/sauna_2026-12');
+    ok(SD.rows[0].v[1] === 'C' && SD.rows[0].v[2] === 'A' && SD.rows[0].v[3] === 'B' && SD.rows[1].v[4] === 'C' && SD.updBy === '근무자', '다른 분이 적은 칸(C) 그대로 · 내 칸 A B C 저장 · 「근무자」');
+    const bg = async d => q.$eval(cell(d), e => getComputedStyle(e).backgroundColor);
+    ok(await bg(3) === 'rgb(255, 241, 194)' && await bg(4) === 'rgb(214, 241, 224)' && await bg(2) === 'rgb(231, 221, 250)', 'A 노랑 · B 초록 · C 보라');
+    await q.screenshot({ path: path.join(OUT, '8_사우나_빈칸_폰.png') });
+    await q.click(cell(3)); await q.waitForSelector('.dlg [data-clr]'); await q.screenshot({ path: path.join(OUT, '8_사우나_카드_폰.png') }); await q.click('.dlg [data-clr]'); await sleep(300);
+    ok((await doc(q, 'misched/sauna_2026-12')).rows[0].v[2] === '', '지우기 = 빈칸');
+    ok(!q.errs.length, '사우나 빈칸 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
+  }
   console.log('⑦ 허브 첫 화면 버튼');
   const h = await page(b, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, 'boss', 'hub/');
   await h.waitForSelector('.hm-grid', { timeout: 6000 }).catch(() => {});
