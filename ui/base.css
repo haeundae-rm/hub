@@ -24,7 +24,11 @@
    (자리·겹침 순서 position/z-index 는 각 화면 것을 그대로 씀) */
 .ds-top{background:var(--ds-navy);color:#fff;border-bottom:3px solid var(--ds-gold);
   padding:10px 14px;min-height:62px;display:flex;align-items:center;gap:10px}
-.ds-top>a.back{color:#fff;text-decoration:none;border:0;background:none;font-size:28px;font-weight:400;line-height:1;padding:0 6px;opacity:.9}
+.ds-top>a.back{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;color:#fff;text-decoration:none;background:transparent;
+  border:1px solid rgba(255,255,255,.4);border-radius:var(--ds-r-pill);min-height:36px;padding:2px 12px 2px 8px;
+  font:700 14px/1 var(--ds-font);white-space:nowrap;cursor:pointer}   /* 뒤로가기: 언제나 왼쪽 위 「‹ 처음으로」 (12/6 소장님) */
+.ds-top>a.back i{font-style:normal;font-size:22px;font-weight:400;line-height:1;margin-top:-2px}
+.ds-top>a.back:hover{background:rgba(255,255,255,.1)}
 .ds-top>h1,.ds-top>b{margin:0;flex:1 1 auto;min-width:0;font-size:var(--ds-fs-l);font-weight:900;line-height:1.25;letter-spacing:-.2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ds-top>b{flex:0 1 auto}   /* <b> 제목 화면(인수인계)은 뒤의 .sp 가 빈 자리를 맡음 */
@@ -37,7 +41,7 @@
 .ds-top .lo:focus-visible,.ds-top>a:focus-visible{outline:3px solid var(--ds-gold);outline-offset:2px}
 @media(max-width:600px){
   .ds-top{padding:8px 10px;gap:8px;min-height:56px}
-  .ds-top>a.back{font-size:26px;padding:0 4px}
+  .ds-top>a.back{min-height:34px;padding:2px 10px 2px 6px;font-size:13px}
   .ds-top>h1,.ds-top>b{font-size:var(--ds-fs-m)}
   .ds-top>b{flex:1 1 auto}
   .ds-top>h1 small{font-size:var(--ds-fs-xs)}
