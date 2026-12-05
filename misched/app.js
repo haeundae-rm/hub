@@ -216,13 +216,16 @@ function chipsHtml(sel, withRest) {
   return `<div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${cc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
 }
 // 12/5 소장님: 휴대폰도 칸을 누르면 카드 → 위 = 쉬는 날 · 기타(누르면 바로), 아래 = 근무조(여러 개 → 「넣기」)
+// 12/5 소장님: 사우나는 칸을 누르면 근무조가 위, 쉬는 날 · 기타는 맨 아래 (모든 분). 캐셔는 A · B 가 맨 위
+const JOB_TOP = { 캐셔: ['A', 'B'] };
 function pickHtml(r, cur) {
   const all = C.KINDS[S.part].codes.filter(Boolean), work = all.filter(c => C.isWork(S.part, c) && !/^교|교육/.test(c)), rest = all.filter(c => !work.includes(c));
-  const mine = C.canDo(r.base).filter(c => work.includes(c)), other = work.filter(c => !mine.includes(c));
+  const top = S.part === 'sauna' && JOB_TOP[r.grp] ? JOB_TOP[r.grp].filter(c => work.includes(c)) : null;
+  const mine = top ? top.concat(C.canDo(r.base).filter(c => work.includes(c) && !top.includes(c))) : C.canDo(r.base).filter(c => work.includes(c)), other = work.filter(c => !mine.includes(c));
   const btn = c => `<button data-c="${esc(c)}" class="${cc(c)} ${cur === c ? 'on' : ''}">${esc(c)}${REST_T[c] ? `<small>${REST_T[c]}</small>` : ''}</button>`;
-  return (mine.length ? `<p class="pkh">${esc(r.name)} 님 근무조</p><div class="codes mine">${mine.map(btn).join('')}</div>` : '')
-    + `<p class="pkh">쉬는 날 · 기타</p><div class="codes">${rest.map(btn).join('')}</div>`
-    + `<p class="pkh">${mine.length ? '다른 근무조' : '근무조'}</p><div class="codes">${other.map(btn).join('')}</div>`
+  const restH = `<p class="pkh">쉬는 날 · 기타</p><div class="codes">${rest.map(btn).join('')}</div>`, otherH = `<p class="pkh">${mine.length ? '다른 근무조' : '근무조'}</p><div class="codes">${other.map(btn).join('')}</div>`;
+  return (mine.length ? `<p class="pkh">${esc(r.name)} 님 ${top ? '(' + esc(r.grp) + ') ' : ''}근무조</p><div class="codes mine">${mine.map(btn).join('')}</div>` : '')
+    + (S.part === 'sauna' ? otherH + restH : restH + otherH)
     + (P().blank ? `<div class="codes"><button data-c="" data-clr="1" class="e">지우기 (빈칸)</button></div>` : '');
 }
 // 12/5 소장님: 칸 하나 = 근무 하나 (A 또는 C 중 그날 하는 것). 누르면 바로 들어감
