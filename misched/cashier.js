@@ -3,7 +3,7 @@
 //   숙지 사항: 주 1회 휴무 필수 (주마다 점검) · 확정 뒤 바꾸면 「변경 요청」으로 다시 확정 (확정본은 그대로 보임)
 // 로그인 = 미화 · 사우나 스케줄과 같은 기존 계정. 「확정 휴무 보기」 누구나 · 「신청 · 편집」 = 캐셔 4자리 (pin.js 'cashier' → misched/pin_cashier)
 // 저장: misched/cashier_{YYYY-MM} = { names, off: { 0: [일], 1: [일] }, memo, st: draft|sub|rev|ok|chg, sub, rev, conf, pub, log }
-import * as CR from './crew.js?v=2026.12.05-22';
+import * as CR from './crew.js?v=2026.12.05-26';
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import { nDays, wdOf, isHol } from '../handatt.js?v=2026.12.05-8';
@@ -226,7 +226,7 @@ async function crewGo() {
   const v = ($('crewCode') || {}).value || ''; login.busy = true; login.err = ''; drawLogin();
   const r = await CR.join(v); login.busy = false;
   if (r === true) { enter(CR.CREW); return; }
-  login.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawLogin();
+  login.err = r === '관리자' ? '이 기기는 관리자 계정으로 들어와 있어요. 새로 고침하면 그대로 열려요.' : r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawLogin();
 }
 async function doLogin() {
   const pw = ($('pw') || {}).value || ''; if (!pw) { login.err = '비밀번호를 적어 주세요.'; drawLogin(); return; }
