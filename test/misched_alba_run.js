@@ -49,7 +49,7 @@ const seed = () => Object.assign({}, SEED, { 'misched/sauna_2026-12': JSON.parse
     const D = await doc(q, 'misched/sauna_2026-12'), r = D.rows.find(x => x.id === 's6');
     ok(r.alba === true && r.v[2] === 'A' && r.v[9] === 'B' && r.v.filter(c => c === '/').length === 29, w + 'px 켜면 빈칸만 휴무 · 적힌 칸 그대로');
     ok(D.rows.filter(x => x.id !== 's6').every(x => x.v.every(c => c === '')), w + 'px 다른 분은 그대로 빈칸');
-    ok(/알바/.test(await q.innerText('td.nmc[data-person="s6"]')), w + 'px 이름 옆 「알바」');
+    ok(/단기/.test(await q.innerText('td.nmc[data-person="s6"]')), w + 'px 이름 옆 「단기」');
     await q.evaluate(() => scrollTo(0, 0)); await q.screenshot({ path: path.join(OUT, '2_한달표_' + w + '.png') });
     ok(!q.errs.length, w + 'px 오류 없음 ' + q.errs.join(' '));
     await q.context().close();
