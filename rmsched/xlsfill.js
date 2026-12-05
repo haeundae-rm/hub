@@ -105,11 +105,14 @@ const LAYOUT = { main: { nRows: 51, work: 63, sum: 72, help: 86 }, old: { nRows:
 function weeklyMap(w, L = LAYOUT.main) {
   const M = { C4: serial(w.mon), I4: N(w.fullDays), M4: N(w.rooms) };
   const rows = w.rows.filter(r => r.name);
+  let cut = -1; for (let d = 1; d < 7; d++) if (addDays(w.mon, d).slice(8) === '01') { cut = d; break; }
   for (let i = 0; i < L.nRows; i++) {
     const r = rows[i], R = 9 + i;
     M['A' + R] = r ? r.group || null : null; M['B' + R] = r ? serial(r.joined) : null; M['D' + R] = r ? N(r.ord) : null; M['E' + R] = r ? r.name : null;
     for (let d = 0; d < 7; d++) { M[SC[d] + R] = r ? r.st[d] || null : null; M[UC[d] + R] = r ? N(r.u[d]) : null; }
     M['X' + R] = r ? N(r.prev) : null; M['AA' + R] = r ? r.memo || null : null;
+    // 12/5: 달이 바뀌는 주는 이번주(Y) · 합계(Z)를 1일부터만 셈 (앱과 같게) — 공유 수식을 줄마다 풀어서 씀
+    if (cut > 0) { M['Y' + R] = { f: `IF($E${R}="","",${SC.slice(cut).map((c, k) => `SUMPRODUCT((${'$' + c + R}<>"휴")*(${'$' + c + R}<>"신청")*(${'$' + c + R}<>"사유")*ISNUMBER(${'$' + UC[cut + k] + R}))`).join('+')})` }; M['Z' + R] = { f: `IF($E${R}="","",$Y${R})` }; }
   }
   for (let i = 0; i < 5; i++) {
     const x = (w.work || [])[i], R = L.work + i;

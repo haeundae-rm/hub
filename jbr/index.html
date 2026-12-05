@@ -60,8 +60,11 @@ main{padding:10px max(2vw,12px) 40px}
 .arrb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#FFF8F0;border:1px solid #F2C9A0;border-radius:10px;padding:5px 10px;margin:-2px 0 10px;font-size:13px;color:#5b4a3a}
 .arrb>b{color:#8A4B0F;white-space:nowrap}.arrb .ach{display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:2px 10px;font-weight:800;white-space:nowrap;background:#FDE3E3;color:#B71C1C;border:1px solid #F3B5B5}
 .arrb .ach small{font-weight:600;color:#9a5a5a;font-size:11px}.arrb .ach.mid{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.arrb .ach.ok{background:#E3F4E8;color:#1E7A45;border-color:#B9E2C6}.arrb .rest{color:#1E7A45;font-weight:700;white-space:nowrap}
-.arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;justify-content:safe center;align-items:baseline;gap:clamp(8px,.9vw,14px);background:none;border:0;border-left:1px solid #ffffff2e;padding:2px 4px 2px clamp(8px,.9vw,14px);color:#ffffffb3;font:inherit;font-size:clamp(11px,.8vw,13px);white-space:nowrap;cursor:pointer}
-.hrow .arrtop[hidden]{display:none}.hrow .arrtop .al{font-size:.86em;letter-spacing:.02em;color:#ffffff80}.hrow .arrtop .ai{color:#ffffffd9;font-weight:600;letter-spacing:.02em}.hrow .arrtop .ai b{margin-left:4px;color:#FF9C8A;font-weight:800}.hrow .arrtop .ai.ok{color:#8FD9A8}.hrow .arrtop .am{color:#ffffff80}.hrow .arrtop .ai,.hrow .arrtop .am{flex:none}@media (max-width:1150px){.hrow .arrtop .al{display:none}.hrow .arrtop{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);justify-content:flex-start}}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#fff}
+.arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:safe center;justify-content:center;gap:1px;background:none;border:0;border-left:1px solid #ffffff2e;padding:0 4px 0 clamp(8px,.9vw,14px);color:#ffffffb3;font:inherit;line-height:1.15;white-space:nowrap;cursor:pointer}
+.hrow .arrtop[hidden]{display:none}.hrow .arrtop .al{font-size:10px;letter-spacing:.03em;color:#ffffff73}.hrow .arrtop .al i{font-style:normal;color:#ffffffb3}.hrow .arrtop .ar{display:flex;gap:clamp(8px,.9vw,14px);max-width:100%;overflow:hidden;font-size:clamp(11px,.82vw,13px)}
+.hrow .arrtop .ai{flex:none;color:#ffffffd9;font-weight:600;letter-spacing:.02em}.hrow .arrtop .ai b{margin-left:4px;color:#FF9C8A;font-weight:800}.hrow .arrtop .ai u{text-decoration:none;margin-left:4px;font-size:.85em;font-weight:500;color:#ffffff73}.hrow .arrtop .ai.ok{color:#8FD9A8}.hrow .arrtop .am{flex:none;color:#ffffff80}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#ffffffcc}
+.hrow .arrtop .al s{text-decoration:none}@media (max-width:1150px){.hrow .arrtop .al s{display:none}.hrow .arrtop{align-items:flex-start}.hrow .arrtop .ar{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+.arrb .apct{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px dashed #F2C9A0;padding-top:4px;margin-top:2px;font-size:12px;color:#7a6a5a}.arrb .apct b{font-weight:800;color:#3a2a1a}.arrb .apct .apl{color:#8A4B0F;font-weight:700}.arrb .apct .lo,.arrb .apct .lo b{color:#C0392B}
 .arrb .who{color:#9a8a7a;font-size:11px;white-space:nowrap}.arrb .who .cst{color:#8A4B0F}
 .arrb.empty{background:#fff;border-style:dashed}.arrb.empty .ab{margin-left:0}
 .apop{border-color:#F2C9A0;max-width:620px}.apop .ap1{display:flex;gap:6px;margin:2px 0 8px}.apop .ap1 input{flex:1;font:inherit;padding:6px 8px;border:1px solid #ccd;border-radius:8px;min-width:0}
@@ -969,21 +972,25 @@ function arrCalc(ds) {
   const A = window.JBR && window.JBR.arr ? window.JBR.arr(ds) : null; if (!A || !A.s) return null;
   const W = arrParse(A.s), d = dayData(ds), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(ds) : {}, T = {};
   const cs = Object.keys(W).some(x => /\.[vo]$/.test(x)), base = new Set(String(A.b || '').split(',').filter(Boolean));   // cs = 전산 공실 · 지시까지 넣은 날
-  const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0 });
+  const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0, ag: 0, dn: 0 });
   atypes().forEach(t => { T[t] = mk(t); }); Object.keys(W).forEach(x => { const t = x.split('.')[0]; T[t] = T[t] || mk(t); });
-  d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (bk[r]) return;
+  d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (x.nm) { y.ag++; if (x.done) y.dn++; } if (bk[r]) return;
     if (/^[134]$/.test(x.st)) { if (x.done) { y.fin++; if (!base.has(r)) y.nd++; } else y.todo++; } else if (!x.st && !x.yl) y.vac++; });
-  Object.values(T).forEach(y => { y.ok = cs ? y.vac0 + y.nd : y.vac + y.fin; y.ordL = Math.max(0, y.ord0 - y.nd); });
+  Object.values(T).forEach(y => { y.ok = cs ? y.vac0 + y.nd : y.vac + y.fin; y.ordL = Math.max(0, y.ord0 - y.nd); y.pct = y.ag ? Math.round(y.dn / y.ag * 100) : null; });
+  // 12/5 소장님: 타입별 정비율 = 그 타입 배정된 방 중 완료 (위 「진행률」 칸과 같은 셈 — 고르게 정비하는지 보려고). 전산 정비율 공식은 몰라 다를 수 있음
   const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - y.ok) }));
   const sum = f => L.reduce((a, y) => a + f(y), 0), all = f => Object.values(T).reduce((a, y) => a + f(y), 0);   // 소계 = 전산 소계 (도착 0 타입의 공실 · 지시도)
-  return { A, cs, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd) };
+  return { A, cs, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd), T, pct: (a => a.ag ? Math.round(a.dn / a.ag * 100) : null)({ ag: all(y => y.ag), dn: all(y => y.dn) }) };
 }
 // 12/5 소장님: 띠를 닫아도 머리줄(전체 화면 ↔ 자동 배정 사이)에 덜어낸 요약 — 부족 큰 3타입만, 도착 예정 안 넣은 날은 안 보임. 누르면 띠 열고 닫기
 function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day); el.hidden = !C; if (!C) return;
   const bad = C.L.filter(y => y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
-  el.innerHTML = '<span class="al">도착 대비' + (at ? ' · ' + at + (C.cs ? ' 전산' : '') : '') + '</span>' + (bad.length ? bad.slice(0, 3).map(y => '<span class="ai">' + y.t + '<b>−' + y.short + '</b></span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">모두 여유</span>');
-  el.title = bad.length ? bad.map(y => y.t + ' 부족 ' + y.short).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
+  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar">' + (bad.length ? bad.slice(0, 3).map(y => '<span class="ai">' + y.t + '<b>−' + y.short + '</b>' + (y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">모두 여유</span>') + '</span>';
+  el.title = bad.length ? bad.map(y => y.t + ' 부족 ' + y.short + (y.pct != null ? ' (정비 ' + y.pct + '%)' : '')).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
   el.classList.toggle('on', arrShow); }
+// 타입별 정비율 한 줄 (전산 순서) — 전체보다 10%p 넘게 뒤처진 타입만 붉게
+function arrPctLine(C) { const L = atypes().map(t => C.T[t]).filter(y => y && y.ag); if (!L.length) return '';
+  return '<div class="apct"><span class="apl" title="그 타입에 배정된 방 중 정비 완료 (위 「진행률」과 같은 셈)">정비율 <b>' + C.pct + '%</b></span>' + L.map(y => '<span' + (y.pct < C.pct - 10 ? ' class="lo"' : '') + ' title="' + y.t + ' 배정 ' + y.ag + '실 중 완료 ' + y.dn + '실">' + y.t + ' <b>' + y.pct + '%</b></span>').join('') + '</div>'; }
 function arrBar() {
   if (arrOpen && arrDay !== day) { arrOpen = false; arrDraft = null; }
   if (!arrShow) return '';
@@ -993,11 +1000,11 @@ function arrBar() {
   else {
     const bad = C.L.filter(y => y.short > 0), good = C.L.filter(y => !y.short);
     const chip = y => C.cs
-      ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 전산 공실 ' + y.vac0 + (y.nd ? ' + 그 뒤 정비 완료 ' + y.nd : '') + ' · 지시 ' + y.ord0 + (y.nd ? ' 중 남은 ' + y.ordL : '') + (y.short > y.ordL ? ' — 지시를 다 해도 ' + (y.short - y.ordL) + '실 모자람' : '') + '">' + y.t + ' 부족 ' + y.short + (y.ordL ? ' <small>지시 ' + y.ordL + '</small>' : '') + '</span>'
+      ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 전산 공실 ' + y.vac0 + (y.nd ? ' + 그 뒤 정비 완료 ' + y.nd : '') + ' · 지시 ' + y.ord0 + (y.nd ? ' 중 남은 ' + y.ordL : '') + (y.short > y.ordL ? ' — 지시를 다 해도 ' + (y.short - y.ordL) + '실 모자람' : '') + '">' + y.t + ' 부족 ' + y.short + (y.ordL ? ' <small>지시 ' + y.ordL + '</small>' : '') + (y.pct != null ? ' <small>정비 ' + y.pct + '%</small>' : '') + '</span>'
       : '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
     h = '<div class="arrb"><b>🛬 도착 대비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>') +
       '<span class="who">' + (C.cs ? '<b class="cst">' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + '전산 기준</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + ' · 지시 ' + C.ord0 + (C.nd ? ' · 그 뒤 정비 완료 <b>+' + C.nd + '</b>' : '') + (C.A.by ? ' · ' + esc(C.A.by) : '')
-        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + '</div>';
+        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>';
   }
   if (arrOpen && canEdit) {
     const D = arrDraft || {}, C2 = C || { L: [] }, cnt = {}; P.rooms.forEach(r => { const t = tcode(r); cnt[t] = (cnt[t] || 0) + 1; });
