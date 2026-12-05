@@ -37,14 +37,28 @@
   // ---------- 주간 계산 (엑셀 Y·Z열, 일별 요약 78~82행, 점검 항목 AD열)
   // 누적 출근일수는 달마다 1일부터 새로 (11/25 소장님): 주 중간에 1일이 끼면 1일 앞은 지난달(전주누적에 더해 끝), 1일부터는 새 달 누적
   const monthCut = mon => { for (let d = 1; d < 7; d++) if (addDays(mon, d).slice(8) === '01') return d; return -1; };
+  // 12/5: 달이 바뀌는 주는 '이번주'도 1일부터만 셈 (합계 = 이번주, 지난달 것은 prevEnd 로 따로) · all = 7일 전체 출근일수
   function rowCalc(w, r) {
-    let cnt = 0, before = 0;
+    let all = 0, before = 0;
     const b = monthCut(w.mon);
-    for (let d = 0; d < 7; d++) if (!OFF.includes(r.st[d] || '') && isNum(r.u[d])) { cnt++; if (d < b) before++; }
+    for (let d = 0; d < 7; d++) if (!OFF.includes(r.st[d] || '') && isNum(r.u[d])) { all++; if (d < b) before++; }
     const prev = isNum(r.prev) ? r.prev : 0;
-    if (b < 0) { const total = prev + cnt; return { cnt, total, over: total > w.fullDays }; }
-    const prevEnd = prev + before, total = cnt - before;   // 지난달 최종 · 이번 달(1일부터) 누적
-    return { cnt, total, prevEnd, cut: b, pm: Number(w.mon.slice(5, 7)), over: total > w.fullDays || prevEnd > w.fullDays };
+    if (b < 0) { const total = prev + all; return { cnt: all, all, total, over: total > w.fullDays }; }
+    const prevEnd = prev + before, cnt = all - before;   // 지난달 최종 · 이번 달(1일부터) 출근일수 = 합계
+    return { cnt, all, before, total: cnt, prevEnd, cut: b, pm: Number(w.mon.slice(5, 7)), over: cnt > w.fullDays || prevEnd > w.fullDays };
+  }
+  // 12/5: 지난 주차(7일 전) 합계로 이번 주 '지난주 누적'을 다시 맞춤 — 월요일이 1일이면 0. 이름이 같은 줄만, 바뀐 줄 수를 돌려줌
+  function syncPrev(w, P) {
+    if (!w || !P || addDays(P.mon, 7) !== w.mon) return 0;
+    const by = {}; P.rows.forEach(r => { if (r.name) by[r.name] = r; });
+    let n = 0;
+    w.rows.forEach(r => {
+      if (!r.name) return;
+      const want = w.mon.slice(8) === '01' ? 0 : by[r.name] ? rowCalc(P, by[r.name]).total : null;
+      if (want == null || r.prev === want) return;
+      r.prev = want; n++;
+    });
+    return n;
   }
   function dayCalc(w, d) {
     let jb = 0, ppl = 0;
@@ -353,6 +367,6 @@
     return { year: y, days, rows: names.map(name => ({ name, v: {} })) };
   }
 
-  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);
