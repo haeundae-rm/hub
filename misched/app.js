@@ -117,7 +117,7 @@ function weekHtml(D, ro) {
     for (let k = 0; k < lead; k++) o += '<div class="d x"></div>';
     for (let d = w.from; d <= w.to; d++) {
       const c = r.v[d - 1], wd = wdOf(S.ym, d);
-      o += `<${ro ? 'div' : 'button'} class="d ${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.chg[r.id + '|' + d] ? 'chg' : ''}" data-r="${r.id}" data-d="${d}" aria-label="${esc(r.name)} ${d}일 ${esc(c)}"><i>${WD[wd]} ${d}</i><em>${esc(c)}</em></${ro ? 'div' : 'button'}>`;
+      o += `<${ro ? 'div' : 'button'} class="d ${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.chg[r.id + '|' + d] ? 'chg' : ''}" data-r="${r.id}" data-d="${d}" aria-label="${esc(r.name)} ${d}일 ${esc(c)}"><i>${WD[wd]} ${d}</i><em class="${String(c).includes('+') ? 'm' : ''}">${esc(c)}</em></${ro ? 'div' : 'button'}>`;
     }
     for (let k = lead + (w.to - w.from + 1); k < 7; k++) o += '<div class="d x"></div>';
     return o;
@@ -154,7 +154,7 @@ function monthHtml(D, ro) {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<tr class="gs"><td class="nmc" style="background:var(--tile)">${esc(r.grp)}</td><td colspan="${nd + 1 + R.length}"></td></tr>`; }
     const pc = C.personCount(D, r);
     h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${esc(r.name || '(이름 없음)')}<small>${esc(r.base)}</small></td>`;
-    for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
+    for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
     h += `<td class="n">${pc.work}</td>` + R.map(k => `<td class="n">${pc[k] || ''}</td>`).join('') + '</tr>';
   });
   h += '</tbody><tfoot><tr><td class="nmc" style="background:#EEF2F8">출근 인원</td>';
@@ -187,16 +187,27 @@ async function openEdit() {
 function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; return m.firstChild; }
 function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
+// 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
+const joinCodes = sel => C.KINDS[S.part].codes.filter(c => sel.includes(c)).join('+');
+function chipsHtml(sel, withRest) {
+  const codes = C.KINDS[S.part].codes.filter(c => c && (withRest || C.isWork(S.part, c)) && (withRest || !/^교|교육|퇴사/.test(c)));
+  return `<div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
+}
 function pickDlg(r, d) {
-  const cur = r.v[d - 1], codes = C.KINDS[S.part].codes.filter(Boolean);
-  const box = dlg(`<h3>${esc(r.name)} · ${(+S.ym.slice(5, 7))}/${d} (${WD[wdOf(S.ym, d)]})</h3><p>글자를 고르세요</p>
-    <div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${c === cur ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
-    <div class="btns"><button data-x="1">닫기</button></div>`);
+  let sel = String(r.v[d - 1] || '').split('+').filter(Boolean);
+  const box = dlg(`<h3>${esc(r.name)} · ${(+S.ym.slice(5, 7))}/${d} (${WD[wdOf(S.ym, d)]})</h3><p>근무조는 <b>여러 개</b> 고를 수 있어요 (두 가지 같이 하는 날). 쉬는 글자는 누르면 바로 넣어요.</p>
+    <div id="pk">${chipsHtml(sel, true)}</div><p id="pkNow" style="margin:0;font-weight:800;color:var(--ink)">${sel.length ? '고른 것: ' + esc(joinCodes(sel)) : ''}</p>
+    <div class="btns"><button data-x="1">닫기</button><button class="pri" data-ok="1">넣기</button></div>`);
+  const put = c => { closeDlg(); change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }); S.chg[r.id + '|' + d] = 1; draw(); };
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
-    const c = b.dataset.c; closeDlg();
-    change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }); S.chg[r.id + '|' + d] = 1; draw();
+    if (b.dataset.ok) { if (!sel.length) { toast('글자를 골라 주세요'); return; } return put(joinCodes(sel)); }
+    const c = b.dataset.c; if (!c) return;
+    if (!C.isWork(S.part, c)) return put(c);
+    sel = sel.filter(x => C.isWork(S.part, x));
+    sel = sel.includes(c) ? sel.filter(x => x !== c) : sel.concat(c);
+    $('pk').innerHTML = chipsHtml(sel, true); $('pkNow').textContent = sel.length ? '고른 것: ' + joinCodes(sel) : '';
   };
 }
 function personDlg(r) {
@@ -205,15 +216,18 @@ function personDlg(r) {
   const box = dlg(`<h3>${isNew ? '사람 넣기' : esc(r.name) + ' 고치기'}</h3>
     <label>이름</label><input type="text" id="pName" value="${esc(r.name)}" maxlength="12" autocomplete="off">
     ${P0.grps.length ? `<label>조</label><select id="pGrp"><option value="">(없음)</option>${P0.grps.concat(r.grp && !P0.grps.includes(r.grp) ? [r.grp] : []).map(g => `<option ${g === r.grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}
-    <label>기본 근무조 (쉬지 않는 날 글자)</label><select id="pBase">${C.workCodes(S.part).map(c => `<option ${c === r.base ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <label>기본 근무조 (쉬지 않는 날 글자 · 여러 개 고르면 「A+C」)</label><div id="pBase">${chipsHtml(String(r.base).split('+'), false)}</div>
     <div class="btns">${isNew ? '' : '<button class="dan" data-del="1">명단에서 빼기</button>'}<button data-x="1">닫기</button><button class="pri" data-ok="1">${isNew ? '넣기' : '저장'}</button></div>`);
   setTimeout(() => { const i = $('pName'); if (i && isNew) i.focus(); }, 50);
+  let bsel = String(r.base || P0.base).split('+').filter(Boolean);
   box.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
+    if (b.dataset.c) { bsel = bsel.includes(b.dataset.c) ? bsel.filter(x => x !== b.dataset.c) : bsel.concat(b.dataset.c); $('pBase').innerHTML = chipsHtml(bsel, false); return; }
     if (b.dataset.del) { if (!confirm(r.name + ' 님을 이 달 명단에서 뺄까요?')) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
     if (!b.dataset.ok) return;
-    const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = $('pBase').value;
+    const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = joinCodes(bsel);
+    if (!base) { toast('기본 근무조를 하나 이상 골라 주세요'); return; }
     if (!name) { toast('이름을 넣어 주세요'); return; }
     if (S.doc.rows.some(x => x.name === name && x.id !== r.id)) { toast('같은 이름이 이미 있어요'); return; }
     closeDlg();
