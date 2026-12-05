@@ -173,6 +173,17 @@ table.wkt{table-layout:fixed}.sumh{margin:16px 0 8px;font-size:16px;font-weight:
  .daychips{flex-wrap:nowrap;overflow-x:auto}.daychips button{flex:0 0 auto}
  .hkonly .top .sv,.hkonly .top h1 small{display:none}
 }
+/* 12/5: 주간 근무표 · 일별 요약 글자 크게 (특이사항 메모는 그대로) */
+table.wkt th,table.wkt td{font-size:15.5px}
+table.wkt thead th{font-size:15px}
+.g td.gp,.g td.no{font-size:14.5px}.g td.nm{font-size:16px}.g td.ord{font-size:15px}.nord{font-size:13.5px}
+.g td.c{height:34px}.g td.c .s{font-size:13px}.g td.c .u{font-size:17.5px}
+.g td.n{font-size:17px;font-weight:700}
+.g td.n small.pmEnd{font-size:12px}.g th.mcut small{font-size:12px}
+.g tr.gs td{font-size:14px}.g tfoot td{font-size:14.5px}
+.sum.wkt .rh{font-size:15.5px}.sum.wkt td.calc{font-size:17px}
+.sum td input{font-size:17px}.sum td input.tx,.sum td input.tx:focus{font-size:15px}
+.g td.memo{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -198,6 +209,6 @@ table.wkt{table-layout:fixed}.sumh{margin:16px 0 8px;font-size:16px;font-weight:
 <input type="file" id="jsonIn" accept=".json" hidden>
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="core.js?v=2026.12.05-1"></script>
-<script type="module" src="app.js?v=2026.12.05-2"></script>
+<script type="module" src="app.js?v=2026.12.05-3"></script>
 </body>
 </html>
