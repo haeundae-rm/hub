@@ -48,7 +48,7 @@ const JOBS = ['관리', '룸메이드', '정비보조', '하우스키퍼', '하�
 const BROOM = '<svg class="svgic" viewBox="0 0 60 60" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.12em;overflow:visible"><g transform="translate(3 -3) rotate(40 32 34)"><rect x="29" y="0" width="6" height="32" rx="3" fill="#9a5b2e"/><path d="M22 36 L42 36 L54 61 Q32 67 10 61 Z" fill="#f4b93a"/><path d="M26.5 40 L18 60 M32 40 L32 63 M37.5 40 L46 60" stroke="#d8941c" stroke-width="2" stroke-linecap="round"/><path d="M17.6 46.5 Q32 50 46.4 46.5" stroke="#d9502f" stroke-width="3.4" fill="none"/><rect x="21" y="29.5" width="22" height="8" rx="3.5" fill="#d9502f"/></g></svg>';
 const LINKS = [
   { ic: BROOM, t: '정비 레포트', s: '메이드별 현황 · 룸메이드 명단 · 메이드 화면', href: '../rm/' },
-  { ic: '🛏', t: '정비 지원', s: '정비보조 명단 · 정비보조 화면', href: '../dirty/' },
+  { ic: '🛏', t: '정비 지원', s: '정비보조 · 하우스맨 명단 · 정비보조 화면', href: '../dirty/' },
   { ic: '🧾', t: '입퇴사 서류', s: '근로계약서 · 입사서류 · 사직서 (별도 비밀번호 · 새 창)', href: '../unies-contract/', tab: 1 },
   { ic: '📋', t: '연차 관리', s: '룸메이드 연차 · 휴가신청서 승인 · 내 근무 휴대폰 승인', href: './leave/' },
   { ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)', href: '../inventory/' }
@@ -1012,19 +1012,22 @@ route = parseRoute();
 // 정비보조 이름 고르기 목록 맞추기 (2026-11-19): 정비 지원 앱 명단(dirty index.html '정비보조 명단' sync)과 같은 규칙
 //   직종 '정비보조' 재직·입사 진행 = sup_meta/roster.add 에 넣음, 퇴사 = hide 로 뺌, 이름 고침 = 예전 이름 뺌, 명단에서 지움 = add 에서 뺌
 //   예전엔 허브에서 정비보조를 넣어도 정비 지원 이름 고르기에 안 나왔음. 바뀐 게 있을 때만 한 번 씀
+//   12/5 소장님: 직종 '하우스맨'도 같이 → 이름 고르기에 넣고 roster.hm(하우스맨 = 출근 · 퇴근 버튼 없음)도 맞춤
 async function supRosterSync(list, info) {
   try {
     info = info || {};
-    const nm = x => String(x || '').trim(), sup = list.filter(p => p.job === '정비보조');
-    const active = [], gone = [], rm = nm(info.removed);
-    sup.forEach(p => { const n = nm(p.name); if (!n) return; if ((p.status || '재직') === '퇴사') gone.push(n); else active.push(n); });
+    const nm = x => String(x || '').trim(), sup = list.filter(p => p.job === '정비보조' || p.job === '하우스맨');
+    const active = [], gone = [], rm = nm(info.removed), on = p => (p.status || '재직') !== '퇴사';
+    sup.forEach(p => { const n = nm(p.name); if (!n) return; if (!on(p)) gone.push(n); else active.push(n); });
+    const supA = sup.filter(p => p.job === '정비보조' && on(p)).map(p => nm(p.name));
+    const hm = sup.filter(p => p.job === '하우스맨' && on(p)).map(p => nm(p.name)).filter((n, i, a) => n && a.indexOf(n) === i && supA.indexOf(n) < 0).sort();
     if (info.renamedFrom) gone.push(nm(info.renamedFrom));
-    const g0 = await S.get('sup_meta/roster') || {}, g = { add: (g0.add || []).slice(), hide: (g0.hide || []).slice() };
+    const g0 = await S.get('sup_meta/roster') || {}, g = { add: (g0.add || []).slice(), hide: (g0.hide || []).slice(), hm: Array.isArray(g0.hm) ? g0.hm.slice() : [] };
     const goneF = gone.filter(n => active.indexOf(n) < 0), uniq = (n, i, a) => a.indexOf(n) === i;
     const add = g.add.concat(active).filter((n, i, a) => uniq(n, i, a) && goneF.indexOf(n) < 0 && (n !== rm || active.indexOf(n) >= 0));
     const hide = g.hide.filter(n => active.indexOf(n) < 0).concat(goneF).filter(uniq);
-    if (JSON.stringify(add) === JSON.stringify(g.add) && JSON.stringify(hide) === JSON.stringify(g.hide)) return;
-    await S.set('sup_meta/roster', { add, hide, at: S.SERVER_TIME, uid: user.uid });
+    if (JSON.stringify(add) === JSON.stringify(g.add) && JSON.stringify(hide) === JSON.stringify(g.hide) && JSON.stringify(hm) === JSON.stringify(g.hm)) return;
+    await S.set('sup_meta/roster', { add, hide, hm, at: S.SERVER_TIME, uid: user.uid });
   } catch (e) { alert('정비 지원 이름 고르기 목록을 못 맞췄어요: ' + (e && (e.code || e.message) || e) + '\n정비 지원 앱 관리자 화면의 「👥 정비보조 명단」을 한 번 열면 다시 맞춰져요.'); }
 }
 function openStaff() {
