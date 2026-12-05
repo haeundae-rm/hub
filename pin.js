@@ -12,6 +12,7 @@ const KEYS = { '': { doc: 'uploads/hubpin', ok: 'hub_pin_ok', fail: 'hub_pin_fai
   // 11/29 소장님: 📊 결산도 따로 4자리 (처음 값은 소장님이 정함, 숫자는 코드에 없음)
   // 12/5 소장님: 🧹 미화 · 🧖 사우나 「편성」 탭 = 반장님 4자리 (misched/pin — 하우스키퍼 · 파트장 계정도 읽는 곳, 처음 값은 소장님이 정함 · def 없음)
   cs: { doc: 'misched/pin', ok: 'hub_pin_ok_cs', fail: 'hub_pin_fail_cs' },
+  cashier: { doc: 'misched/pin_cashier', ok: 'hub_pin_ok_cashier', fail: 'hub_pin_fail_cashier' },   // 💳 사우나 캐셔 휴무 신청 (12/5)
   close: { doc: 'uploads/hubpin_close', ok: 'hub_pin_ok_close', fail: 'hub_pin_fail_close', def: { salt: '823b3866adc1f915', h: 'd0943b3716c8cfe35c00c81f079329da2b8a4acc660bfd8660d50247bf987070' } } };
 let K = KEYS[''], DOC = K.doc, OK_KEY = K.ok, FAIL_KEY = K.fail;
 const use = key => { K = KEYS[key || ''] || KEYS['']; DOC = K.doc; OK_KEY = K.ok; FAIL_KEY = K.fail; };
@@ -86,7 +87,7 @@ export async function gate(what, key) {
   }
   const lk = locked();
   if (lk) { alert('비밀번호를 여러 번 틀렸어요. ' + lk + '분 뒤에 다시 해 주세요.'); return false; }
-  const v = await ask([{ title: what + ' 화면 비밀번호', text: (key === 'cs' ? '반장님 편성 화면이에요.' : key === 'insp' ? '관리자용 화면이에요.' : key === 'close' ? '결산(금액 · 인사) 화면이에요.' : '개인정보가 있는 화면이에요.') + ' 숫자 4자리를 넣어 주세요.' }], async v => {
+  const v = await ask([{ title: what + ' 화면 비밀번호', text: (key === 'cs' ? '반장님 편성 화면이에요.' : key === 'cashier' ? '캐셔 휴무 신청 화면이에요.' : key === 'insp' ? '관리자용 화면이에요.' : key === 'close' ? '결산(금액 · 인사) 화면이에요.' : '개인정보가 있는 화면이에요.') + ' 숫자 4자리를 넣어 주세요.' }], async v => {
     if (await sha(d.salt + ':' + v[0]) === d.h) return '';
     const n = fail();
     if (n >= 5) return '5번 틀렸어요. 5분 뒤에 다시 해 주세요.';

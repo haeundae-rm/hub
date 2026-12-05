@@ -1,7 +1,7 @@
 // hub/misched/core.js — 🧹 미화 · 🧖 사우나 근무 편성: 계산만 (화면 · 저장소 모름, node 시험 가능)
 // 종이 양식과 같은 글자: handatt.js KINDS (미화 P/A 스케줄 · 사우나 출근부). 한 달 = 문서 하나 misched/{part}_{YYYY-MM}
 //   doc = { part, ym, rows: [{ id, name, grp, base, v: [그달 날수만큼 글자] }], min, sent: { at, by } | null, upd, updBy }
-import { KINDS, nDays, wdOf, isHol, norm, fromAI, prompt1 } from '../handatt.js?v=2026.12.05-8';
+import { KINDS, nDays, wdOf, isHol, norm } from '../handatt.js?v=2026.12.05-8';
 export { KINDS, nDays, wdOf, isHol, norm };
 
 export const PARTS = {
@@ -79,22 +79,4 @@ export function personCount(doc, r) {
 }
 export const short = (doc, d) => doc.min != null && doc.min > 0 && dayCount(doc, d) < doc.min;
 
-// 종이 사진 판독(handatt 와 같은 AI 답) → 이 달 문서에 합침. 이름이 같은 사람은 글자를 바꾸고, 없는 이름은 새로 넣음
-//   반환 { changed, added: [이름], unsure: n }
-export function applyPhoto(doc, aiJson) {
-  const R = fromAI(doc.part, doc.ym, aiJson, 1);
-  const by = {}; doc.rows.forEach(r => { by[r.name] = r; });
-  let changed = 0; const added = [], unsure = Object.keys(R.flag || {}).length;
-  R.rows.forEach(x => {
-    if (!x.name) return;
-    let r = by[x.name];
-    if (!r) { r = newRow(doc.part, doc.ym, { name: x.name, grp: x.grp || '' }); r.v = r.v.map(() => ''); doc.rows.push(r); by[x.name] = r; added.push(x.name); }
-    x.v.forEach((c, i) => { if (c && r.v[i] !== c) { r.v[i] = c; changed++; } });
-    if (x.grp && !r.grp) r.grp = x.grp;
-    const w = r.v.filter(c => isWork(doc.part, c));
-    if (w.length) { const f = {}; w.forEach(c => { f[c] = (f[c] || 0) + 1; }); r.base = Object.keys(f).sort((a, b) => f[b] - f[a])[0]; }
-    r.v = r.v.map(c => c || r.base);
-  });
-  return { changed, added, unsure, notes: R.notes || [] };
-}
-export { fromAI, prompt1 };
+

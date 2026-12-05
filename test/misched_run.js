@@ -88,15 +88,7 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   await p.click('[data-tab="edit"]'); await sleep(300);
   ok(await p.$('.pn-in') == null && await p.$$eval('button.d', x => x.length) > 0, '30분 안엔 4자리 다시 안 물음');
   await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(OUT, '3_보낸뒤_폰.png') });
-  console.log('⑤ 📷 종이 사진 (가짜 AI)');
-  await p.evaluate(() => { window.__fakeAI = async () => ({ people: [{ grp: '외부조', name: '강가을', codes: Array.from({ length: 31 }, (_, d) => d === 0 ? '연' : 'A') }, { grp: '지원', name: '오새봄', codes: Array.from({ length: 31 }, (_, d) => d % 7 === 3 ? '주' : 'E1') }], unsure: [{ p: 1, d: 4, read: 'E1', alt: 'E', why: '흐림' }], notes: ['12/24 대체근무'] }); });
-  await p.click('[data-photo]'); await p.setInputFiles('#picIn', { name: 'a.jpg', mimeType: 'image/png', buffer: fs.readFileSync(path.join(ROOT.hub, 'icon-192.png')) });
-  await p.waitForSelector('.dlg [data-ok]', { timeout: 5000 }).catch(() => {});
-  ok(/새 이름 1명/.test(await p.innerText('.dlg')) && /흐린 칸 1개/.test(await p.innerText('.dlg')), '확인 창: 새 이름 1 · 흐린 칸 1');
-  await p.screenshot({ path: path.join(OUT, '4_사진확인_폰.png') });
-  await p.click('.dlg [data-ok]'); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12');
-  const ns = D.rows.find(r => r.name === '오새봄');
-  ok(D.rows[0].v[0] === '연' && ns && ns.base === 'E1' && ns.v[3] === '주', '사진 반영 (강가을 1일 연 · 오새봄 E1 · 주휴)');
+  ok(await p.$('[data-photo]') == null && await p.$('#picIn') == null, '종이 사진 버튼 없음 (앱으로만 작성)');
   ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
   console.log('⑥ 소장 · PC 한 달 표 네 폭');
   for (const w of [1000, 1093, 1288, 1440]) {

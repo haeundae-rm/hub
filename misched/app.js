@@ -1,13 +1,13 @@
 // hub/misched/app.js — 🧹 미화 · 🧖 사우나 근무 편성 (2026-12-05 소장님 「종이 대신 앱에서 · 휴대폰으로 종이만큼 쉽게」)
 // 휴대폰(반장님): 사람마다 한 줄 · 월~일 큰 칸 7개 → 쉬는 날만 톡 (미화 근무→주→연→근무 · 사우나 근무→/→근무)
-//   「지난주 그대로」 · 「종이 사진으로 넣기」(허브 결산 사우나 · 미화 근태현황과 같은 AI 판독) · 「소장님께 보내기」
+//   「지난주 그대로」 · 「편성 완료」 (12/5: 종이 사진 넣기는 뺌 — 앱으로만 작성, 유사시 종이는 결산 근태현황 판독)
 // PC(소장 · 부소장): 같은 자료를 한 달 표로 (종이 P/A 스케줄 · 출근부 모양), 칸 누르면 글자 고르기
 // 12/5 소장님: 로그인은 기존 계정(하우스키퍼 · 파트장 · 소장 · 부소장) 그대로 → 「보기」 = 편성 완료된 스케줄(doc.pub)만,
 //   「✏️ 편성」 탭 = 반장님 4자리 (pin.js 'cs' → misched/pin, 처음 값 · 바꾸기는 소장 · 부소장). 소장 · 부소장은 4자리 없이 편성
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-2';
+import * as C from './core.js?v=2026.12.05-3';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,13 +86,12 @@ function draw() {
   if (!S.doc) {
     const pv = S.prev && S.prev.rows && S.prev.rows.length;
     h += `<div class="card empty"><b>${nm} 근무표가 아직 없어요</b>
-      <p class="hint" style="text-align:center">${pv ? '지난달 명단과 주휴 요일을 그대로 이어서 만들어요.' : '사람 이름을 넣거나 종이 사진으로 시작하세요.'}</p>
-      <button class="bigbtn" data-new="1" style="width:100%;margin-bottom:8px">📋 ${pv ? '지난달 이어서 만들기' : '빈 근무표 만들기'}</button>
-      <button class="bigbtn" data-photo="1" style="width:100%">📷 종이 사진으로 만들기</button></div>`;
+      <p class="hint" style="text-align:center">${pv ? '지난달 명단과 주휴 요일을 그대로 이어서 만들어요.' : '만든 뒤 「＋ 사람 넣기」로 이름을 넣어 주세요.'}</p>
+      <button class="bigbtn" data-new="1" style="width:100%;margin-bottom:8px">📋 ${pv ? '지난달 이어서 만들기' : '빈 근무표 만들기'}</button></div>`;
     m.innerHTML = h; f.hidden = true; return;
   }
   h += stateHtml();
-  if (S.role.boss) h += `<div class="pcbar"><button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><button data-photo="1">📷 종이 사진으로 넣기</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${S.doc.min ? ' ' + S.doc.min + '명' : ''}</button><button data-print="1">🖨 인쇄</button></div>`;
+  if (S.role.boss) h += `<div class="pcbar"><button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${S.doc.min ? ' ' + S.doc.min + '명' : ''}</button><button data-print="1">🖨 인쇄</button></div>`;
   h += isWide() ? monthHtml(S.doc) : weekHtml(S.doc);
   m.innerHTML = h;
   f.hidden = isWide(); if (!isWide()) f.innerHTML = footHtml();
@@ -106,7 +105,7 @@ function weekHtml(D, ro) {
   const W = C.weeksOf(S.ym), w = W[S.wi] || W[0];
   let h = '<div class="wchips">' + W.map((x, i) => `<button data-wi="${i}" class="${i === S.wi ? 'on' : ''}">${i + 1}주<small>${x.from}~${x.to}일</small></button>`).join('') + '</div>';
   if (ro) h += '';
-  else if (!S.role.boss) h += '<div class="acts"><button data-copy="1">📋 지난주 그대로</button><button data-photo="1">📷 종이 사진으로</button></div>';
+  else if (!S.role.boss) h += '<div class="acts"><button data-copy="1" style="grid-column:1/-1">📋 지난주 그대로</button></div>';
   else h += '<div class="acts"><button data-copy="1">📋 지난주 그대로</button><button data-undo="1" ' + (S.undo.length ? '' : 'disabled') + '>↶ 되돌리기</button></div>';
   if (!ro) h += `<div class="mode"><button data-mode="rest" class="${S.mode === 'rest' ? 'on' : ''}">쉬는 날 넣기</button><button data-mode="pick" class="${S.mode === 'pick' ? 'on' : ''}">다른 글자 고르기</button></div>`;
   if (!ro) h += S.mode === 'rest'
@@ -232,60 +231,7 @@ function minDlg() {
     const v = $('minN').value === '' ? null : Math.max(0, Math.round(+$('minN').value)); closeDlg(); change(D => { D.min = v; }); };
 }
 
-// ---------- 📷 종이 사진 → AI 판독 (허브 결산 근태현황과 같은 글자 · 같은 프롬프트)
-const FB = 'https://www.gstatic.com/firebasejs/12.19.0/', MODELS = ['gemini-3.5-flash', 'gemini-2.5-flash'], SITE_KEY = '6LfI2yAuAAAAAEj0vYWJZS1XP7bhatqp7XudI08E';
-let modelP = null;
-async function getModel(cfg, name) {
-  const [A, AI, AC] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-ai.js'), import(FB + 'firebase-app-check.js')]);
-  const app = A.getApp(), key = cfg.siteKey || SITE_KEY;
-  if (key && !window.__inspAppCheck) { const Pv = cfg.acType === 'v3' ? AC.ReCaptchaV3Provider : AC.ReCaptchaEnterpriseProvider; try { AC.initializeAppCheck(app, { provider: new Pv(key), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn('App Check', e); } window.__inspAppCheck = 1; }
-  const ai = AI.getAI(app, { backend: cfg.backend === 'dev' ? new AI.GoogleAIBackend() : new AI.VertexAIBackend(cfg.location || 'global') });
-  return AI.getGenerativeModel(ai, { model: name, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
-}
-async function callAI(b64, text) {
-  if (window.__fakeAI) return window.__fakeAI(b64, text);
-  let cfg = {}; try { cfg = (await DB.get('meta/insp_ai')) || {}; } catch (e) {}   // 반장 계정은 못 읽음 → 기본값
-  let err = null;
-  for (const n of cfg.handModel ? [cfg.handModel] : cfg.model ? [cfg.model] : MODELS) {
-    try {
-      if (!modelP || modelP.name !== n) modelP = { name: n, m: getModel(cfg, n) };
-      const r = await (await modelP.m).generateContent([text, { inlineData: { data: b64, mimeType: 'image/jpeg' } }]);
-      return JSON.parse(String(r.response.text()).replace(/^```(json)?|```$/g, '').trim());
-    } catch (e) { err = e; modelP = null; if (!/not found|404|unsupported|is not supported|requires the Firebase AI API/i.test(String(e && e.message))) break; }
-  }
-  throw err;
-}
-async function toJpegB64(file, edge = 2400) {
-  let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { throw new Error('사진을 못 읽었어요. 휴대폰 카메라로 다시 찍어 주세요.'); }
-  const s = Math.min(1, edge / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
-  cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  const u = cv.toDataURL('image/jpeg', 0.88); return u.slice(u.indexOf(',') + 1);
-}
-function photoDlg() {
-  const box = dlg(`<h3>📷 종이 사진으로 넣기</h3>
-    <p>${esc((+S.ym.slice(5, 7)) + '월 ' + P().t)} 근무표 종이를 반듯하게 놓고 한 장에 다 나오게 찍어 주세요. 읽는 데 30초 ~ 1분 걸려요.</p>
-    <div class="btns" style="margin-top:0"><button class="pri" data-pick="1">📷 사진 찍기 · 고르기</button></div>
-    <p id="phSt" style="margin:12px 0 0"></p><div class="btns"><button data-x="1">닫기</button></div>`);
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return closeDlg(); if (b.dataset.pick) { $('picIn').value = ''; $('picIn').click(); } };
-}
-$('picIn').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  const st = $('phSt'); if (st) st.textContent = '읽는 중이에요… 화면을 닫지 마세요.';
-  let j; try { j = await callAI(await toJpegB64(f), C.prompt1(S.part, S.ym, 1)); }
-  catch (err) { if (st) st.textContent = '읽지 못했어요: ' + (err && (err.message || err.code) || err); return; }
-  const D = S.doc ? clone(S.doc) : C.emptyDoc(S.part, S.ym);
-  const res = C.applyPhoto(D, j);
-  if (!res.changed && !res.added.length) { if (st) st.textContent = '표를 찾지 못했어요. 종이 전체가 보이게 다시 찍어 주세요.'; return; }
-  const box = dlg(`<h3>이렇게 읽었어요 — 맞나요?</h3>
-    <p>${res.added.length ? '새 이름 ' + res.added.length + '명 · ' : ''}바뀐 칸 ${res.changed}개${res.unsure ? ' · <b style="color:#92400E">흐린 칸 ' + res.unsure + '개는 꼭 확인해 주세요</b>' : ''}</p>
-    <div style="overflow:auto;max-height:46vh"><table><tr><th style="text-align:left">이름</th><th>근무</th>${P().rest.map(k => `<th>${esc(k)}</th>`).join('')}</tr>
-    ${D.rows.map(r => { const pc = C.personCount(D, r); return `<tr><td style="text-align:left;font-weight:800">${esc(r.name)}${res.added.includes(r.name) ? ' <small style="color:var(--ok)">새</small>' : ''}</td><td>${pc.work}</td>${P().rest.map(k => `<td>${pc[k] || ''}</td>`).join('')}</tr>`; }).join('')}</table></div>
-    ${res.notes.length ? `<p style="margin-top:10px">종이 메모: ${res.notes.map(esc).join(' · ')}</p>` : ''}
-    <div class="btns"><button data-x="1">넣지 않기</button><button class="pri" data-ok="1">맞아요, 넣기</button></div>`);
-  box.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; closeDlg(); if (!b.dataset.ok) return;
-    if (!S.doc) { S.doc = D; S.undo = []; save(); draw(); } else change(() => { S.doc = D; });
-    toast('넣었어요 · 칸을 한 번 확인해 주세요'); };
-});
+// 12/5 소장님: 편성은 앱으로만 (종이 사진 넣기 뺌). 유사시 종이는 허브 📊 결산 → 사우나 · 미화 근태현황 사진 판독으로
 
 // ---------- 누르기
 document.addEventListener('click', e => {
@@ -299,7 +245,6 @@ document.addEventListener('click', e => {
   if (ds.mode) { S.mode = ds.mode; draw(); return; }
   if (ds.view) { S.view = ds.view; localStorage.setItem('misched_view', S.view); draw(); return; }
   if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
-  if (ds.photo) { photoDlg(); return; }
   if (ds.undo) { undo(); return; }
   if (ds.min) { minDlg(); return; }
   if (ds.print) { print(); return; }
