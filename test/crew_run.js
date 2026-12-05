@@ -46,6 +46,8 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   console.log('① 근무자 앱 첫 화면 · 4자리');
   let p = await page(b, PH, null, 'hub/cs/');
   ok(await p.$('#crewCode') != null && !(await p.$('.go')), '처음엔 4자리만 물음 (메뉴 안 보임)');
+  const og = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('meta[property^="og:"]')].map(m => [m.getAttribute('property'), m.content])));
+  ok(og['og:title'] === '미화 · 사우나 근무표' && /^https:\/\/haeundae-rm\.github\.io\/hub\/cs\/og\.jpg/.test(og['og:image']) && fs.existsSync(path.join(ROOT.hub, 'cs/og.jpg')), '카톡 미리보기 카드 (제목 · 그림 주소 · 그림 파일)');
   ok((await p.$eval('link[rel=manifest]', l => l.getAttribute('href'))).startsWith('manifest.json') && await p.$eval('link[rel=apple-touch-icon]', l => l.getAttribute('href')) === 'icon-180.png', '홈 화면 앱 (manifest · 5안 아이콘)');
   await p.screenshot({ path: path.join(OUT, '1_4자리_폰.png') });
   await p.fill('#crewCode', '1111'); await sleep(500);
