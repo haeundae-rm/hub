@@ -279,8 +279,8 @@ function weekHtml() {
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
-      ? `<td class="n" title="${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
-      : `<td class="n">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
+      ? `<td class="n pv" title="${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
+      : `<td class="n pv">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
     h += `<td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
@@ -306,7 +306,7 @@ function sumHtml() {
   const w = S.w, Cd = DAYS.map((_, d) => C.dayCalc(w, d)), nx = w.sum;
   const head = `<tr><th class="rh">일별 요약</th>${DAYS.map((d, i) => `<th class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}<br>${md(addDays(w.mon, i))}</th>`).join('')}<th>다음<br>월</th></tr>`;
   // 미정비 이월(carry)은 글자도 (11/26) — 숫자면 숫자로, 아니면 글자 그대로 저장
-  const inRow = (k, l, n8) => `<tr><td class="rh">${l}</td>${Array.from({ length: n8 ? 8 : 7 }, (_, d) => k === 'carry'
+  const inRow = (k, l, n8) => `<tr${k === 'carry' ? ' class="carry"' : ''}><td class="rh">${l}</td>${Array.from({ length: n8 ? 8 : 7 }, (_, d) => k === 'carry'
     ? `<td><input type="text" class="tx" data-sum="${k}" data-d="${d}" value="${esc(tv(nx[k][d]))}" title="${esc(tv(nx[k][d]))}" aria-label="${l} ${DAYS[d]}"></td>`
     : `<td><input type="number" inputmode="numeric" data-sum="${k}" data-d="${d}" value="${nv(nx[k][d])}" aria-label="${l} ${d < 7 ? DAYS[d] : '다음 월'}"></td>`).join('')}${n8 ? '' : '<td></td>'}</tr>`;
   const calRow = (l, f, n8) => `<tr><td class="rh">${l}</td>${Cd.map((x, d) => f(x, d)).join('')}<td class="calc">${n8 ? n8() : ''}</td></tr>`;
