@@ -22,7 +22,8 @@ const ROLES = [
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2', boss: 1 }
 ];
 const roleOf = u => (!u || u.anon) ? null : ROLES.find(r => (r.uid && r.uid === u.uid) || r.email === u.email) || null;
-const STEPS = [['draft', '작성'], ['sub', '제출'], ['rev', '부소장 검토'], ['ok', '소장 확정']];
+// 12/5 소장님: 결재는 부소장 · 소장 중 한 분만 하면 확정
+const STEPS = [['draft', '작성'], ['sub', '제출'], ['ok', '확정 (부소장 · 소장)']];
 
 // ---------- 계산 (화면 모름)
 function weeks(ym) {   // 월요일 시작, 달 안쪽만
@@ -35,7 +36,7 @@ function check(ym, D) {
   [0, 1].forEach(p => { out.cnt[p] = (D.off[p] || []).length; });
   W.forEach((w, i) => {
     const per = [0, 1].map(p => (D.off[p] || []).filter(d => d >= w.from && d <= w.to).length);
-    const need = w.len >= 5;   // 4일 이하로 끝나는 주는 이웃 달과 이어지므로 점검 안 함
+    const need = false;   // 12/5 소장님: 주별 휴무 제한 풀기 (주 1회 점검 안 함)
     out.weeks.push({ i, w, per, need });
     [0, 1].forEach(p => { if (need && !per[p]) out.miss.push({ p, i, w }); });
   });
@@ -74,13 +75,13 @@ const logIt = what => { S.doc.log.push({ at: Date.now(), by: who(), what }); if 
 
 // ---------- 그리기
 function stepsHtml(st) {
-  const done = { draft: 0, sub: 2, rev: 3, chg: 2, ok: 4 }[st] || 0, now = st === 'chg' ? 3 : done, D = S.doc;
-  const when = [null, D.sub, D.rev, D.conf];
+  const done = { draft: 0, sub: 2, rev: 2, chg: 2, ok: 3 }[st] || 0, now = done, D = S.doc;
+  const when = [null, D.sub, D.conf];
   return '<div class="steps">' + STEPS.map((s, i) => `<div class="s ${i < done ? 'done' : i === now ? 'now' : ''}"><i>${i < done ? '✓' : i + 1}</i>${s[1]}${when[i] && i < done ? `<small>${esc(hm(when[i].at))}</small>` : ''}</div>`).join('') + '</div>';
 }
 function calHtml(off, ro) {
   const ym = S.ym, nd = nDays(ym), W = weeks(ym), t = today(), C = check(ym, { off }), N = names();
-  let h = '<div class="cal">' + '월화수목금토일'.split('').map((d, i) => `<div class="h ${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}</div>`).join('') + '<div class="h">주 1회</div>';
+  let h = '<div class="cal">' + '월화수목금토일'.split('').map((d, i) => `<div class="h ${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}</div>`).join('') + '';
   W.forEach((w, wi) => {
     const lead = (wdOf(ym, w.from) + 6) % 7;
     for (let k = 0; k < lead; k++) h += '<div class="day x"></div>';
@@ -91,8 +92,7 @@ function calHtml(off, ro) {
       h += `<${ro ? 'div' : 'button'} class="${cls}" ${ro ? '' : `data-d="${d}"`} aria-label="${d}일 ${a ? esc(N[0]) + ' 휴무 ' : ''}${b ? esc(N[1]) + ' 휴무' : ''}"><span class="n">${d}</span><span class="tags">${a ? `<span class="tag p0"><b>${esc(N[0])}</b><u>${esc(N[0].slice(0, 1))}</u></span>` : ''}${b ? `<span class="tag p1"><b>${esc(N[1])}</b><u>${esc(N[1].slice(0, 1))}</u></span>` : ''}</span></${ro ? 'div' : 'button'}>`;
     }
     for (let k = lead + w.len; k < 7; k++) h += '<div class="day x"></div>';
-    const x = C.weeks[wi];
-    h += '<div class="wk">' + [0, 1].map(p => `<span class="${x.need && !x.per[p] ? 'bad' : 'g' + p}">${x.need && !x.per[p] ? '없음' : x.per[p] ? '✓ ' + x.per[p] : '–'}</span>`).join('') + '</div>';
+    void C;
   });
   return h + '</div>';
 }
@@ -103,15 +103,15 @@ function sumHtml(off) {
 }
 function checksHtml(off) {
   const C = check(S.ym, { off }), N = names(), li = [];
-  [0, 1].forEach(p => { const m = C.miss.filter(x => x.p === p); li.push(m.length ? `<li class="bad"><i>⚠</i>${esc(N[p])} · ${m.map(x => (x.i + 1) + '주차(' + x.w.from + '~' + x.w.to + '일)').join(', ')} 휴무 없음</li>` : `<li><i>✓</i>${esc(N[p])} · 주 1회 휴무 모두 지킴</li>`); });
+  li.push(`<li><i>✓</i>${esc(N[0])} ${C.cnt[0]}일 · ${esc(N[1])} ${C.cnt[1]}일 휴무</li>`);
   li.push(C.both.length ? `<li class="bad"><i>⚠</i>두 분이 같은 날 쉼 · ${C.both.map(d => d + '일').join(', ')} (캐셔 자리 비어요)</li>` : '<li><i>✓</i>두 분이 같은 날 쉬는 날 없음</li>');
   return `<div class="card"><p class="eyebrow">Check</p><ul class="chk">${li.join('')}</ul></div>`;
 }
 function signHtml() {
   const D = S.doc;
-  return `<div class="sign"><div><b>부소장</b><span>${D.rev ? `<em>검토</em>${esc(hm(D.rev.at))}` : ''}</span></div><div><b>소장</b><span>${D.conf ? `<em>확정</em>${esc(hm(D.conf.at))}` : ''}</span></div></div>`;
+  return `<div class="sign"><div><b>확정</b><span>${D.conf ? `<em>${esc(D.conf.by || '')}</em>${esc(hm(D.conf.at))}` : '부소장 · 소장 중 한 분'}</span></div></div>`;
 }
-const RULES = `<div class="card"><p class="eyebrow">숙지 사항</p><ol class="rules"><li><b>주 1회 휴무는 필수</b>입니다.</li><li><b>매월 말까지</b> 작성하여 제출하면 검토 후 확정합니다.</li><li>월 휴무가 확정되면 해당 스케줄을 준수하며, 부득이한 변동은 <b>사전에</b> 알려 주세요 (앱에서 바꾸면 「변경 요청」으로 다시 확정).</li></ol></div>`;
+const RULES = `<div class="card"><p class="eyebrow">숙지 사항</p><ol class="rules"><li><b>매월 말까지</b> 작성하여 제출하면 부소장 · 소장 중 한 분이 확정합니다.</li><li>월 휴무가 확정되면 해당 스케줄을 준수하며, 부득이한 변동은 <b>사전에</b> 알려 주세요 (앱에서 바꾸면 「변경 요청」으로 다시 확정).</li></ol></div>`;
 function draw() {
   const m = $('main'), f = $('foot');
   if (!S.role) { f.hidden = true; return; }
@@ -124,16 +124,16 @@ function draw() {
     const P = D.pub;
     if (!P) h += `<div class="banner n">◷ ${ymT} 휴무는 아직 확정 전이에요${D.st === 'sub' || D.st === 'rev' ? ' · 제출되어 검토 중' : ''}.</div>`;
     else {
-      h += `<div class="banner ok">✓ ${esc(hm(D.conf.at))} 소장 확정${D.st === 'chg' ? ' · 변경 요청이 있어 다시 확정을 기다려요 (아래는 확정본)' : ''}</div>`;
+      h += `<div class="banner ok">✓ ${esc(hm(D.conf.at))} ${esc(D.conf.by || '')} 확정${D.st === 'chg' ? ' · 변경 요청이 있어 다시 확정을 기다려요 (아래는 확정본)' : ''}</div>`;
       h += `<div class="grid2"><div class="card">${calHtml(P.off, true)}</div><div>${sumHtml(P.off)}<div style="height:12px"></div><div class="card"><p class="eyebrow">결재</p>${signHtml()}</div></div></div>`;
     }
     h += RULES; m.innerHTML = h; f.hidden = true; return;
   }
   // 신청 · 편집
   const N = names();
-  if (D.st === 'chg') h += '<div class="banner w">✎ 확정 뒤 바꾼 내용이 있어요 · 소장 다시 확정 전까지 근무자에겐 확정본이 보여요 (금색 점 = 바뀐 날)</div>';
+  if (D.st === 'chg') h += '<div class="banner w">✎ 확정 뒤 바꾼 내용이 있어요 · 다시 확정 전까지 근무자에겐 확정본이 보여요 (금색 점 = 바뀐 날)</div>';
   else if (D.st === 'ok') h += '<div class="banner ok">✓ 확정되었어요 · 바꾸면 「변경 요청」이 돼요</div>';
-  else if (D.st === 'sub' || D.st === 'rev') h += `<div class="banner n">◷ ${D.st === 'sub' ? '제출됨 · 부소장 검토를 기다려요' : '부소장 검토 완료 · 소장 확정을 기다려요'}</div>`;
+  else if (D.st === 'sub' || D.st === 'rev') h += '<div class="banner n">◷ 제출됨 · 부소장 · 소장 확정을 기다려요</div>';
   else { const due = shiftYm(S.ym, -1), last = nDays(due); h += `<div class="banner n">✎ ${(+due.slice(5, 7))}월 ${last}일까지 두 분이 협의해서 제출해 주세요</div>`; }
   h += `<div class="card"><p class="eyebrow">누구 휴무를 넣을까요</p><div class="who">${[0, 1].map(p => `<button class="p${p} ${S.me === p ? 'on' : ''}" data-me="${p}"><span class="av p${p}">${esc(N[p].slice(0, 1))}</span><span><b>${esc(N[p])}</b><small>휴무 ${D.off[p].length}일</small></span></button>`).join('')}</div>
     <p class="hint">이름을 고른 뒤 달력에서 쉬는 날을 누르세요. 다시 누르면 지워져요. <button data-names="1" style="border:0;background:none;color:var(--gold2);font-weight:800;padding:0;text-decoration:underline">이름 바꾸기</button>${S.role.boss ? ' · <button data-pinchg="1" style="border:0;background:none;color:var(--gold2);font-weight:800;padding:0;text-decoration:underline">🔒 캐셔 비밀번호 정하기 · 바꾸기</button>' : ''}</p></div>`;
@@ -143,10 +143,9 @@ function draw() {
   h += RULES; m.innerHTML = h;
   // 아래 단추
   const b = [];
-  if (S.role.boss === 1 && D.st === 'sub') b.push('<button data-back="1">돌려보내기</button><button class="pri" data-rev="1">검토 완료</button>');
-  else if (S.role.boss === 2 && (D.st === 'sub' || D.st === 'rev' || D.st === 'chg')) b.push('<button data-back="1">돌려보내기</button><button class="pri" data-conf="1">' + (D.st === 'chg' ? '변경 확정' : '확정') + '</button>');
+  if (S.role.boss && (D.st === 'sub' || D.st === 'rev' || D.st === 'chg')) b.push('<button data-back="1">돌려보내기</button><button class="pri" data-conf="1">' + (D.st === 'chg' ? '변경 확정' : '확정') + '</button>');
   else if (D.st === 'draft') b.push(`<button class="pri" data-submit="1" ${D.off[0].length + D.off[1].length ? '' : 'disabled'}>제출하기 (부소장 · 소장께)</button>`);
-  else b.push(`<button class="pri" disabled>${D.st === 'ok' ? '✓ 확정됨' : D.st === 'chg' ? '변경 요청 · 소장 확정 대기' : '검토 · 확정 대기'}</button>`);
+  else b.push(`<button class="pri" disabled>${D.st === 'ok' ? '✓ 확정됨' : D.st === 'chg' ? '변경 요청 · 확정 대기' : '확정 대기'}</button>`);
   f.innerHTML = '<div class="in">' + b.join('') + '</div>'; f.hidden = false;
 }
 
@@ -185,7 +184,7 @@ document.addEventListener('click', async e => {
   if (ds.names) { namesDlg(); return; }
   if (ds.pinchg) { PIN.change('cashier'); return; }
   if (ds.d && editing()) {
-    if (D.st === 'ok') { const r = await askText('확정된 휴무를 바꿀까요?', '바꾸면 「변경 요청」이 되고, 소장님이 다시 확정할 때까지 확정본이 보여요. 사유를 적어 주세요.', '예: 가족 행사로 18일 → 19일'); if (!r) return; D.st = 'chg'; logIt('변경 요청 · ' + r); }
+    if (D.st === 'ok') { const r = await askText('확정된 휴무를 바꿀까요?', '바꾸면 「변경 요청」이 되고, 부소장 · 소장이 다시 확정할 때까지 확정본이 보여요. 사유를 적어 주세요.', '예: 가족 행사로 18일 → 19일'); if (!r) return; D.st = 'chg'; logIt('변경 요청 · ' + r); }
     else if (D.st === 'sub' || D.st === 'rev') { D.st = 'draft'; D.rev = null; logIt('제출 뒤 고침 → 다시 작성'); toast('고쳤어요 · 다시 제출해 주세요'); }
     const d = +ds.d, a = D.off[S.me], i = a.indexOf(d);
     if (i >= 0) a.splice(i, 1); else { a.push(d); a.sort((x, y) => x - y); }
@@ -193,8 +192,7 @@ document.addEventListener('click', async e => {
   }
   if (ds.submit) {
     const C = check(S.ym, D);
-    if (C.miss.length || C.both.length) { const r = await askText('점검에 걸린 곳이 있어요', (C.miss.length ? '주 1회 휴무가 빠진 주가 있어요. ' : '') + (C.both.length ? '두 분이 같은 날 쉬는 날이 있어요. ' : '') + '그래도 제출하려면 사유를 적어 주세요.', '예: 3주차는 다음 주에 2회'); if (!r) return; logIt('제출 (점검 사유: ' + r + ')'); }
-    else logIt('제출');
+    logIt(C.both.length ? '제출 (두 분 같은 날 ' + C.both.join(', ') + '일)' : '제출');
     D.st = 'sub'; D.sub = { at: Date.now(), by: who() }; D.rev = null; save(); draw(); toast('제출했어요 · 부소장 · 소장께 보여요'); return;
   }
   if (ds.rev) { D.st = 'rev'; D.rev = { at: Date.now(), by: S.role.label }; logIt('검토 완료'); save(); draw(); toast('검토 완료'); return; }

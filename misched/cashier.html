@@ -52,7 +52,7 @@ main{max-width:980px;margin:0 auto;padding:16px 14px 120px}
 .who button.on b{color:var(--ink)}
 .av.p0{background:var(--p0)}.av.p1{background:var(--p1)}
 .hint{color:var(--mut);font-size:14px;margin:10px 2px 0}
-.cal{display:grid;grid-template-columns:repeat(7,1fr) 64px;gap:6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal .h{text-align:center;font-size:12.5px;font-weight:700;color:var(--mut);padding:2px 0 4px;letter-spacing:1px}.cal .h.sat{color:#2F6FD0}.cal .h.sun{color:#C0392B}
 .day{position:relative;aspect-ratio:1/1.08;border-radius:14px;border:1px solid var(--line);background:#fff;padding:6px 6px 5px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;transition:transform .08s}
 button.day:active{transform:scale(.96)}
@@ -109,7 +109,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;align-items:start}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.day .tag b{display:none}.day .tag u{display:inline}}
-@media(max-width:420px){.cal{grid-template-columns:repeat(7,1fr) 50px;gap:4px}.day{padding:4px 4px;border-radius:11px}.day .n{font-size:14.5px}.day .tag{font-size:10.5px;padding:1px 2px}.wk{font-size:10.5px}.wk span{min-width:0;padding:1px 3px}.who .av{width:36px;height:36px}}
+@media(max-width:420px){.cal{grid-template-columns:repeat(7,1fr);gap:4px}.day{padding:4px 4px;border-radius:11px}.day .n{font-size:14.5px}.day .tag{font-size:10.5px;padding:1px 2px}.wk{font-size:10.5px}.wk span{min-width:0;padding:1px 3px}.who .av{width:36px;height:36px}}
 @media print{.top,.foot,.tabs,.who,.hint{display:none!important}body{background:#fff}.card{box-shadow:none}}
 </style>
 </head>
@@ -123,6 +123,6 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="cashier.js?v=2026.12.05-2"></script>
+<script type="module" src="cashier.js?v=2026.12.05-14"></script>
 </body>
 </html>

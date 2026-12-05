@@ -41,24 +41,23 @@ const tapDay = async (p, d) => { await p.click(`button.day[data-d="${d}"]`); awa
   await sleep(700); let D = await grab(p);
   ok(D.off[0].join() === '1,8,16,22' && D.off[1].join() === '2,9,16,24', '두 분 휴무 저장');
   ok(/같은 날 쉼 · 16일/.test(await p.innerText('main')), '같은 날(16일) 경고');
-  ok(/윤다솜 · 5주차/.test(await p.innerText('main')) === false && /한가람 · 5주차\(28~31일\)/.test(await p.innerText('main')) === false, '4일짜리 마지막 주는 점검 안 함');
   await tapDay(p, 16); await tapDay(p, 17);
-  ok(!/같은 날 쉼/.test(await p.innerText('main')) && /주 1회 휴무 모두 지킴/.test(await p.innerText('main')), '고치면 경고 사라짐');
+  ok(!/같은 날 쉼/.test(await p.innerText('main')) , '고치면 경고 사라짐');
   await p.click('[data-me="0"]'); await tapDay(p, 22);
-  ok(/한가람 · 4주차\(21~27일\) 휴무 없음/.test(await p.innerText('main')), '주 1회 빠진 주 경고');
+  ok(!/주 1회|휴무 없음/.test(await p.innerText('main')), '주별 휴무 제한 없음 (4주차 비어도 경고 없음)');
   await p.evaluate(() => scrollTo(0, 380)); await p.screenshot({ path: path.join(OUT, '1_신청_폰.png') });
-  await p.click('[data-submit]'); await p.waitForSelector('#askIn'); await p.fill('#askIn', '4주차는 다음 주 2회'); await p.click('.dlg [data-ok]'); await sleep(700);
-  D = await grab(p); ok(D.st === 'sub' && /점검 사유/.test(D.log[D.log.length - 1].what), '점검 사유 적고 제출');
+  await p.click('[data-submit]'); await sleep(700);
+  D = await grab(p); ok(D.st === 'sub' && !(await p.$('#askIn')), '사유 묻지 않고 바로 제출');
   ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | ')); await p.context().close();
-  console.log('② 부소장 검토 → 소장 확정');
+  console.log('② 부소장 · 소장 중 한 분 확정');
   p = await page(b, { viewport: { width: 1093, height: 900 } }, 'sub', 'hub/misched/cashier.html');
-  await p.click('[data-rev]'); await sleep(700); D = await grab(p); ok(D.st === 'rev' && D.rev.by === '부소장', '부소장 검토 완료'); await p.context().close();
+  ok(!(await p.$('[data-rev]')) && !!(await p.$('[data-conf]')), '부소장에게도 바로 「확정」 버튼'); await p.context().close();
   for (const w of [1000, 1093, 1288, 1440]) {
     p = await page(b, { viewport: { width: w, height: 900 } }, 'boss', 'hub/misched/cashier.html');
     const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(ov <= 0 && !p.errs.length, w + 'px 넘침 없음 · 오류 없음');
     await p.screenshot({ path: path.join(OUT, '2_소장_' + w + '.png') });
-    if (w === 1440) { await p.click('[data-conf]'); await sleep(700); D = await grab(p); ok(D.st === 'ok' && D.pub && D.pub.off[0].length === 3, '소장 확정 · 확정본'); }
+    if (w === 1440) { await p.click('[data-conf]'); await sleep(700); D = await grab(p); ok(D.st === 'ok' && D.pub && D.pub.off[0].length === 3 && D.conf.by === '소장', '소장 혼자 확정 · 확정본'); }
     await p.context().close();
   }
   console.log('③ 확정 뒤 바꾸기 = 변경 요청 · 보기는 확정본');
