@@ -14,9 +14,19 @@ function drawIn() {
   $('main').innerHTML = `<div class="card"><h2>🔒 공통 비밀번호</h2>${CR.codeBoxHtml(st.err, st.busy)}</div>`;
   const i = $('crewCode'); if (i) setTimeout(() => i.focus(), 50);
 }
+// 홈 화면 설치: 안드로이드 크롬은 버튼 한 번 (beforeinstallprompt) · 아이폰은 사파리 공유 → 홈 화면에 추가 안내 · 이미 앱으로 열었으면 숨김
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installHtml() {
+  if (standalone()) return '';
+  if (window.__bip) return '<button class="inst" id="inst">📲 홈 화면에 앱 설치</button>';
+  if (isIOS()) return '<div class="ios">📲 <b>홈 화면에 올리기</b> · 사파리 아래 <b>공유 버튼(□↑)</b> → <b>「홈 화면에 추가」</b> → 오른쪽 위 「추가」</div>';
+  return '<p class="tip">📲 홈 화면에 올리기 · 크롬 오른쪽 위 <b>⋮</b> → <b>「홈 화면에 추가」</b> 또는 <b>「앱 설치」</b> (삼성 인터넷은 아래 ≡ → 「현재 페이지 추가」 → 「홈 화면」)</p>';
+}
+document.addEventListener('cs-install', () => { if (document.querySelector('.go')) drawMenu(); });
 function drawMenu() {
   $('main').innerHTML = MENU.map(m => `<a class="go" href="${m[3]}"><span class="ic">${m[0]}</span><span><b>${m[1]}</b><small>${m[2]}</small></span></a>`).join('')
-    + '<p class="tip">📲 휴대폰 홈 화면에 올려 두면 앱처럼 바로 열려요. (삼성: 오른쪽 위 ⋮ → 「홈 화면에 추가」 · 아이폰: 아래 공유 → 「홈 화면에 추가」)</p><p class="ver">2026.12.05</p>';
+    + installHtml() + '<p class="ver">2026.12.05</p>';
 }
 async function go() {
   const v = ($('crewCode') || {}).value || '';
@@ -26,7 +36,10 @@ async function go() {
   if (r === true) { drawMenu(); return; }
   st.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 반장님께 다시 확인해 주세요.'; drawIn();
 }
-$('main').addEventListener('click', e => { if (e.target.id === 'crewGo') go(); });
+$('main').addEventListener('click', async e => {
+  if (e.target.id === 'crewGo') go();
+  if (e.target.id === 'inst' && window.__bip) { window.__bip.prompt(); try { await window.__bip.userChoice; } catch (er) {} window.__bip = null; drawMenu(); }
+});
 $('main').addEventListener('input', e => { if (e.target.id === 'crewCode' && e.target.value.replace(/\D/g, '').length === 4) go(); });
 DB.onUser(async u => {
   if (u && !u.anon) { drawMenu(); return; }          // 허브 계정(소장 · 하우스키퍼 등)으로 열면 바로
