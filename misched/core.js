@@ -80,6 +80,17 @@ export function personCount(doc, r) {
   r.v.forEach(c => { if (isWork(doc.part, c)) o.work++; else if (c in o) o[c]++; });
   return o;
 }
-export const short = (doc, d) => doc.min != null && doc.min > 0 && dayCount(doc, d) < doc.min;
+// 12/5 소장님: 사우나는 하루 근무 인원이 정해져 있음 → 전체(min) + 직무별(minJ: {캐셔, 남탕, 여탕}) 모자라면 경고, 확정 막기
+export function lack(doc, d) {
+  const out = [], n = dayCount(doc, d);
+  if (doc.min > 0 && n < doc.min) out.push({ j: '전체', n, m: doc.min });
+  const J = doc.minJ || {};
+  Object.keys(J).forEach(j => { if (!(J[j] > 0)) return; const k = doc.rows.filter(r => r.name && r.grp === j && isWork(doc.part, r.v[d - 1])).length; if (k < J[j]) out.push({ j, n: k, m: J[j] }); });
+  return out;
+}
+export const short = (doc, d) => lack(doc, d).length > 0;
+export const lackDays = doc => Array.from({ length: nDays(doc.ym) }, (_, i) => ({ d: i + 1, x: lack(doc, i + 1) })).filter(o => o.x.length);
+export const lackWord = x => x.map(o => `${o.j} ${o.m - o.n}명`).join(' · ');
+export const hasMin = doc => doc.min > 0 || Object.values(doc.minJ || {}).some(v => v > 0);
 
 

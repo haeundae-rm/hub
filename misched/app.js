@@ -7,7 +7,7 @@
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-12';
+import * as C from './core.js?v=2026.12.05-13';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,9 +91,11 @@ function draw() {
     m.innerHTML = h; f.hidden = true; return;
   }
   h += stateHtml();
-  if (S.role.boss) h += `<div class="pcbar"><button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${S.doc.min ? ' ' + S.doc.min + '명' : ''}</button><button data-print="1">🖨 인쇄</button></div>`;
+  if (S.role.boss) h += `<div class="pcbar"><button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
+  h += lackHtml();
   h += isWide() ? monthHtml(S.doc) : weekHtml(S.doc);
   m.innerHTML = h;
+  if (S.lk) { const t = document.querySelector('.lk'); if (t) t.scrollIntoView({ block: 'center', inline: 'center' }); }
   f.hidden = isWide(); if (!isWide()) f.innerHTML = footHtml();
 }
 function stateHtml() {
@@ -114,7 +116,7 @@ function weekHtml(D, ro) {
     for (let k = 0; k < lead; k++) o += '<div class="d x"></div>';
     for (let d = w.from; d <= w.to; d++) {
       const c = r.v[d - 1], wd = wdOf(S.ym, d);
-      o += `<${ro ? 'div' : 'button'} class="d ${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.chg[r.id + '|' + d] ? 'chg' : ''}" data-r="${r.id}" data-d="${d}" aria-label="${esc(r.name)} ${d}일 ${esc(c)}"><i>${WD[wd]} ${d}</i><em class="${String(c).includes('+') ? 'm' : ''}">${esc(c)}</em></${ro ? 'div' : 'button'}>`;
+      o += `<${ro ? 'div' : 'button'} class="d ${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.chg[r.id + '|' + d] ? 'chg' : ''} ${!ro && S.lk === d ? 'lk' : ''}" data-r="${r.id}" data-d="${d}" aria-label="${esc(r.name)} ${d}일 ${esc(c)}"><i>${WD[wd]} ${d}</i><em class="${String(c).includes('+') ? 'm' : ''}">${esc(c)}</em></${ro ? 'div' : 'button'}>`;
     }
     for (let k = lead + (w.to - w.from + 1); k < 7; k++) o += '<div class="d x"></div>';
     return o;
@@ -136,8 +138,7 @@ function footHtml() {
   for (let d = w.from; d <= w.to; d++) c += `<span class="${C.short(S.doc, d) ? 'low' : ''}">${WD[wdOf(S.ym, d)]}<b>${C.dayCount(S.doc, d)}</b></span>`;
   for (let k = lead + (w.to - w.from + 1); k < 7; k++) c += '<span></span>';
   c += '</div>';
-  const s = S.doc.sent, done = s && !s.edited;
-  return `<div class="in">${c}<div class="row">${S.role.boss ? '' : `<button data-undo="1" ${S.undo.length ? '' : 'disabled'} aria-label="되돌리기">↶</button>`}<button class="send ${done ? 'done' : ''}" data-send="1">${done ? '✓ 편성 완료 (근무자에게 보임)' : s ? '고친 것 다시 완료하기' : '편성 완료 · 근무자에게 보이기'}</button></div></div>`;
+  return `<div class="in">${c}<div class="row">${S.role.boss ? '' : `<button data-undo="1" ${S.undo.length ? '' : 'disabled'} aria-label="되돌리기">↶</button>`}${sendBtn()}</div></div>`;
 }
 function monthHtml(D, ro) {
   const nd = nDays(S.ym), t = todayYmd(), W = C.weeksOf(S.ym);
@@ -151,7 +152,7 @@ function monthHtml(D, ro) {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<tr class="gs"><td class="nmc" style="background:var(--tile)">${esc(r.grp)}</td><td colspan="${nd + 1 + R.length}"></td></tr>`; }
     const pc = C.personCount(D, r);
     h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${esc(r.name || '(이름 없음)')}${roleTag(r)}</td>`;
-    for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
+    for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${!ro && S.lk === d ? 'lk' : ''}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
     h += `<td class="n">${pc.work}</td>` + R.map(k => `<td class="n">${pc[k] || ''}</td>`).join('') + '</tr>';
   });
   h += '</tbody><tfoot><tr><td class="nmc" style="background:#EEF2F8">출근 인원</td>';
@@ -166,7 +167,7 @@ function monthHtml(D, ro) {
 function viewHtml() {
   const pub = S.doc && S.doc.pub;
   if (!pub || !pub.rows || !pub.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표는 아직 편성 중이에요</b><p class="hint" style="text-align:center">반장님이 「편성 완료」를 누르면 여기에 보여요.</p></div>`;
-  const V = { part: S.part, ym: S.ym, rows: pub.rows, min: S.doc.min };
+  const V = { part: S.part, ym: S.ym, rows: pub.rows, min: S.doc.min, minJ: S.doc.minJ };
   let h = `<div class="state"><span class="pill ok">✓ ${esc(pub.by || '')} ${esc(hm(pub.at))} 편성 완료</span>${S.doc.sent && S.doc.sent.edited ? '<span class="pill w">반장님이 고치는 중 (완료되면 바뀜)</span>' : ''}</div>`;
   if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
   h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
@@ -241,11 +242,36 @@ function personDlg(r) {
     });
   };
 }
+function sendBtn() {
+  const s = S.doc.sent, done = s && !s.edited, L = S.part === 'sauna' ? C.lackDays(S.doc) : [];
+  if (L.length) return `<button class="send no" data-send="1">⚠ 인원 부족 ${L.length}일 · 확정 못 해요</button>`;
+  return `<button class="send ${done ? 'done' : ''}" data-send="1">${done ? '✓ 편성 완료 (근무자에게 보임)' : s ? '고친 것 다시 완료하기' : '편성 완료 · 근무자에게 보이기'}</button>`;
+}
+const minLabel = () => { const D = S.doc, J = D.minJ || {}, a = Object.keys(J).filter(k => J[k] > 0).map(k => k + ' ' + J[k]); if (D.min > 0) a.unshift(D.min + '명'); return a.length ? ' ' + a.join(' · ') : ''; };
+// 모자란 날 알림 (편성 화면 위) — 누르면 그 날로
+function lackHtml() {
+  if (!C.hasMin(S.doc)) return '';
+  const L = C.lackDays(S.doc);
+  if (!L.length) return `<div class="lack ok">✓ 날마다 최소 인원이 다 찼어요${S.part === 'sauna' ? ' · 확정할 수 있어요' : ''}</div>`;
+  return `<div class="lack"><b>⚠ 근무 인원이 모자란 날 ${L.length}일</b><div class="ld">${L.slice(0, isWide() ? 12 : 4).map(o => `<button data-lk="${o.d}" class="${S.lk === o.d ? 'on' : ''}">${(+S.ym.slice(5, 7))}/${o.d}(${WD[wdOf(S.ym, o.d)]}) <small>${esc(C.lackWord(o.x))} 부족</small></button>`).join('')}${L.length > (isWide() ? 12 : 4) ? `<button data-send="1">… ${L.length - (isWide() ? 12 : 4)}일 더 보기</button>` : ''}</div></div>`;
+}
+function goLack(d) { S.lk = d; if (!isWide()) S.wi = C.weekOfDay(S.ym, d); draw(); }
+function lackDlg(L) {
+  const box = dlg(`<h3>⚠ 근무 인원이 부족해요</h3><p>아래 날은 하루 최소 인원이 안 돼서 <b>확정할 수 없어요</b>. 날짜를 누르면 그 자리로 가요. 다 채우면 확정 버튼이 열려요.</p>
+    <div class="ld big">${L.map(o => `<button data-lk="${o.d}">${(+S.ym.slice(5, 7))}/${o.d}(${WD[wdOf(S.ym, o.d)]}) <small>${esc(C.lackWord(o.x))} 부족</small></button>`).join('')}</div>
+    <div class="btns"><button data-x="1">닫기</button><button class="pri" data-lk="${L[0].d}">첫 날로 가기</button></div>`);
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return closeDlg(); if (b.dataset.lk) { closeDlg(); goLack(+b.dataset.lk); } };
+}
 function minDlg() {
-  const box = dlg(`<h3>하루 최소 출근 인원</h3><p>이보다 적은 날은 빨간색으로 알려 드려요. 비우면 알림 없음.</p>
-    <input type="number" id="minN" min="0" max="40" inputmode="numeric" value="${S.doc.min || ''}"><div class="btns"><button data-x="1">닫기</button><button class="pri" data-ok="1">저장</button></div>`);
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return closeDlg();
-    const v = $('minN').value === '' ? null : Math.max(0, Math.round(+$('minN').value)); closeDlg(); change(D => { D.min = v; }); };
+  const J = S.doc.minJ || {}, G = S.part === 'sauna' ? P().grps : [];
+  const box = dlg(`<h3>하루 최소 근무 인원</h3><p>모자란 날은 빨간색으로 알려 드려요.${S.part === 'sauna' ? ' 사우나는 모자라면 <b>확정이 안 돼요</b>.' : ''} 비우면 확인 안 함.</p>
+    <label>전체</label><input type="number" id="minN" min="0" max="40" inputmode="numeric" value="${S.doc.min || ''}">
+    ${G.map((g, i) => `<label>${esc(g)}</label><input type="number" id="minJ${i}" min="0" max="20" inputmode="numeric" value="${J[g] || ''}">`).join('')}
+    <div class="btns"><button data-x="1">닫기</button><button class="pri" data-ok="1">저장</button></div>`);
+  const num = id => $(id).value === '' ? null : Math.max(0, Math.round(+$(id).value));
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return closeDlg(); if (!b.dataset.ok) return;
+    const v = num('minN'), mj = {}; G.forEach((g, i) => { const x = num('minJ' + i); if (x) mj[g] = x; });
+    closeDlg(); change(D => { D.min = v; if (G.length) D.minJ = mj; }); };
 }
 
 // 12/5 소장님: 편성은 앱으로만 (종이 사진 넣기 뺌). 유사시 종이는 허브 📊 결산 → 사우나 · 미화 근태현황 사진 판독으로
@@ -264,6 +290,7 @@ document.addEventListener('click', e => {
   if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
   if (ds.undo) { undo(); return; }
   if (ds.min) { minDlg(); return; }
+  if (ds.lk) { goLack(+ds.lk); return; }
   if (ds.print) { print(); return; }
   if (ds.add) { personDlg(null); return; }
   if (ds.person) { personDlg(S.doc.rows.find(r => r.id === ds.person)); return; }
@@ -274,6 +301,8 @@ document.addEventListener('click', e => {
     draw(); return;
   }
   if (ds.send) {
+    const L = S.part === 'sauna' ? C.lackDays(S.doc) : [];
+    if (L.length) { lackDlg(L); return; }
     const at = Date.now();
     change(D => { D.sent = { at, by: by() }; D.pub = { at, by: by(), rows: clone(D.rows) }; });
     toast('편성 완료 · 근무자 화면에 바로 보여요'); return;

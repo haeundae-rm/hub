@@ -132,6 +132,20 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
       await sleep(700); const sd = await doc(q, 'misched/sauna_2026-12');
       ok(sd.rows.map(r => r.grp).join() === '캐셔,남탕,남탕,여탕,여탕' && await q.$$eval('tbody td.nmc .job', x => x.length) === 5, '사우나 직무 캐셔 · 남탕 · 여탕 · 이름 옆 표시 · 직무 순서');
       ok(!/\b[ABC]\b/.test(await q.$$eval('tbody td.nmc', x => x.map(t => t.textContent).join(' '))), '사우나 이름 칸 알파벳 없음');
+      console.log('  사우나 최소 인원 · 확정 막기');
+      ok(/근무 인원이 모자란 날 \d+일/.test(await q.innerText('.lack')), '모자란 날 알림 (최소 5명)');
+      await q.click('.pcbar [data-send]'); await q.waitForSelector('.dlg .ld');
+      ok(/확정할 수 없어요/.test(await q.innerText('.dlg')), '확정 누르면 「인원 부족 · 확정할 수 없어요」');
+      await q.screenshot({ path: path.join(OUT, '7_부족_안내_1000.png') });
+      await q.click('.dlg .ld [data-lk]'); await sleep(200);
+      ok(await q.$$eval('td.c.lk', x => x.length) === 5 && !(await doc(q, 'misched/sauna_2026-12')).sent, '날짜 누르면 그 날 칸 빨간 테두리 · 저장 안 됨');
+      await q.click('[data-min]'); await q.fill('#minN', '4'); await q.fill('#minJ0', '1'); await q.fill('#minJ1', '1'); await q.fill('#minJ2', '1'); await q.click('.dlg [data-ok]'); await sleep(300);
+      ok(/캐셔 1명/.test(await q.innerText('.lack')), '직무별 최소 (캐셔 1) → 캐셔 쉬는 날 부족');
+      await q.screenshot({ path: path.join(OUT, '7_부족_직무_1000.png') });
+      await q.click('[data-min]'); await q.fill('#minJ0', ''); await q.click('.dlg [data-ok]'); await sleep(300);
+      ok(/다 찼어요/.test(await q.innerText('.lack')), '최소 인원 다 참 → 초록 알림');
+      await q.click('.pcbar [data-send]'); await sleep(900);
+      const sd2 = await doc(q, 'misched/sauna_2026-12'); ok(sd2.sent && sd2.pub && sd2.min === 4 && sd2.minJ.남탕 === 1, '다 차면 확정됨');
     }
     await q.screenshot({ path: path.join(OUT, '5_PC_' + w + '.png') });
     ok(!q.errs.length, w + ' 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
@@ -149,6 +163,16 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
     }
     await q.screenshot({ path: path.join(OUT, '5c_PC_미화_' + w + '.png') });
     ok(!q.errs.length, w + ' 미화 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
+  }
+  { // 휴대폰 사우나: 부족 → 확정 누르면 안내 → 날짜 누르면 그 주 · 그 날
+    const q = await page(b, PH, 'boss', 'hub/misched/?p=sauna'); await q.waitForSelector('.foot [data-send]');
+    ok(/인원 부족 \d+일/.test(await q.innerText('.foot')), '휴대폰 확정 버튼 「인원 부족 · 확정 못 해요」');
+    await q.screenshot({ path: path.join(OUT, '7_부족_폰.png') });
+    await q.click('.foot [data-send]'); await q.waitForSelector('.dlg .ld'); await q.screenshot({ path: path.join(OUT, '7_부족_안내_폰.png') });
+    await q.click('.dlg .ld [data-lk="20"]'); await sleep(300);
+    ok(await q.$$eval('.d.lk', x => x.length) === 5 && /20일|14~20/.test(await q.innerText('.wchips button.on')), '20일 누르면 그 주로 · 그 날 빨간 테두리');
+    await q.screenshot({ path: path.join(OUT, '7_부족_위치_폰.png') });
+    ok(!q.errs.length, '휴대폰 사우나 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
   }
   console.log('⑦ 허브 첫 화면 버튼');
   const h = await page(b, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, 'boss', 'hub/');
