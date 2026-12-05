@@ -9,6 +9,7 @@ import * as DB from '../../rm/app/store.js';
 import * as CR from './crew.js?v=2026.12.05-22';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import * as C from './core.js?v=2026.12.05-16';
+import * as SH from './shot.js?v=2026.12.05-22';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -127,7 +128,7 @@ function draw() {
     m.innerHTML = h; f.hidden = true; return;
   }
   h += stateHtml();
-  if (S.role.boss) h += `<div class="pcbar">${P().open ? '' : `<button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button>`}<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-crewcode="1">🔑 근무자 공통 4자리</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
+  if (S.role.boss) h += `<div class="pcbar">${P().open ? '' : `<button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button>`}<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-crewcode="1">🔑 근무자 공통 4자리</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-shot="1">📷 이미지</button><button data-print="1">🖨 인쇄</button></div>`;
   h += lackHtml();
   h += isWide() ? monthHtml(S.doc) : weekHtml(S.doc);
   if (S.role.boss && P().blank) h += `<button class="add" data-wipe="1" style="max-width:420px;color:#A32638;border-color:#E7B8C1">🧽 ${nm} 칸 모두 비우기 (이름 · 직무는 그대로)</button>`;
@@ -213,7 +214,7 @@ function viewHtml() {
   if (!pub || !pub.rows || !pub.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표는 아직 편성 중이에요</b><p class="hint" style="text-align:center">${P().open ? '' : '반장님이 '}「편성 완료」를 누르면 여기에 보여요.</p></div>`;
   const V = { part: S.part, ym: S.ym, rows: jobSort(pub.rows.map(r => { const n = (S.doc.rows || []).find(x => x.id === r.id || (x.name && x.name === r.name)); return n ? Object.assign({}, r, { grp: n.grp || '' }) : r; })), min: S.doc.min, minJ: S.doc.minJ };
   let h = `<div class="state"><span class="pill ok">✓ ${esc(pub.by || '')} ${esc(hm(pub.at))} 편성 완료</span>${S.doc.sent && S.doc.sent.edited ? '<span class="pill w">고치는 중 (완료되면 바뀜)</span>' : ''}</div>`;
-  if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
+  h += shbarHtml();
   h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
   if (!isWide()) { const W = C.weeksOf(S.ym), w = W[S.wi] || W[0]; h += '<div class="card"><div class="cnt" style="margin:0"><span class="lb">출근</span>' + Array.from({ length: (wdOf(S.ym, w.from) + 6) % 7 }, () => '<span></span>').join('') + Array.from({ length: w.to - w.from + 1 }, (_, k) => `<span class="${C.short(V, w.from + k) ? 'low' : ''}">${WD[wdOf(S.ym, w.from + k)]}<b>${C.dayCount(V, w.from + k)}</b></span>`).join('') + '</div></div>'; }
   return h;
@@ -224,7 +225,7 @@ function liveViewHtml() {
   if (!D || !D.rows || !D.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표가 아직 없어요</b><p class="hint" style="text-align:center">「✏️ 편성」에서 자기 칸을 적으면 여기에 바로 보여요.</p></div>`;
   const V = { part: S.part, ym: S.ym, rows: jobSort(D.rows), min: D.min, minJ: D.minJ };
   let h = `<div class="state"><span class="pill live">● 실시간 · 적는 대로 바로 보여요</span>${D.sent && !D.sent.edited ? `<span class="pill ok">✓ ${esc(D.sent.by || '')} ${esc(hm(D.sent.at))} 편성 완료</span>` : ''}${D.updBy ? `<span style="color:var(--muted);font-size:14px">마지막 고침 ${esc(D.updBy)} ${D.upd ? esc(hm(D.upd)) : ''}</span>` : ''}</div>`;
-  if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
+  h += shbarHtml();
   h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
   if (!isWide()) { const W = C.weeksOf(S.ym), w = W[S.wi] || W[0]; h += '<div class="card"><div class="cnt" style="margin:0"><span class="lb">출근</span>' + Array.from({ length: (wdOf(S.ym, w.from) + 6) % 7 }, () => '<span></span>').join('') + Array.from({ length: w.to - w.from + 1 }, (_, k) => `<span class="${C.short(V, w.from + k) ? 'low' : ''}">${WD[wdOf(S.ym, w.from + k)]}<b>${C.dayCount(V, w.from + k)}</b></span>`).join('') + '</div></div>'; }
   return h;
@@ -235,6 +236,57 @@ async function openEdit() {
   if (!has) { toast('소장님이 아직 반장 비밀번호를 정하지 않았어요'); return; }
   if (await PIN.gate('✏️ ' + P().t + ' 편성', 'cs')) { S.tab = 'edit'; draw(); }
 }
+
+// ---------- 📷 이미지 · 🖨 인쇄 (12/5 소장님: 휴대폰 사진첩에 가로 그림으로 · 인쇄 버튼 · 세련되고 정갈하게) — 그리기는 shot.js
+//   보기 탭 = 누구나(휴대폰 포함) 버튼 줄, 편성 탭 = 소장 · 부소장 버튼 줄. 그림은 늘 한 달 전체 (주별로 보고 있어도)
+const shbarHtml = () => `<div class="shbar">${S.role.boss || innerWidth >= 900 ? `<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button>` : ''}<button data-shot="1" class="pri">📷 이미지로 저장</button><button data-print="1">🖨 인쇄</button></div>`;
+function cssColor(cls) {
+  const e = document.createElement('span'); e.className = cls; e.style.cssText = 'position:absolute;left:-9999px;border:1px solid transparent'; document.body.appendChild(e);
+  const st = getComputedStyle(e), o = { bg: st.backgroundColor, fg: st.color }; e.remove(); return o;
+}
+function shotDoc() {
+  const D = S.doc; if (!D) return null;
+  if (editing() || P().open) return D.rows && D.rows.length ? { part: S.part, ym: S.ym, rows: jobSort(D.rows), min: D.min, minJ: D.minJ, at: D.upd, done: D.sent && !D.sent.edited ? D.sent.at : 0 } : null;
+  const pub = D.pub; if (!pub || !pub.rows || !pub.rows.length) return null;
+  return { part: S.part, ym: S.ym, rows: jobSort(pub.rows.map(r => { const n = (D.rows || []).find(x => x.id === r.id || (x.name && x.name === r.name)); return n ? Object.assign({}, r, { grp: n.grp || '' }) : r; })), min: D.min, minJ: D.minJ, at: pub.at, done: pub.at };
+}
+function shotCanvas() {
+  const D = shotDoc(); if (!D) return null;
+  const nm = (+S.ym.slice(5, 7)) + '월', memo = {};
+  const colorOf = c => memo[c] || (memo[c] = (() => {
+    if (C.isWork(S.part, c) && S.part !== 'sauna') return { bg: '#E9EEF7', fg: '#1D3A6E' };
+    const k = cssColor(cc(c)), clear = /rgba\(0, 0, 0, 0\)|transparent/.test(k.bg);
+    return { bg: clear ? '#EEF1F5' : k.bg, fg: k.fg, hide: c === '/' };
+  })());
+  const R = P().rest;
+  const legend = (S.part === 'sauna' ? ['A', 'B', 'C'].map(c => [c, c + ' 근무']) : []).concat(R.map(k => [k, REST_T[k] || '휴무']));
+  return SH.draw({
+    title: `${S.ym.slice(0, 4)}년 ${nm} ${P().t} 근무표`, sub: `${P().t} · ${D.rows.filter(r => r.name).length}명`,
+    stamp: D.done ? '편성 완료 ' + hm(D.done) : D.at ? hm(D.at) + ' 기준' : '',
+    ym: S.ym, nd: nDays(S.ym), wdOf: d => wdOf(S.ym, d), isHol: d => isHol(S.ym, d), rows: D.rows,
+    groupRows: S.part === 'mihwa', jobTag: S.part === 'sauna', rest: R, restT: REST_T, isWork: c => C.isWork(S.part, c),
+    count: d => C.dayCount(D, d), low: d => C.short(D, d), colorOf, jobColor: g => cssColor('job j-' + g),
+    legend, foot: '출력 ' + hm(Date.now())
+  });
+}
+async function shotDlg() {
+  const cv = shotCanvas(); if (!cv) { toast('저장할 근무표가 아직 없어요'); return; }
+  const blob = await SH.toBlob(cv), url = URL.createObjectURL(blob), name = `${P().t}_근무표_${S.ym}.png`;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), phone = matchMedia('(pointer:coarse)').matches;
+  const tip = !phone ? '「저장」을 누르면 그림 파일(PNG)로 받아요.' : ios ? '「사진첩에 저장」 → 아래 창에서 <b>「이미지 저장」</b>을 누르면 사진 앱에 들어가요.' : '「사진첩에 저장」 → <b>「갤러리」</b>(또는 「사진」)를 고르면 사진첩에 들어가요.';
+  const box = dlg(`<h3>📷 ${esc(nm2())} ${esc(P().t)} 근무표</h3><p>${tip}${phone ? ' 그림을 꾹 눌러 저장해도 돼요.' : ''}</p>
+    <div class="shot"><img src="${url}" alt="${esc(P().t)} 근무표"></div>
+    <div class="btns"><button data-x="1">닫기</button><button data-pr="1">🖨 인쇄</button><button data-sv="1" class="pri">📥 ${phone ? '사진첩 저장' : '저장'}</button></div>`);
+  box.classList.add('wideDlg');
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.x) { closeDlg(); URL.revokeObjectURL(url); return; }
+    if (b.dataset.pr) { closeDlg(); SH.printImg(url); return; }
+    if (b.dataset.sv) { const r = await SH.save(blob, name, P().t + ' 근무표'); if (r === 'download') toast('그림 파일을 받았어요'); }
+  };
+}
+const nm2 = () => S.ym.slice(0, 4) + '년 ' + (+S.ym.slice(5, 7)) + '월';
+function printShot() { const cv = shotCanvas(); if (!cv) { toast('인쇄할 근무표가 아직 없어요'); return; } SH.printImg(cv.toDataURL('image/png')); }
 
 // ---------- 창
 function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; return m.firstChild; }
@@ -362,7 +414,8 @@ document.addEventListener('click', e => {
   if (ds.min) { minDlg(); return; }
   if (ds.crewcode) { crewCodeDlg(); return; }
   if (ds.lk) { goLack(+ds.lk); return; }
-  if (ds.print) { print(); return; }
+  if (ds.print) { printShot(); return; }
+  if (ds.shot) { shotDlg(); return; }
   if (ds.add) { personDlg(null); return; }
   // 12/5 소장님: 빈칸 시작 전에 만들어진 사우나 달은 글자가 채워져 있음 → 소장 · 부소장이 직접 비움 (이름 · 직무 · 근무조 · 최소 인원은 그대로, 편성 완료본도 지움)
   if (ds.wipe) {
