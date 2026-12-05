@@ -49,8 +49,9 @@ export function newMonth(part, ym, prev) {
     if (!r.name || (r.v || []).includes('퇴사')) return;
     const byWd = {};
     for (let d = Math.max(1, pn - 6); d <= pn; d++) byWd[wdOf(prev.ym, d)] = r.v[d - 1];
-    const v = Array.from({ length: nd }, (_, i) => { const c = byWd[wdOf(ym, i + 1)]; return PARTS[part].blank ? '' : c === '주' || c === '/' ? c : mainOf(part, r.base); });
-    D.rows.push({ id: newId(), name: r.name, grp: r.grp || '', base: r.base || PARTS[part].base, v });
+    const v = Array.from({ length: nd }, (_, i) => { const c = byWd[wdOf(ym, i + 1)]; return PARTS[part].blank ? (r.alba ? PARTS[part].rest[0] : '') : c === '주' || c === '/' ? c : mainOf(part, r.base); });
+    const nr = { id: newId(), name: r.name, grp: r.grp || '', base: r.base || PARTS[part].base, v }; if (r.alba) nr.alba = true;   // 12/5 아르바이트 = 새 달도 휴무를 깔고 시작
+    D.rows.push(nr);
   });
   return D;
 }

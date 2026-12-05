@@ -8,7 +8,7 @@
 import * as DB from '../../rm/app/store.js';
 import * as CR from './crew.js?v=2026.12.05-20';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-16';
+import * as C from './core.js?v=2026.12.05-23';
 import * as SH from './shot.js?v=2026.12.05-21';
 {
 const $ = id => document.getElementById(id);
@@ -294,7 +294,7 @@ function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; if (S.red
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
 // 이름 옆: 사우나는 직무(캐셔 · 남탕 · 여탕), 미화는 조 제목줄이 있어 이름만
-const roleTag = r => S.part === 'sauna' && r.grp ? `<span class="job j-${esc(r.grp)}">${esc(r.grp)}</span>` : '';
+const roleTag = r => (S.part === 'sauna' && r.grp ? `<span class="job j-${esc(r.grp)}">${esc(r.grp)}</span>` : '') + (r.alba ? '<span class="job j-alba">알바</span>' : '');
 // 12/5 소장님: 사우나 A · B · C 색 따로 (미화는 그대로)
 const cc = c => !c ? 'e' : C.isWork(S.part, c) ? (S.part === 'sauna' ? 'k-' + esc(c) : '') : 'c-' + esc(c);
 const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무', '/': '휴무' };
@@ -334,6 +334,7 @@ function personDlg(r) {
     <label>이름</label><input type="text" id="pName" value="${esc(r.name)}" maxlength="12" autocomplete="off">
     ${P0.grps.length ? `<label>${P0.gl}</label><select id="pGrp"><option value="">(없음)</option>${P0.grps.concat(r.grp && !P0.grps.includes(r.grp) ? [r.grp] : []).map(g => `<option ${g === r.grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}
     <label>할 수 있는 근무조 (여러 개 가능 · 처음 고른 것 = 평소 근무)</label><div id="pBase">${chipsHtml(C.canDo(r.base), false)}</div><p id="pBaseNow" style="margin:6px 0 0;font-weight:800;color:var(--ink)">${baseWord(C.canDo(r.base))}</p>
+    ${P0.blank ? `<label class="chk"><input type="checkbox" id="pAlba" ${r.alba ? 'checked' : ''}><span><b>아르바이트 · 기본 휴무</b><small>켜면 이 달 빈칸이 모두 휴무(회색)로 깔려요. 출근하는 날만 눌러 근무조를 넣으면 돼요. 이미 적힌 칸은 그대로예요.</small></span></label>` : ''}
     <div class="btns">${isNew ? '' : '<button class="dan" data-del="1">명단에서 빼기</button>'}<button data-x="1">닫기</button><button class="pri" data-ok="1">${isNew ? '넣기' : '저장'}</button></div>`);
   setTimeout(() => { const i = $('pName'); if (i && isNew) i.focus(); }, 50);
   let bsel = String(r.base || P0.base).split('+').filter(Boolean);
@@ -343,14 +344,15 @@ function personDlg(r) {
     if (b.dataset.c) { bsel = bsel.includes(b.dataset.c) ? bsel.filter(x => x !== b.dataset.c) : bsel.concat(b.dataset.c); $('pBase').innerHTML = chipsHtml(bsel, false); $('pBaseNow').textContent = baseWord(bsel); return; }
     if (b.dataset.del) { if (!confirm(r.name + ' 님을 이 달 명단에서 뺄까요?')) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
     if (!b.dataset.ok) return;
-    const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = bsel.join('+');
+    const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = bsel.join('+'), alba = !!($('pAlba') && $('pAlba').checked);
     if (!base && !P0.blank) { toast('할 수 있는 근무조를 하나 이상 골라 주세요'); return; }
     if (!name) { toast('이름을 넣어 주세요'); return; }
     if (S.doc.rows.some(x => x.name === name && x.id !== r.id)) { toast('같은 이름이 이미 있어요'); return; }
     closeDlg();
     change(D => {
-      if (isNew) { D.rows.push(C.newRow(S.part, S.ym, { name, grp, base })); }
-      else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; const om = C.mainOf(S.part, ob), nm = C.mainOf(S.part, base); if (om !== nm && !P0.blank) x.v = x.v.map(c => c === om || c === ob ? nm : c); }
+      // 12/5 소장님: 사우나 아르바이트(한 달 4~5일 출근)는 빈칸 대신 휴무를 깔고 출근만 표시 — 켜는 순간 이 달 빈칸만 휴무로
+      if (isNew) { const nr = C.newRow(S.part, S.ym, { name, grp, base }); if (alba) { nr.alba = true; nr.v = nr.v.map(c => c || C.PARTS[S.part].rest[0]); } D.rows.push(nr); }
+      else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; if (alba && !x.alba) x.v = x.v.map(c => c || C.PARTS[S.part].rest[0]); if (alba) x.alba = true; else delete x.alba; const om = C.mainOf(S.part, ob), nm = C.mainOf(S.part, base); if (om !== nm && !P0.blank) x.v = x.v.map(c => c === om || c === ob ? nm : c); }
       if (P0.grps.length) { const o = g => { const i = P0.grps.indexOf(g); return i < 0 ? 99 : i; }; D.rows.sort((a, b) => o(a.grp) - o(b.grp)); }
     });
   };
