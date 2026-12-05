@@ -22,7 +22,7 @@ const ROLES = [
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const seoul = (t = Date.now()) => new Date(t + 9 * 3600e3);
-const TODAY = seoul().toISOString().slice(0, 10);
+let TODAY = seoul().toISOString().slice(0, 10);   // 🕛 0시 넘으면 화면(index.html)이 'jbr-newday' 로 알려 줌
 const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const ym = (d, n) => { const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1 + n; return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7); };
 const hm = t => { if (!t) return ''; const d = seoul(Number(t)); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); };
@@ -427,4 +427,9 @@ if (window.name === 'jbr_window') {
   document.title = '📋 정비보고서';
 }
 // 🔄 쉬는 순간 자동 새로고침 — 연습으로 고친 날이 있으면 안 바꿈
+// 🕛 자정 넘김 (12/5): 날만 바뀌면 그 자리에서 다시 그림 · 달이 바뀌면(실시간으로 읽는 범위 · 결산 설정 달) 만지지 않는 순간 새로 고침
+let monReload = false;
+const rlSafe = () => !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) && !document.querySelector('input:focus,textarea:focus,select:focus');
+window.addEventListener('jbr-newday', e => { const o = e.detail.old; TODAY = e.detail.t; if (o.slice(0, 7) !== TODAY.slice(0, 7)) monReload = true; if (docs.length) push(); });
+setInterval(() => { if (monReload && rlSafe()) location.reload(); }, 20e3);
 if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) });

@@ -14,7 +14,7 @@ import * as S from '../../rm/app/store.js';
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const seoul = (t = Date.now()) => new Date(t + 9 * 3600e3);
-const TODAY = seoul().toISOString().slice(0, 10);
+let TODAY = seoul().toISOString().slice(0, 10);
 const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const dow = d => new Date(d + 'T00:00:00Z').getUTCDay();
@@ -167,6 +167,8 @@ function paper(ds) {
 }
 const sec = (n, t) => '<h2 class="un-s"><i>' + n + '</i>' + t + '</h2>';
 
+// 🕛 0시 넘김 (12/5): 오늘을 새 날로 — 쓰는 중이 아니고 옛 오늘을 보던 중이면 새 오늘로
+window.addEventListener('jbr-newday', e => { const o = e.detail.old; TODAY = e.detail.t; if (!edit && day === o) day = TODAY; if (ctx) redraw(); });
 function redraw() {
   const el = document.getElementById('un'); if (!el || !ctx) return;
   if (edit && !busy) collect();   // 실시간 갱신으로 다시 그려도 쓰던 칸이 안 지워지게

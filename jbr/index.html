@@ -513,7 +513,7 @@ const mchip = m => { if (isImp(m)) return '<span class="loud imp">' + impHtml(m)
   if (L) return '<span class="loud" style="background:' + (L.bg || mcolOf(m)) + (L.fg ? ';color:' + L.fg : '') + '">' + (L.ic || '') + esc(m) + '</span>';
   return '<span style="background:' + mcolOf(m) + '">' + esc(m) + '</span>'; };
 const GCOL = ['#E53935', '#1E88E5', '#43A047', '#8E24AA', '#F4511E', '#00897B', '#6D4C41', '#3949AB', '#C0CA33', '#D81B60'];
-const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+let TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 12/5 소장님: 자정(0시)에 저절로 다음 날 — 아래 「🕛 자정 넘김」
 let waterOpen = false, jaeOpen = false;
 // 🧹 재실 청소 호실 목록 (11/29): 상태 2(재실)인 방 — 담당 · 완료 · 메모. 담당 없는 방은 주황으로
 function jaeHtml(d) {
@@ -2486,6 +2486,20 @@ document.addEventListener('mousedown', e => {   // 직접 선택 중엔 격자 �
   if (!cpOn()) return; const c = e.target.closest && e.target.closest('.c[data-i]'); if (!c) return;
   e.preventDefault(); e.stopImmediatePropagation(); cpTap(P.rooms[+c.dataset.i]);
 }, true);
+// 🕛 자정 넘김 (12/5 소장님 「열린 순간의 날짜를 오늘로 하면 안 될 것 같아」): 0시가 지나면 켜 둔 화면도 오늘 = 새 날
+//   오늘 표시 · 🌙 초안 단추 · 앞날 범위가 바뀜. 보던 날은 그대로 — 3분 넘게 안 만졌고 「어제(옛 오늘)」를 보던 중이면 새 오늘로 옮김
+let lastAct = Date.now(), follow = '';   // follow = 옛 오늘을 보던 중 → 3분 안 만지면 새 오늘로
+['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { lastAct = Date.now(); }, true));
+function dayTick(now) {
+  const t = new Date((now || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10);
+  if (t === TODAY) { if (follow && P && day === follow && P.days[TODAY] && !cpOn() && !gEdit && !monOpen && Date.now() - lastAct > 3 * 60e3) { follow = ''; day = TODAY; sel.clear(); cur = -1; focus = ''; draw(); } else if (follow && day !== follow) follow = ''; return false; }
+  const old = TODAY; TODAY = t; follow = day === old ? old : '';
+  window.dispatchEvent(new CustomEvent('jbr-newday', { detail: { old, t } }));   // jbr.js · unies.js 도 오늘을 바꿈 (jbr.js 가 앞날을 다시 만들어 그림)
+  if (P && P.days[day]) draw();
+  return true;
+}
+let ddLast = '';
+setInterval(() => { const sv = window.JBR && window.JBR.sv, dd = sv && sv.draftDay ? sv.draftDay() : ''; if (dayTick()) { ddLast = dd; return; } if (dd !== ddLast) { ddLast = dd; if (P && P.days[day] && !monOpen) drawHead(); } }, 30e3);   // 아침 9시: 🌙 초안 단추가 내일로 (그림을 다시 그릴 일이 없어도)
 window.JBR = {
   set(j) {
     const first = !P; P = j; P.days = {}; Object.values(j.months).forEach(M => Object.assign(P.days, M.days));
@@ -2502,7 +2516,8 @@ window.JBR = {
   setCfg(m, d) { AWC[m] = d || null; if (tab === 'close') draw(); },
   cfgOf: m => AWC[m] || null,
   data: () => P, calc: ds => calc(ds), roster: ds => rosterOf(ds),   // 📝 유니에스 일일업무보고 (12/4): 화면 위 「금일 정비수 · 정비 인원 · 인당」과 같은 계산을 그대로 씀
-  sv: null
+  sv: null,
+  today: () => TODAY, dayTick
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
