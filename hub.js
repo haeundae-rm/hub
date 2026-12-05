@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.05-7';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.05-7';
-import * as PIN from './pin.js?v=2026.12.05-7';
-import { setupClose } from './close.js?v=2026.12.05-7';
-import { setupSupAtt } from './supatt.js?v=2026.12.05-7';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.05-7';
-import { setupHand } from './handatt.js?v=2026.12.05-7';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.05-7';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.05-7';
-import { setupMeal } from './meal.js?v=2026.12.05-7';
-import * as BD from './bday.js?v=2026.12.05-7';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.05-8';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.05-8';
+import * as PIN from './pin.js?v=2026.12.05-8';
+import { setupClose } from './close.js?v=2026.12.05-8';
+import { setupSupAtt } from './supatt.js?v=2026.12.05-8';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.05-8';
+import { setupHand } from './handatt.js?v=2026.12.05-8';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.05-8';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.05-8';
+import { setupMeal } from './meal.js?v=2026.12.05-8';
+import * as BD from './bday.js?v=2026.12.05-8';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.05-7';
+const VER = '2026.12.05-8';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -793,7 +793,7 @@ function embedOpen() {
 function parseRoute() {
   const m = location.hash.replace(/^#/, '').split('/');
   if (m[0] === 'assign' || (m[0] === 'work' && m[1] === 'asg')) { m[0] = 'work'; m[1] = 'up'; if (!EMBED) EMBED = 'asg'; }   // 예전 자동 배정 주소 → 자동 배정 창을 바로 엶 (11/27 탭 뺌)
-  const sec = SECS[m[0]] && !((m[0] === 'people' || m[0] === 'close' || m[0] === 'cs') && isHk()) ? m[0] : '';
+  const sec = SECS[m[0]] && !((m[0] === 'people' || m[0] === 'close') && isHk()) ? m[0] : '';
   const tabs = sec && SECS[sec].tabs;
   let tab = tabs && tabs.some(t => t[0] === m[1]) ? m[1] : '';
   if (sec === 'close' && CLOSE_ITEMS.some(x => x.k && x.k === m[1])) tab = m[1];   // 12/1 소장님: 결산 = 항목 목록 → 하나씩 골라 들어감
@@ -954,7 +954,7 @@ function homeHtml() {
     } else h += '<div class="card hm-ok"><b>✅ 모두 정상</b><span>' + hm(view.at) + ' 기준</span><button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ 새로 고침') + '</button></div>';
   }
   if (v && v.bd) h += BD.html(v.bd, esc);
-  h += '<div class="hm-grid">' + TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.go === 'cs' || t.href === './leave/' || t.href === './rmsched/'))).map(t => {
+  h += '<div class="hm-grid">' + TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.href === './leave/' || t.href === './rmsched/'))).map(t => {
     const inner = badgeOf(t, v) + '<span class="hm-ic">' + t.ic + '</span><span class="hm-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>';
     return t.href ? '<a class="hm-tile' + (t.wide ? ' wide' : '') + '" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>'
       : '<button class="hm-tile' + (t.wide ? ' wide' : '') + '" data-go="' + t.go + '">' + inner + '</button>';
@@ -989,7 +989,7 @@ function secHtml() {
   else if (sec === 'hk') h += hkSecHtml();
   else if (sec === 'cs') h += '<div class="hm-grid">' + [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 보낸 상태'], ['sauna', '🧖', '사우나 스케줄', '한 달 근무표 · 반장 편성 · 보낸 상태']].map(x =>
       '<a class="hm-tile" href="./misched/?p=' + x[0] + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' +
-      '<div class="card"><p class="note" style="margin:0">반장님 휴대폰에서는 <b>미화 · 사우나 스케줄</b> 주소를 바로 열고 「반장」으로 들어가면 돼요 (홈 화면에 추가해 두면 편해요).</p></div>';
+      '<div class="card"><p class="note" style="margin:0">누구나 확정된 근무표를 볼 수 있어요. 편성(고치기)은 「✏️ 편성」 탭에서 반장 비밀번호 4자리를 넣어야 열려요.</p></div>';
   return h;
 }
 function draw() {
