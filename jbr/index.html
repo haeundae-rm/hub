@@ -124,6 +124,15 @@ main{padding:10px max(2vw,12px) 40px}
 .gridbox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden;user-select:none}
 .g{display:grid;grid-template-columns:30px repeat(17,minmax(0,1fr));gap:2px}
 .fl{font:800 13px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;justify-content:center}
+/* 12/5 소장님: 층 이름 아래 작은 진행 막대(진도에 따라 색) · 누르면 작은 창에 공실 · 미완료 — 오른쪽 칸 없이 */
+button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;border-radius:8px;cursor:pointer;font:800 13px Inter,sans-serif;color:var(--mute)}button.fl:hover,button.fl.on{background:#EFEBE2}button.fl.on{box-shadow:inset 0 0 0 1.5px #C9C2B2}
+.fl .fb{display:block;width:22px;height:4px;border-radius:2px;background:#E6E2D8;overflow:hidden}.fl .fb i{display:block;height:100%;border-radius:2px;background:var(--fbc)}
+.fl.p0,#flpop.p0{--fbc:#E8730C}.fl.p1,#flpop.p1{--fbc:#F0B429}.fl.p2,#flpop.p2{--fbc:#7CC48F}.fl.p3,#flpop.p3{--fbc:#1E9E57}.fl.p3{color:#1E7F4D}
+#flpop{position:fixed;z-index:60;width:228px;background:#fff;border:1px solid #E4E1D8;border-radius:14px;padding:11px 13px 12px;box-shadow:0 10px 28px #1B2A4A26;font-family:Inter,'Noto Sans KR',sans-serif}#flpop[hidden]{display:none}
+#flpop .fh{display:flex;align-items:baseline;gap:6px}#flpop .fh b{font-size:15px;color:var(--ink)}#flpop .fh span{font-size:12px;color:#8A93A0;font-weight:600}#flpop .fh button{margin-left:auto;border:0;background:none;color:#8A93A0;font-size:15px;cursor:pointer;padding:0 2px}
+#flpop .pb{height:6px;border-radius:3px;background:#EEEAE1;margin:8px 0 10px;overflow:hidden}#flpop .pb i{display:block;height:100%;border-radius:3px;background:var(--fbc)}
+#flpop .kp{display:grid;grid-template-columns:1fr 1fr;gap:6px}#flpop .kp div{border-radius:10px;padding:6px 9px;background:#F6F4EF;display:flex;flex-direction:column;gap:1px}#flpop .kp small{font-size:11px;color:#8A93A0;font-weight:700}#flpop .kp b{font-size:21px;font-weight:800;line-height:1.1;color:#5B6B80}#flpop .kp .u b{color:#B4540A}#flpop .kp .z b{color:#C4C9D0}
+#flpop .rl{margin-top:8px;font-size:11px;color:#8A93A0;font-weight:700}#flpop .rl div{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}#flpop .rl button{border:1px solid #E4E1D8;background:#fff;border-radius:6px;padding:1px 5px;font:700 11.5px Inter,sans-serif;color:#3a4352;cursor:pointer}#flpop .rl button:hover{border-color:#E8730C;color:#B4540A}
 .c{position:relative;border:1px solid #E4E1D8;border-radius:7px;background:#fff;min-height:58px;padding:3px 4px 3px 6px;font-size:11.5px;line-height:1.25;cursor:cell;overflow:hidden}
 .c.e{visibility:hidden}
 .c .no{font:700 11px Inter,sans-serif;color:#5b6474}
@@ -1132,7 +1141,8 @@ function drawGrid() {
   const ag = P.days[day] && P.days[day].asg, adr = ag && !ag.sentAt && ag.put ? ag.put : null;
   let g = '<div class="g">';
   for (let f = 31; f >= 4; f--) {
-    g += '<div class="fl">' + f + 'F</div>';
+    const fs = floorStat(f, d, bkOn), pct = fs.todo ? Math.round(fs.done / fs.todo * 100) : 0;
+    g += '<button class="fl ' + flCls(fs) + (flp === f ? ' on' : '') + '" data-flp="' + f + '" title="' + f + '층' + (fs.todo ? ' 정비 ' + fs.done + '/' + fs.todo + '실 완료 (' + pct + '%)' : '') + ' — 누르면 공실 · 미완료">' + f + 'F' + (fs.todo ? '<span class="fb"><i style="width:' + Math.max(pct, 4) + '%"></i></span>' : '') + '</button>';
     for (let s = 1; s <= 17; s++) {
       const room = String(f * 100 + s), i = P.rooms.indexOf(room);
       if (i < 0) { g += '<div class="c e"></div>'; continue; }
@@ -1167,7 +1177,7 @@ function drawGrid() {
     if (false) h += '<div class="dstyle">완료 표시: <b style="color:var(--ink)">' + esc(st[1]) + '</b><button data-gal="1"' + (gal ? ' class="on"' : '') + '>' + (gal ? '모아 보기 닫기' : '시안 ' + STYLES.length + '개 한눈에 보기') + '</button></div>';
     if (gal) h += galHtml(); }
   h = '<div class="wrap' + (drawer ? '' : ' one') + '"><div class="left" id="left">' + cpHtml() + h + (cpOn() ? '' : '<div class="ebar" id="ebar">' + barHtml(d) + '</div>') + '<div class="gridbox ' + (STYLES.find(x => x[0] === doneStyle) || STYLES[0])[2] + (focus ? ' focusing' : '') + (cpOn() ? ' cpm' : '') + '" id="gridbox">' + g + '</div></div>' + (drawer ? '<div class="side">' + sideHtml(d, c) + '</div>' : '') + '</div>';
-  $('#main').innerHTML = h;
+  $('#main').innerHTML = h; flPopDraw();
   if (arrDraft && arrFoc) { const f = arrFoc === '#' ? $('#arrpaste') : document.querySelector('[data-arrt="' + arrFoc + '"]'); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } }
 }
 function barHtml(d) {
@@ -1546,6 +1556,42 @@ function reEntry(idx) {
 function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].filter(m => m && !isBtnMemo(m)).join('\n'); }
 // 완료는 정비할 방에만: 1 금일 퇴실 · 2 재실청소 · 3 미정비 이월 · 4 퇴실 예정 (+ 간단 재정비). 연박(상태 없음) · 공실은 안 됨 (11/26 소장님)
 const canDone = x => !!x && (/^[1-4]$/.test(x.st) || /간단/.test(x.st));
+// 12/5 소장님 (옛 엑셀 각 층 오른쪽 열 = 미완 · 공실): 층별로 셈
+//   미완 = 정비자가 배정됐는데 완료(✓) 안 된 방 (1~4 · 간단) · 공실 = 상태 없는 방(연박 X), 🚧 기간 작업 방은 뺌 (🛬 도착 대비와 같은 기준)
+//   진행 막대 = 정비할 방(1~4 · 간단) 중 완료 비율
+function floorStat(f, d, bkOn) {
+  const o = { todo: 0, done: 0, un: [], vac: [] };
+  for (let s = 1; s <= 17; s++) { const room = String(f * 100 + s), i = P.rooms.indexOf(room); if (i < 0) continue; const x = d.rooms[i] || {};
+    if (canDone(x)) { o.todo++; if (x.done) o.done++; else if (String(x.nm || '').trim()) o.un.push(room); }
+    else if (!x.st && !x.yl && !(bkOn && bkOn[room])) o.vac.push(room); }
+  return o;
+}
+// 진도 색: 40% 미만 주황 · 70% 미만 노랑 · 그 위 연초록 · 다 끝나면 진초록
+const flCls = o => !o.todo ? 'p-' : o.done === o.todo ? 'p3' : o.done / o.todo < .4 ? 'p0' : o.done / o.todo < .7 ? 'p1' : 'p2';
+let flp = 0;   // 작은 창이 열린 층
+function flPopDraw() {
+  let el = document.getElementById('flpop'); const btn = flp ? document.querySelector('button.fl[data-flp="' + flp + '"]') : null;
+  if (!btn || tab !== 'grid' || !P || !P.days[day]) { if (el) el.hidden = true; if (!btn) flp = 0; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'flpop'; document.body.appendChild(el); }
+  const o = floorStat(flp, R(), (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {}), pct = o.todo ? Math.round(o.done / o.todo * 100) : 0;
+  const rl = (t, L) => L.length ? '<div class="rl">' + t + '<div>' + L.map(r => '<button data-impgo="' + P.rooms.indexOf(r) + '">' + r + '</button>').join('') + '</div></div>' : '';
+  el.className = flCls(o);
+  el.innerHTML = '<div class="fh"><b>' + flp + '층</b><span>' + (o.todo ? '정비 ' + o.done + ' / ' + o.todo + '실 · ' + pct + '%' : '정비할 방 없음') + '</span><button data-flpx="1" aria-label="닫기">✕</button></div>' +
+    (o.todo ? '<div class="pb"><i style="width:' + pct + '%"></i></div>' : '<div style="height:8px"></div>') +
+    '<div class="kp"><div class="' + (o.vac.length ? '' : 'z') + '"><small>공실</small><b>' + o.vac.length + '</b></div><div class="' + (o.un.length ? 'u' : 'z') + '"><small>미완료</small><b>' + o.un.length + '</b></div></div>' +
+    rl('미완료 (배정됐는데 완료 안 됨)', o.un) + rl('공실', o.vac);
+  el.hidden = false;
+  const r = btn.getBoundingClientRect(), H = el.offsetHeight, top = Math.min(Math.max(8, r.top + r.height / 2 - 34), innerHeight - H - 8);
+  el.style.left = Math.min(r.right + 8, innerWidth - el.offsetWidth - 8) + 'px'; el.style.top = top + 'px';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.fl[data-flp],[data-flpx]');
+  if (b) { const f = b.dataset.flpx ? 0 : +b.dataset.flp; flp = flp === f ? 0 : f; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); if (flp) b.classList.add('on'); flPopDraw(); return; }
+  if (flp && !e.target.closest('#flpop')) { flp = 0; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); flPopDraw(); }
+});
+document.addEventListener('keydown', e => { if (flp && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); flp = 0; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); flPopDraw(); } }, true);
+addEventListener('resize', () => { if (flp) flPopDraw(); });
+document.addEventListener('scroll', () => { if (flp) flPopDraw(); }, true);
 function toggleDone(idx) {
   if (!idx.length) { toast('먼저 방을 눌러 고르세요'); return; }
   const d = R(), ok = idx.filter(i => canDone(d.rooms[i])), no = idx.filter(i => !canDone(d.rooms[i]));
@@ -2404,7 +2450,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.05-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.05-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2506,8 +2552,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.05-4"></script>
+<script src="kplt.js?v=2026.12.05-5"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.05-4"></script>
+<script type="module" src="jbr.js?v=2026.12.05-5"></script>
 </body>
 </html>
