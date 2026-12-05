@@ -266,10 +266,10 @@ function weekHtml() {
   DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''}" title="${hd ? esc(hd.name) : ''}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}</th>`; });
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
   h += `<th>지난주<br>누적</th>${cut > 0 ? `<th class="mcut">이번주<br><small>${md(addDays(w.mon, cut))}부터</small></th><th class="mcut">합계<br><small>${nm}월분</small></th>` : '<th>이번주</th><th>합계</th>'}<th>특이사항 메모</th></tr></thead><tbody>`;
-  let no = 0, lastG = null;
+  let no = 0, fxShown = false;
   w.rows.forEach(r => {
-    const grp = r.group === '고정' ? '고정' : (r.group ? 'ABC' : '기타');
-    if (grp !== lastG) { h += `<tr class="gs"><td colspan="15">${grp === 'ABC' ? 'A · B · C 그룹' : grp === '고정' ? '고정 근무 (기본휴무 유지)' : '그룹 없음'}</td></tr>`; lastG = grp; }
+    // 12/5 소장님: 그룹 구분 줄은 '고정 근무'만 남김 (A · B · C 그룹 / 그룹 없음 줄은 없앰)
+    if (r.group === '고정' && !fxShown) { h += `<tr class="gs"><td colspan="15">고정 근무 (기본휴무 유지)</td></tr>`; fxShown = true; }
     const k = C.rowCalc(w, r); no++;
     h += `<tr class="${r.group === '고정' ? 'fx' : ''}" data-r="${r.id}"><td class="no">${no}</td><td class="gp">${esc(r.group)}</td><td class="ord ${ordCls(r.ord) || 'nord'} ${dupO.has(r.id) ? 'dup' : ''}">${isNum(r.ord) ? r.ord : '미신청'}</td>
       <td class="nm ${dupN.has(r.id) ? 'dup' : ''}" data-nm="1">${esc(r.name)}</td>`;
