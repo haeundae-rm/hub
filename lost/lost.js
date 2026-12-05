@@ -5,11 +5,11 @@
 // 읽기: 열 때 한 번 (최근 두 달 + 고른 달, 날짜 한 조건) · 사진은 줄을 눌렀을 때만 (lost_img)
 import * as S from '../../rm/app/store.js';
 import * as XW from '../xlsxw.js?v=2026.11.22-2';
-import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, ageDays, todo, valuables, excel, check, byTime, search } from './lostcalc.js?v=2026.12.04-1';
+import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable, isCall, grade, ageDays, todo, valuables, excel, check, byTime, search } from './lostcalc.js?v=2026.12.05-7';
 import * as LA from './lostai.js?v=2026.12.04-1';
-import { readBook, parseLedger } from './lostxl.js?v=2026.12.02-4';
+import { readBook, parseLedger } from './lostxl.js?v=2026.12.05-7';
 
-const VER = '2026.12.04-1';
+const VER = '2026.12.05-7';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -79,7 +79,9 @@ async function toggleChk(id) {
 }
 function openEdit(id) {
   const x = id ? list.filter(y => y.id === id)[0] : null;
-  ed = x ? Object.assign({}, x) : { id: '', date, room: '', item: '', cat: '', police: false, note: '', by: '', src: 'hub', chk: true, act: '', actDay: '', actBy: '', memo: '', err: '' };
+  ed = x ? Object.assign({}, x) : { id: '', date, room: '', item: '', cat: '', police: false, call: false, note: '', by: '', src: 'hub', chk: true, act: '', actDay: '', actBy: '', memo: '', err: '' };
+  ed.call = !ed.police && (x ? isCall(x) : false);
+  ed.auto = !x;   // 새로 적을 때는 물건 이름을 쓰는 대로 기준(경찰 · 사전 연락)을 맞춰 줌 — 칸을 손으로 누르면 그때부터 손 그대로
   ed.err = ''; ed.busy = false; draw();
   if (x && x.src === 'app' && !pics[x.id]) S.get('lost_img/' + x.id).then(d => { pics[x.id] = (d && d.p) || []; draw(); }, () => { pics[x.id] = []; draw(); });
 }
@@ -87,6 +89,7 @@ function readEd() {
   const v = id => { const el = $('#' + id); return el ? el.value : undefined; };
   ['room', 'item', 'note', 'memo', 'by', 'date', 'actDay'].forEach(k => { const x = v('le-' + k); if (x !== undefined) ed[k] = x.trim ? x.trim() : x; });
   const p = $('#le-police'); if (p) ed.police = p.checked;
+  const c2 = $('#le-call'); if (c2) ed.call = c2.checked && !ed.police;
   const c = $('#le-chk'); if (c) ed.chk = c.checked;
 }
 async function saveEd() {
@@ -104,7 +107,8 @@ async function saveEd() {
   }
   if (ed.act && (!list.filter(y => y.id === ed.id)[0] || list.filter(y => y.id === ed.id)[0].act !== ed.act)) ed.actBy = role.label;
   ed.busy = true; draw();
-  const x = Object.assign({}, ed); delete x.err; delete x.busy;
+  ed.call = !!ed.call && !ed.police;
+  const x = Object.assign({}, ed); delete x.err; delete x.busy; delete x.auto;
   if (x.clientAt instanceof Date === false && typeof x.clientAt === 'number') x.clientAt = new Date(x.clientAt);
   try { await put(x, isNew ? '대장에 적었어요: ' + x.room + ' ' + x.item : '고쳤어요'); ed = null; if (isNew && x.date !== date) { date = x.date; } }
   catch (e) { ed.busy = false; ed.err = '저장 못 했어요: ' + errOf(e); }
@@ -231,7 +235,7 @@ async function findAI() {
 
 // ---------- 그리기
 function badges(x) {
-  return '<i class="badge' + (isValuable(x) ? ' v' : '') + '">' + esc(x.cat) + '</i>' + (x.police ? '<i class="badge v">🚨 경찰</i>' : '') +
+  return '<i class="badge' + (isValuable(x) ? ' v' : '') + '">' + esc(x.cat) + '</i>' + (x.police ? '<i class="badge v">🚨 경찰 인계</i>' : isCall(x) ? '<i class="badge c">📞 사전 연락</i>' : '') +
     (x.src === 'app' ? '<i class="badge app">앱 · ' + esc(x.by) + '</i>' : '<i class="badge">수기' + (x.by ? ' · ' + esc(x.by) : '') + '</i>');
 }
 function rowHtml(x, showDate) {
@@ -256,7 +260,9 @@ function editHtml() {
     '<label class="f"><span>객실 번호 (복도는 "공용")</span><input class="t" id="le-room" inputmode="numeric" value="' + esc(x.room) + '"' + (x.id && x.src === 'app' ? ' readonly' : '') + '></label></div>' +
     '<label class="f"><span>습득물 내용</span><input class="t" id="le-item" maxlength="40" value="' + esc(x.item) + '"></label>' +
     '<div class="cats">' + CATS.map(c => '<button data-cat="' + c + '" aria-pressed="' + (x.cat === c) + '">' + c + '</button>').join('') + '</div>' +
-    '<label class="ck2"><input type="checkbox" id="le-police"' + (x.police ? ' checked' : '') + '> 🚨 경찰 인계 대상 (카드 · 신분증 · 현금 · 고가품)</label>' +
+    '<div class="grade"><label class="ck2"><input type="checkbox" id="le-police"' + (x.police ? ' checked' : '') + '> 🚨 경찰 인계 (귀중품)<small>카드 · 신분증 · 여권 · 명품 · 고가 전자제품</small></label>' +
+    '<label class="ck2"><input type="checkbox" id="le-call"' + (x.call && !x.police ? ' checked' : '') + '> 📞 사전 연락 필요<small>외투 · 명품 옷 · 누가 봐도 고가 — 고객에게 먼저 연락</small></label>' +
+    '<p class="note" id="le-hint">' + hintOf(x) + '</p></div>' +
     '<label class="ck2"><input type="checkbox" id="le-chk"' + (x.chk ? ' checked' : '') + '> 확인 (사무실에 실물 받음)</label>' +
     '<p class="sec2">조치 <small style="font-weight:600;color:#888">(여러 개 고를 수 있어요)</small></p><div class="acts8">' + ACTS.map(a => '<button class="' + (DONE.indexOf(a) >= 0 ? 'd' : '') + '" data-act="' + a + '" aria-pressed="' + (actList(x.act).indexOf(a) >= 0) + '">' + a + '</button>').join('') + '</div>' +
     '<div class="g2"><label class="f"><span>조치일 (완료 조치면 오늘로 자동)</span><input class="t" id="le-actDay" type="date" value="' + esc(x.actDay || '') + '"></label>' +
@@ -267,12 +273,17 @@ function editHtml() {
     '<div class="g2"><button class="big sec" data-edx="1">닫기</button><button class="big" data-eds="1"' + (x.busy ? ' disabled' : '') + '>' + (x.busy ? '저장 중…' : '저장') + '</button></div>' +
     (x.id ? '<button class="chip" data-edd="1" style="color:var(--warn)">이 줄 지우기</button>' : '') + '</div></div>';
 }
+// 🏷 기준 안내 한 줄 (물건 이름 · 메이드 메모 · AI 판단)
+function hintOf(x) {
+  const g = grade(x), ai = x.ai && (x.ai.police ? '경찰 인계' : x.ai.call ? '사전 연락' : '');
+  return (g.g ? '💡 기준: 「' + esc(g.why) + '」 → ' + (g.g === 'police' ? '경찰 인계' : '사전 연락') : '💡 기준에 걸리는 말이 없어요') + (ai ? ' · 🤖 사진: ' + ai : '') + ' — 맞지 않으면 칸을 눌러 바꿔 주세요.';
+}
 function draw() {
   $('#who').textContent = role ? role.label + ' · ' + VER : '';
   if (user === null) return;
   if (!role) { $('#main').innerHTML = loginHtml(); $('#sheet').innerHTML = ''; return; }
   const today = ymd(), T = todo(list, today), V = valuables(list, date.slice(0, 7));
-  const nTodo = T.police.length + T.dispose.length + T.food.length;
+  const nTodo = T.police.length + T.call.length + T.dispose.length + T.food.length;
   let h = '<div class="tabs"><button data-tab="day" aria-pressed="' + (tab === 'day') + '">날짜별 대장</button><button data-tab="val" aria-pressed="' + (tab === 'val') + '">귀중품</button>' +
     '<button data-tab="todo" aria-pressed="' + (tab === 'todo') + '">처리 대기' + (nTodo ? '<i>' + nTodo + '</i>' : '') + '</button><button data-tab="find" aria-pressed="' + (tab === 'find') + '">🔍 찾기</button></div>';
   if (msg) h += '<div class="card"><p class="err" style="margin:0">' + esc(msg) + '</p></div>';
@@ -295,6 +306,7 @@ function draw() {
   } else {
     const sec = (t, sub, L, extra) => '<div class="card"><h2>' + t + ' ' + L.length + '건<small>' + sub + '</small></h2>' + (L.length ? L.map(x => rowHtml(x, true)).join('') + (extra || '') : '<p class="note">없어요 ✓</p>') + '</div>';
     h += sec('🚨 경찰 인계 대기', '귀중품 · 카드 · 신분증 — 찾아가지 않으면 경찰 인계', T.police) +
+      sec('📞 사전 연락 필요', '외투 · 명품 옷 · 고가 — 연락하면 줄을 눌러 [고객 연락]', T.call) +
       sec('🗑 폐기 대상', '일반 물품 30일 지남', T.dispose, '<button class="big" data-dispose="1" style="margin-top:10px"' + (busy ? ' disabled' : '') + '>모두 폐기 처리</button>') +
       sec('🍱 음식 3일 지남', '습득물 냉장고', T.food) +
       sec('✋ 확인 안 한 접수', '오늘 · 어제 — 실물을 받았으면 [확인]', T.unchecked);
@@ -321,7 +333,7 @@ document.addEventListener('click', e => {
   if (ed) {
     if (t.classList.contains('scrim') && e.target !== t) return;
     if (t.hasAttribute('data-edx')) { ed = null; draw(); return; }
-    if (t.hasAttribute('data-cat')) { readEd(); ed.cat = t.getAttribute('data-cat'); if (ed.cat === '귀중품') ed.police = true; draw(); return; }
+    if (t.hasAttribute('data-cat')) { readEd(); ed.cat = t.getAttribute('data-cat'); if (ed.cat === '귀중품') { ed.police = true; ed.call = false; } draw(); return; }
     if (t.hasAttribute('data-act')) { readEd(); const a = t.getAttribute('data-act'); ed.act = actToggle(ed.act, a); if (hasDone(ed.act) && !ed.actDay) ed.actDay = ymd(); if (!ed.act) ed.actDay = ''; draw(); return; }
     if (t.hasAttribute('data-eds')) { saveEd(); return; }
     if (t.hasAttribute('data-edd')) { delEd(); return; }
@@ -354,8 +366,17 @@ async function doLogin() {
   login.busy = false; draw();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pw') doLogin(); if (e.key === 'Enter' && e.target.id === 'fq') { e.preventDefault(); F.q = e.target.value; e.target.blur(); drawFind(); findAI(); } });
-document.addEventListener('input', e => { if (e.target.id === 'fq') { F.q = e.target.value; F.more = 0; drawFind(); } });
+document.addEventListener('input', e => { if (e.target.id === 'fq') { F.q = e.target.value; F.more = 0; drawFind(); } if (ed && e.target.id === 'le-item') gradeLive(); });
+// 물건 이름을 적는 대로 기준 맞추기 (다시 그리지 않고 칸만 — 적던 글자가 안 지워지게)
+function gradeLive() {
+  ed.item = $('#le-item').value; const h = $('#le-hint'); if (h) h.innerHTML = hintOf(ed);
+  if (!ed.auto) return; const g = grade(ed).g;
+  ed.police = g === 'police' || ed.cat === '귀중품'; ed.call = !ed.police && g === 'call';
+  const p = $('#le-police'), c = $('#le-call'); if (p) p.checked = ed.police; if (c) c.checked = ed.call;
+}
 document.addEventListener('change', e => {
+  if (ed && (e.target.id === 'le-police' || e.target.id === 'le-call')) {   // 손으로 고르면 그대로 · 둘 중 하나만
+    ed.auto = false; const other = $(e.target.id === 'le-police' ? '#le-call' : '#le-police'); if (e.target.checked && other) other.checked = false; readEd(); return; }
   if (e.target.id === 'ff' || e.target.id === 'ft') { F[e.target.id === 'ff' ? 'from' : 'to'] = e.target.value; F.per = ''; F.more = 0; F.ai = null; if (F.from && F.to && F.from > F.to) { const x = F.from; F.from = F.to; F.to = x; } load(); return; }
   if (e.target.id === 'impf' && e.target.files[0]) { impFile(e.target.files[0]); e.target.value = ''; } });
 const h0 = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash); if (h0 && h0[1] <= ymd()) date = h0[1];
