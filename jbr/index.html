@@ -38,6 +38,10 @@ h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px}
 .sndb button{flex:none;border:0;border-radius:10px;background:#E8730C;color:#fff;font-weight:900;font-size:15px;padding:11px 18px;cursor:pointer}.sndb button.sec{background:#fff;color:#1F5E33;border:1.5px solid #9BD3AE;font-size:13px;padding:7px 12px}
 @media (max-width:760px){.sndb{flex-direction:column;align-items:stretch}.sndb.mini{flex-direction:row;align-items:center}}
 #asgx.cphide{display:none}.cpbar{position:sticky;top:0;z-index:15;background:#FFF7EC;border:2px solid var(--org);border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:0 4px 14px #0002}.cpbar h3{margin:0 0 6px;font-size:16px}.cpbar .cpq{display:flex;gap:6px;flex-wrap:wrap}.cpbar .cpq span{background:#fff;border:1.5px solid #F2B48A;border-radius:10px;padding:5px 10px;font-size:15px}.cpbar .cpq span.z{background:#E3F4E8;border-color:#9AD3AE;color:#1F7A3A}.cpbar .cpq span.ov{background:#FDE2E2;border-color:#F3A3A3;color:#B42318}.cpbar .cpq b{font-size:17px}.cpbar .cpb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}.cpbar .cpb button{border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:800;padding:7px 14px}.cpbar .cpb button.go{background:var(--org);border-color:var(--org);color:#fff}.cpbar .cpb button:disabled{opacity:.45;cursor:default}.gridbox.cpm .c.cpoff{opacity:.22;filter:grayscale(.8)}.gridbox.cpm .c:not(.cpoff):not(.e){cursor:pointer}.gridbox.cpm .c.cpon{box-shadow:inset 0 0 0 3px #B26A00!important;background-image:repeating-linear-gradient(135deg,#ffffff00 0 6px,#E8730C40 6px 9px)!important}.gridbox.cpm .c.cpon .no::after{content:' 📦'}.gridbox.cpm .c.cpfix{box-shadow:inset 0 0 0 3px #8A5A00!important;cursor:not-allowed}.gridbox.cpm .c.cpfix .no::after{content:' 📌'}
+/* 12/5 🧩 옆 패널: 정비보고서 전체를 보며 오늘 요청 · 자동 배정 · 다시 돌리기 */
+:root{--asgw:clamp(420px,34vw,540px)}#asgx.dock{left:auto;width:var(--asgw);box-shadow:-8px 0 22px #0003;border-left:2px solid #10233F}body.asgdock{padding-right:var(--asgw)}body.asgdock .wrap{grid-template-columns:minmax(0,1fr)}body.asgdock .side{display:none}#asgx.dock .bar{min-height:44px;padding:6px 10px;gap:6px}#asgx.dock .bar b{font-size:14px}#asgx.dock .bar button{padding:5px 10px}
+/* 12/5 자동 배정 초안 = 옅은 이름 (엔진이 넣은 그대로 · 사람이 고친 칸은 진하게 · 보내면 끝) */
+.c.adr .nm{color:#7C8DB0;font-weight:500;font-style:italic}.c.adr{box-shadow:inset 0 0 0 1px #A9B8D6}
 #asgx{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--bg,#F4F6FA);display:flex;flex-direction:column}#asgx .bar{flex:none;min-height:52px;display:flex;gap:8px;align-items:center;background:#10233F;color:#fff;padding:8px 14px}#asgx iframe{min-height:0}#asgx .bar b{flex:1;font-size:16px}#asgx .bar button{font:inherit;font-weight:700;border-radius:8px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;padding:7px 14px;cursor:pointer}#asgx .bar button.x{background:#fff;color:#10233F}#asgx iframe{flex:1;border:0;width:100%;background:#F4F6FA}
 .days button.jnewb{background:#F08A24;color:#1B1206;font-weight:800;border:0;box-shadow:0 0 0 2px #FFD3A3 inset}.days button.jnewb:hover{background:#FF9F3F}   /* 11/27 🌙 초안 버튼: 네이비 위 붉은 글씨가 안 보여서 주황 바탕 · 진한 글씨 */.mons{display:flex;gap:3px}.mons .mon{border:1px solid #ffffff40;background:transparent;color:#fff;font-weight:800;border-radius:8px;min-height:30px;padding:2px 10px}.mons .mon.on{background:#fff;color:var(--navy)}
 .tabs{display:flex;gap:4px;margin-left:auto}
@@ -120,6 +124,15 @@ main{padding:10px max(2vw,12px) 40px}
 .gridbox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden;user-select:none}
 .g{display:grid;grid-template-columns:30px repeat(17,minmax(0,1fr));gap:2px}
 .fl{font:800 13px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;justify-content:center}
+/* 12/5 소장님: 층 이름 아래 작은 진행 막대(진도에 따라 색) · 누르면 작은 창에 공실 · 미완료 — 오른쪽 칸 없이 */
+button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;border-radius:8px;cursor:pointer;font:800 13px Inter,sans-serif;color:var(--mute)}button.fl:hover,button.fl.on{background:#EFEBE2}button.fl.on{box-shadow:inset 0 0 0 1.5px #C9C2B2}
+.fl .fb{display:block;width:22px;height:4px;border-radius:2px;background:#E6E2D8;overflow:hidden}.fl .fb i{display:block;height:100%;border-radius:2px;background:var(--fbc)}
+.fl.p0,#flpop.p0{--fbc:#E8730C}.fl.p1,#flpop.p1{--fbc:#F0B429}.fl.p2,#flpop.p2{--fbc:#7CC48F}.fl.p3,#flpop.p3{--fbc:#1E9E57}.fl.p3{color:#1E7F4D}
+#flpop{position:fixed;z-index:60;width:228px;background:#fff;border:1px solid #E4E1D8;border-radius:14px;padding:11px 13px 12px;box-shadow:0 10px 28px #1B2A4A26;font-family:Inter,'Noto Sans KR',sans-serif}#flpop[hidden]{display:none}
+#flpop .fh{display:flex;align-items:baseline;gap:6px}#flpop .fh b{font-size:15px;color:var(--ink)}#flpop .fh span{font-size:12px;color:#8A93A0;font-weight:600}#flpop .fh button{margin-left:auto;border:0;background:none;color:#8A93A0;font-size:15px;cursor:pointer;padding:0 2px}
+#flpop .pb{height:6px;border-radius:3px;background:#EEEAE1;margin:8px 0 10px;overflow:hidden}#flpop .pb i{display:block;height:100%;border-radius:3px;background:var(--fbc)}
+#flpop .kp{display:grid;grid-template-columns:1fr 1fr;gap:6px}#flpop .kp div{border-radius:10px;padding:6px 9px;background:#F6F4EF;display:flex;flex-direction:column;gap:1px}#flpop .kp small{font-size:11px;color:#8A93A0;font-weight:700}#flpop .kp b{font-size:21px;font-weight:800;line-height:1.1;color:#5B6B80}#flpop .kp .u b{color:#B4540A}#flpop .kp .z b{color:#C4C9D0}
+#flpop .rl{margin-top:8px;font-size:11px;color:#8A93A0;font-weight:700}#flpop .rl div{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}#flpop .rl button{border:1px solid #E4E1D8;background:#fff;border-radius:6px;padding:1px 5px;font:700 11.5px Inter,sans-serif;color:#3a4352;cursor:pointer}#flpop .rl button:hover{border-color:#E8730C;color:#B4540A}
 .c{position:relative;border:1px solid #E4E1D8;border-radius:7px;background:#fff;min-height:58px;padding:3px 4px 3px 6px;font-size:11.5px;line-height:1.25;cursor:cell;overflow:hidden}
 .c.e{visibility:hidden}
 .c .no{font:700 11px Inter,sans-serif;color:#5b6474}
@@ -1074,7 +1087,7 @@ function sendBar() {
   if (!live(day) || !P.days[day]) return '';
   const g = P.days[day].asg; if (!g) return '';
   const t = g.sentAt ? hmOf(g.sentAt) : '';
-  if (!g.sentAt) return '<div class="sndb wait"><span><b>📱 아직 메이드 휴대폰엔 안 보냈어요</b><small>자동 배정 이름이 격자에 들어왔어요 — 엑셀처럼 고친 뒤 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기) 보내세요</small></span><button data-jsend="1">📱 메이드 휴대폰 보내기</button></div>';
+  if (!g.sentAt) return '<div class="sndb wait"><span><b>📝 자동 배정 초안이에요 — 아직 메이드 휴대폰엔 안 보냈어요</b><small>' + (g.put ? '<i style="color:#7C8DB0">옅은 이름</i> = 엔진 초안 · 손으로 고친 칸은 진하게 (다시 돌려도 그대로) · 요청을 고쳐 다시 돌리려면 🧩 자동 배정 → 🔁 다시 돌리기 · 다 되면 오른쪽 단추로 확정' : '엑셀처럼 고친 뒤 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기) 보내세요') + '</small></span><button data-jsend="1">✅ 확정 · 📱 메이드 휴대폰 보내기</button></div>';
   // 보낸 뒤 = 한 줄 작은 표시 (11/29 소장님: 화면을 너무 차지) — 고친 건 PC 연결 창이 1분 안팎에 넣어 주므로 다시 보내기는 비상용
   return '<div class="sndb ok mini"><span><b>📱 ' + t + ' 휴대폰에 보냄</b>' + (g.sent > 1 ? ' · ' + g.sent + '번째' : '') + '<small>고친 건 1분 안팎에 저절로 따라가요</small></span><button data-jsend="1" class="sec" title="PC 정비보고서 연결 창이 꺼졌을 때 등에만 — 평소엔 안 눌러도 돼요">비상용 다시 보내기</button></div>';
 }
@@ -1140,9 +1153,11 @@ function drawGrid() {
   // 격자
   const bkOn = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {};   // 🚧 그날 기간 작업 방
   const rcOn = (window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {};   // 📌 그날 정기 표기 방
+  const ag = P.days[day] && P.days[day].asg, adr = ag && !ag.sentAt && ag.put ? ag.put : null;
   let g = '<div class="g">';
   for (let f = 31; f >= 4; f--) {
-    g += '<div class="fl">' + f + 'F</div>';
+    const fs = floorStat(f, d, bkOn), pct = fs.todo ? Math.round(fs.done / fs.todo * 100) : 0;
+    g += '<button class="fl ' + flCls(fs) + (flp === f ? ' on' : '') + '" data-flp="' + f + '" title="' + f + '층' + (fs.todo ? ' 정비 ' + fs.done + '/' + fs.todo + '실 완료 (' + pct + '%)' : '') + ' — 누르면 공실 · 미완료">' + f + 'F' + (fs.todo ? '<span class="fb"><i style="width:' + Math.max(pct, 4) + '%"></i></span>' : '') + '</button>';
     for (let s = 1; s <= 17; s++) {
       const room = String(f * 100 + s), i = P.rooms.indexOf(room);
       if (i < 0) { g += '<div class="c e"></div>'; continue; }
@@ -1155,6 +1170,7 @@ function drawGrid() {
       if (focus && !people(room, x).includes(focus)) cls.push('dim');
       if (typoOf(room, x).length) cls.push('typo');
       if (RTYPE[room]) cls.push('tyc');
+      if (adr && x.nm && adr[room] === x.nm) cls.push('adr');   // 12/5 자동 배정 초안 (옅게)
       if (!x.done && ((pr[room] && pr[room].top) || x.m1 === '우선' || x.m2 === '우선' || /우선/.test(x.m1 + x.m2))) cls.push('pr');   // 우선정비 지정 · '우선' 메모 = 같은 주황 빛
       if (!x.done && lateOf(room) && !lateOf(room).out) cls.push('lt');   // 🟣 늦은 퇴실 (11/27)
       const bk = bkOn[room], dk = downKind(x), memos0 = dk ? [dk + ' · ' + x.m1].concat(x.m2 ? [x.m2.replace(/^미정비( · )?/, '')].filter(Boolean) : []) : [x.m1, x.m2].filter(Boolean);
@@ -1176,7 +1192,7 @@ function drawGrid() {
     if (false) h += '<div class="dstyle">완료 표시: <b style="color:var(--ink)">' + esc(st[1]) + '</b><button data-gal="1"' + (gal ? ' class="on"' : '') + '>' + (gal ? '모아 보기 닫기' : '시안 ' + STYLES.length + '개 한눈에 보기') + '</button></div>';
     if (gal) h += galHtml(); }
   h = '<div class="wrap' + (drawer ? '' : ' one') + '"><div class="left" id="left">' + cpHtml() + h + (cpOn() ? '' : '<div class="ebar" id="ebar">' + barHtml(d) + '</div>') + '<div class="gridbox ' + (STYLES.find(x => x[0] === doneStyle) || STYLES[0])[2] + (focus ? ' focusing' : '') + (cpOn() ? ' cpm' : '') + '" id="gridbox">' + g + '</div></div>' + (drawer ? '<div class="side">' + sideHtml(d, c) + '</div>' : '') + '</div>';
-  $('#main').innerHTML = h;
+  $('#main').innerHTML = h; flPopDraw();
   if (arrDraft && arrFoc) { const f = arrFoc === '#' ? $('#arrpaste') : document.querySelector('[data-arrt="' + arrFoc + '"]'); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } }
 }
 function barHtml(d) {
@@ -1555,6 +1571,42 @@ function reEntry(idx) {
 function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].filter(m => m && !isBtnMemo(m)).join('\n'); }
 // 완료는 정비할 방에만: 1 금일 퇴실 · 2 재실청소 · 3 미정비 이월 · 4 퇴실 예정 (+ 간단 재정비). 연박(상태 없음) · 공실은 안 됨 (11/26 소장님)
 const canDone = x => !!x && (/^[1-4]$/.test(x.st) || /간단/.test(x.st));
+// 12/5 소장님 (옛 엑셀 각 층 오른쪽 열 = 미완 · 공실): 층별로 셈
+//   미완 = 정비자가 배정됐는데 완료(✓) 안 된 방 (1~4 · 간단) · 공실 = 상태 없는 방(연박 X), 🚧 기간 작업 방은 뺌 (🛬 도착 대비와 같은 기준)
+//   진행 막대 = 정비할 방(1~4 · 간단) 중 완료 비율
+function floorStat(f, d, bkOn) {
+  const o = { todo: 0, done: 0, un: [], vac: [] };
+  for (let s = 1; s <= 17; s++) { const room = String(f * 100 + s), i = P.rooms.indexOf(room); if (i < 0) continue; const x = d.rooms[i] || {};
+    if (canDone(x)) { o.todo++; if (x.done) o.done++; else if (String(x.nm || '').trim()) o.un.push(room); }
+    else if (!x.st && !x.yl && !(bkOn && bkOn[room])) o.vac.push(room); }
+  return o;
+}
+// 진도 색: 40% 미만 주황 · 70% 미만 노랑 · 그 위 연초록 · 다 끝나면 진초록
+const flCls = o => !o.todo ? 'p-' : o.done === o.todo ? 'p3' : o.done / o.todo < .4 ? 'p0' : o.done / o.todo < .7 ? 'p1' : 'p2';
+let flp = 0;   // 작은 창이 열린 층
+function flPopDraw() {
+  let el = document.getElementById('flpop'); const btn = flp ? document.querySelector('button.fl[data-flp="' + flp + '"]') : null;
+  if (!btn || tab !== 'grid' || !P || !P.days[day]) { if (el) el.hidden = true; if (!btn) flp = 0; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'flpop'; document.body.appendChild(el); }
+  const o = floorStat(flp, R(), (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {}), pct = o.todo ? Math.round(o.done / o.todo * 100) : 0;
+  const rl = (t, L) => L.length ? '<div class="rl">' + t + '<div>' + L.map(r => '<button data-impgo="' + P.rooms.indexOf(r) + '">' + r + '</button>').join('') + '</div></div>' : '';
+  el.className = flCls(o);
+  el.innerHTML = '<div class="fh"><b>' + flp + '층</b><span>' + (o.todo ? '정비 ' + o.done + ' / ' + o.todo + '실 · ' + pct + '%' : '정비할 방 없음') + '</span><button data-flpx="1" aria-label="닫기">✕</button></div>' +
+    (o.todo ? '<div class="pb"><i style="width:' + pct + '%"></i></div>' : '<div style="height:8px"></div>') +
+    '<div class="kp"><div class="' + (o.vac.length ? '' : 'z') + '"><small>공실</small><b>' + o.vac.length + '</b></div><div class="' + (o.un.length ? 'u' : 'z') + '"><small>미완료</small><b>' + o.un.length + '</b></div></div>' +
+    rl('미완료 (배정됐는데 완료 안 됨)', o.un) + rl('공실', o.vac);
+  el.hidden = false;
+  const r = btn.getBoundingClientRect(), H = el.offsetHeight, top = Math.min(Math.max(8, r.top + r.height / 2 - 34), innerHeight - H - 8);
+  el.style.left = Math.min(r.right + 8, innerWidth - el.offsetWidth - 8) + 'px'; el.style.top = top + 'px';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.fl[data-flp],[data-flpx]');
+  if (b) { const f = b.dataset.flpx ? 0 : +b.dataset.flp; flp = flp === f ? 0 : f; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); if (flp) b.classList.add('on'); flPopDraw(); return; }
+  if (flp && !e.target.closest('#flpop')) { flp = 0; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); flPopDraw(); }
+});
+document.addEventListener('keydown', e => { if (flp && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); flp = 0; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); flPopDraw(); } }, true);
+addEventListener('resize', () => { if (flp) flPopDraw(); });
+document.addEventListener('scroll', () => { if (flp) flPopDraw(); }, true);
 function toggleDone(idx) {
   if (!idx.length) { toast('먼저 방을 눌러 고르세요'); return; }
   const d = R(), ok = idx.filter(i => canDone(d.rooms[i])), no = idx.filter(i => !canDone(d.rooms[i]));
@@ -1925,6 +1977,7 @@ document.addEventListener('click', e => {
   if (t.dataset.impgo != null) { const i = +t.dataset.impgo; sel = new Set([i]); selG = false; cur = i; draw(); const c = document.querySelector('.c[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.asgo) { asgOpen(t.dataset.asgo); return; }
   if (t.dataset.asgx) { asgClose(); return; }
+  if (t.dataset.asgdock) { asgDock(); return; }
   if (t.dataset.blocks) { asgOpen('blocks'); return; }
   if (t.dataset.stay) { stayOpen(); return; }
   if (t.dataset.stayfix) { stayApply([day]); return; }
@@ -2440,15 +2493,23 @@ function asgOpen(kind) {
   if (CP) { cpEnd(false); return; }   // 직접 선택 중에 「🧩 자동 배정」 = 취소하고 숨긴 겹창으로 (지우면 출근자 · 수량이 사라짐)
   let o = document.getElementById('asgx'); if (o) o.remove();
   o = document.createElement('div'); o.id = 'asgx';
-  o.innerHTML = '<div class="bar"><b>' + (kind === 'send' ? '📱 메이드 휴대폰 보내기 — 「반영 완료」가 뜨면 닫으세요' : kind === 'blocks' ? '🚧 기간 작업 — 메시지 붙여 넣기 · 도면에서 고르기 · 기간 (그 기간 초안에 시설 메모 · 자동 배정에서 빠짐)' : kind === 'notes' ? '📝 배정 의견 · 답' : '🧩 자동 배정 — 출근자 불러오기 · 차이 정리 · 자동 배정 · 확정') + '</b>' + (kind === 'notes' || kind === 'send' || kind === 'blocks' ? '' : '<button data-asgo="notes">📝 배정 의견</button>') + '<button class="x" data-asgx="1">✕ 닫고 정비보고서로</button></div><iframe src="../?embed=' + kind + (kind === 'send' ? '&d=' + day : '') + '" title="자동 배정"></iframe>';
+  const dk = kind === 'asg' && asgDockPref();   // 12/5: 자동 배정은 넓은 화면이면 옆 패널로 (정비보고서 전체를 보며 요청 적기)
+  if (dk) o.className = 'dock'; document.body.classList.toggle('asgdock', dk);
+  o.innerHTML = '<div class="bar"><b>' + (kind === 'send' ? '📱 메이드 휴대폰 보내기 — 「반영 완료」가 뜨면 닫으세요' : kind === 'blocks' ? '🚧 기간 작업 — 메시지 붙여 넣기 · 도면에서 고르기 · 기간 (그 기간 초안에 시설 메모 · 자동 배정에서 빠짐)' : kind === 'notes' ? '📝 배정 의견 · 답' : '🧩 자동 배정') + '</b>' + (kind === 'asg' ? '<button data-asgdock="1" title="옆 패널 ↔ 전체 화면">' + (dk ? '⤢ 크게' : '⇥ 옆으로') + '</button>' : '') + (kind === 'notes' || kind === 'send' || kind === 'blocks' ? '' : '<button data-asgo="notes">📝 배정 의견</button>') + '<button class="x" data-asgx="1">✕ 닫고 정비보고서로</button></div><iframe src="../?embed=' + kind + (kind === 'send' ? '&d=' + day : '') + '" title="자동 배정"></iframe>';
   document.body.appendChild(o);
 }
 function asgClose() {
   const o = document.getElementById('asgx'); if (!o) return;
   try { const w = o.querySelector('iframe').contentWindow; if (w && w.__hubBusy && w.__hubBusy()) { toast('메이드 휴대폰에 올리는 중이에요 — 끝나면 닫아 주세요'); return; } } catch (e) {}
-  o.remove(); if (P && P.days[day]) draw();
+  o.remove(); document.body.classList.remove('asgdock'); if (P && P.days[day]) draw();
 }
-window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.hub === 'embedclose') asgClose(); if (e.origin === location.origin && e.data && e.data.hub === 'carrypick') cpStart(e.data); });
+const asgDockPref = () => { try { const v = localStorage.getItem('jbr_asgdock'); if (v) return v === '1'; } catch (e) {} return window.innerWidth >= 1200; };
+function asgDock() {
+  const o = document.getElementById('asgx'); if (!o) return; const on = !o.classList.contains('dock');
+  o.classList.toggle('dock', on); document.body.classList.toggle('asgdock', on); try { localStorage.setItem('jbr_asgdock', on ? '1' : '0'); } catch (e) {}
+  const b = o.querySelector('[data-asgdock]'); if (b) b.textContent = on ? '⤢ 크게' : '⇥ 옆으로'; if (P && P.days[day]) draw();
+}
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.hub === 'embedclose') asgClose(); if (e.origin === location.origin && e.data && e.data.hub === 'asgput' && e.data.date && P && P.days[e.data.date]) { if (day !== e.data.date || tab !== 'grid') { day = e.data.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; } draw(); } if (e.origin === location.origin && e.data && e.data.hub === 'carrypick') cpStart(e.data); });
 // 📦 미정비 남기기 — 👆 직접 선택 (11/29 소장님): 자동 배정 겹창에서 타입별 수량을 적고 「직접 선택」 → 겹창을 숨기고(지우지 않음) 이 격자 위 패널에서
 //   방을 눌러 고름 · 타입별 남은 수 · 「🤖 남은 것만 엔진이」 · 「✅ 확정」 → 겹창에 고른 방을 돌려주고 다시 보임. 저장은 겹창의 「✅ 정비보고서에 넣기」 때 (여기선 안 씀)
 //   CP = { date, quota:{타입:수}, order:{타입:[엔진 순서 호실]}, ok:{호실:타입}, why:{호실:못 남기는 까닭}, names:{타입:이름}, sel:Set }
@@ -2460,12 +2521,12 @@ const cpBreak = t => { const L = [...CP.sel].filter(r => CP.ok[r] === t).concat(
 function cpStart(m) {
   const o = document.getElementById('asgx'); if (!o || !m || !m.date || !P || !P.days[m.date]) { toast('그날 정비보고서를 찾지 못했어요'); return; }
   CP = { date: m.date, quota: m.quota || {}, order: m.order || {}, ok: m.ok || {}, why: m.why || {}, names: m.names || {}, fix: m.fix || {}, st3: new Set((m.st3 || []).map(String)), sel: new Set((m.pre || []).map(String)) };
-  o.classList.add('cphide'); day = m.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; draw();
+  o.classList.add('cphide'); document.body.classList.remove('asgdock'); day = m.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; draw();
   const L = $('#left'); if (L) L.scrollTop = 0;
 }
 function cpEnd(okd) {
   const o = document.getElementById('asgx'), c = CP; CP = null;
-  if (o) { if (okd && c) { try { o.querySelector('iframe').contentWindow.postMessage({ hub: 'carrypicked', date: c.date, rooms: [...c.sel] }, location.origin); } catch (e) {} } o.classList.remove('cphide'); }
+  if (o) { if (okd && c) { try { o.querySelector('iframe').contentWindow.postMessage({ hub: 'carrypicked', date: c.date, rooms: [...c.sel] }, location.origin); } catch (e) {} } o.classList.remove('cphide'); document.body.classList.toggle('asgdock', o.classList.contains('dock')); }
   draw();
 }
 function cpHtml() {
