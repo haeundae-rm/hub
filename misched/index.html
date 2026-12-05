@@ -133,7 +133,17 @@ table.g{border-collapse:separate;border-spacing:0;width:100%}
 body.wide main{padding-bottom:40px}
 .g td.c,.g thead th{min-width:0}
 @media(max-width:1200px){.g td.c,.g td.n{font-size:13px}.g thead th{font-size:11.5px}.g .nmc{min-width:92px;padding:0 6px}.g td.n{min-width:34px}}
-@media print{.top,.foot,.pcbar,.seg{display:none!important}}
+.shbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.shbar button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:6px 16px;font-weight:800;font-size:16px;color:var(--brand)}
+.shbar button:first-child:not(.pri){margin-right:auto}.shbar .pri{background:var(--navy);border-color:var(--navy);color:#fff}
+@media(max-width:700px){.shbar button{flex:1}.shbar button:first-child:not(.pri){flex-basis:100%;margin-right:0}}
+.dlg.wideDlg{width:min(980px,100%)}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:auto;background:#F4F6F9;max-height:56vh}.shot img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+#prImg{display:none}
+@media print{.top,.foot,.pcbar,.seg,.shbar{display:none!important}
+  @page{size:A4 landscape;margin:8mm}
+  body.printimg>*:not(#prImg){display:none!important}body.printimg #prImg{display:block!important}body.printimg{background:#fff}
+  #prImg img{display:block;width:100%;height:auto;max-height:190mm;object-fit:contain}}
 </style>
 </head>
 <body>
@@ -146,6 +156,6 @@ body.wide main{padding-bottom:40px}
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2026.12.05-20"></script>
+<script type="module" src="app.js?v=2026.12.05-21"></script>
 </body>
 </html>
