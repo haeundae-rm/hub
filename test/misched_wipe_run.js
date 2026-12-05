@@ -69,6 +69,8 @@ const seed = () => Object.assign({}, SEED, { 'misched/sauna_2026-12': JSON.parse
   await h.click('[data-tab="edit"]'); await sleep(400);
   ok(!(await h.$('[data-wipe]')), '근무자(하우스키퍼 계정)에겐 비우기 버튼 없음');
   ok(/^캐셔/.test((await h.innerText('.p .nm')).trim()), '휴대폰: 직무가 이름 왼쪽');
+  const gb = await h.$$eval('.d.c-\\/', x => x.map(e => getComputedStyle(e).backgroundColor));
+  ok(gb.length && gb.every(c => c === 'rgb(166, 166, 166)'), '휴무 칸 = 진한 회색 (하우스키퍼 근무표와 같은 색) ' + gb.length + '칸');
   await h.screenshot({ path: path.join(OUT, '5_휴대폰_편성.png') });
   await h.context().close();
   const pb = await page(b, PH, 'boss', 'hub/misched/?p=sauna', seed());
