@@ -749,6 +749,7 @@ const SECS = {
   close: { ic: '📊', t: '결산' },
   meal: { ic: '🍚', t: '주간 식단' },
   hk: { ic: '🛎️', t: '하우스키퍼' },
+  cs: { ic: '🧽', t: '미화 / 사우나' },   // 12/5 소장님: 미화 · 사우나 근무 편성 (misched/) — 안에 미화 스케줄 · 사우나 스케줄
   apps: { ic: '🔗', t: '현장 앱 열기' }
 };
 // 📊 결산 안 항목 (12/1 소장님: 결산을 누르면 항목이 나열되고, 결산별로 골라 들어가게) — #close = 목록 · #close/<k> = 그 항목만
@@ -769,6 +770,7 @@ const TILES = [
   { href: './rmsched/', ic: '🗓️', t: '룸메이드 스케줄', s: '주간 편성 · 기본유닛 · 휴무 · 국공휴 출근' },   // 11/25 부소장 Claude 제작 (rmsched/{cfg | 월요일 | hol-연도}, 규칙 v29 isBoss)
   { go: 'people', ic: '👥', t: '인사', s: '입퇴사 진행 · 전 파트 직원 명단' },
   { go: 'hk', ic: '🛎️', t: '하우스키퍼', s: '야간 업무 보고서 · 근무 스케줄 · 연차 현황' },
+  { go: 'cs', ic: '🧽', t: '미화 / 사우나', s: '미화 스케줄 · 사우나 스케줄 · 사우나 캐셔 휴무' },
   { href: './keys/', ic: '🔑', t: '플로어 키', s: '키 서명 현황 · 오후 대조 · 미반납 · 대장 인쇄' },
   { href: './lost/', ic: '🧳', t: '습득물', s: '습득물 관리대장 · 확인 · 조치 · 귀중품 · 엑셀' },
   { href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)' },
@@ -985,6 +987,9 @@ function secHtml() {
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
+  else if (sec === 'cs') h += '<div class="hm-grid">' + [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['sauna', '🧖', '사우나 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['cashier', '💳', '사우나 캐셔 휴무', '두 분 월간 휴무 신청 · 주 1회 점검 · 부소장 검토 · 소장 확정']].map(x =>
+      '<a class="hm-tile" href="./misched/' + (x[0] === 'cashier' ? 'cashier.html' : '?p=' + x[0]) + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' +
+      '<div class="card"><p class="note" style="margin:0">누구나 확정된 근무표를 볼 수 있어요. 편성(고치기)은 「✏️ 편성」 탭에서 반장 비밀번호 4자리를 넣어야 열려요.</p></div>';
   return h;
 }
 function draw() {
