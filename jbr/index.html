@@ -115,8 +115,13 @@ main{padding:10px max(2vw,12px) 40px}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,25vw,400px);gap:12px;align-items:start}
 .left{min-width:0}
 .gridbox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden;user-select:none}
-.g{display:grid;grid-template-columns:30px repeat(17,minmax(0,1fr));gap:2px}
+.g{display:grid;grid-template-columns:30px repeat(17,minmax(0,1fr)) 30px;gap:2px}
 .fl{font:800 13px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;justify-content:center}
+/* 12/5 소장님 (옛 엑셀 층 오른쪽 열): 층마다 미완(배정됐는데 완료 안 됨) · 공실 수 — 0이면 숨김 · 층 이름 아래 얇은 진행 막대(완료 ÷ 정비할 방) */
+.fl{flex-direction:column;gap:4px}.fl .fb{display:block;width:20px;height:3px;border-radius:2px;background:#E6E2D8;overflow:hidden}.fl .fb i{display:block;height:100%;background:#58B37C;border-radius:2px}.fl.fd{color:#1E7F4D}
+.fs{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border-left:1px dashed #E4E1D8;padding-left:2px;cursor:default;font-family:Inter,'Noto Sans KR',sans-serif}
+.fs span{display:flex;flex-direction:column;align-items:center;line-height:1}.fs b{font-size:13px;font-weight:800}.fs small{font-size:8.5px;font-weight:600;letter-spacing:-.3px;margin-top:1px;color:#9AA1AB}
+.fs .fu b{color:#B4540A}.fs .fv b{color:#5B6B80}.fs .fok{font-size:12px;font-weight:800;color:#58B37C}
 .c{position:relative;border:1px solid #E4E1D8;border-radius:7px;background:#fff;min-height:58px;padding:3px 4px 3px 6px;font-size:11.5px;line-height:1.25;cursor:cell;overflow:hidden}
 .c.e{visibility:hidden}
 .c .no{font:700 11px Inter,sans-serif;color:#5b6474}
@@ -378,7 +383,7 @@ td.x{color:var(--bad);font-weight:800;background:#FDECEC}td.trd{background:#FFF1
 .warnbox{background:#FFF4E5;border:1px solid #F5C58A;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px}
 .mark{font-size:12px;color:var(--mute);margin-top:12px}
 @media (max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}.gridbox{overflow-x:auto}.g{min-width:900px}}
+@media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}.gridbox{overflow-x:auto}.g{min-width:926px}}
 .c{min-height:54px;padding:2px 3px 2px 4px;container-type:inline-size}
 .c .nm{font-size:clamp(10px,29cqw,14px);text-overflow:clip;letter-spacing:-.3px}.c .no{font-size:clamp(9px,18cqw,12px)}.c .mm span{font-size:9.5px;max-width:100%}.c{padding:2px 2px 2px 3px}
 .gf{display:grid;gap:6px}.gf textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:9px;padding:8px;font:14px/1.4 Inter,'Noto Sans KR',sans-serif}
@@ -1120,7 +1125,8 @@ function drawGrid() {
   const rcOn = (window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {};   // 📌 그날 정기 표기 방
   let g = '<div class="g">';
   for (let f = 31; f >= 4; f--) {
-    g += '<div class="fl">' + f + 'F</div>';
+    const fs = floorStat(f, d, bkOn), pct = fs.todo ? Math.round(fs.done / fs.todo * 100) : 0;
+    g += '<div class="fl' + (fs.todo && fs.done === fs.todo ? ' fd' : '') + '"' + (fs.todo ? ' title="' + f + '층 정비 ' + fs.done + '/' + fs.todo + '실 완료 (' + pct + '%)"' : '') + '>' + f + 'F' + (fs.todo ? '<span class="fb"><i style="width:' + pct + '%"></i></span>' : '') + '</div>';
     for (let s = 1; s <= 17; s++) {
       const room = String(f * 100 + s), i = P.rooms.indexOf(room);
       if (i < 0) { g += '<div class="c e"></div>'; continue; }
@@ -1148,6 +1154,7 @@ function drawGrid() {
         (memos.length ? '<div class="mm' + (memos.length === 1 ? ' one' : '') + '">' + memos.map(mchip).join('') + '</div>' : '') +
         (/간단/.test(x.st) ? '<div class="smp">간단</div>' : '') + '</div>';
     }
+    g += fsCell(f, fs);
   }
   g += '</div>';
   { const st = STYLES.find(x => x[0] === doneStyle) || STYLES[0];
@@ -1533,6 +1540,22 @@ function reEntry(idx) {
 function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].filter(m => m && !isBtnMemo(m)).join('\n'); }
 // 완료는 정비할 방에만: 1 금일 퇴실 · 2 재실청소 · 3 미정비 이월 · 4 퇴실 예정 (+ 간단 재정비). 연박(상태 없음) · 공실은 안 됨 (11/26 소장님)
 const canDone = x => !!x && (/^[1-4]$/.test(x.st) || /간단/.test(x.st));
+// 12/5 소장님 (옛 엑셀 각 층 오른쪽 열 = 미완 · 공실): 층별로 셈
+//   미완 = 정비자가 배정됐는데 완료(✓) 안 된 방 (1~4 · 간단) · 공실 = 상태 없는 방(연박 X), 🚧 기간 작업 방은 뺌 (🛬 도착 대비와 같은 기준)
+//   진행 막대 = 정비할 방(1~4 · 간단) 중 완료 비율
+function floorStat(f, d, bkOn) {
+  const o = { todo: 0, done: 0, un: [], vac: [] };
+  for (let s = 1; s <= 17; s++) { const room = String(f * 100 + s), i = P.rooms.indexOf(room); if (i < 0) continue; const x = d.rooms[i] || {};
+    if (canDone(x)) { o.todo++; if (x.done) o.done++; else if (String(x.nm || '').trim()) o.un.push(room); }
+    else if (!x.st && !x.yl && !(bkOn && bkOn[room])) o.vac.push(room); }
+  return o;
+}
+function fsCell(f, o) {
+  const tip = [o.un.length ? '미완 ' + o.un.length + '실 (배정됐는데 완료 안 됨): ' + o.un.join(', ') : '', o.vac.length ? '공실 ' + o.vac.length + '실: ' + o.vac.join(', ') : ''].filter(Boolean).join('\n');
+  return '<div class="fs"' + (tip ? ' title="' + esc(f + '층\n' + tip) + '"' : '') + '>' +
+    (o.un.length ? '<span class="fu"><b>' + o.un.length + '</b><small>미완</small></span>' : o.todo && o.done === o.todo ? '<span class="fok">✓</span>' : '') +
+    (o.vac.length ? '<span class="fv"><b>' + o.vac.length + '</b><small>공실</small></span>' : '') + '</div>';
+}
 function toggleDone(idx) {
   if (!idx.length) { toast('먼저 방을 눌러 고르세요'); return; }
   const d = R(), ok = idx.filter(i => canDone(d.rooms[i])), no = idx.filter(i => !canDone(d.rooms[i]));
@@ -2390,7 +2413,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.05-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.05-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2484,8 +2507,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.05-2"></script>
+<script src="kplt.js?v=2026.12.05-3"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.05-2"></script>
+<script type="module" src="jbr.js?v=2026.12.05-3"></script>
 </body>
 </html>
