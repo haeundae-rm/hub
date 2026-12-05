@@ -653,14 +653,18 @@ async function prevDlg(r) {
     <p class="lbl" style="margin:8px 0">${auto != null ? `자동 값(지난 주차 합계): <b>${auto}</b>` : '지난 주차가 없어 자동 값이 없어요'}${r.prevHand ? ' · 지금은 <b>수기 입력</b>이라 자동으로 바뀌지 않아요' : ''}</p>
     <div class="acts">${auto != null ? '<button data-a="auto">자동으로</button>' : ''}<span style="flex:1"></span><button data-a="x">취소</button><button class="pri" data-a="ok">저장</button></div>`);
   const inp = m.querySelector('#pvIn'); inp.focus(); inp.select();
-  const save = a => {
+  const save = async a => {
     closeDlg(); if (a === 'x') return;
+    if (a === 'ok') {   // 12/5 소장님: 수기로 바꿀 땐 한 번 물어봄
+      const nv0 = num(inp.value); if (nv0 === r.prev && r.prevHand) return;
+      if (!await ask(`${r.name} 지난주 누적을 ${r.prev == null ? '빈칸' : r.prev} → ${nv0 == null ? '빈칸' : nv0}(으)로 수기로 변경하시겠습니까? 수기로 바꾼 칸은 주차를 열 때 자동으로 맞춰지지 않아요 ('자동으로'를 누르면 다시 맞춰져요).`, '수기로 변경')) return;
+    }
     change(w => { const x = w.rows.find(y => y.id === r.id); if (!x) return;
       if (a === 'auto') { x.prev = auto; delete x.prevHand; } else { x.prev = num(inp.value); x.prevHand = true; } });
     toast(a === 'auto' ? '자동 값으로 되돌렸어요' : '수기로 고쳤어요 (✎ 표시)');
   };
   m.querySelector('.acts').onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a) save(a); };
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') save('ok'); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setTimeout(() => save('ok'), 0); } });   // 엔터가 다음 확인 창의 '취소'까지 누르지 않게
 }
 function rowDlg(r, focus, afterId) {
   const isNew = !r, after = afterId ? S.w.rows.find(x => x.id === afterId) : null;
@@ -688,6 +692,7 @@ function rowDlg(r, focus, afterId) {
     const u = num(m.querySelector('#rU').value);
     const addRos = isNew && m.querySelector('#rRos').checked, pos = isNew ? m.querySelector('#rPos').value : '';
     closeDlg();
+    if (!isNew && vals.prev !== r.prev && !await ask(`${name} 지난주 누적을 ${r.prev == null ? '빈칸' : r.prev} → ${vals.prev == null ? '빈칸' : vals.prev}(으)로 수기로 변경하시겠습니까? 수기로 바꾼 칸은 주차를 열 때 자동으로 맞춰지지 않아요.`, '수기로 변경')) return;   // 12/5
     change(w => {
       if (isNew) {
         const row = C.newRow(Object.assign(vals, { u: Array(7).fill(u) }));
