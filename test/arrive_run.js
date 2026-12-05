@@ -41,6 +41,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
   const enter = async p => { await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200); await p.fill('#arrpaste', 'faq : 52 / for : 62 / htl 10'); await sleep(100); await p.click('[data-arrsave]'); await sleep(400); };
   { const { ctx, p } = await open(1440);
     ok(await p.locator('.arrb').count() === 0 && await p.locator('.cards .arb').count() === 1, '평소엔 띠 숨김 · 메이드 카드 줄 끝에 「🛬 도착 대비」 단추만');
+    ok(await p.locator('#arrTop').isHidden(), '도착 예정 안 넣은 날은 머리줄 요약 안 보임');
     await p.screenshot({ path: OUT + '/0_숨김.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
     await p.click('.cards .arb'); await sleep(200);
     ok(await p.locator('.arrb.empty [data-arr]').count() === 1, '단추 누르면 띠가 보임 (아직 입력 전 = 「🛬 도착 예정 넣기」)');
@@ -63,7 +64,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.evaluate(() => window.JBR.redraw()); await sleep(200); await p.keyboard.type('0');
     ok(await p.inputValue('[data-arrt="HTL"]') === '80', '치는 중 화면이 다시 그려져도 친 숫자 그대로 · 이어서 침 (80)');
     await p.keyboard.press('Enter'); await sleep(150);
-    ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.arrt) === 'HTP', 'Enter = 아래 칸(HTP)으로 (12/5)');
+    ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.arrt) === 'HTL.v', 'Enter = 다음 칸(HTL 공실)으로 (12/5)');
     await p.click('[data-arrsave]'); await sleep(400);
     ok(/HTL 부족 10/.test(await p.locator('.arrb').innerText()), '저장 → HTL 80 − 공실 70 = 부족 10');
     ok(await p.locator('.c.sel, .c.cur').count() >= 0 && await p.evaluate(() => document.querySelectorAll('.c[data-i]').length) > 400, 'Backspace · 숫자 치는 동안 격자 단축키 안 먹음 (입력 칸)');
@@ -75,23 +76,57 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     ok(await p.locator('.arrb').count() === 0, '새로 열어도 숨긴 채 (이 PC 에 기억)');
     await p.click('.cards .arb'); await sleep(200);
     ok(!p.errs.length, '오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
-  // 12/5 소장님: 한화 전산 「정비현황」 순서대로 칸 · Enter 로 아래로 · 소계 자동 (예: 5,64,1,9,83,3,2,155,2,2,0,0,2,2 = 330)
-  const ORD = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'], VAL = [5, 64, 1, 9, 83, 3, 2, 155, 2, 2, 0, 0, 2, 2];
+  // 12/5 소장님: 한화 전산 「정비현황」 표 그대로 — 타입 순서 · 도착 예정 / 공실 / 지시 3칸 · Enter 로 옆 → 아래 · 소계 3개 (330 / 89 / 50)
+  //   부족 = 도착 − (전산 공실 + 넣은 뒤 앱에서 새로 정비 완료) — 앱은 전산 입실(재실 전환)을 모르므로 오후엔 다시 넣어 덮어씀
+  const ORD = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'];
+  const ROW = [[5, 2, 0], [64, 4, 11], [1, 1, 0], [9, 3, 3], [83, 29, 10], [3, 1, 0], [2, 0, 0], [155, 46, 18], [2, 1, 0], [2, 1, 0], [0, 1, 0], [0, 0, 8], [2, 0, 0], [2, 0, 0]];
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
+    const h0 = (await p.locator('.hrow').boundingBox()).height;
     await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
-    const order = await p.$$eval('[data-arrt]', L => L.map(x => x.dataset.arrt));
-    ok(order.slice(0, 14).join() === ORD.join(), W + 'px 칸 순서 = 전산 순서 ' + order.join(' '));
-    ok(await p.evaluate(() => document.activeElement.dataset.arrt) === 'FAK', '열면 맨 위 FAK 칸에 바로 커서');
-    for (const v of VAL.slice(0, -1)) { await p.keyboard.type(String(v)); await p.keyboard.press('Enter'); await sleep(30); }
-    await p.keyboard.type('2'); await sleep(100);
-    ok(await p.inputValue('[data-arrt="HTL"]') === '155' && await p.inputValue('[data-arrt="RYL"]') === '2', '숫자 치고 Enter 만으로 FAK → RYL 까지 내려감');
-    ok(await p.locator('#arrsum').innerText() === '330', '소계 자동 330 (전산 소계와 같음)');
+    const order = await p.$$eval('[data-arrt]', L => L.map(x => x.dataset.arrt).filter(k => k.indexOf('.') < 0));
+    ok(order.slice(0, 14).join() === ORD.join(), W + 'px 줄 순서 = 전산 순서 ' + order.join(' '));
+    ok(await p.evaluate(() => document.activeElement.dataset.arrt) === 'FAK', '열면 맨 위 FAK 도착 칸에 바로 커서');
+    const flat = ROW.flat();
+    for (const v of flat.slice(0, -1)) { await p.keyboard.type(String(v)); await p.keyboard.press('Enter'); await sleep(25); }
+    await p.keyboard.type(String(flat[flat.length - 1])); await sleep(100);
+    ok(await p.inputValue('[data-arrt="HTL"]') === '155' && await p.inputValue('[data-arrt="HTL.v"]') === '46' && await p.inputValue('[data-arrt="HTL.o"]') === '18', '숫자 치고 Enter 만으로 도착 → 공실 → 지시 → 다음 줄 (HTL 155 / 46 / 18)');
+    const sums = await p.$$eval('[data-arrsum]', L => L.map(x => x.textContent));
+    ok(sums.join('/') === '330/89/50', '소계 자동 ' + sums.join(' / ') + ' (전산 소계와 같음)');
     const ap = await p.locator('.apop').boundingBox(); ok(ap.x >= 0 && ap.x + ap.width <= W + 1, W + 'px 입력 상자가 화면 안');
-    await p.screenshot({ path: OUT + '/7_전산순서_' + W + 'px.png', clip: { x: 0, y: Math.max(0, ap.y - 40), width: W, height: Math.min(1000, ap.height + 60) } });
+    await p.screenshot({ path: OUT + '/7_전산3칸_' + W + 'px.png', clip: { x: 0, y: Math.max(0, ap.y - 40), width: Math.min(W, 560), height: Math.min(1000, ap.height + 60) } });
     await p.keyboard.press('Enter'); await sleep(400);
-    { const n = await p.locator('.apop').count(), w = n ? '' : await p.locator('.arrb').innerText(); ok(!n && /도착 330/.test(w), '마지막 RYL 에서 Enter = 저장 → 띠 「도착 330」'); ok(!/RY 부족/.test(w), 'RY2 가 RY 로 잘못 읽히지 않음'); }
-    if (W === 1440) await p.screenshot({ path: OUT + '/8_저장뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+    const bar = await p.locator('.arrb').innerText(), chips = await p.locator('.arrb .ach').allInnerTexts();
+    ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 330 · 공실 89 · 지시 50/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 · 지시 50」');
+    ok(/^HTL 부족 109/.test(chips[0]) && /^FAQ 부족 60/.test(chips[1]) && /^FOR 부족 54/.test(chips[2]), '부족 = 도착 − 전산 공실 (앱 공실 수 안 씀): ' + chips.slice(0, 3).join(' | '));
+    ok(/지시 10/.test(chips[2]) && /지시를 다 해도 44실 모자람/.test(await p.locator('.arrb .ach').nth(2).getAttribute('title')), 'FOR 칩 「지시 10」 · 갖다 대면 「지시를 다 해도 44실 모자람」');
+    // 머리줄 요약 (띠 닫아도)
+    await p.click('.cards .arb'); await sleep(200);
+    const top = await p.locator('#arrTop').innerText();
+    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && /HTL\s*−109/.test(top) && /FAQ\s*−60/.test(top) && /FOR\s*−54/.test(top) && /\+8/.test(top), '띠 닫아도 머리줄에 부족 큰 3타입 + 「+8」: ' + top.replace(/\s+/g, ' '));
+    const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#fsBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
+    ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x >= fb.x + fb.width) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
+    await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
+    await p.click('#arrTop'); await sleep(200); ok(await p.locator('.arrb').count() === 1, '머리줄 요약 누르면 띠가 열림');
+    ok(!/RY 부족/.test(bar), 'RY2 가 RY 로 잘못 읽히지 않음');
+    if (W === 1440) {
+      await p.screenshot({ path: OUT + '/8_저장뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+      // 넣은 뒤 앱에서 FOR 방 하나 정비 완료 → 공실 +1 · 지시 −1 → 부족 53
+      const forTodo = ROOMS.find(x => +x.slice(0, -2) <= 13 && +x.slice(-2) >= 12 && r[x][0] === '4');
+      await p.click('.c[data-i="' + ROOMS.indexOf(forTodo) + '"]'); await sleep(150); await p.keyboard.press('Space'); await sleep(400);
+      const c2 = (await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FOR/.test(x));
+      ok(/^FOR 부족 53/.test(c2) && /지시 9/.test(c2) && /그 뒤 정비 완료 \+1/.test(await p.locator('.arrb .who').innerText()), forTodo + ' 완료 → FOR 부족 53 · 지시 9 · 「그 뒤 정비 완료 +1」');
+      await p.screenshot({ path: OUT + '/9_완료뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
+      // 넣기 전에 이미 완료였던 방은 안 셈 (전산 공실에 이미 들어 있음)
+      ok(!/^FAQ 부족 (?!60)/.test((await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FAQ/.test(x))), '넣기 전 이미 완료된 FAQ 10실은 다시 안 셈 (FAQ 부족 60 그대로)');
+    }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
+  { const { ctx, p } = await open(390, 844, true); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
+    for (const v of ROW.flat()) { await p.keyboard.type(String(v)); await p.keyboard.press('Tab'); }
+    const ap = await p.locator('.apop').boundingBox(); ok(ap.x >= 0 && ap.x + ap.width <= 391, '휴대폰 3칸 상자가 화면 안');
+    await p.screenshot({ path: OUT + '/7_전산3칸_휴대폰.png', clip: { x: 0, y: Math.max(0, ap.y - 20), width: 390, height: ap.height + 40 } });
+    await p.click('[data-arrsave]'); await sleep(400); await p.locator('.arrb').scrollIntoViewIfNeeded(); const bx = await p.locator('.arrb').boundingBox();
+    await p.screenshot({ path: OUT + '/8_휴대폰_띠.png', clip: { x: 0, y: Math.max(0, bx.y - 20), width: 390, height: bx.height + 40 } });
+    ok(!p.errs.length, '휴대폰 3칸 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W); await enter(p);
     const bx = await p.locator('.arrb').boundingBox(); ok(bx && bx.x >= 0 && bx.x + bx.width <= W + 1, W + 'px 띠가 화면 안');
     await p.screenshot({ path: OUT + '/3_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(1000, bx.y + bx.height + 260) } });
