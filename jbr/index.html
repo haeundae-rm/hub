@@ -38,6 +38,10 @@ h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px}
 .sndb button{flex:none;border:0;border-radius:10px;background:#E8730C;color:#fff;font-weight:900;font-size:15px;padding:11px 18px;cursor:pointer}.sndb button.sec{background:#fff;color:#1F5E33;border:1.5px solid #9BD3AE;font-size:13px;padding:7px 12px}
 @media (max-width:760px){.sndb{flex-direction:column;align-items:stretch}.sndb.mini{flex-direction:row;align-items:center}}
 #asgx.cphide{display:none}.cpbar{position:sticky;top:0;z-index:15;background:#FFF7EC;border:2px solid var(--org);border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:0 4px 14px #0002}.cpbar h3{margin:0 0 6px;font-size:16px}.cpbar .cpq{display:flex;gap:6px;flex-wrap:wrap}.cpbar .cpq span{background:#fff;border:1.5px solid #F2B48A;border-radius:10px;padding:5px 10px;font-size:15px}.cpbar .cpq span.z{background:#E3F4E8;border-color:#9AD3AE;color:#1F7A3A}.cpbar .cpq span.ov{background:#FDE2E2;border-color:#F3A3A3;color:#B42318}.cpbar .cpq b{font-size:17px}.cpbar .cpb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}.cpbar .cpb button{border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:800;padding:7px 14px}.cpbar .cpb button.go{background:var(--org);border-color:var(--org);color:#fff}.cpbar .cpb button:disabled{opacity:.45;cursor:default}.gridbox.cpm .c.cpoff{opacity:.22;filter:grayscale(.8)}.gridbox.cpm .c:not(.cpoff):not(.e){cursor:pointer}.gridbox.cpm .c.cpon{box-shadow:inset 0 0 0 3px #B26A00!important;background-image:repeating-linear-gradient(135deg,#ffffff00 0 6px,#E8730C40 6px 9px)!important}.gridbox.cpm .c.cpon .no::after{content:' 📦'}.gridbox.cpm .c.cpfix{box-shadow:inset 0 0 0 3px #8A5A00!important;cursor:not-allowed}.gridbox.cpm .c.cpfix .no::after{content:' 📌'}
+/* 12/5 🧩 옆 패널: 정비보고서 전체를 보며 오늘 요청 · 자동 배정 · 다시 돌리기 */
+:root{--asgw:clamp(420px,34vw,540px)}#asgx.dock{left:auto;width:var(--asgw);box-shadow:-8px 0 22px #0003;border-left:2px solid #10233F}body.asgdock{padding-right:var(--asgw)}body.asgdock .wrap{grid-template-columns:minmax(0,1fr)}body.asgdock .side{display:none}#asgx.dock .bar{min-height:44px;padding:6px 10px;gap:6px}#asgx.dock .bar b{font-size:14px}#asgx.dock .bar button{padding:5px 10px}
+/* 12/5 자동 배정 초안 = 옅은 이름 (엔진이 넣은 그대로 · 사람이 고친 칸은 진하게 · 보내면 끝) */
+.c.adr .nm{color:#7C8DB0;font-weight:500;font-style:italic}.c.adr{box-shadow:inset 0 0 0 1px #A9B8D6}
 #asgx{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--bg,#F4F6FA);display:flex;flex-direction:column}#asgx .bar{flex:none;min-height:52px;display:flex;gap:8px;align-items:center;background:#10233F;color:#fff;padding:8px 14px}#asgx iframe{min-height:0}#asgx .bar b{flex:1;font-size:16px}#asgx .bar button{font:inherit;font-weight:700;border-radius:8px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;padding:7px 14px;cursor:pointer}#asgx .bar button.x{background:#fff;color:#10233F}#asgx iframe{flex:1;border:0;width:100%;background:#F4F6FA}
 .days button.jnewb{background:#F08A24;color:#1B1206;font-weight:800;border:0;box-shadow:0 0 0 2px #FFD3A3 inset}.days button.jnewb:hover{background:#FF9F3F}   /* 11/27 🌙 초안 버튼: 네이비 위 붉은 글씨가 안 보여서 주황 바탕 · 진한 글씨 */.mons{display:flex;gap:3px}.mons .mon{border:1px solid #ffffff40;background:transparent;color:#fff;font-weight:800;border-radius:8px;min-height:30px;padding:2px 10px}.mons .mon.on{background:#fff;color:var(--navy)}
 .tabs{display:flex;gap:4px;margin-left:auto}
@@ -56,8 +60,11 @@ main{padding:10px max(2vw,12px) 40px}
 .arrb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#FFF8F0;border:1px solid #F2C9A0;border-radius:10px;padding:5px 10px;margin:-2px 0 10px;font-size:13px;color:#5b4a3a}
 .arrb>b{color:#8A4B0F;white-space:nowrap}.arrb .ach{display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:2px 10px;font-weight:800;white-space:nowrap;background:#FDE3E3;color:#B71C1C;border:1px solid #F3B5B5}
 .arrb .ach small{font-weight:600;color:#9a5a5a;font-size:11px}.arrb .ach.mid{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.arrb .ach.ok{background:#E3F4E8;color:#1E7A45;border-color:#B9E2C6}.arrb .rest{color:#1E7A45;font-weight:700;white-space:nowrap}
-.arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;justify-content:safe center;align-items:baseline;gap:clamp(8px,.9vw,14px);background:none;border:0;border-left:1px solid #ffffff2e;padding:2px 4px 2px clamp(8px,.9vw,14px);color:#ffffffb3;font:inherit;font-size:clamp(11px,.8vw,13px);white-space:nowrap;cursor:pointer}
-.hrow .arrtop[hidden]{display:none}.hrow .arrtop .al{font-size:.86em;letter-spacing:.02em;color:#ffffff80}.hrow .arrtop .ai{color:#ffffffd9;font-weight:600;letter-spacing:.02em}.hrow .arrtop .ai b{margin-left:4px;color:#FF9C8A;font-weight:800}.hrow .arrtop .ai.ok{color:#8FD9A8}.hrow .arrtop .am{color:#ffffff80}.hrow .arrtop .ai,.hrow .arrtop .am{flex:none}@media (max-width:1150px){.hrow .arrtop .al{display:none}.hrow .arrtop{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);justify-content:flex-start}}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#fff}
+.arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:safe center;justify-content:center;gap:1px;background:none;border:0;border-left:1px solid #ffffff2e;padding:0 4px 0 clamp(8px,.9vw,14px);color:#ffffffb3;font:inherit;line-height:1.15;white-space:nowrap;cursor:pointer}
+.hrow .arrtop[hidden]{display:none}.hrow .arrtop .al{font-size:10px;letter-spacing:.03em;color:#ffffff73}.hrow .arrtop .al i{font-style:normal;color:#ffffffb3}.hrow .arrtop .ar{display:flex;gap:clamp(8px,.9vw,14px);max-width:100%;overflow:hidden;font-size:clamp(11px,.82vw,13px)}
+.hrow .arrtop .ai{flex:none;color:#ffffffd9;font-weight:600;letter-spacing:.02em}.hrow .arrtop .ai b{margin-left:4px;color:#FF9C8A;font-weight:800}.hrow .arrtop .ai u{text-decoration:none;margin-left:4px;font-size:.85em;font-weight:500;color:#ffffff73}.hrow .arrtop .ai.ok{color:#8FD9A8}.hrow .arrtop .am{flex:none;color:#ffffff80}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#ffffffcc}
+.hrow .arrtop .al s{text-decoration:none}@media (max-width:1150px){.hrow .arrtop .al s{display:none}.hrow .arrtop{align-items:flex-start}.hrow .arrtop .ar{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+.arrb .apct{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px dashed #F2C9A0;padding-top:4px;margin-top:2px;font-size:12px;color:#7a6a5a}.arrb .apct b{font-weight:800;color:#3a2a1a}.arrb .apct .apl{color:#8A4B0F;font-weight:700}.arrb .apct .lo,.arrb .apct .lo b{color:#C0392B}
 .arrb .who{color:#9a8a7a;font-size:11px;white-space:nowrap}.arrb .who .cst{color:#8A4B0F}
 .arrb.empty{background:#fff;border-style:dashed}.arrb.empty .ab{margin-left:0}
 .apop{border-color:#F2C9A0;max-width:620px}.apop .ap1{display:flex;gap:6px;margin:2px 0 8px}.apop .ap1 input{flex:1;font:inherit;padding:6px 8px;border:1px solid #ccd;border-radius:8px;min-width:0}
@@ -974,21 +981,25 @@ function arrCalc(ds) {
   const A = window.JBR && window.JBR.arr ? window.JBR.arr(ds) : null; if (!A || !A.s) return null;
   const W = arrParse(A.s), d = dayData(ds), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(ds) : {}, T = {};
   const cs = Object.keys(W).some(x => /\.[vo]$/.test(x)), base = new Set(String(A.b || '').split(',').filter(Boolean));   // cs = 전산 공실 · 지시까지 넣은 날
-  const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0 });
+  const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0, ag: 0, dn: 0 });
   atypes().forEach(t => { T[t] = mk(t); }); Object.keys(W).forEach(x => { const t = x.split('.')[0]; T[t] = T[t] || mk(t); });
-  d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (bk[r]) return;
+  d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (x.nm) { y.ag++; if (x.done) y.dn++; } if (bk[r]) return;
     if (/^[134]$/.test(x.st)) { if (x.done) { y.fin++; if (!base.has(r)) y.nd++; } else y.todo++; } else if (!x.st && !x.yl) y.vac++; });
-  Object.values(T).forEach(y => { y.ok = cs ? y.vac0 + y.nd : y.vac + y.fin; y.ordL = Math.max(0, y.ord0 - y.nd); });
+  Object.values(T).forEach(y => { y.ok = cs ? y.vac0 + y.nd : y.vac + y.fin; y.ordL = Math.max(0, y.ord0 - y.nd); y.pct = y.ag ? Math.round(y.dn / y.ag * 100) : null; });
+  // 12/5 소장님: 타입별 정비율 = 그 타입 배정된 방 중 완료 (위 「진행률」 칸과 같은 셈 — 고르게 정비하는지 보려고). 전산 정비율 공식은 몰라 다를 수 있음
   const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - y.ok) }));
   const sum = f => L.reduce((a, y) => a + f(y), 0), all = f => Object.values(T).reduce((a, y) => a + f(y), 0);   // 소계 = 전산 소계 (도착 0 타입의 공실 · 지시도)
-  return { A, cs, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd) };
+  return { A, cs, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd), T, pct: (a => a.ag ? Math.round(a.dn / a.ag * 100) : null)({ ag: all(y => y.ag), dn: all(y => y.dn) }) };
 }
 // 12/5 소장님: 띠를 닫아도 머리줄(전체 화면 ↔ 자동 배정 사이)에 덜어낸 요약 — 부족 큰 3타입만, 도착 예정 안 넣은 날은 안 보임. 누르면 띠 열고 닫기
 function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day); el.hidden = !C; if (!C) return;
   const bad = C.L.filter(y => y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
-  el.innerHTML = '<span class="al">도착 대비' + (at ? ' · ' + at + (C.cs ? ' 전산' : '') : '') + '</span>' + (bad.length ? bad.slice(0, 3).map(y => '<span class="ai">' + y.t + '<b>−' + y.short + '</b></span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">모두 여유</span>');
-  el.title = bad.length ? bad.map(y => y.t + ' 부족 ' + y.short).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
+  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar">' + (bad.length ? bad.slice(0, 3).map(y => '<span class="ai">' + y.t + '<b>−' + y.short + '</b>' + (y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">모두 여유</span>') + '</span>';
+  el.title = bad.length ? bad.map(y => y.t + ' 부족 ' + y.short + (y.pct != null ? ' (정비 ' + y.pct + '%)' : '')).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
   el.classList.toggle('on', arrShow); }
+// 타입별 정비율 한 줄 (전산 순서) — 전체보다 10%p 넘게 뒤처진 타입만 붉게
+function arrPctLine(C) { const L = atypes().map(t => C.T[t]).filter(y => y && y.ag); if (!L.length) return '';
+  return '<div class="apct"><span class="apl" title="그 타입에 배정된 방 중 정비 완료 (위 「진행률」과 같은 셈)">정비율 <b>' + C.pct + '%</b></span>' + L.map(y => '<span' + (y.pct < C.pct - 10 ? ' class="lo"' : '') + ' title="' + y.t + ' 배정 ' + y.ag + '실 중 완료 ' + y.dn + '실">' + y.t + ' <b>' + y.pct + '%</b></span>').join('') + '</div>'; }
 function arrBar() {
   if (arrOpen && arrDay !== day) { arrOpen = false; arrDraft = null; }
   if (!arrShow) return '';
@@ -998,11 +1009,11 @@ function arrBar() {
   else {
     const bad = C.L.filter(y => y.short > 0), good = C.L.filter(y => !y.short);
     const chip = y => C.cs
-      ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 전산 공실 ' + y.vac0 + (y.nd ? ' + 그 뒤 정비 완료 ' + y.nd : '') + ' · 지시 ' + y.ord0 + (y.nd ? ' 중 남은 ' + y.ordL : '') + (y.short > y.ordL ? ' — 지시를 다 해도 ' + (y.short - y.ordL) + '실 모자람' : '') + '">' + y.t + ' 부족 ' + y.short + (y.ordL ? ' <small>지시 ' + y.ordL + '</small>' : '') + '</span>'
+      ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 전산 공실 ' + y.vac0 + (y.nd ? ' + 그 뒤 정비 완료 ' + y.nd : '') + ' · 지시 ' + y.ord0 + (y.nd ? ' 중 남은 ' + y.ordL : '') + (y.short > y.ordL ? ' — 지시를 다 해도 ' + (y.short - y.ordL) + '실 모자람' : '') + '">' + y.t + ' 부족 ' + y.short + (y.ordL ? ' <small>지시 ' + y.ordL + '</small>' : '') + (y.pct != null ? ' <small>정비 ' + y.pct + '%</small>' : '') + '</span>'
       : '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
     h = '<div class="arrb"><b>🛬 도착 대비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>') +
       '<span class="who">' + (C.cs ? '<b class="cst">' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + '전산 기준</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + ' · 지시 ' + C.ord0 + (C.nd ? ' · 그 뒤 정비 완료 <b>+' + C.nd + '</b>' : '') + (C.A.by ? ' · ' + esc(C.A.by) : '')
-        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + '</div>';
+        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>';
   }
   if (arrOpen && canEdit) {
     const D = arrDraft || {}, C2 = C || { L: [] }, cnt = {}; P.rooms.forEach(r => { const t = tcode(r); cnt[t] = (cnt[t] || 0) + 1; });
@@ -1061,7 +1072,7 @@ function sendBar() {
   if (!live(day) || !P.days[day]) return '';
   const g = P.days[day].asg; if (!g) return '';
   const t = g.sentAt ? hmOf(g.sentAt) : '';
-  if (!g.sentAt) return '<div class="sndb wait"><span><b>📱 아직 메이드 휴대폰엔 안 보냈어요</b><small>자동 배정 이름이 격자에 들어왔어요 — 엑셀처럼 고친 뒤 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기) 보내세요</small></span><button data-jsend="1">📱 메이드 휴대폰 보내기</button></div>';
+  if (!g.sentAt) return '<div class="sndb wait"><span><b>📝 자동 배정 초안이에요 — 아직 메이드 휴대폰엔 안 보냈어요</b><small>' + (g.put ? '<i style="color:#7C8DB0">옅은 이름</i> = 엔진 초안 · 손으로 고친 칸은 진하게 (다시 돌려도 그대로) · 요청을 고쳐 다시 돌리려면 🧩 자동 배정 → 🔁 다시 돌리기 · 다 되면 오른쪽 단추로 확정' : '엑셀처럼 고친 뒤 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기) 보내세요') + '</small></span><button data-jsend="1">✅ 확정 · 📱 메이드 휴대폰 보내기</button></div>';
   // 보낸 뒤 = 한 줄 작은 표시 (11/29 소장님: 화면을 너무 차지) — 고친 건 PC 연결 창이 1분 안팎에 넣어 주므로 다시 보내기는 비상용
   return '<div class="sndb ok mini"><span><b>📱 ' + t + ' 휴대폰에 보냄</b>' + (g.sent > 1 ? ' · ' + g.sent + '번째' : '') + '<small>고친 건 1분 안팎에 저절로 따라가요</small></span><button data-jsend="1" class="sec" title="PC 정비보고서 연결 창이 꺼졌을 때 등에만 — 평소엔 안 눌러도 돼요">비상용 다시 보내기</button></div>';
 }
@@ -1127,6 +1138,7 @@ function drawGrid() {
   // 격자
   const bkOn = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {};   // 🚧 그날 기간 작업 방
   const rcOn = (window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {};   // 📌 그날 정기 표기 방
+  const ag = P.days[day] && P.days[day].asg, adr = ag && !ag.sentAt && ag.put ? ag.put : null;
   let g = '<div class="g">';
   for (let f = 31; f >= 4; f--) {
     const fs = floorStat(f, d, bkOn), pct = fs.todo ? Math.round(fs.done / fs.todo * 100) : 0;
@@ -1143,6 +1155,7 @@ function drawGrid() {
       if (focus && !people(room, x).includes(focus)) cls.push('dim');
       if (typoOf(room, x).length) cls.push('typo');
       if (RTYPE[room]) cls.push('tyc');
+      if (adr && x.nm && adr[room] === x.nm) cls.push('adr');   // 12/5 자동 배정 초안 (옅게)
       if (!x.done && ((pr[room] && pr[room].top) || x.m1 === '우선' || x.m2 === '우선' || /우선/.test(x.m1 + x.m2))) cls.push('pr');   // 우선정비 지정 · '우선' 메모 = 같은 주황 빛
       if (!x.done && lateOf(room) && !lateOf(room).out) cls.push('lt');   // 🟣 늦은 퇴실 (11/27)
       const bk = bkOn[room], dk = downKind(x), memos0 = dk ? [dk + ' · ' + x.m1].concat(x.m2 ? [x.m2.replace(/^미정비( · )?/, '')].filter(Boolean) : []) : [x.m1, x.m2].filter(Boolean);
@@ -1948,6 +1961,7 @@ document.addEventListener('click', e => {
   if (t.dataset.impgo != null) { const i = +t.dataset.impgo; sel = new Set([i]); selG = false; cur = i; draw(); const c = document.querySelector('.c[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.asgo) { asgOpen(t.dataset.asgo); return; }
   if (t.dataset.asgx) { asgClose(); return; }
+  if (t.dataset.asgdock) { asgDock(); return; }
   if (t.dataset.blocks) { asgOpen('blocks'); return; }
   if (t.dataset.stay) { stayOpen(); return; }
   if (t.dataset.stayfix) { stayApply([day]); return; }
@@ -2436,7 +2450,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.05-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.05-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2463,15 +2477,23 @@ function asgOpen(kind) {
   if (CP) { cpEnd(false); return; }   // 직접 선택 중에 「🧩 자동 배정」 = 취소하고 숨긴 겹창으로 (지우면 출근자 · 수량이 사라짐)
   let o = document.getElementById('asgx'); if (o) o.remove();
   o = document.createElement('div'); o.id = 'asgx';
-  o.innerHTML = '<div class="bar"><b>' + (kind === 'send' ? '📱 메이드 휴대폰 보내기 — 「반영 완료」가 뜨면 닫으세요' : kind === 'blocks' ? '🚧 기간 작업 — 메시지 붙여 넣기 · 도면에서 고르기 · 기간 (그 기간 초안에 시설 메모 · 자동 배정에서 빠짐)' : kind === 'notes' ? '📝 배정 의견 · 답' : '🧩 자동 배정 — 출근자 불러오기 · 차이 정리 · 자동 배정 · 확정') + '</b>' + (kind === 'notes' || kind === 'send' || kind === 'blocks' ? '' : '<button data-asgo="notes">📝 배정 의견</button>') + '<button class="x" data-asgx="1">✕ 닫고 정비보고서로</button></div><iframe src="../?embed=' + kind + (kind === 'send' ? '&d=' + day : '') + '" title="자동 배정"></iframe>';
+  const dk = kind === 'asg' && asgDockPref();   // 12/5: 자동 배정은 넓은 화면이면 옆 패널로 (정비보고서 전체를 보며 요청 적기)
+  if (dk) o.className = 'dock'; document.body.classList.toggle('asgdock', dk);
+  o.innerHTML = '<div class="bar"><b>' + (kind === 'send' ? '📱 메이드 휴대폰 보내기 — 「반영 완료」가 뜨면 닫으세요' : kind === 'blocks' ? '🚧 기간 작업 — 메시지 붙여 넣기 · 도면에서 고르기 · 기간 (그 기간 초안에 시설 메모 · 자동 배정에서 빠짐)' : kind === 'notes' ? '📝 배정 의견 · 답' : '🧩 자동 배정') + '</b>' + (kind === 'asg' ? '<button data-asgdock="1" title="옆 패널 ↔ 전체 화면">' + (dk ? '⤢ 크게' : '⇥ 옆으로') + '</button>' : '') + (kind === 'notes' || kind === 'send' || kind === 'blocks' ? '' : '<button data-asgo="notes">📝 배정 의견</button>') + '<button class="x" data-asgx="1">✕ 닫고 정비보고서로</button></div><iframe src="../?embed=' + kind + (kind === 'send' ? '&d=' + day : '') + '" title="자동 배정"></iframe>';
   document.body.appendChild(o);
 }
 function asgClose() {
   const o = document.getElementById('asgx'); if (!o) return;
   try { const w = o.querySelector('iframe').contentWindow; if (w && w.__hubBusy && w.__hubBusy()) { toast('메이드 휴대폰에 올리는 중이에요 — 끝나면 닫아 주세요'); return; } } catch (e) {}
-  o.remove(); if (P && P.days[day]) draw();
+  o.remove(); document.body.classList.remove('asgdock'); if (P && P.days[day]) draw();
 }
-window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.hub === 'embedclose') asgClose(); if (e.origin === location.origin && e.data && e.data.hub === 'carrypick') cpStart(e.data); });
+const asgDockPref = () => { try { const v = localStorage.getItem('jbr_asgdock'); if (v) return v === '1'; } catch (e) {} return window.innerWidth >= 1200; };
+function asgDock() {
+  const o = document.getElementById('asgx'); if (!o) return; const on = !o.classList.contains('dock');
+  o.classList.toggle('dock', on); document.body.classList.toggle('asgdock', on); try { localStorage.setItem('jbr_asgdock', on ? '1' : '0'); } catch (e) {}
+  const b = o.querySelector('[data-asgdock]'); if (b) b.textContent = on ? '⤢ 크게' : '⇥ 옆으로'; if (P && P.days[day]) draw();
+}
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.hub === 'embedclose') asgClose(); if (e.origin === location.origin && e.data && e.data.hub === 'asgput' && e.data.date && P && P.days[e.data.date]) { if (day !== e.data.date || tab !== 'grid') { day = e.data.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; } draw(); } if (e.origin === location.origin && e.data && e.data.hub === 'carrypick') cpStart(e.data); });
 // 📦 미정비 남기기 — 👆 직접 선택 (11/29 소장님): 자동 배정 겹창에서 타입별 수량을 적고 「직접 선택」 → 겹창을 숨기고(지우지 않음) 이 격자 위 패널에서
 //   방을 눌러 고름 · 타입별 남은 수 · 「🤖 남은 것만 엔진이」 · 「✅ 확정」 → 겹창에 고른 방을 돌려주고 다시 보임. 저장은 겹창의 「✅ 정비보고서에 넣기」 때 (여기선 안 씀)
 //   CP = { date, quota:{타입:수}, order:{타입:[엔진 순서 호실]}, ok:{호실:타입}, why:{호실:못 남기는 까닭}, names:{타입:이름}, sel:Set }
@@ -2483,12 +2505,12 @@ const cpBreak = t => { const L = [...CP.sel].filter(r => CP.ok[r] === t).concat(
 function cpStart(m) {
   const o = document.getElementById('asgx'); if (!o || !m || !m.date || !P || !P.days[m.date]) { toast('그날 정비보고서를 찾지 못했어요'); return; }
   CP = { date: m.date, quota: m.quota || {}, order: m.order || {}, ok: m.ok || {}, why: m.why || {}, names: m.names || {}, fix: m.fix || {}, st3: new Set((m.st3 || []).map(String)), sel: new Set((m.pre || []).map(String)) };
-  o.classList.add('cphide'); day = m.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; draw();
+  o.classList.add('cphide'); document.body.classList.remove('asgdock'); day = m.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; draw();
   const L = $('#left'); if (L) L.scrollTop = 0;
 }
 function cpEnd(okd) {
   const o = document.getElementById('asgx'), c = CP; CP = null;
-  if (o) { if (okd && c) { try { o.querySelector('iframe').contentWindow.postMessage({ hub: 'carrypicked', date: c.date, rooms: [...c.sel] }, location.origin); } catch (e) {} } o.classList.remove('cphide'); }
+  if (o) { if (okd && c) { try { o.querySelector('iframe').contentWindow.postMessage({ hub: 'carrypicked', date: c.date, rooms: [...c.sel] }, location.origin); } catch (e) {} } o.classList.remove('cphide'); document.body.classList.toggle('asgdock', o.classList.contains('dock')); }
   draw();
 }
 function cpHtml() {
@@ -2530,8 +2552,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.05-3"></script>
+<script src="kplt.js?v=2026.12.05-5"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.05-3"></script>
+<script type="module" src="jbr.js?v=2026.12.05-5"></script>
 </body>
 </html>

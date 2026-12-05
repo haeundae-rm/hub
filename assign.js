@@ -81,7 +81,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const VIP_NO = new Set([...(opts.vipNo || []), ...STAGE, ...Object.keys(opts.trainees || {})]), VIP_NEW = opts.vipNew != null ? opts.vipNew : 120;
   const KEEP_PRI = opts.keepPri != null ? opts.keepPri : 10;
   const KEY_SPEC = opts.keySpec != null ? opts.keySpec : 200;
-  const ROY_MAX = opts.royMax != null ? opts.royMax : 2, ROY_SPREAD = opts.roySpread != null ? opts.roySpread : 80;
+  const ROY_MAX = opts.royMax != null ? opts.royMax : 2, ROY3_PEN = opts.roy3Pen != null ? opts.roy3Pen : 400, ROY_NOK = opts.royNok != null ? opts.royNok : 300;
   const KEY_B = opts.keyB != null ? opts.keyB : 25, KEY_COVER = opts.keyCover != null ? opts.keyCover : 12;
   const EARLY_ON = opts.early !== false, EARLY_MAX = opts.earlyMax != null ? opts.earlyMax : 4, EARLY_PEN = opts.earlyPen != null ? opts.earlyPen : 20;
   const FOR_ON = opts.cookSpread !== false, FOR_MAX = opts.cookMax != null ? opts.cookMax : 3, FOR_PEN = opts.cookPen != null ? opts.cookPen : 15;
@@ -113,6 +113,12 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const RQ_COOK = REQ.filter(q => q.t === 'cook' && Number(q.max) >= 0).reduce((m, q) => (m == null ? Number(q.max) : Math.min(m, Number(q.max))), null);
   const cookN = n => W[n].rooms.filter(r => TX[r] && TX[r].cook).length;
   const PINQ = new Set();
+  // 12/5 (소장님): 로얄은 한 분 최대 2실 · 로얄 가능자가 정말 모자랄 때만 3실(결과에 경고) · 4실은 절대 안 됨
+  //   가능자 2실씩으로 다 못 하면 → 가능자 3실 허용 (ROY_CAP3) · 3실씩으로도 모자라면 → 가능자 아닌 분도 받음 (ROY_EXT, 결과에 경고)
+  const ROY_OWN = new Set([A_KEY[30], A_KEY[31]].filter(Boolean)), royOk = n => ROYAL_OK.includes(n) || ROY_OWN.has(n);   // 30·31F A키 담당은 원래대로 로얄 받음
+  const ROY_T = T.filter(x => ROYAL.includes(x.room)).length, ROY_OKW = Object.keys(W).filter(n => royOk(n) && !isTr(n)).length;
+  const ROY_CAP3 = ROY_OKW * ROY_MAX < ROY_T, ROY_EXT = ROY_OKW * 3 < ROY_T, ROY_CAP = ROY_CAP3 ? 3 : ROY_MAX;
+  const royElig = n => royOk(n) || (ROY_EXT && !isTr(n));
   const noHit = (n, x) => { const s = RQ_NO[n]; if (!s || !x) return false;
     return (s.has('vip') && x.vip) || (s.has('theme') && x.theme) || (s.has('royal') && ROYAL.includes(x.room)) || (s.has('late') && (x.late || x.early)) || (s.has('grp') && !!x.grp) || (s.has('spec') && isSpecF(x.floor)) || (s.has('plt') && x.room === '2901'); };
   const rqFloorOk = (n, f) => { const o = RQ_FL[n]; return !o || ((!o.only || o.only.has(f)) && !o.not.has(f)); };
@@ -123,6 +129,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   function can(n, x) {
     if (!W[n] || rem(n) < x.w - 1e-9) return false;
     if (noHit(n, x) || !rqFloorOk(n, x.floor)) return false;
+    if (ROYAL.includes(x.room) && !PINQ.has(x.room) && (!royElig(n) || royalN(n) >= ROY_CAP)) return false;
     { const k = rqSplitN(n, x.floor); if (k != null && !PINQ.has(x.room) && onF(n, x.floor) >= k) return false; }
     if (RQ_FL[n] && RQ_FL[n].max) { const f = floors(n); if (!f.has(x.floor) && f.size >= rqMaxF(n)) return false; }
     if (!trFloorOk(n, x.floor) || !specOk(n, x.floor)) return false;
@@ -135,12 +142,15 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   function give(n, x, why) { owner[x.room] = n; W[n].rooms.push(x.room); W[n].load += x.w; W[n].why.push(x.room + ' ' + why); }
   const free = () => T.filter(x => !owner[x.room] && x.room !== '2901');
 
+  // 0 손으로 고친 칸 (12/5 다시 돌리기): opts.fix = {객실: 이름} — 정비보고서에서 사람이 고친 방은 그대로 두고 나머지만 다시
+  const FIX = opts.fix && typeof opts.fix === 'object' ? opts.fix : {}, fixed = [];
+  Object.keys(FIX).forEach(r => { const n = String(FIX[r] || ''), x = TX[r]; if (!x || r === '2901' || !W[n] || owner[r]) return; give(n, x, '손으로 고친 칸'); PINQ.add(r); fixed.push(r); });
   // 1 로얄
-  for (const r of ROYAL) { const x = TX[r]; if (!x) continue;
+  for (const r of ROYAL) { const x = TX[r]; if (!x || owner[r]) continue;
     // 11/19 (11/16 의견 4번): 2인 1조는 로얄 가능자 중 맨 뒤로 — 로얄(30·31F)이 붙으면 부부 합계 층이 크게 늘어남
     const own = A_KEY[x.floor]; const c = [own, ...ROYAL_OK.filter(n => n !== own && !MATE[n]), ...ROYAL_OK.filter(n => n !== own && MATE[n])].filter(n => W[n] && can(n, x));
     // 11/29 (하우스키퍼 의견): 로얄 4실을 한 분에게 몰지 않음 — 이미 로얄 ROY_MAX 실 맡은 분은 뒤로
-    const c2 = c.filter(n => royalN(n) < ROY_MAX).concat(c.filter(n => royalN(n) >= ROY_MAX));
+    const c2 = c.filter(n => royalN(n) < ROY_MAX).concat(c.filter(n => royalN(n) >= ROY_MAX && royalN(n) < ROY_CAP));
     if (c2.length) give(c2[0], x, c2[0] === own ? '로얄 · ' + x.floor + 'F 담당' : '로얄 · 가능자'); }
   // 1-0 오늘 요청 · 층 나누기 (11/29): 적힌 분께 그 층 방을 번호 순으로 먼저 줌 → 고정
   const reqLog = [];
@@ -310,7 +320,8 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     if (VIP_ON) { const v = vipN(n); if (v >= 2) c += VIP2; if (v >= 3) c += (v - 2) * VIP3; if (v && VIP_NO.has(n)) c += v * VIP_NEW; }
     if (GRP_ON) { const sh = grpShort(n); if (sh) { const h = grpOf(n).h; c += sh * GRP_SHORT * (h <= 15 ? 1.5 : h <= 16 ? 1.25 : 1); } }
     // 11/15 로얄(14시까지 우선) 맡은 분은 테마·VIP·14시 같은 다른 우선정비를 가급적 안 받음
-    if (royalN(n) > ROY_MAX) c += (royalN(n) - ROY_MAX) * ROY_SPREAD;   // 11/29 로얄 분산
+    { const k = royalN(n); if (k > ROY_MAX) c += ROY_CAP3 && k === 3 ? ROY3_PEN : (k - ROY_MAX) * 5000;   // 12/5 로얄 3실은 모자랄 때만 · 4실 금지
+      if (k && !royOk(n)) c += k * ROY_NOK; }
     if (m && royalN(n)) c += TEAM_ROY;   // 11/19: 2인 1조가 로얄(30·31F)을 맡으면 부부 합계 층이 늘어남
     if (ROY_ON && royalN(n)) c += W[n].rooms.filter(r => !ROYAL.includes(r) && TX[r] && (TX[r].late || TX[r].early)).length * ROY_PRI;
     // 11/19 (11/16 의견 3번): 14시까지 끝낼 방(로얄 · 테마 · VIP · 14시 메모 · 단체 입실 14시 이전) 한 분 EARLY_MAX 실 넘으면 1실마다 EARLY_PEN
@@ -336,7 +347,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const pc = (a, b) => { const set = new Set([a, b]); if (MATE[a]) set.add(MATE[a]); if (MATE[b]) set.add(MATE[b]); let c = 0; set.forEach(n => { c += costOf(n); }); return c; };
   const PIN = new Set(T.filter(x => x.floor >= 30 && W[A_KEY[x.floor]] && owner[x.room] === A_KEY[x.floor]).map(x => x.room));
   const movable = r => r !== '2901' && TX[r] && !PIN.has(r) && !PINQ.has(r);
-  const okRoyal = (n, r) => !ROYAL.includes(r) || ROYAL_OK.includes(n);
+  const okRoyal = (n, r) => !ROYAL.includes(r) || royElig(n);
   function mv(r, a, b) { const x = TX[r]; W[a].rooms.splice(W[a].rooms.indexOf(r), 1); W[a].load -= x.w; W[b].rooms.push(r); W[b].load += x.w; owner[r] = b; }
   let improved = true, iter = 0;
   const names = Object.keys(W);
@@ -427,6 +438,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     handover: Object.values(HO).reduce((a, b) => a + b, 0), left: left.length, avgFloors: fl.length ? fl.reduce((a, b) => a + b, 0) / fl.length : 0,
     three: names.filter(n => workers[n].floors.length >= 3), plt: owner['2901'] ? owner['2901'].split(', ') : [],
     vip2: names.filter(n => workers[n].vip >= 2), vipNew: names.filter(n => workers[n].vip && VIP_NO.has(n)), vipNo: names.filter(n => VIP_NO.has(n)), vipTotal: T.filter(x => x.vip).length, grpTotal: T.filter(x => x.grp).length,
+    royal3: names.filter(n => royalN(n) >= 3).map(n => n + ' ' + royalN(n) + '실'), royalExt: names.filter(n => royalN(n) && !royOk(n)), fixed,
     ownNone: OWN_ON ? names.filter(n => OWNF[n] && !BMOVED.has(n) && !isTr(n) && OWNF[n].some(f => OWN_AV[n + '|' + f]) && !W[n].rooms.some(r => TX[r] && OWNF[n].includes(TX[r].floor) && keyOf(TX[r]) === n)) : [], cookN: Object.fromEntries(names.map(n => [n, cookN(n)])), req: reqCheck(), royPri: names.filter(n => royalN(n) && W[n].rooms.some(r => !ROYAL.includes(r) && TX[r] && TX[r].late)).map(n => n + ' ' + W[n].rooms.filter(r => !ROYAL.includes(r) && TX[r] && TX[r].late).join('·')),
     wallBed: WB_ON ? names.map(n => [n, W[n].rooms.filter(r => WB.has(r))]).filter(([, rs]) => rs.length).map(([n, rs]) => n + ' ' + rs.length) : [],
     forks: FORKS.map(k => Object.assign(k, { moved: bMoves.some(m => m.b === k.b) })),
