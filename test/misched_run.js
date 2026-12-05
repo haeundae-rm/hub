@@ -1,0 +1,110 @@
+// 🧹 미화 · 🧖 사우나 근무 편성 시험 (2026-12-05) — node test/misched_run.js [사진 폴더]   (가명)
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') }, BASE = 'https://haeundae-rm.github.io/';
+const OUT = process.argv[2] || '/tmp/misched_shots'; fs.mkdirSync(OUT, { recursive: true });
+let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NAMES = ['강가을', '나봄', '도여름', '류하늘', '문새벽', '박이슬'], GRP = ['외부조', '외부조', '내부조', '내부조', '로비조', '공조'], BASES = ['A', 'A1', 'C', 'E', 'A', 'D'];
+// 11월(30일): 사람마다 주휴 요일 하나 · 가끔 연차
+const nov = i => Array.from({ length: 30 }, (_, d) => { const wd = new Date(Date.UTC(2026, 10, d + 1)).getUTCDay(); return wd === (i % 6) + 1 ? '주' : d === 10 + i ? '연' : BASES[i]; });
+const SEED = {
+  'misched/mihwa_2026-11': { part: 'mihwa', ym: '2026-11', min: 4, sent: { at: 1764000000000, by: '반장' }, rows: NAMES.map((n, i) => ({ id: 'm' + i, name: n, grp: GRP[i], base: BASES[i], v: nov(i) })) },
+  'misched/sauna_2026-12': { part: 'sauna', ym: '2026-12', min: 5, sent: null, rows: NAMES.slice(0, 5).map((n, i) => ({ id: 's' + i, name: n, grp: '', base: ['A', 'B', 'C'][i % 3], v: Array.from({ length: 31 }, (_, d) => (d + i) % 7 === 0 ? '/' : ['A', 'B', 'C'][i % 3]) })) }
+};
+const WHO = { cs: { uid: 'csuid', anon: false, email: 'unieshaeundae+cs@gmail.com' }, boss: { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }, hk: { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' } };
+async function page(b, vp, who, url, seed) {
+  const ctx = await b.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul' }, vp));
+  await ctx.addInitScript(([s, w]) => { window.__seed = s; if (w && !sessionStorage.getItem('fu')) sessionStorage.setItem('fu', JSON.stringify(w)); window.confirm = () => true; }, [seed || SEED, WHO[who] || null]);
+  await ctx.route('**/*', async route => {
+    const u = route.request().url(); if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const rel = u.slice(BASE.length).split('?')[0].split('#')[0]; const [app, ...rest] = rel.split('/'); let f = rest.join('/') || 'index.html'; if (f.endsWith('/') || f === '') f += 'index.html';
+    if (!ROOT[app]) return route.fulfill({ status: 404, body: 'nf' });
+    const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app], f);
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
+    const ct = /\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json';
+    return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
+  });
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('dialog', d => d.accept());
+  await p.goto(BASE + url); await sleep(700); return p;
+}
+const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
+(async () => {
+  const b = await chromium.launch();
+  console.log('① 반장 · 휴대폰 · 12월 미화 근무표 없음 → 지난달 이어서');
+  const PH = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const p = await page(b, PH, 'cs', 'hub/misched/?p=mihwa');
+  ok(/12월 근무표가 아직 없어요/.test(await p.innerText('main')), '빈 달 안내');
+  await p.screenshot({ path: path.join(OUT, '0_빈달_폰.png') });
+  await p.click('[data-new]'); await sleep(900);
+  let D = await doc(p, 'misched/mihwa_2026-12');
+  ok(D && D.rows.length === 6 && D.min === 4, '6명 · 최소 인원 이어 옴');
+  const wdOf = d => new Date(Date.UTC(2026, 11, d)).getUTCDay();
+  ok(D.rows.every((r, i) => r.v.every((c, d) => (wdOf(d + 1) === (i % 6) + 1 ? c === '주' : c === BASES[i]))), '주휴 요일 이어감 · 나머지는 기본 근무조 (연차는 안 이어감)');
+  ok(await p.$$eval('.p', x => x.length) === 6 && await p.$$eval('.wchips button', x => x.length) === 5, '사람 카드 6 · 12월 5주');
+  ok(/1주/.test(await p.innerText('.wchips button.on')), '오늘(12/5)이 든 1주 먼저');
+  console.log('② 칸 톡: A → 주 → 연 → A');
+  await p.click('.wchips [data-wi="1"]'); await sleep(200);
+  const sel = '.p:nth-of-type(1) [data-d="9"]';
+  const tap = async () => { await p.click('[data-r="' + D.rows[0].id + '"][data-d="9"]'); await sleep(150); };
+  await tap(); ok((await p.innerText('[data-r="' + D.rows[0].id + '"][data-d="9"] em')) === '주', '한 번 = 주');
+  await tap(); ok((await p.innerText('[data-r="' + D.rows[0].id + '"][data-d="9"] em')) === '연', '두 번 = 연');
+  await p.screenshot({ path: path.join(OUT, '1_주별_폰.png'), fullPage: false });
+  await tap(); await sleep(900);
+  D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[0].v[8] === 'A' && D.updBy === '반장', '세 번 = 다시 A · 저장됨 (반장)');
+  await tap(); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[0].v[8] === '주', '주 저장');
+  console.log('③ 다른 글자 고르기 · 지난주 그대로');
+  await p.click('[data-mode="pick"]'); await p.click('[data-r="' + D.rows[1].id + '"][data-d="10"]'); await p.waitForSelector('.codes');
+  await p.screenshot({ path: path.join(OUT, '2_글자고르기_폰.png') });
+  await p.click('.codes [data-c="공"]'); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[1].v[9] === '공', '나봄 12/10 = 공');
+  await p.click('[data-mode="rest"]');
+  await p.click('.wchips [data-wi="2"]'); await p.click('[data-copy]'); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12');
+  ok(D.rows[0].v[15] === '주' && D.rows[1].v[16] === '공', '지난주 그대로 (강가을 12/16 주 · 나봄 12/17 공)');
+  ok(await p.$$eval('.d.chg', x => x.length) > 0, '바뀐 칸 주황 테두리');
+  console.log('④ 사람 넣기 · 보내기');
+  await p.click('[data-add]'); await p.fill('#pName', '서다온'); await p.selectOption('#pGrp', '내부조'); await p.selectOption('#pBase', 'B'); await p.click('[data-ok]'); await sleep(900);
+  D = await doc(p, 'misched/mihwa_2026-12'); const nr = D.rows.find(r => r.name === '서다온');
+  ok(nr && nr.grp === '내부조' && nr.v.every(c => c === 'B') && D.rows.findIndex(r => r.name === '서다온') <= 4, '서다온 · 내부조 · B · 조 순서 자리');
+  await p.click('[data-send]'); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12');
+  ok(D.sent && D.sent.by === '반장' && !D.sent.edited, '보냄 기록');
+  ok(/보냈어요/.test(await p.innerText('.foot')), '버튼 「보냈어요」');
+  await p.click('[data-r="' + D.rows[0].id + '"][data-d="18"]'); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12');
+  ok(D.sent.edited && /다시 보내기/.test(await p.innerText('.foot')), '보낸 뒤 고치면 「고친 것 다시 보내기」');
+  await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(OUT, '3_보낸뒤_폰.png') });
+  console.log('⑤ 📷 종이 사진 (가짜 AI)');
+  await p.evaluate(() => { window.__fakeAI = async () => ({ people: [{ grp: '외부조', name: '강가을', codes: Array.from({ length: 31 }, (_, d) => d === 0 ? '연' : 'A') }, { grp: '지원', name: '오새봄', codes: Array.from({ length: 31 }, (_, d) => d % 7 === 3 ? '주' : 'E1') }], unsure: [{ p: 1, d: 4, read: 'E1', alt: 'E', why: '흐림' }], notes: ['12/24 대체근무'] }); });
+  await p.click('[data-photo]'); await p.setInputFiles('#picIn', { name: 'a.jpg', mimeType: 'image/png', buffer: fs.readFileSync(path.join(ROOT.hub, 'icon-192.png')) });
+  await p.waitForSelector('.dlg [data-ok]', { timeout: 5000 }).catch(() => {});
+  ok(/새 이름 1명/.test(await p.innerText('.dlg')) && /흐린 칸 1개/.test(await p.innerText('.dlg')), '확인 창: 새 이름 1 · 흐린 칸 1');
+  await p.screenshot({ path: path.join(OUT, '4_사진확인_폰.png') });
+  await p.click('.dlg [data-ok]'); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12');
+  const ns = D.rows.find(r => r.name === '오새봄');
+  ok(D.rows[0].v[0] === '연' && ns && ns.base === 'E1' && ns.v[3] === '주', '사진 반영 (강가을 1일 연 · 오새봄 E1 · 주휴)');
+  ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
+  console.log('⑥ 소장 · PC 한 달 표 네 폭');
+  for (const w of [1000, 1093, 1288, 1440]) {
+    const q = await page(b, { viewport: { width: w, height: 760 } }, 'boss', 'hub/misched/?p=sauna');
+    await q.waitForSelector('table.g', { timeout: 5000 }).catch(() => {});
+    const ov = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(await q.$$eval('table.g tbody tr', x => x.length) === 5 && ov <= 0, w + 'px 사우나 한 달 표 5명 · 가로 넘침 없음 (' + ov + ')');
+    if (w === 1000) {
+      ok(await q.$$eval('tfoot td.low', x => x.length) > 0, '최소 인원(5) 모자란 날 빨간색');
+      await q.click('td.c[data-r="s0"][data-d="2"]'); await q.click('.codes [data-c="/"]'); await sleep(900);
+      ok((await doc(q, 'misched/sauna_2026-12')).rows[0].v[1] === '/' && (await doc(q, 'misched/sauna_2026-12')).updBy === '소장', 'PC 칸 고르기 저장 (소장)');
+    }
+    await q.screenshot({ path: path.join(OUT, '5_PC_' + w + '.png') });
+    ok(!q.errs.length, w + ' 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
+  }
+  console.log('⑦ 허브 첫 화면 버튼');
+  const h = await page(b, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, 'boss', 'hub/');
+  await h.waitForSelector('.hm-grid', { timeout: 6000 }).catch(() => {});
+  ok(await h.$('[data-go="cs"]') != null, '「미화 / 사우나」 버튼');
+  await h.click('[data-go="cs"]'); await sleep(500);
+  ok(await h.$('a[href="./misched/?p=mihwa"]') && await h.$('a[href="./misched/?p=sauna"]'), '안에 미화 스케줄 · 사우나 스케줄');
+  await h.screenshot({ path: path.join(OUT, '6_허브_미화사우나.png') });
+  const k = await page(b, { viewport: { width: 390, height: 844 } }, 'hk', 'hub/');
+  await k.waitForSelector('.hm-grid', { timeout: 6000 }).catch(() => {});
+  ok(await k.$('[data-go="cs"]') == null, '하우스키퍼 계정엔 안 보임');
+  console.log(`\n${pass} 통과 · ${fail} 실패 · 사진 ${OUT}`);
+  await b.close(); process.exit(fail ? 1 : 0);
+})();
