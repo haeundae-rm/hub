@@ -164,8 +164,27 @@ async function openWeek(mon) {
   await loadBlocks(); syncWork();
   await loadHol(Number(mon.slice(0, 4)));
   pushHk(clone(S.w));
+  watchAct();
   const t = today(), tm = addDays(t, 1); S.di = (tm >= mon && tm <= addDays(mon, 6)) ? C.dowIdx(tm) : (t >= mon && t <= addDays(mon, 6)) ? C.dowIdx(t) : 0;   // 11/25: 처음엔 내일(인계 대상) 칸
   drawBar(); draw();
+}
+// 12/5 소장님: 정비보고서(jbr/{날})의 실제 출근을 읽어 와 이 주 w.act 에 담음 — 정비보고서는 읽기만 (안 건드림)
+//   지난 날 · 오늘만 · 정비보고서가 고쳐지면 바로 따라옴. 다르면 근무표 칸에 '추가 출근' / '추가 휴무' 표시 + 출근일수는 실제대로
+let actUnsub = null;
+function watchAct() {
+  if (actUnsub) { try { actUnsub(); } catch (e) {} actUnsub = null; }
+  if (!S.w || Store.local || !DB.listenQuery) return;
+  const mon = S.w.mon, last = addDays(mon, 6) < today() ? addDays(mon, 6) : today();
+  if (mon > last) return;   // 아직 안 온 주
+  try {
+    actUnsub = DB.listenQuery('jbr', [['date', '>=', mon]], docs => {
+      if (!S.w || S.w.mon !== mon) return;
+      const names = S.w.rows.filter(r => r.name).map(r => r.name), act = {};
+      docs.map(d => d.data).filter(x => x && x.date >= mon && x.date <= last).forEach(x => { const o = C.actFromReport(x, names); if (o) act[x.date] = o; });
+      if (JSON.stringify(act) === JSON.stringify(S.w.act || {})) return;
+      S.w.act = act; saveW(); if (S.tab === 'week') draw();
+    }, () => {});
+  } catch (e) { actUnsub = null; }
 }
 // 12/5: 지난 주차를 나중에 고쳐도 이번 주 '지난주 누적'이 따라오게 — 주차를 열 때 지난 주차(7일 전) 합계로 다시 맞춤 (매월 1일부터 새로 · ↶ 되돌리기 가능)
 async function syncPrevWeek() {
@@ -275,7 +294,8 @@ function weekHtml() {
       <td class="nm ${dupN.has(r.id) ? 'dup' : ''}" data-nm="1">${esc(r.name)}</td>`;
     for (let d = 0; d < 7; d++) {
       const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
-      h += `<td class="c ${st ? 'st-' + st : ''} ${OFF.includes(st) ? 'off' : ''} ${miss ? 'miss' : ''}" data-d="${d}"><span class="s">${esc(st)}</span><span class="u">${nv(u)}</span></td>`;
+      const ax = C.actDiff(w, r, d);   // 12/5 정비보고서 실제와 다름
+      h += `<td class="c ${st ? 'st-' + st : ''} ${OFF.includes(st) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${ax ? ` title="정비보고서: ${ax === 'plus' ? '실제로 출근함 (스케줄은 휴무)' : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈"` : ''}><span class="s">${esc(st)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? '추가 출근' : '추가 휴무'}</i>` : ''}</td>`;
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
@@ -285,7 +305,7 @@ function weekHtml() {
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
   h += `</tbody><tfoot><tr><td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td></tr></tfoot></table></div>
-  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
+  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
   return h;
 }
 // 주간 스케줄 아래쪽 (일별 요약 · 정비보조 출근 · 작업객실): 한 번에 하나씩 — 스크롤 줄이기
