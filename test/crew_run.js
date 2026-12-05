@@ -46,7 +46,7 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   console.log('① 근무자 앱 첫 화면 · 4자리');
   let p = await page(b, PH, null, 'hub/cs/');
   ok(await p.$('#crewCode') != null && !(await p.$('.go')), '처음엔 4자리만 물음 (메뉴 안 보임)');
-  ok(await p.$eval('link[rel=manifest]', l => l.getAttribute('href')) === 'manifest.json', '홈 화면 앱 (manifest)');
+  ok(await p.$eval('link[rel=manifest]', l => l.getAttribute('href')).startsWith('manifest.json') && await p.$eval('link[rel=apple-touch-icon]', l => l.getAttribute('href')) === 'icon-180.png', '홈 화면 앱 (manifest · 5안 아이콘)');
   await p.screenshot({ path: path.join(OUT, '1_4자리_폰.png') });
   await p.fill('#crewCode', '1111'); await sleep(500);
   ok(/맞지 않아요/.test(await p.innerText('main')) && !(await doc(p, 'misched_crew/anon-phone-1')), '틀린 4자리 → 「맞지 않아요」 · 안 들어가짐');
