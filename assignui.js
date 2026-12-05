@@ -3,12 +3,12 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.04-11';
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.04-11';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.05-3';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.05-3';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.12.04-11';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.05-3';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -377,6 +377,9 @@ function asgdHtml() {
   if (A.src !== 'app' || !A.asgd) return '';
   const esc = H.esc, d = A.jdoc || {}, t = A.asgd.at ? new Date(Number(A.asgd.at) + 9 * 3600e3).toISOString().slice(11, 16) : '';
   const st = A.asgd.sentAt ? new Date(Number(A.asgd.sentAt.toMillis ? A.asgd.sentAt.toMillis() : A.asgd.sentAt) + 9 * 3600e3).toISOString().slice(11, 16) : '', lv = A.date >= LIVE_FROM;
+  if (!A.asgd.sentAt && A.asgd.put && inJbr()) return '<div class="okbox" style="margin-top:8px;background:#EEF3FB;border-color:#A9B8D6">📝 <b>초안</b>이 정비보고서에 깔려 있어요' + (t ? ' (' + t + (A.asgd.runs > 1 ? ' · ' + A.asgd.runs + '번째' : '') + ')' : '') + ' · 출근 ' + (d.cards || []).length + '명' +
+    '<br><small>격자의 옅은 이름 = 엔진 초안 · 손으로 고친 칸은 진하게. 요청을 고쳐 아래 <b>🔁 다시 돌리기</b> → 결과 보고 다시 넣기. 다 되면 격자 위 <b>✅ 확정 · 📱 보내기</b></small>' +
+    '<button class="big-btn sec" style="margin-top:8px;color:var(--warn)" data-as="unconf">↩ 초안 지우기 (이름 모두 비우기)</button></div>';
   let h = '<div class="okbox" style="margin-top:8px">✅ 이 날은 ' + (t ? t + ' 에 ' : '') + '정비보고서에 <b>넣었어요</b> · 출근 ' + (d.cards || []).length + '명' + ((A.asgd.noshow || []).length ? ' · 노쇼 ' + esc(A.asgd.noshow.join(', ')) : '') +
     (!lv ? '' : A.asgd.sentAt ? '<br>📱 ' + st + ' 메이드 휴대폰에 보냄 — 그 뒤 격자에서 고친 건 1분 안팎에 따라 들어가요' : '<br><span style="color:#9A3412">📱 아직 메이드 휴대폰엔 안 보냈어요 — 정비보고서 격자에서 고친 뒤 보내세요</span><button class="big-btn" style="margin-top:8px" data-as="sendnow">📱 메이드 휴대폰 보내기</button>') +
     '<div class="btn2" style="margin-top:8px"><button class="big-btn sec" data-as="sum">📋 카톡용 요약 복사</button><button class="big-btn sec" data-as="nsopen">🚫 노쇼 처리</button></div>' +
@@ -424,6 +427,24 @@ const gapOk = () => { const g = gapInfo(); return !g || Math.abs(g.d) < 1; };
 const unitsOf = set => [...set].reduce((s, r) => s + unitOf(roomInfo()[r] || { room: r }), 0);
 const canCarry = x => isTarget(x) && !blk(x.room) && !carryBlock(x);
 // ---------- 돌리기 (백그라운드)
+// 🔁 다시 돌리기 (12/5 소장님): 초안(넣었지만 아직 안 보냄)이면 정비보고서를 다시 읽고 → 사람이 고친 칸(엔진이 넣은 이름과 다른 칸)은 그대로 두고 나머지만 다시
+const isDraft = () => !!(A && A.src === 'app' && A.asgd && !A.asgd.sentAt);
+export function fixOf(d) {
+  const put = (d && d.asg && d.asg.put) || {}, fix = {};
+  Object.keys((d && d.r) || {}).forEach(k => { const b = d.r[k], nm = String(b[1] || '').trim();
+    if (!nm || /,/.test(nm) || k === '2901' || put[k] === nm) return;
+    if (!isTarget({ room: k, st: b[0], m1: b[2], m2: b[3] })) return; fix[k] = nm.replace(/\s+/g, ''); });
+  return fix;
+}
+async function redoRun() {
+  if (!A || A.worker) return;
+  A.busy = '정비보고서를 다시 읽는 중…'; A.err = ''; draw();
+  try { const d = await H.S.get('jbr/' + A.date); if (!A) return; if (!d || !d.r) throw new Error('정비보고서를 다시 읽지 못했어요');
+    A.jdoc = d; A.asgd = d.asg || null; A.data = jbrToData(d); A.carry = new Set();   // 미정비는 이제 격자 메모에 있음
+    A.fix = isDraft() ? fixOf(d) : {}; }
+  catch (e) { if (A) { A.busy = ''; A.err = String(e && e.message || e); draw(); } return; }
+  A.busy = ''; run(true);
+}
 function run(again) {
   if (!A.data || A.worker) return;
   const H0 = ho(); if (!Object.keys(H0).length) { A.err = '출근자를 골라 주세요.'; draw(); return; }
@@ -460,7 +481,7 @@ function run(again) {
   };
   w.onerror = e => { if (!A) return; A.worker = null; A.running = false; A.err = '배정 계산을 못 했어요: ' + (e.message || e); draw(); };
   const kp = kpOpts();
-  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, plt: kp ? kp.plt : undefined, kids: kp ? kp.kids : undefined, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip) }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
+  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, plt: kp ? kp.plt : undefined, kids: kp ? kp.kids : undefined, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip), fix: isDraft() ? Object.assign({}, A.fix || {}) : undefined }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
   A.input = input;   // 📝 배정 의견 · asg_days 에 같이 남김 (나중에 같은 계산을 다시 돌려 보려고)
   w.postMessage(input);
 }
@@ -598,8 +619,10 @@ async function confirmUpload() {
 async function confirmApp() {
   const R = A.res, S = H.S, live = A.date >= LIVE_FROM;
   if (R.left.length && !confirm('미배정 객실이 ' + R.left.length + '실 있어요 (' + R.left.join(' ') + '). 그래도 확정할까요?')) return;
-  if (A.asgd) { A.err = '이미 확정된 날이에요 — 위 「↩ 확정 취소」를 먼저 눌러 주세요'; draw(); return; }
-  if (!confirm(H.md(A.date) + ' 배정을 정비보고서에 넣을까요?\n\n· 정비보고서(앱) 격자에 이름 · 미정비 · 출근 카드가 들어가요\n· 메이드 휴대폰엔 아직 안 가요 — 격자에서 엑셀처럼 고친 뒤 「📱 메이드 휴대폰 보내기」를 누르면 그때 가요')) return;
+  // 12/5 (소장님): 보내기 전(초안)이면 다시 돌린 결과로 바꿔 넣을 수 있음 — 손으로 고친 칸은 엔진이 그대로 둔 채로 계산했음 (opts.fix)
+  const redo = !!(A.asgd && !A.asgd.sentAt);
+  if (A.asgd && !redo) { A.err = '이미 메이드 휴대폰에 보낸 날이에요 — 위 「↩ 확정 취소」를 먼저 눌러 주세요'; draw(); return; }
+  if (!redo && !confirm(H.md(A.date) + ' 배정을 정비보고서에 넣을까요?\n\n· 정비보고서(앱) 격자에 이름 · 미정비 · 출근 카드가 들어가요\n· 메이드 휴대폰엔 아직 안 가요 — 격자에서 엑셀처럼 고친 뒤 「📱 메이드 휴대폰 보내기」를 누르면 그때 가요')) return;
   try {
     const ownerOf = {}; Object.keys(R.workers).forEach(n => R.workers[n].rooms.forEach(r => { (ownerOf[r] = ownerOf[r] || []).push(n); }));
     const cur = await S.get('jbr/' + A.date); if (!cur || !cur.r) throw new Error('정비보고서를 다시 읽지 못했어요');
@@ -610,15 +633,24 @@ async function confirmApp() {
       if (isCarry && !/미정비/.test((b[2] || '') + (b[3] || ''))) { if (!b[3]) a[3] = '미정비'; else a[3] = '미정비 · ' + b[3]; }
       if (JSON.stringify(a) !== JSON.stringify(b)) { r[k] = a; ch[k] = { b, a }; } });
     const order = Object.keys(R.workers).filter(n => R.workers[n].rooms.length).sort((a, b) => (R.workers[b].floors[0] || 0) - (R.workers[a].floors[0] || 0));
-    const H1 = ho(); const cards = order.map(n => ({ n, u: R.workers[n].load, in: false, h: H1[n] != null ? H1[n] : (A.hk0 && A.hk0[n] != null ? A.hk0[n] : R.workers[n].ho) }));   // h = 인계 유닛 (11/28 하우스맨: 정비보고서 카드에서 인계 대비 바로 보기)
+    const inOf = {}; (cur.cards || []).forEach(c => { if (c && c.in) inOf[c.n] = true; });
+    const H1 = ho(); const cards = order.map(n => ({ n, u: R.workers[n].load, in: !!inOf[n], h: H1[n] != null ? H1[n] : (A.hk0 && A.hk0[n] != null ? A.hk0[n] : R.workers[n].ho) }));   // h = 인계 유닛 (11/28 하우스맨: 정비보고서 카드에서 인계 대비 바로 보기)
     const ov = {}; order.forEach(n => { const base = A.hk0 && A.hk0[n] != null ? A.hk0[n] : null; if (base != null && Math.abs(R.workers[n].load - base) > 1e-9) ov[n] = Math.round((R.workers[n].load - base) * 10) / 10; });
-    const data = { date: A.date, r, cards, src: 'app', at: S.SERVER_TIME, by: (H.admin() && H.admin().label) || '', asg: { at: S.SERVER_TIME, by: (H.admin() && H.admin().label) || '', edits: (A.edits || []).length, carry: [...(A.carry || [])].length, carryRooms: Object.keys(r).filter(k => /미정비/.test(r[k][3] || '') && !/미정비/.test(cur.r[k][3] || '')), live, ov, noshow: [], sentAt: null } };
-    const log = { at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: data.by, k: 'assign', n: Object.keys(ch).length, ch, cards: cards.map(c => c.n + ' ' + c.u).join(', ') };
-    if (S.batch) await S.batch([{ op: 'merge', path: 'jbr/' + A.date, data }, { op: 'add', path: 'jbr/' + A.date + '/log', data: log }]);
-    else { await S.merge('jbr/' + A.date, data); await S.add('jbr/' + A.date + '/log', log).done; }
+    const data = { date: A.date, r, cards, src: 'app', at: S.SERVER_TIME, by: (H.admin() && H.admin().label) || '', asg: { at: S.SERVER_TIME, by: (H.admin() && H.admin().label) || '', edits: (A.edits || []).length, carry: [...(A.carry || [])].length, carryRooms: [...new Set(Object.keys(r).filter(k => /미정비/.test(r[k][3] || '') && !/미정비/.test(cur.r[k][3] || '')).concat(redo && cur.asg ? (cur.asg.carryRooms || []).map(String) : []))], live, ov, noshow: redo && cur.asg ? (cur.asg.noshow || []) : [], sentAt: null,
+      put: Object.fromEntries(Object.keys(ownerOf).filter(k => !(R.stats && (R.stats.fixed || []).includes(k))).map(k => [k, ownerOf[k].join(', ')])), runs: redo && cur.asg ? (Number(cur.asg.runs) || 1) + 1 : 1 } };   // put = 엔진이 넣은 이름 (정비보고서가 옅게 보임 · 다시 돌릴 때 사람이 고친 칸 찾기)
+    const log = { at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: data.by, k: redo ? 'reassign' : 'assign', n: Object.keys(ch).length, ch, cards: cards.map(c => c.n + ' ' + c.u).join(', ') };
+    // 다시 넣기: 저장 = 합치기(merge)라 지난 put 의 방 번호가 남음 → asg 를 먼저 비우고 새로 씀 (한 묶음)
+    const pre = redo ? [{ op: 'merge', path: 'jbr/' + A.date, data: { asg: null } }] : [];
+    if (S.batch) await S.batch(pre.concat([{ op: 'merge', path: 'jbr/' + A.date, data }, { op: 'add', path: 'jbr/' + A.date + '/log', data: log }]));
+    else { if (redo) await S.merge('jbr/' + A.date, { asg: null }); await S.merge('jbr/' + A.date, data); await S.add('jbr/' + A.date + '/log', log).done; }
     // 11/30: 넣기 뒤 겹창이 바로 닫혀 매일 기록(asg_days)이 서버에 닿기 전에 끊기던 것 → 최대 5초 기다린 뒤 닫음
     await Promise.race([saveDay({ sentAt: Date.now(), src: 'app', live }), new Promise(r => setTimeout(r, 5000))]);
     // 11/28 A안 (첫 실전: 확정 = 바로 휴대폰이라 하우스키퍼가 확정을 못 누르고 엑셀로 감): 넣기만 하고 닫음 → 격자에서 고친 뒤 「📱 메이드 휴대폰 보내기」
+    // 12/5: 정비보고서 안(옆 패널)이면 닫지 않음 — 왼쪽 격자에 옅은 초안이 깔림 → 요청 고쳐 「🔁 다시 돌리기」 → 다 되면 격자 위 「✅ 확정 · 📱 보내기」
+    if (inJbr()) { A.asgd = Object.assign({}, data.asg, { at: Date.now() }); A.jdoc = Object.assign({}, cur, { r: Object.assign({}, cur.r, r), cards, asg: A.asgd }); A.res = null; A.ask = false;
+      A.saved = (redo ? '🔁 다시 넣었어요' : '📝 정비보고서에 초안으로 넣었어요') + ' — 왼쪽 격자의 옅은 이름이 엔진 초안이에요. 고칠 칸은 격자에서 바로 고치고, 요청을 바꿔 「🔁 다시 돌리기」를 누르면 손으로 고친 칸은 그대로 두고 나머지만 다시 나눠요.';
+      try { window.parent.postMessage({ hub: 'asgput', date: A.date }, location.origin); } catch (e) {}
+      draw(); return; }
     close();
   } catch (e) { A.err = '확정하지 못했어요: ' + (e && e.message || e); draw(); }
 }
@@ -924,7 +956,7 @@ function draw() {
       trHtml() + rqHtml() +
       '<label class="asg-prev"><span>전날 2901</span><input id="asprev" value="' + esc(A.prev) + '" placeholder="예: 이분남, 강태금, 박순자"></label>' +
       '<p class="note" style="margin-top:0">전날 2901 한 분은 연속 배정을 피해요. 대조 기록을 저장하면 다음 날 자동으로 채워져요.</p>' +
-      (A.ask ? askHtml() : '<button class="big-btn" style="margin-top:6px" data-as="run"' + (A.running || (A.src === 'app' && !gapOk() && !A.force) ? ' disabled' : '') + '>' + (A.running ? '배정 계산 중…' : '🧩 자동 배정') + '</button>' +
+      (A.ask ? askHtml() : '<button class="big-btn" style="margin-top:6px" data-as="run"' + (A.running || (A.src === 'app' && !gapOk() && !A.force) ? ' disabled' : '') + '>' + (A.running ? '배정 계산 중…' : isDraft() ? '🔁 다시 돌리기 (손으로 고친 칸은 그대로)' : '🧩 자동 배정') + '</button>' +
         (A.src === 'app' && !gapOk() && !A.force && !A.running ? '<p class="note" style="margin:4px 0 0">차이를 0 으로 맞추면 켜져요 · <button class="asg-chip" data-as="force">그래도 엔진이 나누게 하기</button></p>' : '')) +
       (A.running ? '<div class="bar" style="margin-top:10px"><i id="asprog" style="width:' + Math.round(A.prog * 100) + '%"></i></div><p class="note">휴대폰에선 30초~1분 걸릴 수 있어요. 화면을 켜 두세요.</p>' : '') + '</div>';
   }
@@ -962,11 +994,11 @@ function resultHtml() {
     (s.down.length ? '<br>유닛 다운: ' + esc(s.down.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.up.length ? '<br>+1: ' + esc(s.up.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.bMove && s.bMove.length ? '<br>B키 옮기기: ' + esc(s.bMove.map(m => m.b + ' ' + m.from.join('·') + 'F B ' + m.rooms.length + '실 → ' + m.a.join('·') + ((m.shared || []).length ? '(옆 분 ' + m.shared.length + '실)' : '') + ' / ' + m.b + ' 님은 ' + ((m.bFloors || []).length ? m.bFloors.join('·') + 'F' : m.to + 'F')).join(', ')) : '') +
-    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + ((s.ownNone || []).length ? '<br><span style="color:var(--warn)">본인 층을 못 받은 분: ' + esc(s.ownNone.join(', ')) + ' (그 층 방이 너무 적거나 유닛이 모자람)</span>' : '') + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
+    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + ((s.fixed || []).length ? '<br>✋ 손으로 고친 <b>' + s.fixed.length + '실</b>은 그대로 두고 나머지만 다시 나눴어요' : '') + ((s.royal3 || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 3실: ' + esc(s.royal3.join(', ')) + ' — 로얄 가능자가 모자라서예요 (한 분 최대 2실이 원칙)</span>' : '') + ((s.royalExt || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 가능자가 아닌 분이 로얄을 받았어요: ' + esc(s.royalExt.join(', ')) + ' — 오늘 로얄 가능자가 모자라요. 바꿀 분이 있으면 격자에서 고쳐 주세요</span>' : '') + ((s.ownNone || []).length ? '<br><span style="color:var(--warn)">본인 층을 못 받은 분: ' + esc(s.ownNone.join(', ')) + ' (그 층 방이 너무 적거나 유닛이 모자람)</span>' : '') + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
     (A.edits && A.edits.length ? '<p class="note">✏️ 고친 것 ' + A.edits.length + '건: ' + esc(A.edits.slice(-5).join(' / ')) + (A.edits.length > 5 ? ' …' : '') + '</p>' : '') +
     '<button class="big-btn sec" style="margin-top:8px" data-as="note">📝 배정 의견 남기기 (이 결과와 같이 저장)</button>' +
     (A.done ? '<p class="note">완성본으로 대조하는 중이라 앱에는 올리지 않아요. 초안을 넣으면 확정 버튼이 생겨요.</p>'
-      : A.src === 'app' ? '<button class="big-btn" style="margin-top:10px" data-as="send">✅ 정비보고서에 넣기 <small style="font-weight:600">(휴대폰엔 아직 안 감)</small></button><p class="note">넣은 뒤 <b>정비보고서 격자에서 엑셀처럼</b> 고치세요 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기). 다 되면 위 「📱 메이드 휴대폰 보내기」.</p>'
+      : A.src === 'app' ? '<button class="big-btn" style="margin-top:10px" data-as="send">✅ 정비보고서에 넣기' + (isDraft() ? ' (초안 바꾸기)' : '') + ' <small style="font-weight:600">(휴대폰엔 아직 안 감)</small></button><p class="note">넣은 뒤 <b>정비보고서 격자에서 엑셀처럼</b> 고치세요 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기). 다 되면 위 「📱 메이드 휴대폰 보내기」.</p>'
       : '<button class="big-btn" style="margin-top:10px" data-as="send">✅ 확정 → 앱에 올리기 + 엑셀 받기</button>' +
         '<button class="big-btn sec" style="margin-top:8px" data-as="xlsx"' + (A.xbusy ? ' disabled' : '') + '>' + (A.xbusy ? '엑셀 만드는 중…' : '📄 정비보고서 엑셀만 받기 (오더테이커용)') + '</button>' +
         (A.xmsg ? '<p class="note">' + esc(A.xmsg) + '</p>' : '') +
@@ -1054,6 +1086,7 @@ document.addEventListener('click', e => {
   if (a === 'ns') { noShow(v); return; }
   if (a === 'askno') { A.ask = false; draw(); return; }
   if (a === 'askyes') { A.ask = false; run(true); return; }
+  if (a === 'redo') { redoRun(); return; }
   if (a && a.startsWith('cg') && A.cg) { cgClick(a, v); return; }
   if (a === 'blocks') { A.view = 'blocks'; A.back = ''; A.bk.ok = ''; A.bk.day = A.date; draw(); const bx = document.getElementById('asp'); if (bx) bx.scrollTop = 0; return; }
   if (a && a.startsWith('bk')) { bkClick(a, v, t); return; }
@@ -1073,7 +1106,7 @@ document.addEventListener('click', e => {
   if (a === 'rqdel') { A.rq.rules.splice(Number(v), 1); A.res = null; A.cmp = null; rqSave(); draw(); return; }
   if (a === 'tradd') { A.tr.push({ name: '', n: 3, fl: '', max: 1 }); A.res = null; A.cmp = null; trRead(); draw(); return; }
   if (a === 'trdel') { A.tr.splice(Number(v), 1); A.res = null; A.cmp = null; trRead(); draw(); return; }
-  if (a === 'run') { if (A.src === 'app') { A.ask = true; draw(); const el = document.getElementById('asgask'); if (el) el.scrollIntoView({ block: 'center' }); return; } run(); return; }
+  if (a === 'run') { if (isDraft()) { redoRun(); return; } if (A.src === 'app') { A.ask = true; draw(); const el = document.getElementById('asgask'); if (el) el.scrollIntoView({ block: 'center' }); return; } run(); return; }
   if (a === 'open') { A.open[v] = !A.open[v]; draw(); return; }
   if (a === 'room') { const f = t.getAttribute('data-f'); A.mv = A.mv && A.mv.room === v && A.mv.from === f ? null : { room: v, from: f }; draw(); return; }
   if (a === 'mvx') { A.mv = null; draw(); return; }

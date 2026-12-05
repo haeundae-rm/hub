@@ -60,6 +60,9 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await fr.locator('#asp [data-as="app"]').waitFor({ timeout: 10000 });
   ok(true, '겹창 안에 자동 배정 화면 (허브 머리 없이)');
   ok(await p.frames()[1].evaluate(() => document.body.classList.contains('embed')), 'embed 모드');
+  { const W = +(process.env.W || 1500), dk = await p.evaluate(() => ({ dock: document.getElementById('asgx').classList.contains('dock'), body: document.body.classList.contains('asgdock'), gw: document.getElementById('gridbox').getBoundingClientRect().right, pl: document.getElementById('asgx').getBoundingClientRect().left }));
+    if (W >= 1200) ok(dk.dock && dk.body && dk.gw <= dk.pl + 1, '넓은 화면 = 옆 패널 · 격자가 패널에 안 가려짐 (격자 오른쪽 ' + Math.round(dk.gw) + ' ≤ 패널 왼쪽 ' + Math.round(dk.pl) + ')');
+    else ok(!dk.dock, '좁은 화면 = 전체 화면 (⇥ 옆으로 단추)'); }
   console.log('② 불러오기 → 미정비 → 자동 배정 → 확정');
   await fr.locator('#asp [data-as="date"][data-v="' + T1 + '"]').click(); await fr.locator('#asp [data-as="app"]').click(); await sleep(600);
   ok(/HK 전파.*4명 · 36유닛/.test(await fr.locator('#asp').innerText()), '출근자 = HK 전파 4명 · 36유닛');
@@ -118,8 +121,11 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   const mij = Object.keys(d.r).filter(k => !d.r[k][1] && ['1', '3', '4'].includes(d.r[k][0]) && k !== '2901').length;
 
   ok(!d.asg.sentAt && !(await doc(p, 'uploads/latest')), '넣기만 — 메이드 휴대폰 올리기 안 함 (11/28 A안)');
-  console.log('③ 닫기');
-  ok(await p.locator('#asgx').count() === 0, '넣기 → 겹창 저절로 닫힘 → 정비보고서 격자 (📱 보내기 띠)');
+  console.log('③ 넣기 → 패널은 그대로 · 격자에 옅은 초안');
+  ok(await p.locator('#asgx').count() === 1 && /초안으로 넣었어요/.test(await fr.locator('#asp').innerText()), '넣기 → 패널 안 닫힘 · 「정비보고서에 초안으로 넣었어요」 (12/5)');
+  ok(d.asg.put && Object.keys(d.asg.put).length === named.filter(k => k !== '2901' || d.asg.put['2901']).length && Object.keys(d.asg.put).every(k => d.asg.put[k] === d.r[k][1]), 'asg.put = 엔진이 넣은 이름 ' + Object.keys(d.asg.put || {}).length + '실');
+  ok(/다시 돌리기/.test(await fr.locator('#asp [data-as="run"]').innerText()), '단추가 「🔁 다시 돌리기」로');
+  await p.click('#asgx [data-asgx]'); await sleep(300);
   // 가짜 저장소는 겹창이 쓴 것을 정비보고서 창 구독에 안 알려 줌 (실제 Firestore 는 알려 줌) → 다시 읽기
   await p.evaluate(() => { const s = window.__seed; sessionStorage.setItem('__seedKeep', JSON.stringify(s)); }); await p.reload(); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(300); await p.locator('#days button', { hasText: (+T1.slice(8)) + '일' }).first().click(); await sleep(300);
   ok(await p.locator('.sndb.wait [data-jsend]').count() === 1, '「📱 메이드 휴대폰 보내기」 단추');
@@ -132,6 +138,28 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
     await p.screenshot({ path: SHOT + '/sum_한줄_' + (process.env.W || 1500) + '.png', clip: { x: 0, y: 0, width: +(process.env.W || 1500), height: 420 } }); await p.click('[data-jae]'); await sleep(100);
     ok(+tile === mij, '위쪽 「미정비」 칸 ' + tile + ' = 배정 안 된 1 퇴실 · 3 이월 · 4 퇴실 예정 ' + mij + '실'); }
   ok((await doc(p, 'jbr/' + T1)).cards.some(c => c.n === '가람'), '정비보고서 자료에 출근 카드');
+  console.log('③-1 옅은 초안 · 손으로 고친 칸 · 🔁 다시 돌리기');
+  { const d0 = await doc(p, 'jbr/' + T1), ks = Object.keys(d0.asg.put).filter(k => k !== '2901' && !/,/.test(d0.asg.put[k]));
+    ok(await p.locator('.c.adr').count() === ks.length + (d0.asg.put['2901'] && !/,/.test(d0.asg.put['2901']) ? 1 : 0) || await p.locator('.c.adr').count() >= ks.length, '격자에 옅은 이름(초안) ' + await p.locator('.c.adr').count() + '칸');
+    ok(/자동 배정 초안이에요/.test(await p.locator('.sndb.wait').innerText()) && /확정/.test(await p.locator('.sndb.wait [data-jsend]').innerText()), '띠: 「자동 배정 초안」 · 「✅ 확정 · 📱 보내기」');
+    // 손으로 고침: 한 방을 다른 분께 (격자에서 고친 것과 같게 저장소에 씀)
+    const hk = ks[0], who0 = d0.r[hk][1], who1 = MAIDS.find(n => n !== who0);
+    await p.evaluate(async ([T1, hk, who1]) => { const S = await import('../../rm/app/store.js'); const d = window.__seed['jbr/' + T1]; const a = d.r[hk].slice(); a[1] = who1; await S.merge('jbr/' + T1, { r: { [hk]: a } }); }, [T1, hk, who1]);
+    await p.evaluate(() => { sessionStorage.setItem('__seedKeep', JSON.stringify(window.__seed)); }); await p.reload(); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(300); await p.locator('#days button', { hasText: (+T1.slice(8)) + '' }).first().click().catch(() => {}); await sleep(300);
+    ok(!(await (await cell(hk)).evaluate(x => x.classList.contains('adr'))), '손으로 고친 ' + hk + ' 은 진하게 (초안 표시 없음)');
+    await p.screenshot({ path: SHOT + '/redo_0_초안격자_' + (process.env.W || 1500) + '.png' });
+    await (await cell(hk)).scrollIntoViewIfNeeded(); await sleep(100); await p.screenshot({ path: SHOT + '/redo_0b_고친칸_' + (process.env.W || 1500) + '.png' });
+    await p.click('#tabs [data-asgo="asg"]'); const f2 = p.frameLocator('#asgx iframe');
+    await f2.locator('#asp [data-as="date"][data-v="' + T1 + '"]').click({ timeout: 10000 }); await f2.locator('#asp [data-as="app"]').click(); await sleep(700);
+    ok(/초안.*정비보고서에 깔려 있어요/.test(await f2.locator('#asp').innerText()), '다시 열면 「초안이 깔려 있어요」');
+    await f2.locator('#asp [data-as="run"]').click(); await f2.locator('#asp [data-as="send"]').waitFor({ timeout: 120000 });
+    ok(/손으로 고친 1실은 그대로/.test(await f2.locator('#asp').innerText()), '결과에 「손으로 고친 1실은 그대로」');
+    await p.screenshot({ path: SHOT + '/redo_1_다시돌림_' + (process.env.W || 1500) + '.png' });
+    await f2.locator('#asp [data-as="send"]').click(); await sleep(1500);
+    const d1 = await doc(p, 'jbr/' + T1);
+    ok(d1.r[hk][1] === who1 && !(hk in d1.asg.put) && d1.asg.runs === 2, '다시 넣어도 ' + hk + ' = 고친 분 그대로 · put 에서 빠짐 · 2번째');
+    ok(!d1.asg.sentAt && /다시 넣었어요/.test(await f2.locator('#asp').innerText()), '다시 넣기 = 아직 안 보냄 · 「🔁 다시 넣었어요」');
+    await p.click('#asgx [data-asgx]'); await sleep(300); }
   console.log('④ 그냥 닫기(✕) → 자동으로 정비보고서로');
   await p.click('#tabs [data-asgo="asg"]'); await p.frameLocator('#asgx iframe').locator('#asp [data-as="close"]').click({ timeout: 10000 }); await sleep(600);
   ok(await p.locator('#asgx').count() === 0, '자동 배정 ✕ → 겹창도 닫힘');
