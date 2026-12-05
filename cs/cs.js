@@ -1,6 +1,6 @@
 // hub/cs/cs.js — 👥 미화 · 사우나 근무자 앱 첫 화면 (12/5 소장님: 별도 앱 · 공통 4자리)
 import * as DB from '../../rm/app/store.js';
-import * as CR from '../misched/crew.js?v=2026.12.05-19';
+import * as CR from '../misched/crew.js?v=2026.12.05-20';
 
 const $ = id => document.getElementById(id);
 document.getElementById('crewCss').textContent = CR.CREW_CSS;

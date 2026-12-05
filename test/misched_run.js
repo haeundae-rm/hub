@@ -15,8 +15,9 @@ const SEED = {
   'misched/sauna_2026-12': { part: 'sauna', ym: '2026-12', min: 5, sent: null, pub: null, rows: NAMES.slice(0, 5).map((n, i) => ({ id: 's' + i, name: n, grp: '', base: ['A', 'B', 'C'][i % 3], v: Array.from({ length: 31 }, (_, d) => (d + i) % 7 === 0 ? '/' : ['A', 'B', 'C'][i % 3]) })) }
 };
 const WHO = { cs: { uid: 'csuid', anon: false, email: 'unieshaeundae+cs@gmail.com' }, boss: { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }, hk: { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' } };
-async function page(b, vp, who, url, seed) {
+async function page(b, vp, who, url, seed, live) {
   const ctx = await b.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul' }, vp));
+  if (live) await ctx.addInitScript(() => { window.__live = 1; });
   await ctx.addInitScript(([s, w]) => { window.__seed = s; if (w && !sessionStorage.getItem('fu')) sessionStorage.setItem('fu', JSON.stringify(w)); window.confirm = () => true; }, [seed || SEED, WHO[who] || null]);
   await ctx.route('**/*', async route => {
     const u = route.request().url(); if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
@@ -173,6 +174,32 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
     ok(await q.$$eval('.d.lk', x => x.length) === 5 && /20일|14~20/.test(await q.innerText('.wchips button.on')), '20일 누르면 그 주로 · 그 날 빨간 테두리');
     await q.screenshot({ path: path.join(OUT, '7_부족_위치_폰.png') });
     ok(!q.errs.length, '휴대폰 사우나 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
+  }
+  { // 12/5 사우나 실시간: 완료 안 해도 보기에 적힌 만큼 보이고, 다른 분이 적으면 새로고침 없이 바뀜
+    console.log('⑥-3 사우나 실시간 공유');
+    const q = await page(b, PH, 'hk', 'hub/misched/?p=sauna&tab=view', null, true);
+    await q.waitForSelector('[data-tab="view"].on'); await q.waitForSelector('.p .d', { timeout: 5000 }).catch(() => {});
+    ok(await q.$('.pill.live') && await q.$$eval('.p', x => x.length) === 5, '편성 완료 전에도 보기에 5명 · 「실시간」 표시');
+    const remote = async (id, d, c) => q.evaluate(async ([id, d, c]) => {
+      const u = performance.getEntriesByType('resource').map(e => e.name).find(n => n.includes('store.js')); const M = await import(u);
+      const D = JSON.parse(JSON.stringify(window.__seed['misched/sauna_2026-12'])); D.rows.find(r => r.id === id).v[d - 1] = c; D.upd = Date.now(); D.updBy = '근무자';
+      await M.set('misched/sauna_2026-12', D);
+    }, [id, d, c]);
+    const W = await q.$$eval('.wchips [data-wi]', x => x.length); await q.click('.wchips [data-wi="0"]').catch(() => {});
+    await remote('s1', 2, 'C'); await sleep(400);
+    ok(await q.$eval('.d[data-r="s1"][data-d="2"] em', e => e.textContent) === 'C', '다른 분이 적은 칸이 보기에 바로 보임 (새로고침 없이)');
+    await q.screenshot({ path: path.join(OUT, '9_사우나_실시간_보기_폰.png') });
+    await q.click('[data-tab="edit"]'); await q.waitForSelector('.foot');
+    await remote('s2', 3, '/'); await sleep(400);
+    ok(await q.$eval('.d[data-r="s2"][data-d="3"]', e => e.classList.contains('chg') && e.querySelector('em').textContent === '/'), '편성 화면도 남이 적은 칸 바로 바뀜 · 테두리 표시');
+    await q.click('.d[data-r="s0"][data-d="4"]'); await q.waitForSelector('.dlg .codes');
+    await remote('s3', 4, 'A'); await sleep(300);
+    ok(await q.$('.dlg .codes'), '카드 열려 있을 땐 화면 안 바꿈 (카드 유지)');
+    await q.click('.dlg [data-c="B"]'); await sleep(900);
+    const SD = await doc(q, 'misched/sauna_2026-12');
+    ok(SD.rows[0].v[3] === 'B' && SD.rows[3].v[3] === 'A' && SD.rows[1].v[1] === 'C' && SD.rows[2].v[2] === '/', '내 칸(B) 저장 · 남의 칸 셋 그대로');
+    ok(await q.$eval('.d[data-r="s3"][data-d="4"] em', e => e.textContent) === 'A', '카드 닫은 뒤 남의 칸도 화면에 보임');
+    ok(W >= 4 && !q.errs.length, '실시간 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
   }
   { // 12/5 사우나: 누구나 편성 (4자리 없음) · 새 달은 빈칸 · A B C 색 · 지우기 · 입력하면 바로 저장 · 동시에 적어도 남의 칸 안 지움
     console.log('⑥-2 사우나 빈칸 · 누구나 · 바로 저장');
