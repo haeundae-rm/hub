@@ -75,7 +75,7 @@ function undo() { if (!S.undo.length) return; S.doc = JSON.parse(S.undo.pop()); 
 function draw() {
   const m = $('main'), f = $('foot');
   document.body.classList.toggle('wide', isWide());
-  $('ttl').innerHTML = esc(P().ic + ' ' + P().t + ' 스케줄') + '<small>' + (S.role ? esc(by()) + ' · ' : '') + (!editing() ? '편성 완료된 근무표' : isWide() ? '한 달 표' : '쉬는 날만 누르세요') + '</small>';
+  $('ttl').innerHTML = esc(P().ic + ' ' + P().t + ' 스케줄') + '<small>' + (S.role ? esc(by()) + ' · ' : '') + (!editing() ? '편성 완료된 근무표' : isWide() ? '한 달 표' : '칸을 눌러 고르세요') + '</small>';
   if (!S.role) { f.hidden = true; return; }
   let h = '<div class="seg">' + Object.keys(PARTS).map(k => `<button data-part="${k}" class="${k === S.part ? 'on' : ''}">${PARTS[k].ic} ${PARTS[k].t}</button>`).join('') + '</div>';
   h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss ? '' : ' 🔒'}</button></div>`;
@@ -107,12 +107,7 @@ function weekHtml(D, ro) {
   if (ro) h += '';
   else if (!S.role.boss) h += '<div class="acts"><button data-copy="1" style="grid-column:1/-1">📋 지난주 그대로</button></div>';
   else h += '<div class="acts"><button data-copy="1">📋 지난주 그대로</button><button data-undo="1" ' + (S.undo.length ? '' : 'disabled') + '>↶ 되돌리기</button></div>';
-  if (!ro) h += `<div class="mode"><button data-mode="rest" class="${S.mode === 'rest' ? 'on' : ''}">쉬는 날 넣기</button><button data-mode="pick" class="${S.mode === 'pick' ? 'on' : ''}">다른 글자 고르기</button></div>`;
-  if (!ro) h += S.mode === 'rest'
-    ? (S.part === 'mihwa'
-      ? `<div class="brush">${P().rest.map(k => `<button data-brush="${k}" class="c-${k} ${S.brush === k ? 'on' : ''}"><b>${k}</b><small>${REST_T[k]}</small></button>`).join('')}</div><p class="hint">위에서 글자를 고르고 쉬는 날 칸을 누르세요. 같은 칸을 한 번 더 누르면 다시 근무.</p>`
-      : '<p class="hint">쉬는 날만 누르세요. 한 번 = <b class="r">/</b>(휴무) · 두 번 = 다시 근무</p>')
-    : '<p class="hint">칸을 누르면 글자를 고를 수 있어요 (근무조 여러 개 · 병가 · 교육 등).</p>';
+  if (!ro) h += '<p class="hint">날짜 칸을 누르면 고르는 카드가 떠요 (근무조 여러 개 · 주 · 연 · 공 · 대휴 등).</p>';
   const cells = r => {
     let o = '';
     const lead = (wdOf(S.ym, w.from) + 6) % 7;   // 월=0
@@ -190,16 +185,23 @@ function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="d
 function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
-const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무' };
+const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무', '/': '휴무' };
 const joinCodes = sel => C.KINDS[S.part].codes.filter(c => sel.includes(c)).join('+');
 function chipsHtml(sel, withRest) {
   const codes = C.KINDS[S.part].codes.filter(c => c && (withRest || C.isWork(S.part, c)) && (withRest || !/^교|교육|퇴사/.test(c)));
   return `<div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
 }
+// 12/5 소장님: 휴대폰도 칸을 누르면 카드 → 위 = 쉬는 날 · 기타(누르면 바로), 아래 = 근무조(여러 개 → 「넣기」)
+function pickHtml(sel) {
+  const all = C.KINDS[S.part].codes.filter(Boolean), work = all.filter(c => C.isWork(S.part, c) && !/^교|교육/.test(c)), rest = all.filter(c => !work.includes(c));
+  const btn = c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}${REST_T[c] ? `<small>${REST_T[c]}</small>` : ''}</button>`;
+  return `<p class="pkh">쉬는 날 · 기타 · 누르면 바로 넣어요</p><div class="codes">${rest.map(btn).join('')}</div>
+    <p class="pkh">근무조 · 여러 개 고르고 「넣기」</p><div class="codes">${work.map(btn).join('')}</div>`;
+}
 function pickDlg(r, d) {
   let sel = String(r.v[d - 1] || '').split('+').filter(Boolean);
-  const box = dlg(`<h3>${esc(r.name)} · ${(+S.ym.slice(5, 7))}/${d} (${WD[wdOf(S.ym, d)]})</h3><p>근무조는 <b>여러 개</b> 고를 수 있어요 (두 가지 같이 하는 날). 쉬는 글자는 누르면 바로 넣어요.</p>
-    <div id="pk">${chipsHtml(sel, true)}</div><p id="pkNow" style="margin:0;font-weight:800;color:var(--ink)">${sel.length ? '고른 것: ' + esc(joinCodes(sel)) : ''}</p>
+  const box = dlg(`<h3>${esc(r.name)} · ${(+S.ym.slice(5, 7))}/${d} (${WD[wdOf(S.ym, d)]})</h3>
+    <div id="pk">${pickHtml(sel)}</div><p id="pkNow" style="margin:0;font-weight:800;color:var(--ink)">${sel.length ? '고른 것: ' + esc(joinCodes(sel)) : ''}</p>
     <div class="btns"><button data-x="1">닫기</button><button class="pri" data-ok="1">넣기</button></div>`);
   const put = c => { closeDlg(); change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }); S.chg[r.id + '|' + d] = 1; draw(); };
   box.onclick = e => {
@@ -210,7 +212,7 @@ function pickDlg(r, d) {
     if (!C.isWork(S.part, c)) return put(c);
     sel = sel.filter(x => C.isWork(S.part, x));
     sel = sel.includes(c) ? sel.filter(x => x !== c) : sel.concat(c);
-    $('pk').innerHTML = chipsHtml(sel, true); $('pkNow').textContent = sel.length ? '고른 것: ' + joinCodes(sel) : '';
+    $('pk').innerHTML = pickHtml(sel); $('pkNow').textContent = sel.length ? '고른 것: ' + joinCodes(sel) : '';
   };
 }
 function personDlg(r) {
@@ -260,7 +262,6 @@ document.addEventListener('click', e => {
   if (ds.mon) { S.ym = C.shiftYm(S.ym, +ds.mon); load(); return; }
   if (ds.wi) { S.wi = +ds.wi; S.chg = {}; draw(); return; }
   if (ds.mode) { S.mode = ds.mode; draw(); return; }
-  if (ds.brush) { S.brush = ds.brush; draw(); return; }
   if (ds.view) { S.view = ds.view; localStorage.setItem('misched_view', S.view); draw(); return; }
   if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
   if (ds.undo) { undo(); return; }
@@ -281,9 +282,7 @@ document.addEventListener('click', e => {
   }
   if (ds.r && ds.d && editing()) {
     const r = S.doc.rows.find(x => x.id === ds.r), d = +ds.d; if (!r) return;
-    if (S.mode === 'pick' || isWide()) { pickDlg(r, d); return; }
-    const nx = C.cycle(S.part, r.base, r.v[d - 1], S.brush);
-    change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = nx; }, true); S.chg[r.id + '|' + d] = 1; draw();
+    pickDlg(r, d); return;
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
