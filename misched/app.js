@@ -107,6 +107,7 @@ function draw() {
   if (S.role.boss) h += `<div class="pcbar">${P().open ? '' : `<button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button>`}<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-crewcode="1">🔑 근무자 공통 4자리</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
   h += lackHtml();
   h += isWide() ? monthHtml(S.doc) : weekHtml(S.doc);
+  if (S.role.boss && P().blank) h += `<button class="add" data-wipe="1" style="max-width:420px;color:#A32638;border-color:#E7B8C1">🧽 ${nm} 칸 모두 비우기 (이름 · 직무는 그대로)</button>`;
   m.innerHTML = h;
   if (S.lk) { const t = document.querySelector('.lk'); if (t) t.scrollIntoView({ block: 'center', inline: 'center' }); }
   f.hidden = isWide(); if (!isWide()) f.innerHTML = footHtml();
@@ -135,11 +136,11 @@ function weekHtml(D, ro) {
     return o;
   };
   let lastG = null;
-  D.rows.forEach(r => {
+  jobSort(D.rows).forEach(r => {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<p class="hint" style="margin:12px 4px 6px;font-weight:800;color:var(--brand)">${esc(r.grp)}</p>`; }
     const pc = C.personCount(D, r);
     const wk = (() => { let n = 0; for (let d = w.from; d <= w.to; d++) if (C.isWork(S.part, r.v[d - 1])) n++; return n; })();
-    h += `<div class="p"><button class="nm" ${ro ? 'disabled' : `data-person="${r.id}"`}><b>${esc(r.name || '(이름 없음)')}</b>${roleTag(r)}<span class="c">이번 주 ${wk}일 · 달 ${pc.work}일</span></button><div class="days">${cells(r)}</div></div>`;
+    h += `<div class="p"><button class="nm" ${ro ? 'disabled' : `data-person="${r.id}"`}>${roleTag(r)}<b>${esc(r.name || '(이름 없음)')}</b><span class="c">이번 주 ${wk}일 · 달 ${pc.work}일</span></button><div class="days">${cells(r)}</div></div>`;
   });
   if (!ro) h += '<button class="add" data-add="1">＋ 사람 넣기</button>';
   return h;
@@ -161,10 +162,10 @@ function monthHtml(D, ro) {
   for (let d = 1; d <= nd; d++) { const wd = wdOf(S.ym, d); h += `<th class="${wd === 6 ? 'sat' : wd === 0 ? 'sun' : ''} ${isHol(S.ym, d) ? 'hol' : ''} ${t === S.ym + '-' + String(d).padStart(2, '0') ? 'wk' : ''}">${d}<br>${WD[wd]}</th>`; }
   h += '<th>근무</th>' + R.map(k => `<th>${esc(k)}</th>`).join('') + '</tr></thead><tbody>';
   let lastG = null;
-  D.rows.forEach(r => {
+  jobSort(D.rows).forEach(r => {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<tr class="gs"><td class="nmc" style="background:var(--tile)">${esc(r.grp)}</td><td colspan="${nd + 1 + R.length}"></td></tr>`; }
     const pc = C.personCount(D, r);
-    h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${esc(r.name || '(이름 없음)')}${roleTag(r)}</td>`;
+    h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${roleTag(r)}${esc(r.name || '(이름 없음)')}</td>`;
     for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${cc(c)} ${!ro && S.lk === d ? 'lk' : ''}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
     h += `<td class="n">${pc.work}</td>` + R.map(k => `<td class="n">${pc[k] || ''}</td>`).join('') + '</tr>';
   });
@@ -176,11 +177,17 @@ function monthHtml(D, ro) {
   return h;
 }
 
+// 12/5 소장님: 사우나 직무는 이름 왼쪽 · 직무순(캐셔 → 남탕 → 여탕 → 없음). 완료본을 만든 뒤 직무를 골라도 보기에 바로 보이게 지금 명단의 직무를 씀
+function jobSort(rows) {
+  const G = P().grps; if (S.part !== 'sauna' || !G.length) return rows;
+  const o = g => { const i = G.indexOf(g); return i < 0 ? 99 : i; };
+  return rows.map((r, i) => [r, i]).sort((a, b) => o(a[0].grp) - o(b[0].grp) || a[1] - b[1]).map(x => x[0]);
+}
 // ---------- 📅 보기: 편성 완료본(pub)만 — 근무자 · 하우스키퍼 · 파트장
 function viewHtml() {
   const pub = S.doc && S.doc.pub;
   if (!pub || !pub.rows || !pub.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표는 아직 편성 중이에요</b><p class="hint" style="text-align:center">${P().open ? '' : '반장님이 '}「편성 완료」를 누르면 여기에 보여요.</p></div>`;
-  const V = { part: S.part, ym: S.ym, rows: pub.rows, min: S.doc.min, minJ: S.doc.minJ };
+  const V = { part: S.part, ym: S.ym, rows: jobSort(pub.rows.map(r => { const n = (S.doc.rows || []).find(x => x.id === r.id || (x.name && x.name === r.name)); return n ? Object.assign({}, r, { grp: n.grp || '' }) : r; })), min: S.doc.min, minJ: S.doc.minJ };
   let h = `<div class="state"><span class="pill ok">✓ ${esc(pub.by || '')} ${esc(hm(pub.at))} 편성 완료</span>${S.doc.sent && S.doc.sent.edited ? '<span class="pill w">고치는 중 (완료되면 바뀜)</span>' : ''}</div>`;
   if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
   h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
@@ -319,6 +326,13 @@ document.addEventListener('click', e => {
   if (ds.lk) { goLack(+ds.lk); return; }
   if (ds.print) { print(); return; }
   if (ds.add) { personDlg(null); return; }
+  // 12/5 소장님: 빈칸 시작 전에 만들어진 사우나 달은 글자가 채워져 있음 → 소장 · 부소장이 직접 비움 (이름 · 직무 · 근무조 · 최소 인원은 그대로, 편성 완료본도 지움)
+  if (ds.wipe) {
+    const nm = (+S.ym.slice(5, 7)) + '월', n = S.doc.rows.reduce((a, r) => a + r.v.filter(Boolean).length, 0);
+    if (!confirm(`${nm} ${P().t} 근무표의 날짜 칸 ${n}개를 모두 빈칸으로 만들까요?\n\n· 이름 · 직무는 그대로 남아요\n· 「편성 완료」된 것도 지워져, 근무표 보기에는 다시 「편성 중」으로 보여요\n· 바로 뒤라면 「되돌리기」로 살릴 수 있어요`)) return;
+    change(D => { D.rows.forEach(r => { r.v = r.v.map(() => ''); }); D.sent = null; D.pub = null; });
+    S.chg = {}; toast(nm + ' 칸을 모두 비웠어요'); return;
+  }
   if (ds.person) { personDlg(S.doc.rows.find(r => r.id === ds.person)); return; }
   if (ds.copy) {
     let n = 0; change(D => { n = C.copyPrevWeek(D, S.wi, S.prev); }, true);
