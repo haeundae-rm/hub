@@ -57,9 +57,15 @@ main{max-width:1440px;margin:0 auto;padding:12px 12px 140px}
 .d em{display:block;font-style:normal;font-size:19px;line-height:1.35}.d em.m{font-size:14px;letter-spacing:-.5px;line-height:1.9}
 .d.sat i{color:#2f6fd0}.d.sun i,.d.hol i{color:#c0392b}
 .d.x{visibility:hidden}
-.c-주,.c-\/{background:#CFE0F5!important;border-color:#7FA6DA!important;color:#1F4E8C}
+.c-주{background:#FBD5DA!important;border-color:#E58A98!important;color:#A32638}
+.c-\/{background:#CFE0F5!important;border-color:#7FA6DA!important;color:#1F4E8C}
 .c-연{background:#C6E7B4!important;border-color:#86C26A!important;color:#2E6B1E}
-.c-공,.c-대휴{background:#FDE2C8!important;border-color:#F2A766!important;color:#9A3412}
+.c-공{background:#CFE0F5!important;border-color:#5B8FD6!important;color:#1F4E8C}
+.c-대휴{background:#FDE2C8!important;border-color:#F2A766!important;color:#9A3412}
+.brush{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}
+.brush button{min-height:56px;border-radius:12px;border:2px solid;font-weight:900;font-size:20px;line-height:1.1;opacity:.55}
+.brush button small{display:block;font-size:12.5px;font-weight:700}
+.brush button.on{opacity:1;box-shadow:0 0 0 3px var(--navy)}
 .c-병가,.c-퇴사{background:#E5E7EB!important;color:#374151}
 .c-교육,.c-교A,.c-교B,.c-교C{background:#C9ECEF!important;color:#0F6670}
 .d.chg{box-shadow:0 0 0 3px #F59E0B}
@@ -96,6 +102,12 @@ table.g{border-collapse:separate;border-spacing:0;width:100%}
 .dlg h3{margin:0 0 6px;font-size:20px}.dlg p{margin:0 0 12px;color:var(--muted);font-size:15.5px}
 .codes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .codes button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:900;font-size:19px}
+.job{font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px;white-space:nowrap}.p .nm .job{font-size:14px;margin-left:0}
+.j-캐셔{background:#F6EBD3;color:#8A6417}.j-남탕{background:#DCE8F7;color:#1F4E8C}.j-여탕{background:#FBE0E6;color:#A32638}
+.codes.mine button{border:2px solid var(--brand);background:#EEF3FB}
+.codes button small{display:block;font-size:12px;font-weight:700;line-height:1.1}
+.pkh{margin:4px 0 6px!important;font-weight:800;color:var(--brand)!important;font-size:15px!important}
+@media (max-width:700px){.mask{align-items:flex-end!important;padding:0!important}.mask .dlg{width:100%;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
 .codes button.on{outline:3px solid var(--brand);outline-offset:-1px}
 .dlg label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
 .dlg input[type=text],.dlg select,.dlg input[type=number]{width:100%;font-size:18px;padding:11px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
@@ -121,6 +133,6 @@ body.wide main{padding-bottom:40px}
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2026.12.05-4"></script>
+<script type="module" src="app.js?v=2026.12.05-12"></script>
 </body>
 </html>
