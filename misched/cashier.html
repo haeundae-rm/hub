@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사우나 캐셔 월간 휴무</title>
 <meta name="theme-color" content="#0E1F38">
 <meta name="robots" content="noindex">
@@ -86,7 +86,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .sign div span{display:block;height:46px;line-height:1.2;padding-top:7px;font-size:12px;color:var(--mut)}
 .sign div span em{display:block;font-style:normal;font:700 15px var(--serif);color:var(--gold2)}
 .log{font-size:13.5px;color:var(--mut);margin:0;padding-left:18px;line-height:1.7}
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(247,244,238,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(247,244,238,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 14px max(14px, calc(10px + env(safe-area-inset-bottom)))}
 .foot .in{max-width:980px;margin:0 auto;display:flex;gap:8px}
 .foot button{min-height:56px;border-radius:16px;border:1px solid var(--line);background:#fff;font-weight:900;font-size:17px;padding:0 16px}
 .foot .pri{flex:1;background:linear-gradient(180deg,#14294A,#0E1F38);color:#fff;border:0;box-shadow:inset 0 -2px 0 var(--gold)}
@@ -123,6 +123,6 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="cashier.js?v=2026.12.05-18"></script>
+<script type="module" src="cashier.js?v=2026.12.05-19"></script>
 </body>
 </html>

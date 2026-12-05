@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>미화 · 사우나 스케줄</title>
 <meta name="theme-color" content="#10233F">
 <meta name="robots" content="noindex">
@@ -24,7 +24,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .top h1{margin:0;font-size:19px;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top h1 small{display:block;font-size:13px;font-weight:500;opacity:.8}
 .top .sv{font-size:13px;opacity:.85;white-space:nowrap}
 .top .lo{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;min-height:38px;padding:4px 12px;font-size:14px}
-main{max-width:1440px;margin:0 auto;padding:12px 12px 140px}
+main{max-width:1440px;margin:0 auto;padding:12px 12px 170px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .login{max-width:420px;margin:30px auto}.login h2{margin:0 0 12px}.login input{display:block;width:100%;font-size:18px;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin:0 0 10px}
 .login .err{color:var(--warn);font-weight:700;margin:0 0 8px}
@@ -75,7 +75,7 @@ main{max-width:1440px;margin:0 auto;padding:12px 12px 140px}
 .c-교육,.c-교A,.c-교B,.c-교C{background:#C9ECEF!important;color:#0F6670}
 .d.chg{box-shadow:0 0 0 3px #F59E0B}
 .add{width:100%;min-height:54px;border-radius:14px;border:2px dashed var(--line);background:#fff;font-weight:800;font-size:17px;color:var(--muted);margin:2px 0 10px}
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(244,246,249,.97);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(244,246,249,.97);border-top:1px solid var(--line);padding:8px 12px max(14px, calc(8px + env(safe-area-inset-bottom)))}
 .foot .in{max-width:1440px;margin:0 auto}
 .cnt{display:grid;grid-template-columns:auto repeat(7,1fr);gap:4px;text-align:center;font-size:13px;color:var(--muted);margin-bottom:6px;align-items:end}
 .lack{background:#FFF1F2;border:1.5px solid #F3B4BC;border-radius:14px;padding:10px 12px;margin:0 0 10px;color:var(--warn)}.lack b{font-size:16px}
@@ -145,6 +145,6 @@ body.wide main{padding-bottom:40px}
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2026.12.05-18"></script>
+<script type="module" src="app.js?v=2026.12.05-19"></script>
 </body>
 </html>
