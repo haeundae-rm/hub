@@ -1,6 +1,6 @@
 // hub/cs/cs.js — 👥 미화 · 사우나 근무자 앱 첫 화면 (12/5 소장님: 별도 앱 · 공통 4자리)
 import * as DB from '../../rm/app/store.js';
-import * as CR from '../misched/crew.js?v=2026.12.05-20';
+import * as CR from '../misched/crew.js?v=2026.12.05-22';
 
 const $ = id => document.getElementById(id);
 document.getElementById('crewCss').textContent = CR.CREW_CSS;
@@ -36,7 +36,16 @@ async function go() {
   if (r === true) { drawMenu(); return; }
   st.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawIn();
 }
+// 12/5: 앱 범위가 cs/ 뿐이라 ../misched/ 로 옮겨 가면 휴대폰이 주소창을 띄움 → 같은 화면 안에 겹쳐 띄우고, 뒤로가기 · ‹ 로 닫음
+function openFr(href) {
+  const f = $('fr'); f.innerHTML = `<iframe src="${href}${href.includes('?') ? '&' : '?'}embed=1" title="근무표"></iframe>`; f.hidden = false;
+  document.body.style.overflow = 'hidden'; history.pushState({ fr: 1 }, '');
+}
+function closeFr() { const f = $('fr'); if (f.hidden) return; f.hidden = true; f.innerHTML = ''; document.body.style.overflow = ''; }
+addEventListener('popstate', closeFr);
+addEventListener('message', e => { if (e.origin === location.origin && e.data === 'cs-close') { if (history.state && history.state.fr) history.back(); else closeFr(); } });
 $('main').addEventListener('click', async e => {
+  const a = e.target.closest('a.go'); if (a) { e.preventDefault(); openFr(a.getAttribute('href')); return; }
   if (e.target.id === 'crewGo') go();
   if (e.target.id === 'inst' && window.__bip) { window.__bip.prompt(); try { await window.__bip.userChoice; } catch (er) {} window.__bip = null; drawMenu(); }
 });

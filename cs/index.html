@@ -16,7 +16,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="manifest.json?v=2">
+<link rel="manifest" href="manifest.json?v=3">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,6 +37,8 @@ main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
 .tip{color:var(--muted);font-size:14.5px;line-height:1.6;margin:16px 4px 0}
 .inst{width:100%;min-height:64px;border:0;border-radius:18px;background:linear-gradient(135deg,#1AA39A,#145E84);color:#fff;font-size:20px;font-weight:900;margin:4px 0 12px;box-shadow:0 4px 14px rgba(20,94,132,.25)}
 .ios{background:#E6F5F3;border:1px solid #9FD8D2;border-radius:14px;padding:12px 14px;color:#0F4C5C;font-size:15px;line-height:1.6;margin:4px 0 12px}
+/* 12/5: 근무자 앱 범위를 cs/ 로 좁힘(허브 아이콘이 이 앱으로 열리던 문제) → 미화 · 사우나 화면은 이 안에 겹쳐 띄움 */
+.fr{position:fixed;inset:0;z-index:50;background:#F4F6F9}.fr iframe{border:0;width:100%;height:100%;display:block}
 .ver{color:#9CA3AF;font-size:12px;text-align:center;margin-top:20px}
 </style>
 <style id="crewCss"></style>
@@ -44,9 +46,10 @@ main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
 <body>
 <header><h1>🧽 미화 · 사우나 근무표</h1><p>한화리조트 해운대</p></header>
 <main id="main"><div class="card">불러오는 중…</div></main>
+<div class="fr" id="fr" hidden></div>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('../sw.js').catch(function () {}); }); }
 // 설치 배너: 크롬이 주는 설치 신호를 잡아 두었다가 「📲 앱 설치」 버튼으로 보여 줌
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; document.dispatchEvent(new Event('cs-install')); });</script>
-<script type="module" src="cs.js?v=2026.12.05-20"></script>
+<script type="module" src="cs.js?v=2026.12.05-22"></script>
 </body>
 </html>

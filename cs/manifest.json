@@ -4,7 +4,7 @@
   "description": "미화 · 사우나 근무표 · 캐셔 휴무 (근무자용)",
   "id": "./",
   "start_url": "./",
-  "scope": "../",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#145E84",

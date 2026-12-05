@@ -6,10 +6,10 @@
 //   「✏️ 편성」 탭 = 반장님 4자리 (pin.js 'cs' → misched/pin, 처음 값 · 바꾸기는 소장 · 부소장). 소장 · 부소장은 4자리 없이 편성
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
-import * as CR from './crew.js?v=2026.12.05-20';
+import * as CR from './crew.js?v=2026.12.05-22';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import * as C from './core.js?v=2026.12.05-16';
-import * as SH from './shot.js?v=2026.12.05-21';
+import * as SH from './shot.js?v=2026.12.05-22';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -483,6 +483,8 @@ async function doLogin() {
   login.busy = false;
 }
 $('logout').onclick = async () => { if (!confirm('이 휴대폰에서 나갈까요? 다시 들어오려면 비밀번호가 필요해요.')) return; await DB.signOut(); };
+// 12/5: 근무자 앱(cs/) 안에 겹쳐 열렸으면 ‹ = 겹친 화면 닫기
+if (window.parent !== window) document.querySelector('.back').addEventListener('click', e => { e.preventDefault(); try { parent.postMessage('cs-close', location.origin); } catch (er) { location.href = '../cs/'; } });
 function enter(role) {
   S.role = role;
   $('logout').hidden = !!role.crew;
