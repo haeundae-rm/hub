@@ -73,6 +73,13 @@ main{max-width:1440px;margin:0 auto;padding:12px 12px 140px}
 .foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(244,246,249,.97);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 .foot .in{max-width:1440px;margin:0 auto}
 .cnt{display:grid;grid-template-columns:auto repeat(7,1fr);gap:4px;text-align:center;font-size:13px;color:var(--muted);margin-bottom:6px;align-items:end}
+.lack{background:#FFF1F2;border:1.5px solid #F3B4BC;border-radius:14px;padding:10px 12px;margin:0 0 10px;color:var(--warn)}.lack b{font-size:16px}
+.lack.ok{background:#ECF8EF;border-color:#A7DDB4;color:var(--ok);font-weight:800}
+.ld{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ld button{border:1.5px solid #F3B4BC;background:#fff;border-radius:10px;padding:7px 10px;font-weight:800;font-size:15px;color:var(--warn)}
+.ld button small{font-weight:700;color:#7f1d1d}.ld button.on{background:var(--warn);color:#fff}.ld button.on small{color:#fff}.ld.big button{min-height:48px}
+.d.lk,td.c.lk{box-shadow:0 0 0 3px var(--warn)!important;position:relative;z-index:1}
+.pcbar .send{background:var(--navy);color:#fff;border:0;font-weight:900}.pcbar .send.done{background:var(--ok)}
+.send.no{background:#9CA3AF!important;color:#fff}
 .cnt span b{display:block;font-size:18px;color:var(--ink)}.cnt span.low b{color:var(--warn)}.cnt .lb{font-size:13px;text-align:left;font-weight:700;padding-right:4px}
 .foot .row{display:flex;gap:8px}
 .foot .row button{min-width:64px;min-height:56px;border-radius:14px;font-weight:900;font-size:19px;border:1.5px solid var(--line);background:#fff}
@@ -133,6 +140,6 @@ body.wide main{padding-bottom:40px}
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2026.12.05-12"></script>
+<script type="module" src="app.js?v=2026.12.05-13"></script>
 </body>
 </html>
