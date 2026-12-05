@@ -257,7 +257,7 @@ export function setupMeal(c) {
     setTimeout(() => { window.print(); if (window.__noPrintCleanup) return; setTimeout(done, 1500); }, 50);
   }
 
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('[data-ml]'); if (!t) return;
     const a = t.getAttribute('data-ml');
     if (a === 'open') { openDlg(); return; }
@@ -266,7 +266,7 @@ export function setupMeal(c) {
     if (a === 'up' || a === 'week') closeDlg();
     if (a === 'up') pick();
     else if (a === 'week') c.go('meal');
-    else if (a === 'cancel') { if (up && up.days && !confirm('고친 내용을 버리고 닫을까요?')) return; up = null; c.draw(); }
+    else if (a === 'cancel') { if (up && up.days && !(await UI.ask('고친 내용을 버리고 닫을까요?'))) return; up = null; c.draw(); }
     else if (a === 'blank') { blankWeek(mon(ymd())); c.draw(); }
     else if (a === 'edit') { up = { pic: '', reading: false, err: '', days: null, notes: '' }; blankWeek(wkFrom); c.draw(); window.scrollTo(0, 0); }
     if (a === 'prev' || a === 'next') { wkFrom = addDays(wkFrom, a === 'prev' ? -7 : 7); c.draw(); }
@@ -281,11 +281,11 @@ export function setupMeal(c) {
     if (f) { const [d, k] = f.split('|'); if (up.days[d]) up.days[d][k] = e.target.value; return; }
     if (e.target.hasAttribute && e.target.hasAttribute('data-mln')) up.notes = e.target.value;
   });
-  document.addEventListener('change', e => {
+  document.addEventListener('change', async e => {
     const d0 = e.target.getAttribute && e.target.getAttribute('data-mld'); if (!d0 || !up || !up.days) return;
     const d1 = e.target.value;
     if (!isDate(d1) || d1 === d0) { e.target.value = d0; return; }
-    if (up.days[d1] && !confirm(md(d1) + ' 칸이 이미 있어요. 덮어쓸까요?')) { e.target.value = d0; return; }
+    if (up.days[d1] && !(await UI.ask(md(d1) + ' 칸이 이미 있어요. 덮어쓸까요?'))) { e.target.value = d0; return; }
     up.days[d1] = up.days[d0]; delete up.days[d0]; c.draw();
   });
   return { btnHtml, secHtml, load, reset() { doc = undefined; at = 0; up = null; }, busy: () => !!(up && (up.reading || up.saving)) };

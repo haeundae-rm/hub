@@ -64,8 +64,8 @@ label.f>span{display:block;margin:0 0 3px}
 .scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .panel{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow:auto}
 .panel h2{margin:0;font-size:18px}.panel>*{flex-shrink:0}
-.tabs{display:flex;gap:6px}.tabs button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:800;cursor:pointer}
-.tabs button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}.tabs i{font-style:normal;background:var(--warn);color:#fff;border-radius:99px;padding:0 7px;margin-left:4px;font-size:12px}
+.tabs{display:flex;gap:4px;padding:4px;background:#E9EDF3;border-radius:999px}.tabs button{flex:1;min-height:42px;border-radius:999px;border:0;background:transparent;color:var(--muted);font-weight:800;cursor:pointer;font-family:inherit}   /* 12/6 탭 한 모양 */
+.tabs button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(16,35,63,.16)}.tabs i{font-style:normal;background:var(--warn);color:#fff;border-radius:99px;padding:0 7px;margin-left:4px;font-size:12px}
 .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
 .row:first-child{border-top:0}.row .rm{font-size:20px;font-weight:900;text-align:center}.row .rm small{display:block;font-size:11px;color:var(--muted);font-weight:700}
 .row .it b{display:block;font-size:16px}.row .it span{font-size:12px;color:var(--muted)}
@@ -114,6 +114,7 @@ label.f>span{display:block;margin:0 0 3px}
 <header class="top ds-top"><a class="back" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>🧳 습득물 관리대장<small id="who"></small></h1></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <div id="sheet"></div>
+<script src="../ui/dlg.js?v=1"></script>
 <script type="module" src="./lost.js?v=2026.12.05-7"></script>
 </body>
 </html>

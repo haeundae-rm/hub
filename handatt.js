@@ -665,7 +665,7 @@ export function setupHand(c) {
   const small = async (p, edge) => { const im = await imgOf(p.src); return b64(drawTo(im, edge, 0)); };
   async function read() {
     const D = P.D, kind = P.kind, ymm = P.ym, nd = nDays(ymm);
-    if (D.rows.length && !confirm('지금 표(고친 칸 포함)를 지우고 처음부터 다시 판독할까요?')) return;
+    if (D.rows.length && !(await UI.ask('지금 표(고친 칸 포함)를 지우고 처음부터 다시 판독할까요?'))) return;
     P.err = ''; P.msg = '';
     try {
       P.busy = 'AI가 사진 전체를 읽는 중… (1/3)'; draw();
@@ -785,33 +785,33 @@ export function setupHand(c) {
     if (td) { td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); popOpen(ri, i, td); }
   }
 
-  function rowMenu(ri) {
+  async function rowMenu(ri) {
     const r = P.D.rows[ri]; if (!r) return;
-    const nm = prompt('이름 고치기 (비우면 이 줄을 빼요)' + (P.kind === 'mihwa' ? '\n조를 바꾸려면 「조 이름」처럼 띄어 써 주세요. 예: 로비조 홍길동' : ''), (P.kind === 'mihwa' && r.grp ? r.grp + ' ' : '') + r.name);
+    const nm = (await UI.input('이름 고치기 (비우면 이 줄을 빼요)' + (P.kind === 'mihwa' ? '\n조를 바꾸려면 「조 이름」처럼 띄어 써 주세요. 예: 로비조 홍길동' : ''), (P.kind === 'mihwa' && r.grp ? r.grp + ' ' : '') + r.name));
     if (nm === null) return;
     const t = nm.trim();
-    if (!t) { if (!confirm(r.name + ' 줄을 뺄까요?')) return; P.D.rows.splice(ri, 1); }
+    if (!t) { if (!(await UI.ask(r.name + ' 줄을 뺄까요?'))) return; P.D.rows.splice(ri, 1); }
     else if (P.kind === 'mihwa' && /\s/.test(t)) { const [g, ...n] = t.split(/\s+/); r.grp = g; r.name = n.join(''); }
     else { const old = r.name; r.name = t.replace(/\s+/g, ''); if (P.kind === 'sauna') P.D.rows.forEach(x => { if (x.name === old && x.no === r.no) x.name = r.name; }); }
     P.D.done = ''; save(); draw();
   }
-  function addRow() {
-    const nm = prompt(P.kind === 'mihwa' ? '더할 사람 (조 이름). 예: 로비조 홍길동' : '더할 사람 이름'); if (!nm || !nm.trim()) return;
+  async function addRow() {
+    const nm = (await UI.input(P.kind === 'mihwa' ? '더할 사람 (조 이름). 예: 로비조 홍길동' : '더할 사람 이름')); if (!nm || !nm.trim()) return;
     const nd = nDays(P.ym), t = nm.trim().split(/\s+/);
     if (P.kind === 'mihwa') P.D.rows.push({ id: newId(), grp: t.length > 1 ? t[0] : '', name: t.slice(t.length > 1 ? 1 : 0).join(''), v: Array(nd).fill(''), pts: null, paper: { x: '', 주: '', 연: '', 공: '', 계: '' } });
     else P.D.rows.push({ id: newId(), no: String(P.D.rows.filter(r => r.sub === '출근').length + 1), name: t.join(''), sub: '출근', v: Array(nd).fill(''), pts: null });
     P.D.done = ''; save(); draw();
   }
-  function paperEdit(ri) {
+  async function paperEdit(ri) {
     const r = P.D.rows[ri]; if (!r) return;
     const cur = ['x', '주', '연', '공', '계'].map(q => r.paper[q] === '' || r.paper[q] == null ? '-' : r.paper[q]).join(' ');
-    const v = prompt(r.name + ' — 종이 오른쪽 합계 (' + (P.D.xname || '병가') + ' 주휴 연차 공휴 계, 띄어 쓰기 · 안 적혀 있으면 -)', cur); if (v === null) return;
+    const v = (await UI.input(r.name + ' — 종이 오른쪽 합계 (' + (P.D.xname || '병가') + ' 주휴 연차 공휴 계, 띄어 쓰기 · 안 적혀 있으면 -)', cur)); if (v === null) return;
     const a = v.trim().split(/[\s,·]+/); ['x', '주', '연', '공', '계'].forEach((q, i) => { r.paper[q] = a[i] == null || a[i] === '-' ? '' : num(a[i]); });
     save(); draw();
   }
   async function done() {
     const s = stat(P.kind, P.D);
-    if ((s.yel + s.red || s.sums) && !confirm('아직 ' + [s.yel + s.red ? '확인할 칸 ' + (s.yel + s.red) + '개' : '', s.sums ? '합계 다른 줄 ' + s.sums + '줄' : ''].filter(Boolean).join(' · ') + '가 남았어요. 그래도 확정할까요?\n(엑셀에는 남은 칸이 노란색으로 나와요)')) return;
+    if ((s.yel + s.red || s.sums) && !(await UI.ask('아직 ' + [s.yel + s.red ? '확인할 칸 ' + (s.yel + s.red) + '개' : '', s.sums ? '합계 다른 줄 ' + s.sums + '줄' : ''].filter(Boolean).join(' · ') + '가 남았어요. 그래도 확정할까요?\n(엑셀에는 남은 칸이 노란색으로 나와요)'))) return;
     P.D.done = new Date(Date.now() + 9 * 3600e3).toISOString(); P.D.syncAt = P.D.done; await save();
     P.msg = '✅ 확정했어요 · ☁ 앱에 기록하는 중…'; draw();
     const kind = P.kind, m = P.ym, D = P.D, k = KEY(kind, m), by = (c.who && c.who()) || '';
@@ -833,11 +833,11 @@ export function setupHand(c) {
   }
   function viewPic(i) {
     const p = P.D.photos[i]; if (!p) return;
-    const w = window.open('', '_blank'); if (!w) { alert('새 창이 막혔어요. 팝업을 허용해 주세요.'); return; }
+    const w = window.open('', '_blank'); if (!w) { UI.say('새 창이 막혔어요. 팝업을 허용해 주세요.'); return; }
     w.document.write('<!doctype html><title>출근부 사진</title><body style="margin:0;background:#222"><img src="' + p.src + '" style="max-width:none;display:block"></body>'); w.document.close();
   }
 
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('[data-ha]');
     if (!t) { if (P && P.sel && !(e.target.closest && e.target.closest('#hapop'))) { popClose(); draw(); } return; }
     const a = t.getAttribute('data-ha'), I = +t.getAttribute('data-i');
@@ -852,7 +852,7 @@ export function setupHand(c) {
     if (a === 'pick') pick();
     else if (a === 'rot') rotate(I);
     else if (a === 'pview') viewPic(I);
-    else if (a === 'pdel') { if (!confirm('이 사진을 뺄까요?')) return; P.D.photos.splice(I, 1); P.D.rows.forEach(r => { if (!r.pts) return; const k = +r.pts.pic || 0; if (k === I) r.pts = null; else if (k > I) r.pts.pic = k - 1; }); save(); draw(); }
+    else if (a === 'pdel') { if (!(await UI.ask('이 사진을 뺄까요?'))) return; P.D.photos.splice(I, 1); P.D.rows.forEach(r => { if (!r.pts) return; const k = +r.pts.pic || 0; if (k === I) r.pts = null; else if (k > I) r.pts.pic = k - 1; }); save(); draw(); }
     else if (a === 'read') read();
     else if (a === 'review') review();
     else if (a === 'cell') { popOpen(+t.getAttribute('data-r'), I, t); }

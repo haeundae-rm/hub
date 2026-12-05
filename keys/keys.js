@@ -24,7 +24,7 @@ const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8)) + '(' + DAYS[ne
 const longDate = d => d.slice(0, 4) + '년 ' + Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 ' + DAYS[new Date(d + 'T00:00:00Z').getUTCDay()] + '요일';
 const hm = t => { if (!t) return ''; const d = seoul(Number(t)); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); };
 const tOf = d => d.clientAt || d.at;
-function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function toast(t) { document.querySelectorAll('body>.toast').forEach(x => x.remove()); const el = document.createElement('div'), bad = !!(window.UI && UI.isBad(t)); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = t; document.body.appendChild(el); if (bad) el.onclick = () => el.remove(); else setTimeout(() => el.remove(), 2600); }   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const errOf = e => /permission/i.test(String(e && (e.code || e.message))) ? '권한이 없어요 (규칙 v17 게시 전이면 아직 저장이 안 돼요).' : String(e && (e.code || e.message) || e);
 
 let user = null, role = null, login = { who: 0, err: '', busy: false };
@@ -66,7 +66,7 @@ async function check(floor, key, v) {
 async function checkAllIn() {
   const todo = []; st.sum.ledger.forEach(r => ['A', 'B'].forEach(k => { if (!r[k].chk || !r[k].chk.st) todo.push([r.floor, k]); }));
   if (!todo.length) { toast('대조 안 한 칸이 없어요'); return; }
-  if (!confirm('대조 안 한 ' + todo.length + '칸을 모두 「있음」으로 할까요?\n(없는 키는 먼저 「없음」으로 눌러 두세요)')) return;
+  if (!(await UI.ask('대조 안 한 ' + todo.length + '칸을 모두 「있음」으로 할까요?\n(없는 키는 먼저 「없음」으로 눌러 두세요)'))) return;
   busy = true; draw();
   try { await Promise.all(todo.map(([f, k]) => S.add('days/' + date + '/keychk', { floor: f, key: k, st: 'in', by: role.label, at: S.SERVER_TIME, clientAt: new Date(), uid: user.uid }).done)); toast(todo.length + '칸 있음으로 했어요'); }
   catch (e) { toast('저장하지 못했어요: ' + errOf(e)); }
@@ -75,7 +75,7 @@ async function checkAllIn() {
 async function checkReset() {
   const todo = []; st.sum.ledger.forEach(r => ['A', 'B'].forEach(k => { if (r[k].chk && r[k].chk.st) todo.push([r.floor, k]); }));
   if (!todo.length) { toast('대조한 칸이 없어요'); return; }
-  if (!confirm('대조한 ' + todo.length + '칸(있음 · 없음)을 모두 처음 상태로 돌릴까요?\n(누른 기록은 지워지지 않고 남아요)')) return;
+  if (!(await UI.ask('대조한 ' + todo.length + '칸(있음 · 없음)을 모두 처음 상태로 돌릴까요?\n(누른 기록은 지워지지 않고 남아요)'))) return;
   busy = true; draw();
   try { await Promise.all(todo.map(([f, k]) => S.add('days/' + date + '/keychk', { floor: f, key: k, st: '', by: role.label, at: S.SERVER_TIME, clientAt: new Date(), uid: user.uid }).done)); toast(todo.length + '칸을 처음 상태로 돌렸어요'); }
   catch (e) { toast('저장하지 못했어요: ' + errOf(e)); }
@@ -103,7 +103,7 @@ async function saveCfg() {
   await load(null, true);
 }
 async function quickOff() {
-  if (!confirm('키 서명을 지금 끌까요?\n메이드 휴대폰에서 키 띠가 바로 사라지고, 객실 완료가 키와 상관없이 돼요. (기록은 남아요)')) return;
+  if (!(await UI.ask('키 서명을 지금 끌까요?\n메이드 휴대폰에서 키 띠가 바로 사라지고, 객실 완료가 키와 상관없이 돼요. (기록은 남아요)'))) return;
   busy = true; draw();
   try { await S.merge('meta/keys', { on: false, by: role.label, at: S.SERVER_TIME }); toast('껐어요. 다시 켜려면 아래 설정에서 켜기.'); }
   catch (e) { toast('하지 못했어요: ' + errOf(e)); }

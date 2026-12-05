@@ -25,7 +25,7 @@ const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toI
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8)) + '(' + DAYS[new Date(d + 'T00:00:00Z').getUTCDay()] + ')';
 const hm = t => { if (!t) return ''; const d = seoul(Number(t)); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); };
-function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function toast(t) { document.querySelectorAll('body>.toast').forEach(x => x.remove()); const el = document.createElement('div'), bad = !!(window.UI && UI.isBad(t)); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = t; document.body.appendChild(el); if (bad) el.onclick = () => el.remove(); else setTimeout(() => el.remove(), 2600); }   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const errOf = e => /permission/i.test(String(e && (e.code || e.message))) ? '권한이 없어요 (규칙 v27 게시 전이면 아직 저장이 안 돼요).' : String(e && (e.code || e.message) || e);
 
 let user = null, role = null, login = { who: 0, err: '', busy: false };
@@ -115,13 +115,13 @@ async function saveEd() {
   draw();
 }
 async function delEd() {
-  if (!ed || !ed.id || !confirm('이 줄을 대장에서 지울까요? 되돌릴 수 없어요.')) return;
+  if (!ed || !ed.id || !(await UI.ask('이 줄을 대장에서 지울까요? 되돌릴 수 없어요.'))) return;
   try { await S.del('lost/' + ed.id); S.del('lost_img/' + ed.id).catch(() => {}); list = list.filter(y => y.id !== ed.id); ed = null; toast('지웠어요'); }
   catch (e) { ed.err = '지우지 못했어요: ' + errOf(e); }
   draw();
 }
 async function disposeAll() {
-  const T = todo(list, ymd()).dispose; if (!T.length || !confirm('30일 지난 일반 물품 ' + T.length + '건을 모두 "폐기"로 처리할까요?')) return;
+  const T = todo(list, ymd()).dispose; if (!T.length || !(await UI.ask('30일 지난 일반 물품 ' + T.length + '건을 모두 "폐기"로 처리할까요?'))) return;
   busy = true; draw(); let n = 0;
   for (const x of T) { try { await put(Object.assign({}, x, { act: '폐기', actDay: ymd(), actBy: role.label })); n++; } catch (e) {} }
   busy = false; toast(n + '건 폐기 처리했어요'); draw();

@@ -79,17 +79,17 @@ export async function gate(what, key) {
   let d;
   try { d = await readDoc(); } catch (e) {   // 12/5: 원인을 알 수 있게 오류 이름도 보여 줌 (권한 = 로그인 계정 · 규칙 / 그 밖 = 인터넷)
     const c = (e && (e.code || e.message)) || '';
-    alert(/permission/i.test(c) ? '비밀번호 확인을 못 했어요. 이 계정에는 권한이 없어요 — 나가기 후 소장 · 부소장 계정으로 다시 들어와 주세요. (' + c + ')' : '비밀번호 확인을 못 했어요. 인터넷을 확인하고 다시 눌러 주세요.' + (c ? ' (' + c + ')' : ''));
+    UI.say(/permission/i.test(c) ? '비밀번호 확인을 못 했어요. 이 계정에는 권한이 없어요 — 나가기 후 소장 · 부소장 계정으로 다시 들어와 주세요. (' + c + ')' : '비밀번호 확인을 못 했어요. 인터넷을 확인하고 다시 눌러 주세요.' + (c ? ' (' + c + ')' : ''));
     return false; }
   if (!d) {   // 처음: 소장님이 정함
     const v = await ask([{ title: '화면 비밀번호 정하기', text: '인사 · 연차 화면에 들어갈 때 물어볼 숫자 4자리를 정해 주세요. 하우스키퍼 등 다른 분께는 알려 주지 마세요.' },
       { title: '한 번 더', text: '같은 숫자 4자리를 다시 넣어 주세요.' }], v => (v[0] !== v[1] ? '두 번 넣은 숫자가 달라요. 처음부터 다시 넣어 주세요.' : ''));
     if (!v) return false;
-    try { await save(v[0]); } catch (e) { alert('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return false; }
+    try { await save(v[0]); } catch (e) { UI.say('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return false; }
     mark(); return true;
   }
   const lk = locked();
-  if (lk) { alert('비밀번호를 여러 번 틀렸어요. ' + lk + '분 뒤에 다시 해 주세요.'); return false; }
+  if (lk) { UI.say('비밀번호를 여러 번 틀렸어요. ' + lk + '분 뒤에 다시 해 주세요.'); return false; }
   const v = await ask([{ title: what + ' 화면 비밀번호', text: (key === 'cs' ? '반장님 편성 화면이에요.' : key === 'cashier' ? '캐셔 휴무 신청 화면이에요.' : key === 'insp' ? '관리자용 화면이에요.' : key === 'close' ? '결산(금액 · 인사) 화면이에요.' : '개인정보가 있는 화면이에요.') + ' 숫자 4자리를 넣어 주세요.' }], async v => {
     if (await sha(d.salt + ':' + v[0]) === d.h) return '';
     const n = fail();
@@ -102,7 +102,7 @@ export async function gate(what, key) {
 /** 비밀번호 바꾸기 (지금 비밀번호 확인 → 새로 두 번) */
 export async function change(key) {
   use(key); let d;
-  try { d = await readDoc(); } catch (e) { alert('인터넷을 확인해 주세요.'); return false; }
+  try { d = await readDoc(); } catch (e) { UI.say('인터넷을 확인해 주세요.'); return false; }
   const steps = (d ? [{ title: '지금 비밀번호', text: '바꾸기 전에 지금 비밀번호를 넣어 주세요.' }] : [])
     .concat([{ title: '새 비밀번호', text: '새 숫자 4자리를 넣어 주세요.' }, { title: '한 번 더', text: '새 숫자 4자리를 다시 넣어 주세요.' }]);
   const v = await ask(steps, async v => {
@@ -111,8 +111,8 @@ export async function change(key) {
     return a !== b ? '새로 넣은 두 숫자가 달라요.' : '';
   });
   if (!v) return false;
-  try { await save(v[v.length - 1]); } catch (e) { alert('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return false; }
-  mark(); alert('화면 비밀번호를 바꿨어요.'); return true;
+  try { await save(v[v.length - 1]); } catch (e) { UI.say('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return false; }
+  mark(); UI.say('화면 비밀번호를 바꿨어요.'); return true;
 }
 /** 비밀번호가 정해져 있는지 (12/5 미화 · 사우나: 반장 화면은 소장님이 먼저 정해야 열림) */
 export async function exists(key) { use(key); return !!(await readDoc()); }

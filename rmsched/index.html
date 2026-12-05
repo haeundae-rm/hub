@@ -42,9 +42,9 @@ button.dan{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transp
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar .sp{flex:1}
 .wk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.wk h2{margin:0 6px;font-size:clamp(19px,2.4vw,24px);font-weight:800;white-space:nowrap}
 .wk .rng{color:var(--mut);font-size:13px;font-weight:500;margin-left:4px}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 14px;overflow-x:auto}
-.tabs button{border:0;border-radius:8px 8px 0 0;background:none;font-weight:700;color:var(--mut);padding:9px 16px;margin-bottom:-2px;border-bottom:3px solid transparent}
-.tabs button.on{color:var(--ink);border-bottom-color:var(--navy2)}
+.tabs{display:flex;gap:4px;margin:4px 0 14px;overflow-x:auto;padding:4px;background:#E9EDF3;border-radius:999px;width:max-content;max-width:100%;scrollbar-width:none}   /* 12/6 탭 한 모양 */
+.tabs button{border:0;border-radius:999px;background:none;font-weight:700;color:var(--mut);padding:0 16px;min-height:40px;white-space:nowrap;font-family:inherit}
+.tabs button.on{color:var(--ink);background:#fff;box-shadow:0 1px 4px rgba(16,35,63,.16)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .card h3{margin:0 0 10px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}.card h3 small{font-weight:500;color:var(--mut);font-size:12.5px}
 .chk{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:10px;background:var(--grn);color:#fff;font-weight:700;margin-bottom:12px;cursor:pointer;border:0;width:100%;text-align:left;white-space:normal}
@@ -255,6 +255,7 @@ body.ph .sum td input.tx,body.ph .sum td input.tx:focus{font-size:12px!important
 <input type="file" id="fileIn" accept=".xlsx,.xlsm,.xls" hidden>
 <input type="file" id="jsonIn" accept=".json" hidden>
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
+<script src="../ui/dlg.js?v=1"></script>
 <script src="core.js?v=2026.12.05-3"></script>
 <script type="module" src="app.js?v=2026.12.06-1"></script>
 </body>

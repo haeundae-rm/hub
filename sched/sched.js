@@ -73,7 +73,7 @@ let mode = 'off', issues = [];
 const nd = () => new Date(S.year, S.month, 0).getDate();
 const dow = d => new Date(S.year, S.month - 1, d).getDay();
 const WD = ['일','월','화','수','목','금','토'];
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); };
+const toast = m => { const t = $('toast'), bad = !!(window.UI && UI.isBad(m)); t.textContent = m; t.classList.add('on'); t.classList.toggle('bad', bad); clearTimeout(toast.h); if (bad) t.onclick = () => t.classList.remove('on', 'bad'); else toast.h = setTimeout(() => t.classList.remove('on'), 2400); };   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const carryLbl = c => c && c.n ? ({A:'주',C:'야',O:'휴'}[c.type] + c.n) : '휴0';
 
 function buildInput(){
@@ -374,8 +374,8 @@ async function open(){
 $('next').onclick = async () => {
   if (!canEdit()) return;
   const G = gridArr(); if (!G || !G.every(r => r.length === nd() && r.every(c => c))) { toast('먼저 이번 달 편성을 완성해 주세요'); return; }
-  if (issues.some(i => i.lv === 'hard') && !confirm('필수 규칙 위반이 남아 있어요. 그래도 확정하고 다음 달로 넘길까요?')) return;
-  if (!confirm(S.month + '월 스케줄을 확정하고, 이월값·누적 현황을 기록한 뒤 다음 달로 넘어갈까요?')) return;
+  if (issues.some(i => i.lv === 'hard') && !(await UI.ask('필수 규칙 위반이 남아 있어요. 그래도 확정하고 다음 달로 넘길까요?'))) return;
+  if (!(await UI.ask(S.month + '월 스케줄을 확정하고, 이월값·누적 현황을 기록한 뒤 다음 달로 넘어갈까요?'))) return;
   const N = nd();
   S.staff.forEach((s,p) => { // 누적 갱신
     const r = S.staff.map((_,q) => Array.from({length:N}, (_,d) => cellCode(q,d)))[p];
@@ -532,7 +532,7 @@ function recordHist(){
 $('conf').onclick = async () => {
   if (!canEdit()) return;
   if (S.state === '확정') {   // 실수로 두 번 눌러 풀리는 일 막기 — 풀 때만 한 번 더 물음
-    if (!confirm(S.month + '월 스케줄 확정을 풀까요? 하우스키퍼 화면에서 이 달이 다시 안 보여요.')) return;
+    if (!(await UI.ask(S.month + '월 스케줄 확정을 풀까요? 하우스키퍼 화면에서 이 달이 다시 안 보여요.'))) return;
     S.state = '작성중'; const k0 = ymKey(S.year, S.month); delete S.hist.ec[k0]; S.hist.hol = S.hist.hol.filter(x => x.date.slice(0,7) !== k0);
     await saveNow(); render(); toast('작성 중으로 되돌렸어요 (누적 현황에서도 이 달을 뺐어요)'); return;
   }

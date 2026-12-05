@@ -139,7 +139,7 @@ export function setupNotice(c) {
     } catch (e) { f.saving = false; f.err = '올리지 못했어요: ' + (e && (e.code || e.message) || e); c.draw(); }
   }
   async function del() {
-    const f = st.form; if (!f || !f.id || !confirm('이 공지를 내릴까요?\n메이드 휴대폰에서 바로 사라져요.')) return;
+    const f = st.form; if (!f || !f.id || !(await UI.ask('이 공지를 내릴까요?\n메이드 휴대폰에서 바로 사라져요.'))) return;
     f.saving = true; c.draw();
     try { await S.del('notices/' + f.id); st.form = null; st.msg = '공지를 내렸어요.'; load(true); }
     catch (e) { f.saving = false; f.err = '내리지 못했어요: ' + (e && (e.code || e.message) || e); c.draw(); }

@@ -15,7 +15,7 @@ const WD = '일월화수목금토';
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const shiftYm = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + ' ' + d.slice(11, 16); };
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+const toast = m => { const t = $('toast'), bad = !!(window.UI && UI.isBad(m)); t.textContent = m; t.classList.add('on'); t.classList.toggle('bad', bad); clearTimeout(toast.h); if (bad) t.onclick = () => t.classList.remove('on', 'bad'); else toast.h = setTimeout(() => t.classList.remove('on'), 2600); };   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
   { label: '파트장', email: 'unieshaeundae+insp@gmail.com', uid: '4sVIUKcXtYg28Lm7Qw41UqI6hRX2' },
@@ -234,7 +234,7 @@ async function doLogin() {
   try { await DB.signInEmail(ROLES[login.who].email, pw); } catch (e) { login.err = '비밀번호가 맞지 않아요.'; login.busy = false; drawLogin(); }
   login.busy = false;
 }
-$('logout').onclick = async () => { if (confirm('나갈까요?')) await DB.signOut(); };
+$('logout').onclick = async () => { if ((await UI.ask('나갈까요?'))) await DB.signOut(); };
 // 12/5: 근무자 앱(cs/) 안에 겹쳐 열렸으면 ‹ = 겹친 화면 닫기
 if (window.parent !== window) document.querySelector('.back').addEventListener('click', e => { e.preventDefault(); try { parent.postMessage('cs-close', location.origin); } catch (er) { location.href = '../cs/'; } });
 function enter(role) {

@@ -372,10 +372,11 @@ function repDoc(u0, r) {
     cards: (r.data.cards || []).map(c => ({ label: String(v(c.label)), name: String(v(c.name)), unit: v(c.unit), actual: v(c.actual) })),
     rooms: (r.data.rooms || []).map(x => { const o = { room: String(x.room), st: v(x.st) }; if (x.name) o.name = String(x.name); return o; }) };
 }
-function upSend(skipAsk) {
+async function upSend(skipAsk) {
   const u0 = up, r = u0 && u0.res, s = r && r.summary;
   if (!s || u0.sending) return;
-  if (!s.ok && !skipAsk && !confirm('검증에서 다른 점이 있어요. 그래도 올릴까요?')) return;
+  if (!s.ok && !skipAsk && !(await UI.ask('검증에서 다른 점이 있어요. 그래도 올릴까요?'))) return;
+  if (u0.sending) return;
   u0.sending = true; u0.err = ''; draw();
   if (r.data) S.set('uploads/rep_' + u0.date, repDoc(u0, r)).catch(e => logErr('더티배분용 보고서', e));   // 정비 지원 더티 배분용 (실패해도 배정 올리기는 그대로)
   withTimeout(S.set('uploads/latest', { date: u0.date, csv: r.csv, state: 'wait', at: S.SERVER_TIME, by: user.uid, who: admin.label, file: String(u0.file).slice(0, 80),
@@ -501,7 +502,7 @@ async function openDist() {
     distWatch = setInterval(() => { if (!document.getElementById('dz')) { clearInterval(distWatch); reload(true); } }, 700);   // 닫으면 오늘 한눈에 다시 읽기
   } catch (e) {
     distP = null;
-    alert('더티 배분 화면을 못 열었어요: ' + (e && e.message || e) + '\n인터넷을 확인하고 다시 눌러 주세요.');
+    UI.say('더티 배분 화면을 못 열었어요: ' + (e && e.message || e) + '\n인터넷을 확인하고 다시 눌러 주세요.');
   }
   draw();
 }
@@ -601,7 +602,7 @@ async function openVoc() {
       const m = await import(new URL('../rm/app/voc.js?v=' + VER, import.meta.url).href);
       VOC = m.setupVoc({ S, esc, say: vocSay, today: () => ymd(), update: vocDraw, render: vocDraw, isAdm: () => !!admin && vocOpen, who: () => (admin ? admin.label : '') });
     }
-  } catch (e) { alert('VOC 화면을 못 불러왔어요: ' + (e && e.message || e)); return; }
+  } catch (e) { UI.say('VOC 화면을 못 불러왔어요: ' + (e && e.message || e)); return; }
   vocOpen = true;
   const p = document.createElement('div'); p.className = 'vp'; p.id = 'vp';
   p.innerHTML = '<div class="vp-in"><div class="vp-head"><h2>📣 고객만족도 VOC</h2><button class="vp-x" data-vclose="1" aria-label="닫기">✕</button></div><div id="vocin"></div></div>';
@@ -615,19 +616,19 @@ function closeVoc() {
 }
 async function openAssignUI(view) {
   try { const m = await import(new URL('./assignui.js?v=' + VER, import.meta.url).href); m.openAssign({ S, esc, ymd, addDays, md, logErr, admin: () => admin, user: () => user, upload: (o, after) => { up = { file: o.file, date: o.date, res: o.res, buf: null, after }; goSec('work', 'up'); draw(); upSend(true); scrollUp(); } }, { view }); }
-  catch (e) { alert('자동 배정 화면을 못 불러왔어요: ' + (e && e.message || e)); }
+  catch (e) { UI.say('자동 배정 화면을 못 불러왔어요: ' + (e && e.message || e)); }
 }
 // 📱 메이드 휴대폰 보내기 (11/28 A안): 정비보고서 창 「📱 보내기」 → ?embed=send&d=날짜 → 지금 정비보고서 그대로 올리기 (보고서 올리기 화면에서 진행 · 완료 표시)
 async function sendFromJbr(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { alert('날짜를 모르겠어요'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { UI.say('날짜를 모르겠어요'); return; }
   try { const m = await import(new URL('./assignui.js?v=' + VER, import.meta.url).href);
     await m.sendJbr({ S, esc, ymd, addDays, md, logErr, admin: () => admin, user: () => user, upload: (o, after) => { up = { file: o.file, date: o.date, res: o.res, buf: null, after }; goSec('work', 'up'); draw(); upSend(true); scrollUp(); } }, date); }
-  catch (e) { alert('보내지 못했어요: ' + (e && e.message || e)); }
+  catch (e) { UI.say('보내지 못했어요: ' + (e && e.message || e)); }
 }
 // 📝 배정 의견 (2026-11-19): 하우스맨 의견 → 매일 오전 10시 점검이 답 (asgnote.js · asg_notes)
 async function openAsgNotes() {
   try { const m = await import(new URL('./asgnote.js?v=' + VER, import.meta.url).href); m.openNotes({ S, esc, ymd, addDays, md, admin: () => admin, user: () => user }); }
-  catch (e) { alert('배정 의견 화면을 못 불러왔어요: ' + (e && e.message || e)); }
+  catch (e) { UI.say('배정 의견 화면을 못 불러왔어요: ' + (e && e.message || e)); }
 }
 function assignCardHtml() {
   return '<div class="card"><h2>🧩 자동 배정 <small>시험 · 하우스키퍼와 대조</small></h2><p class="note" style="margin:0 0 12px">정비보고서 초안(또는 하우스키퍼 완성본)을 넣고 출근자·인계 유닛을 맞추면 엔진이 배정안을 만들어요. 완성본을 넣으면 하우스키퍼 배정과 바로 비교해요. 아직 메이드 휴대폰에는 안 올라가요.</p>' +
@@ -866,12 +867,12 @@ function srvCardHtml() {
   return h;
 }
 async function srvAct(t) {
-  if (t.hasAttribute('data-srvgo')) { if (!confirm('보류된 변경을 메이드 휴대폰에 반영할까요?')) return;
-    try { await S.merge('meta/rsync_srv', { go: t.getAttribute('data-srvgo'), goBy: (admin && admin.label) || '', goAt: S.SERVER_TIME }); alert('반영하라고 보냈어요 — 1분 안에 서버가 넣어요.'); load(true); } catch (e) { alert('저장 못 했어요: ' + (e && (e.code || e.message) || e)); } return; }
+  if (t.hasAttribute('data-srvgo')) { if (!(await UI.ask('보류된 변경을 메이드 휴대폰에 반영할까요?'))) return;
+    try { await S.merge('meta/rsync_srv', { go: t.getAttribute('data-srvgo'), goBy: (admin && admin.label) || '', goAt: S.SERVER_TIME }); UI.say('반영하라고 보냈어요 — 1분 안에 서버가 넣어요.'); load(true); } catch (e) { UI.say('저장 못 했어요: ' + (e && (e.code || e.message) || e)); } return; }
   const m = t.getAttribute('data-srvmode'); if (!m || !(admin && admin.label === '소장')) return;
   const msg = { live: '서버가 메이드 휴대폰에 직접 반영해요 (PC 연결 창은 쉼).\n처음 며칠은 PC 창도 켜 두세요.', shadow: '서버는 계산 · 비교만 하고, 반영은 PC 연결 창이 해요.', off: '서버 연동을 꺼요. 반영은 PC 연결 창만 해요.' }[m];
-  if (!confirm('☁ 서버 연동을 「' + SRV_MODE[m] + '」로 바꿀까요?\n\n' + msg)) return;
-  try { await S.merge('meta/rsync_srv', { mode: m, modeBy: admin.label, modeAt: S.SERVER_TIME }); load(true); } catch (e) { alert('저장 못 했어요: ' + (e && (e.code || e.message) || e)); }
+  if (!(await UI.ask('☁ 서버 연동을 「' + SRV_MODE[m] + '」로 바꿀까요?\n\n' + msg))) return;
+  try { await S.merge('meta/rsync_srv', { mode: m, modeBy: admin.label, modeAt: S.SERVER_TIME }); load(true); } catch (e) { UI.say('저장 못 했어요: ' + (e && (e.code || e.message) || e)); }
 }
 // 첫 화면 '지금 확인할 것': 오늘 한눈에에서 문제·주의만 + 이상 보고 · 연차 승인 대기 · 퇴사일 지남
 function todoItems(v) {
@@ -1138,7 +1139,7 @@ async function supRosterSync(list, info) {
     const hide = g.hide.filter(n => active.indexOf(n) < 0).concat(goneF).filter(uniq);
     if (JSON.stringify(add) === JSON.stringify(g.add) && JSON.stringify(hide) === JSON.stringify(g.hide) && JSON.stringify(hm) === JSON.stringify(g.hm)) return;
     await S.set('sup_meta/roster', { add, hide, hm, at: S.SERVER_TIME, uid: user.uid });
-  } catch (e) { alert('정비 지원 이름 고르기 목록을 못 맞췄어요: ' + (e && (e.code || e.message) || e) + '\n정비 지원 앱 관리자 화면의 「👥 정비보조 명단」을 한 번 열면 다시 맞춰져요.'); }
+  } catch (e) { UI.say('정비 지원 이름 고르기 목록을 못 맞췄어요: ' + (e && (e.code || e.message) || e) + '\n정비 지원 앱 관리자 화면의 「👥 정비보조 명단」을 한 번 열면 다시 맞춰져요.'); }
 }
 function openStaff() {
   const go = () => window.StaffBook.open({ jobs: JOBS, title: '👥 전 파트 직원 명단',
@@ -1149,7 +1150,7 @@ function openStaff() {
   if (window.StaffBook) { go(); return; }
   const sc = document.createElement('script');
   sc.src = new URL('../rm/app/staff.js?v=' + VER, import.meta.url).href;
-  sc.onload = go; sc.onerror = () => alert('명단 화면을 못 불러왔어요. 인터넷을 확인하고 다시 눌러 주세요.');
+  sc.onload = go; sc.onerror = () => UI.say('명단 화면을 못 불러왔어요. 인터넷을 확인하고 다시 눌러 주세요.');
   document.head.appendChild(sc);
 }
 
@@ -1163,7 +1164,7 @@ document.addEventListener('click', e => {
       if (w) { try { w.focus(); } catch (er) {} } else location.href = jw.href;
       return;
     } }
-  if (e.target.closest && e.target.closest('[data-hkleave]')) { import('./hkleave.js?v=' + VER).then(m => m.open()).catch(err => { console.warn(err); alert('연차 현황을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); }); return; }
+  if (e.target.closest && e.target.closest('[data-hkleave]')) { import('./hkleave.js?v=' + VER).then(m => m.open()).catch(err => { console.warn(err); UI.say('연차 현황을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); }); return; }
   const t = e.target.closest && e.target.closest('[data-cmenu],[data-cback],[data-who],[data-login],[data-ref],[data-staff],[data-logout],[data-up],[data-upd],[data-hdist],[data-voc],[data-vclose],[data-act],[data-sup],[data-actclose],[data-actlogin],[data-asg],[data-go],[data-tab],[data-home],[data-rm],[data-rmclose],[data-unlock],[data-pinchg],a[href="./leave/"],a[href="./insp/"],[data-srvgo],[data-srvmode]');
   if (!t || (t.closest && t.closest('#dz'))) return;
   if (t.matches('a[href="./insp/"]') && !PIN.passed('insp')) { e.preventDefault(); PIN.gate('🔍 인스펙션', 'insp').then(ok => { if (ok) location.href = './insp/'; }); return; }   // 11/28 소장님: 인스펙션도 4자리
@@ -1202,8 +1203,7 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-ref')) { reload(true); return; }
   if (t.hasAttribute('data-staff')) { openStaff(); return; }
   if (t.hasAttribute('data-logout')) {
-    if (!confirm('로그아웃할까요?\n이 기기의 정비 레포트 · 정비 지원 관리자도 같이 로그아웃돼요.')) return;
-    PIN.forget(); S.signOut(); return;
+    UI.ask('로그아웃할까요?\n이 기기의 정비 레포트 · 정비 지원 관리자도 같이 로그아웃돼요.', { ok: '로그아웃' }).then(ok => { if (ok) { PIN.forget(); S.signOut(); } }); return;
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'pw') doLogin(); });

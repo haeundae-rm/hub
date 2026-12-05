@@ -320,7 +320,7 @@ async function addPhotos(files, quiet) {
       x.photos.push(ph); aiQueue(x, ph);
       if (x.st === 'saved') x.dirty = true;
       await saveDraft();
-    } catch (e) { alert('사진 하나를 못 넣었어요: ' + (e && e.message || e)); }
+    } catch (e) { UI.say('사진 하나를 못 넣었어요: ' + (e && e.message || e)); }
   }
   x.saving = ''; if (quiet) return; draw();
   setTimeout(() => { const els = document.querySelectorAll('.ptxt'); if (els.length) els[els.length - 1].scrollIntoView({ block: 'center' }); }, 60);
@@ -386,24 +386,24 @@ async function findMaid(x, room) {
 // ---------- 저장 → 공유
 async function save(close) {
   const x = V.cur, a = acct;
-  if (!roomOk(x.room)) { alert('객실 번호 4자리를 확인해 주세요.'); $('#room') && $('#room').focus(); return; }
+  if (!roomOk(x.room)) { UI.say('객실 번호 4자리를 확인해 주세요.'); $('#room') && $('#room').focus(); return; }
   // 문구 빈 사진 (11/20): 흔들림·바닥·손 사진이 AI 에서 '흔들림/문제 안 보임' → 문구 없이 저장돼 공유에 번호만 남던 것
   //   → 몇 번인지 보여 주고, [확인] = 빈 사진 빼고 저장 / [취소] = 돌아가서 적기
   const emp = x.photos.filter(p => isF(p) && !String(p.t).trim());
   if (emp.length) {
     const nos = emp.map(p => no(x, x.photos.indexOf(p))).join('·');
-    if (!confirm(nos + '번 사진에 지적 문구가 없어요.\n\n[확인] 문구 없는 사진 ' + emp.length + '장 빼고 저장\n[취소] 돌아가서 문구 적기')) {
+    if (!(await UI.ask(nos + '번 사진에 지적 문구가 없어요.\n\n[확인] 문구 없는 사진 ' + emp.length + '장 빼고 저장\n[취소] 돌아가서 문구 적기'))) {
       const i = x.photos.indexOf(emp[0]), el = document.querySelector('.ptxt[data-p="' + i + '"]'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
       return;
     }
     emp.forEach(p => { idb.del('blobs', p.pid).catch(() => {}); if (x.paths) delete x.paths[p.pid]; });
     x.photos = x.photos.filter(p => emp.indexOf(p) < 0);
-    if (!x.photos.length && !faults(x)) { await saveDraft(); draw(); alert('남은 사진이 없어요. 사진을 다시 찍거나 \'이 점검 버리기\'를 눌러 주세요.'); return; }
+    if (!x.photos.length && !faults(x)) { await saveDraft(); draw(); UI.say('남은 사진이 없어요. 사진을 다시 찍거나 \'이 점검 버리기\'를 눌러 주세요.'); return; }
     if (!faults(x)) close = '';
   }
   const nF = faults(x);
-  if (!x.maid && !confirm('정비자를 모르는 채로 저장할까요? (메이드별 기록에서 빠져요)')) return;
-  if (close === '재정비' && !x.maid) { alert('재정비 요청은 정비자가 있어야 해요.'); return; }
+  if (!x.maid && !(await UI.ask('정비자를 모르는 채로 저장할까요? (메이드별 기록에서 빠져요)'))) return;
+  if (close === '재정비' && !x.maid) { UI.say('재정비 요청은 정비자가 있어야 해요.'); return; }
   const docId = x.docId || (x.date + '_' + x.room + '_' + newId());
   const photos = x.photos.map((p, i) => { const o = { p: 'insp/' + x.date + '/' + docId + '/' + p.pid + '.jpg', t: isF(p) ? String(p.t).trim().slice(0, 100) : '', w: p.w, h: p.h, plate: !!p.roomPlate };
     if (p.ai) { o.ai = { k: p.ai.kind, t: p.ai.text, z: p.ai.zone, pt: p.ai.part, ty: p.ai.type, c: p.ai.conf }; o.edit = isF(p) && String(p.t).trim() !== p.ai.text; }   // AI 문구를 사람이 고쳤는지 → 나중에 문구 사전·정확도
@@ -417,7 +417,7 @@ async function save(close) {
   x.saving = '저장 중…'; draw();
   let r;
   try { r = await Promise.race([S.set('insp/' + docId, doc).then(() => 'ok'), new Promise(res => setTimeout(() => res('slow'), 12000))]); }
-  catch (e) { x.saving = ''; draw(); alert('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+  catch (e) { x.saving = ''; draw(); UI.say('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
   x.docId = docId; x.st = 'saved'; x.savedAt = Date.now(); x.firstAt = x.firstAt || Date.now(); x.close = doc.close; x.saving = ''; x.dirty = false;
   x.paths = {}; photos.forEach((p, i) => { x.paths[x.photos[i].pid] = p.p; });
   await saveDraft();
@@ -492,7 +492,7 @@ document.addEventListener('click', async e => {
   if (a === 'who') { login.who = Number(v); const pw = ($('#pw') || {}).value; draw(); if ($('#pw')) { $('#pw').value = pw || ''; $('#pw').focus(); } return; }
   if (a === 'login') return doLogin();
   if (a === 'by') { lsSet('insp_by', { name: v, g: t.getAttribute('data-g') }); V.pickBy = false; draw(); return; }
-  if (a === 'byadd') { const nm = (prompt(t.getAttribute('data-g') + ' 이름') || '').trim().slice(0, 20); if (!nm) return; const N = names(), g = t.getAttribute('data-g'); if (N[g].indexOf(nm) < 0) N[g].push(nm); lsSet('insp_names', N); lsSet('insp_by', { name: nm, g }); V.pickBy = false; draw(); return; }
+  if (a === 'byadd') { const nm = ((await UI.input(t.getAttribute('data-g') + ' 이름')) || '').trim().slice(0, 20); if (!nm) return; const N = names(), g = t.getAttribute('data-g'); if (N[g].indexOf(nm) < 0) N[g].push(nm); lsSet('insp_names', N); lsSet('insp_by', { name: nm, g }); V.pickBy = false; draw(); return; }
   if (a === 'bychg') { V.pickBy = true; draw(); return; }
   if (a === 'bydone') { V.pickBy = false; draw(); return; }
   if (a === 'cam' || a === 'gal' || a === 'cam1') {
@@ -519,28 +519,28 @@ document.addEventListener('click', async e => {
   if (a === 'reopen') { const d = V.drafts.filter(y => y.docId === V.see.id)[0]; if (d) return openDraft(d.id); return; }
   if (a === 'reedit') { if (V.done && V.done.draftId) return openDraft(V.done.draftId); return; }
   if (a === 'fixed') {
-    const s = V.see; if (!confirm(s.room + '호 재정비가 끝났나요?')) return;
+    const s = V.see; if (!(await UI.ask(s.room + '호 재정비가 끝났나요?'))) return;
     const doc = Object.assign({}, s, { state: '확인', fixBy: byNow() ? byNow().name : acct.label, fixAt: new Date(), uid: user.uid, clientAt: new Date(s.clientAt || Date.now()), at: new Date(s.at || Date.now()) }); delete doc.id;
-    try { await S.set('insp/' + s.id, doc); s.state = '확인'; go('home'); } catch (err) { alert('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
+    try { await S.set('insp/' + s.id, doc); s.state = '확인'; go('home'); } catch (err) { UI.say('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
     return;
   }
   if (a === 'lrn') {
     const L = V.learn || {}, off = (L.off || []).slice(), i = off.indexOf(v);
     if (i >= 0) off.splice(i, 1); else off.push(v);
-    try { await S.merge('meta/insp_learn', { off }); L.off = off; V.learn = L; applyLearn(); draw(); } catch (err) { alert('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
+    try { await S.merge('meta/insp_learn', { off }); L.off = off; V.learn = L; applyLearn(); draw(); } catch (err) { UI.say('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
     return;
   }
   if (a === 'lrnnow') { t.disabled = true; t.textContent = '모으는 중…'; V.learnErr = ''; await loadLearn(true); draw(); return; }
   if (a === 'aisave') {
     const c = { model: ($('#aimodel') || {}).value.trim(), siteKey: ($('#aikey') || {}).value.trim(), acType: ($('#aiac') || {}).value, at: S.SERVER_TIME };
-    try { await S.set('meta/insp_ai', c); V.aicfg = c; setCfg(c); alert('저장했어요. 새로 고침하면 새 설정으로 판독해요.'); } catch (err) { alert('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
+    try { await S.set('meta/insp_ai', c); V.aicfg = c; setCfg(c); UI.say('저장했어요. 새로 고침하면 새 설정으로 판독해요.'); } catch (err) { UI.say('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
     return;
   }
   if (a === 'share' || a === 'isave') return shareImgs(a);
   if (a === 'tcopy') { if (V.done && V.done.text) copyText(V.done.text); return; }
   if (a === 'tcopy2') { copyText(makeText(textOf(V.see))); return; }
   if (!x) return;
-  if (a === 'pdel') { const i = Number(v), p = x.photos[i]; if (!p) return; if (p.t && !confirm('이 사진과 문구를 뺄까요?')) return; x.photos.splice(i, 1); idb.del('blobs', p.pid).catch(() => {}); if (x.paths) delete x.paths[p.pid]; await saveDraft(); draw(); return; }
+  if (a === 'pdel') { const i = Number(v), p = x.photos[i]; if (!p) return; if (p.t && !(await UI.ask('이 사진과 문구를 뺄까요?'))) return; x.photos.splice(i, 1); idb.del('blobs', p.pid).catch(() => {}); if (x.paths) delete x.paths[p.pid]; await saveDraft(); draw(); return; }
   if (a === 'aire') { const p = x.photos[Number(v)]; p.aiFail = 0; V.aiMsg = ''; aiQueue(x, p); draw(); return; }
   if (a === 'keep') { const p = x.photos[Number(v)]; p.dup = 0; p.blur = 0; await saveDraft(); draw(); return; }
   if (a === 'plate') { const p = x.photos[Number(v)]; p.roomPlate = !p.roomPlate; await saveDraft(); draw(); return; }
@@ -548,7 +548,7 @@ document.addEventListener('click', async e => {
   if (a === 'xadd') { x.extra = (x.extra || []).concat(['']); await saveDraft(); draw(); const els = document.querySelectorAll('[data-x]'); if (els.length) els[els.length - 1].focus(); return; }
   if (a === 'xdel') { x.extra.splice(Number(v), 1); await saveDraft(); draw(); return; }
   if (a === 'save') return save(v);
-  if (a === 'ddel') { if (!confirm(x.docId ? '휴대폰의 작성본만 지워요 (이미 저장한 기록은 남아요). 지울까요?' : '이 점검(사진 ' + x.photos.length + '장)을 버릴까요?')) return; await dropDraft(x); V.cur = null; await loadDrafts(); go('home'); return; }
+  if (a === 'ddel') { if (!(await UI.ask(x.docId ? '휴대폰의 작성본만 지워요 (이미 저장한 기록은 남아요). 지울까요?' : '이 점검(사진 ' + x.photos.length + '장)을 버릴까요?'))) return; await dropDraft(x); V.cur = null; await loadDrafts(); go('home'); return; }
 });
 document.addEventListener('input', e => {
   const el = e.target, x = V.cur; if (!x) return;
@@ -608,6 +608,6 @@ $('#back') && $('#back').addEventListener('click', async () => {
   if (V.view === 'draft') await saveDraft();
   location.href = '../#quality';
 });
-$('#out') && $('#out').addEventListener('click', () => { if (confirm('로그아웃할까요?')) S.signOut(); });
+$('#out') && $('#out').addEventListener('click', async () => { if ((await UI.ask('로그아웃할까요?'))) S.signOut(); });
 checkVer();
 draw();
