@@ -279,8 +279,8 @@ function weekHtml() {
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
-      ? `<td class="n pv" title="${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
-      : `<td class="n pv">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
+      ? `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일 · 누르면 고쳐요">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
+      : `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}누르면 고쳐요">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
     h += `<td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
@@ -544,6 +544,7 @@ $('view').addEventListener('click', e => {
     rowDlg(r); return;
   }
   if (td.dataset.memo) { rowDlg(r, 'memo'); return; }
+  if (td.dataset.pv) { prevDlg(r); return; }
   if (td.dataset.d != null) {
     const d = +td.dataset.d;
     if (S.brush === 'edit') { openPop(td, r, d); return; }
@@ -619,6 +620,24 @@ function ask(msg, ok = '확인') {
     m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { closeDlg(); res(b.dataset.a === '1'); });
   });
 }
+// 12/5: 지난주 누적 수기 입력 — 고친 칸은 ✎ 표시, 주차를 열 때 자동 맞춤에서 빠짐 ('자동으로' 누르면 다시 지난 주차 합계를 따름)
+async function prevDlg(r) {
+  const P = S.weeks.includes(addDays(S.w.mon, -7)) ? await Store.getWeek(addDays(S.w.mon, -7)).catch(() => null) : null;
+  const pr = P && P.rows.find(x => x.name === r.name), auto = S.w.mon.slice(8) === '01' ? 0 : pr ? C.rowCalc(P, pr).total : null;
+  const m = dlg(`<h3>${esc(r.name)} · 지난주 누적</h3>
+    <div class="f" style="grid-template-columns:110px minmax(0,1fr)"><label for="pvIn">지난주 누적</label><input type="number" id="pvIn" inputmode="numeric" value="${nv(r.prev)}"></div>
+    <p class="lbl" style="margin:8px 0">${auto != null ? `자동 값(지난 주차 합계): <b>${auto}</b>` : '지난 주차가 없어 자동 값이 없어요'}${r.prevHand ? ' · 지금은 <b>수기 입력</b>이라 자동으로 바뀌지 않아요' : ''}</p>
+    <div class="acts">${auto != null ? '<button data-a="auto">자동으로</button>' : ''}<span style="flex:1"></span><button data-a="x">취소</button><button class="pri" data-a="ok">저장</button></div>`);
+  const inp = m.querySelector('#pvIn'); inp.focus(); inp.select();
+  const save = a => {
+    closeDlg(); if (a === 'x') return;
+    change(w => { const x = w.rows.find(y => y.id === r.id); if (!x) return;
+      if (a === 'auto') { x.prev = auto; delete x.prevHand; } else { x.prev = num(inp.value); x.prevHand = true; } });
+    toast(a === 'auto' ? '자동 값으로 되돌렸어요' : '수기로 고쳤어요 (✎ 표시)');
+  };
+  m.querySelector('.acts').onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a) save(a); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') save('ok'); });
+}
 function rowDlg(r, focus, afterId) {
   const isNew = !r, after = afterId ? S.w.rows.find(x => x.id === afterId) : null;
   r = r || C.newRow({ u: Array(7).fill(8), group: after ? after.group : '' });
@@ -653,7 +672,7 @@ function rowDlg(r, focus, afterId) {
         else if (pos && pos !== 'auto') { const i = w.rows.findIndex(x => x.id === pos); at = i < 0 ? w.rows.length : i + 1; }
         else { let g = -1; w.rows.forEach((x, i) => { if (x.group === row.group) g = i; }); if (g < 0 && row.group !== '고정') g = w.rows.findIndex(x => x.group === '고정') - 1; at = g < 0 ? w.rows.length : g + 1; }
         w.rows.splice(at, 0, row);
-      } else { const x = w.rows.find(y => y.id === r.id); Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); }
+      } else { const x = w.rows.find(y => y.id === r.id); if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); }
     });
     if (addRos && !S.cfg.roster.some(b => b.name === name)) {   // 기본 명단도 이번 주 표와 같은 자리에 (바로 앞 사람 다음)
       const k = S.w.rows.findIndex(x => x.name === name), prevName = k > 0 ? S.w.rows[k - 1].name : null, j = prevName ? S.cfg.roster.findIndex(b => b.name === prevName) : -1;
