@@ -89,7 +89,7 @@ async function jbrOpen(ctx, who = 1) {
   global.__XL = s => DAYS.forEach(i => { const x = Object.assign({}, C[D(i)]); if (i === 28) { x['정비수'] += 7; x['미정비'] = 99; } if (i === 26) x['인원'] += 1; s['jbr/' + D(i)].xl = x; });
   ctx = await ctxOf(b, { viewport: { width: 1288, height: 900 } }); p = await pageOf(ctx);
   await p.goto(BASE + 'hub/jbr/'); await p.click('[data-jwho="1"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]'); await p.waitForSelector('#days', { timeout: 10000 }); await sleep(400);
-  const go = async ds => { if (!(await p.$('#days [data-d="' + ds + '"]'))) { await p.click('[data-mon="2026-11"]'); await sleep(250); } await p.click('#days [data-d="' + ds + '"]'); await sleep(300); };
+  const go = async ds => { if (!(await p.$('#days [data-d="' + ds + '"]'))) { await p.click('[data-mtog]'); await p.click('[data-mon=\"2026-11\"]'); await sleep(250); } await p.click('#days [data-d="' + ds + '"]'); await sleep(300); };
   const body = async () => p.evaluate(() => document.querySelector('#main').innerText);
   await go(D(28)); let tx = await body();
   ok(!/엑셀 계산값|엑셀과 다른 칸/.test(tx) && !(await p.$('.sum .x, .sum .bad')), '11/28(앱 원본) — 엑셀 비교 줄 · 빨간 칸 없음');

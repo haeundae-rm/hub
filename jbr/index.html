@@ -436,12 +436,20 @@ header h1{font-size:clamp(14px,1.15vw,19px)}
 .days{overflow-x:hidden;gap:clamp(2px,.22vw,4px);padding:clamp(4px,.4vw,7px) 0 clamp(5px,.45vw,8px)}
 .days button{flex:1 1 0;min-width:0;padding:3px 0;font-size:clamp(10.5px,.8vw,14px);min-height:clamp(24px,1.8vw,30px);white-space:nowrap;overflow:hidden}
 .days button.jnewb{flex:0 0 auto;padding:3px clamp(6px,.6vw,12px)}
+/* 📅 월 고르기 (12/5): 날짜 줄 맨 앞 「12월 ▾」 — 누르면 날짜 자리에 월 단추가 펼쳐짐 */
+.days button.mtog{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:3px clamp(8px,.7vw,12px);background:transparent;color:#fff;font-weight:800;box-shadow:inset 0 0 0 1px #ffffff55;margin-right:clamp(2px,.3vw,6px)}
+.days button.mtog i{font-style:normal;font-size:.72em;opacity:.7}.days button.mtog:hover{background:#ffffff1f}.days button.mtog.on{background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffffaa}
+.days button.mtog small,.days button.mon small{font-size:.72em;font-weight:700;opacity:.75;margin-right:2px}
+.days button.mon{flex:0 0 auto;padding:3px clamp(12px,1.2vw,20px);font-weight:800;color:#fff;background:#ffffff14;animation:monIn .16s ease-out both}
+.days button.mon.on{background:#fff;color:var(--navy)}.days button.mon.now:not(.on){box-shadow:inset 0 0 0 2px var(--org)}.days button.mon:hover:not(.on){background:#ffffff2a}
+.days .mhint{align-self:center;margin-left:6px;font-size:clamp(10.5px,.78vw,13px);color:#cfd8e6;opacity:.75;white-space:nowrap}
+@keyframes monIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @media (max-width:900px){.days{overflow-x:auto}.days button{flex:0 0 auto;min-width:30px;padding:3px 5px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="hrow"><h1>정비보고서</h1><a class="tag" id="hubBtn" href="../" style="text-decoration:none;color:#fff;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4)">‹ 허브</a><span class="tag" id="liveTag">불러오는 중</span><span class="mons" id="mons"></span><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button><button class="fs" id="fsBtn" data-fs="1">⛶ 전체 화면</button><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
+  <div class="hrow"><h1>정비보고서</h1><a class="tag" id="hubBtn" href="../" style="text-decoration:none;color:#fff;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4)">‹ 허브</a><span class="tag" id="liveTag">불러오는 중</span><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button><button class="fs" id="fsBtn" data-fs="1">⛶ 전체 화면</button><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
     <div class="tabs" id="tabs"><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button></div></div>
   <div class="days" id="days"></div>
 </header>
@@ -1041,10 +1049,17 @@ const typoOf = (room, x) => x && x.nm ? people(room, x).filter(n => n !== TRAINE
 function gIndex(d) { const m = {}; d.groups.forEach((g, k) => g.rooms.forEach(r => { m[r] = k; })); return m; }
 
 // ---------- 위 띠
+let monOpen = false;
+document.addEventListener('pointerdown', e => { if (monOpen && !(e.target.closest && e.target.closest('#days'))) { monOpen = false; drawHead(); } });
+document.addEventListener('keydown', e => { if (monOpen && e.key === 'Escape') { monOpen = false; drawHead(); } });
 function drawHead() {
   const m = monOf(day), ds = Object.keys(P.days).filter(x => monOf(x) === m);
-  $('#mons').innerHTML = Object.keys(P.months).map(k => '<button data-mon="' + k + '" class="mon' + (k === m ? ' on' : '') + '">' + (+k.slice(5)) + '월</button>').join('');
-  $('#days').innerHTML = ds.map(x => '<button data-d="' + x + '" class="' + (x === day ? 'on ' : '') + (x === TODAY ? 'today ' : '') + (P.days[x] && P.days[x].virtual ? 'fut' : x > TODAY ? 'pre' : '') + '"' + (P.days[x] && P.days[x].virtual ? ' title="아직 초안 전 — 눌러서 미리 표기"' : '') + '>' + (+x.slice(8)) + '일</button>').join('');
+  // 📅 월 고르기 (12/5 소장님): 머리줄 11월·12월 단추를 날짜 줄 맨 앞 「12월 ▾」 하나로 — 누르면 날짜 자리에 월이 펼쳐짐 (평소 숨김)
+  const ms = Object.keys(P.months).sort(), yrs = new Set(ms.map(k => k.slice(0, 4))).size > 1, ty = TODAY.slice(0, 4),
+    mLab = (k, yy) => (yy ? '<small>' + k.slice(2, 4) + '년</small>' : '') + (+k.slice(5)) + '월';
+  const tog = '<button class="mtog' + (monOpen ? ' on' : '') + '" data-mtog="1" title="' + (monOpen ? '닫기' : '다른 달 보기') + '" aria-expanded="' + monOpen + '">' + mLab(m, m.slice(0, 4) !== ty) + '<i>' + (monOpen ? '▴' : '▾') + '</i></button>';
+  if (monOpen) { $('#days').innerHTML = tog + ms.map(k => '<button data-mon="' + k + '" class="mon' + (k === m ? ' on' : '') + (k === monOf(TODAY) ? ' now' : '') + '">' + mLab(k, yrs) + '</button>').join('') + '<span class="mhint">볼 달을 고르세요</span>'; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); return; }
+  $('#days').innerHTML = tog + ds.map(x => '<button data-d="' + x + '" class="' + (x === day ? 'on ' : '') + (x === TODAY ? 'today ' : '') + (P.days[x] && P.days[x].virtual ? 'fut' : x > TODAY ? 'pre' : '') + '"' + (P.days[x] && P.days[x].virtual ? ' title="아직 초안 전 — 눌러서 미리 표기"' : '') + '>' + (+x.slice(8)) + '일</button>').join('');
   { const sv = window.JBR && window.JBR.sv, t1 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);   // 🌙 초안 만들기 (11/27)
     if (sv && sv.newOk) [TODAY, t1].filter(x => monOf(x) === m || !P.days[x] || P.days[x].virtual).filter(x => sv.newOk(x)).forEach(x => { $('#days').innerHTML += '<button data-jnew="' + x + '" class="jnewb" title="' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안 만들기 — 전 객실 4(퇴실 예정)로 시작' + (P.days[x] && !P.days[x].virtual ? ' (엑셀 사본 대신)' : '') + '">🌙 ' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안</button>'; }); }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
@@ -1790,7 +1805,8 @@ document.addEventListener('click', e => {
     if (k === 'ok' || k === 'esc') { cpEnd(k === 'ok'); return; }
     draw(); return; }
   if (CP && (t.dataset.mon || t.dataset.d || t.dataset.t)) { toast('미정비 고르는 중이에요 — 위 패널에서 「✅ 확정」이나 「↩ 취소」를 먼저 눌러 주세요'); return; }
-  if (t.dataset.mon) { const k = t.dataset.mon, ds = Object.keys(P.days).filter(x => monOf(x) === k && x <= TODAY); day = ds[ds.length - 1] || Object.keys(P.days).filter(x => monOf(x) === k).sort()[0]; sel.clear(); cur = -1; focus = ''; draw(); return; }
+  if (t.dataset.mtog) { monOpen = !monOpen; drawHead(); return; }
+  if (t.dataset.mon) { monOpen = false; const k = t.dataset.mon, ds = Object.keys(P.days).filter(x => monOf(x) === k && x <= TODAY); day = ds[ds.length - 1] || Object.keys(P.days).filter(x => monOf(x) === k).sort()[0]; sel.clear(); cur = -1; focus = ''; draw(); return; }
   if (t.dataset.d) { day = t.dataset.d; sel.clear(); cur = -1; focus = ''; draw(); return; }
   if (t.dataset.t) { tab = t.dataset.t; draw(); return; }
   if (t.dataset.typos) { const d = R(); selG = false; sel = new Set(d.rooms.map((x, i) => typoOf(P.rooms[i], x).length ? i : -1).filter(i => i >= 0)); cur = [...sel][0]; draw(); focusCmd(); return; }
@@ -2397,7 +2413,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.05-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.05-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2491,8 +2507,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.05-3"></script>
+<script src="kplt.js?v=2026.12.05-5"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.05-3"></script>
+<script type="module" src="jbr.js?v=2026.12.05-5"></script>
 </body>
 </html>

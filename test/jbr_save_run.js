@@ -53,7 +53,7 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   const D = '2026-11-25';
   console.log('① 「실제 저장 연습 켜기」 단추 없음 (12/4 엑셀 시절 흔적 정리)');
   ok(!(await p.$('[data-jon]')), '오늘(' + TODAY + ') 켜기 단추 없음');
-  if (!(await p.$('#days [data-d="' + D + '"]'))) { await p.click('[data-mon="2026-11"]'); await sleep(200); }   // 12월에 돌리면 11월로
+  if (!(await p.$('#days [data-d="' + D + '"]'))) { await p.click('[data-mtog]'); await p.click('[data-mon=\"2026-11\"]'); await sleep(200); }   // 12월에 돌리면 11월로
   await p.click('#days [data-d="' + D + '"]'); await sleep(200);
   ok(!(await p.$('[data-jon]')) && !(await p.$('#takeFile')) && !(await p.$('#restFile')) && !(await p.$('#fillFile')), '11/25 도 켜기 · 엑셀 → 앱 원본 · 복구 · 엑셀로 채우기 없음');
 
@@ -124,7 +124,7 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   await p.click('[data-jlogx]');
 
   console.log('⑬ 우선정비 끌어 지정: 퇴실(1) · 퇴실 예정(4) · 미정비(3) 방만');
-  if (!(await p.$('#days [data-d="2026-11-24"]'))) { await p.click('[data-mon="2026-11"]'); await sleep(200); }
+  if (!(await p.$('#days [data-d="2026-11-24"]'))) { await p.click('[data-mtog]'); await p.click('[data-mon=\"2026-11\"]'); await sleep(200); }
   await p.click('#days [data-d="2026-11-24"]'); await sleep(200);
   const i1 = await cellOf(p, '1201'), i2 = await cellOf(p, '1217');
   await p.click('.c[data-i="' + i1 + '"]'); await p.click('.c[data-i="' + i2 + '"]', { modifiers: ['Shift'] }); await sleep(150);

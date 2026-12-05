@@ -53,7 +53,7 @@ const asp = p => p.innerText('#asp');
   const T1 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 1 * 864e5).toISOString().slice(0, 10), T3 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 3 * 864e5).toISOString().slice(0, 10);
   const ci = async r => p.evaluate(r => [...document.querySelectorAll('.c[data-i]')].find(e => e.querySelector('.no').textContent.trim().startsWith(r)).dataset.i, r);
   const cell = async r => p.locator('.c[data-i="' + await ci(r) + '"]');
-  const goDay = async ds => { await p.evaluate(ds => { const mb = document.querySelector('[data-mon="' + ds.slice(0, 7) + '"]'); if (mb && !mb.classList.contains('on')) mb.click(); }, ds); await sleep(200); await p.click('#days [data-d="' + ds + '"]'); await sleep(300); };
+  const goDay = async ds => { await p.evaluate(ds => { if (!document.querySelector('#days [data-d^="' + ds.slice(0, 7) + '"]')) { document.querySelector('[data-mtog]').click(); const mb = document.querySelector('[data-mon="' + ds.slice(0, 7) + '"]'); if (mb) mb.click(); } }, ds); await sleep(200); await p.click('#days [data-d="' + ds + '"]'); await sleep(300); };
   console.log('① 오늘(재실 청소 요일): 1405 가 퇴실이면 빨간 줄 → 「바로 맞추기」');
   ok(/🏨 장기 투숙 확인: 1405 총지배인 객실 — 재실 청소\(2\)이어야 하는데 지금 퇴실/.test(await p.innerText('#main')), '빨간 줄 「🏨 장기 투숙 확인 … 지금 퇴실」');
   ok(/🏨 총지배인 객실 · 재실/.test(await (await cell('1405')).innerText()), '격자 1405 🏨 · 재실');

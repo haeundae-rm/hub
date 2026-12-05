@@ -49,7 +49,7 @@ const asp = p => p.innerText('#asp');
 (async () => {
   const b = await chromium.launch(); const p = await open(b);
   const T3 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 3 * 864e5).toISOString().slice(0, 10);
-  const goDay = async ds => { await p.evaluate(ds => { const mb = document.querySelector('[data-mon="' + ds.slice(0, 7) + '"]'); if (mb && !mb.classList.contains('on')) mb.click(); }, ds); await sleep(200); await p.click('#days [data-d="' + ds + '"]'); await sleep(300); };
+  const goDay = async ds => { await p.evaluate(ds => { if (!document.querySelector('#days [data-d^="' + ds.slice(0, 7) + '"]')) { document.querySelector('[data-mtog]').click(); const mb = document.querySelector('[data-mon="' + ds.slice(0, 7) + '"]'); if (mb) mb.click(); } }, ds); await sleep(200); await p.click('#days [data-d="' + ds + '"]'); await sleep(300); };
   const ci = async r => p.evaluate(r => [...document.querySelectorAll('.c[data-i]')].find(e => e.querySelector('.no').textContent.trim().startsWith(r)).dataset.i, r);
   await goDay(T1);
   const n = await p.locator('.cards.pre .card.pre').count(), s1 = (await p.innerText('.cards.pre .presum')).replace(/\s+/g, ' ');
