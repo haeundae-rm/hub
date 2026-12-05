@@ -71,7 +71,7 @@ label.f>span{display:block;margin:0 0 3px}
 .row .it b{display:block;font-size:16px}.row .it span{font-size:12px;color:var(--muted)}
 .row .ac{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .badge{display:inline-block;font-style:normal;font-size:11px;font-weight:800;border-radius:99px;padding:1px 8px;background:var(--tile);color:var(--muted);margin-right:4px}
-.badge.v{background:var(--warn);color:#fff}.badge.f{background:var(--ok-soft);color:var(--ok)}.badge.b{background:var(--wait-soft);color:var(--wait)}.badge.app{background:#EEF3FB;color:var(--brand)}
+.badge.v{background:var(--warn);color:#fff}.badge.c{background:#E6F0FF;color:#1D4ED8}.badge.f{background:var(--ok-soft);color:var(--ok)}.badge.b{background:var(--wait-soft);color:var(--wait)}.badge.app{background:#EEF3FB;color:var(--brand)}
 .chk{min-width:64px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:800;cursor:pointer}
 .chk[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
 .act{font-size:12px;font-weight:800;color:var(--brand)}.act.done{color:var(--ok)}
@@ -84,6 +84,8 @@ label.f>span{display:block;margin:0 0 3px}
 .add{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:900;cursor:pointer}
 .ck2{display:flex;align-items:center;gap:8px;font-weight:800}.ck2 input{width:22px;height:22px}
 .sec2{font-size:14px;font-weight:900;margin:4px 0 0}
+/* 12/5 🏷 경찰 인계 / 사전 연락 */
+.grade{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:#FAFBFD}.grade .ck2{align-items:flex-start;flex-wrap:wrap}.grade .ck2 small{flex-basis:100%;margin-left:30px;font-weight:600;color:var(--muted);font-size:12px}.grade .note{margin:0;font-size:12px}
 
 /* 12/4 🔍 찾기 */
 .fbox{display:flex;gap:8px}.fbox input{flex:1;font-size:16px;min-height:48px}.fbox .add{min-height:48px;padding:0 18px}
@@ -111,6 +113,6 @@ label.f>span{display:block;margin:0 0 3px}
 <header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>🧳 습득물 관리대장<small id="who"></small></h1></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <div id="sheet"></div>
-<script type="module" src="./lost.js?v=2026.12.04-1"></script>
+<script type="module" src="./lost.js?v=2026.12.05-7"></script>
 </body>
 </html>

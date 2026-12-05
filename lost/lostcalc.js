@@ -1,9 +1,13 @@
 // 🧳 습득물 관리대장 셈 (2026-11-22) — 화면 · 서버 함수 · 시험이 같이 씀 (Firebase 없음)
 // 대장 한 줄 = lost/{id} { date, no, room, item, cat, police, place, note, by, src('app'|'hub'), chk, act, actDay, actBy, memo, clientAt, at }
 // 규칙 (소장님 11/22): 귀중품 · 카드 · 신분증 → 찾아가지 않으면 경찰 인계 / 그 밖은 한 달 보관 뒤 폐기
+// 12/5 소장님 분류 기준 (lostgrade.js): 🚨 경찰 인계(police, 귀중품) / 📞 사전 연락 필요(call) — 외투 · 명품 옷 · 누가 봐도 고가
+//   call: true/false = 사람이 정함(허브 저장 · 메이드 접수), 없으면(옛 줄) 기준으로 제안. [고객 연락] 조치를 고르면 연락 대기에서 빠짐
+import { grade } from './lostgrade.js?v=2026.12.05-7';
+export { grade };
 export const CATS = ['의류', '잡화', '귀중품', '파손주의', '음식', '기타'];
 export const DONE = ['F/D', '택배', '직접인계', '폐기', '경찰 인계'];            // 조치 완료 (엑셀 대장 '설정' 시트와 같은 뜻 + 경찰 인계)
-export const KEEP = ['고객요청', '직원요청', '귀중품 보관함', '습득물 냉장고', '파손주의 보관함'];   // 완료 아님 — 처리 대기에 남음 (12/2 고객요청 · 직원요청 추가)
+export const KEEP = ['고객 연락', '고객요청', '직원요청', '귀중품 보관함', '습득물 냉장고', '파손주의 보관함'];   // 완료 아님 — 처리 대기에 남음 (12/2 고객요청 · 직원요청 추가)
 export const ACTS = DONE.concat(KEEP);
 export const DISPOSE_DAYS = 30;
 
@@ -17,14 +21,19 @@ export const actToggle = (act, a) => { const L = actList(act); const i = L.index
 export const hasDone = act => actList(act).some(a => DONE.indexOf(a) >= 0);
 export const isDone = x => hasDone(x.act);
 export const isValuable = x => x.cat === '귀중품' || !!x.police;
+/** 📞 사전 연락 필요 품목 (경찰 인계 품목은 아님) */
+export const isCall = x => !!x && !isValuable(x) && (x.call === true || (x.call == null && ((x.ai && x.ai.call === true) || grade(x).g === 'call')));
+/** 고객에게 연락했거나 고객이 먼저 찾음 */
+export const called = x => actList(x).some(a => a === '고객 연락' || a === '고객요청');
 const tOf = x => Number(x.clientAt) || Number(x.at) || 0;
 export const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : tOf(a) - tOf(b));
 
-/** 처리할 것: 폐기 대상(30일 지난 일반 물품) · 경찰 인계 대기(귀중품) · 확인 안 함(오늘 · 어제) */
+/** 처리할 것: 폐기 대상(30일 지난 일반 물품) · 경찰 인계 대기(귀중품) · 고객 연락 대기 · 확인 안 함(오늘 · 어제) */
 export function todo(list, today) {
   const L = (list || []).filter(x => x && x.date && !isDone(x));
   return {
-    dispose: L.filter(x => !isValuable(x) && x.cat !== '음식' && ageDays(x, today) >= DISPOSE_DAYS).sort(byTime),
+    dispose: L.filter(x => !isValuable(x) && x.cat !== '음식' && !(isCall(x) && !called(x)) && ageDays(x, today) >= DISPOSE_DAYS).sort(byTime),   // 연락 대기인 것은 연락부터
+    call: L.filter(x => isCall(x) && !called(x)).sort(byTime),
     food: L.filter(x => x.cat === '음식' && ageDays(x, today) >= 3).sort(byTime),   // 음식은 오래 두지 않게 (3일)
     police: L.filter(x => isValuable(x)).sort(byTime),
     unchecked: (list || []).filter(x => x && !x.chk && ageDays(x, today) <= 1).sort(byTime)
@@ -40,7 +49,7 @@ export function excel(list, ym) {
   const L = (list || []).filter(x => x && x.date && x.date.slice(0, 7) === ym).sort(byTime);
   const H = ['발견일', '객실 번호', '습득물 내용', '분류', '확인', '조치 내용', '조치일', '특이사항', '접수'];
   const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8));
-  const row = x => [md(x.date), x.room, x.item, x.cat, x.chk ? 1 : '', x.act, x.actDay ? md(x.actDay) : '', [x.note, x.memo].filter(Boolean).join(' / '), x.src === 'app' ? x.by + ' (앱)' : (x.by || '수기')]
+  const row = x => [md(x.date), x.room, x.item, x.cat + (x.police ? ' · 경찰 인계' : isCall(x) ? ' · 사전 연락' : ''), x.chk ? 1 : '', x.act, x.actDay ? md(x.actDay) : '', [x.note, x.memo].filter(Boolean).join(' / '), x.src === 'app' ? x.by + ' (앱)' : (x.by || '수기')]
     .map((v, i) => ({ v: v == null ? '' : v, s: i === 2 || i === 7 ? 'wrap' : 'cell' }));
   const title = Number(ym.slice(0, 4)) + '년 ' + Number(ym.slice(5)) + '월';
   const V = valuables(L, ym), open = V.filter(x => !isDone(x)).length;
@@ -136,7 +145,7 @@ export function parseQ(q) {
   });
   return R;
 }
-const textOf = x => norm([x.item, x.cat, x.note, x.memo, x.act, x.by, x.ai && x.ai.item, x.room, x.police ? '경찰' : ''].join(' '));
+const textOf = x => norm([x.item, x.cat, x.note, x.memo, x.act, x.by, x.ai && x.ai.item, x.room, x.police ? '경찰' : '', isCall(x) ? '연락' : ''].join(' '));
 const floorOf = r => /^\d{3,4}$/.test(r || '') ? String(Number(String(r).slice(0, -2))) : '';
 /**
  * 찾기: list 중 기간(from~to, 'YYYY-MM-DD', 빈 칸 = 끝없음) · 상태(st: ''|'open'|'done') 안에서
