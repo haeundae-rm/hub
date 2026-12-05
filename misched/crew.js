@@ -12,12 +12,16 @@ export async function isCrew(u) {
   if (!u || !u.anon) return false;
   try { const c = await DB.get('misched_crew/' + u.uid); return !!(c && c.code); } catch (e) { return false; }   // 4자리가 바뀌면 규칙이 읽기를 막음 → false
 }
-// 4자리로 들어가기 → true / '틀림' / '인터넷'
+// 4자리로 들어가기 → true / '틀림' / '인터넷' / '관리자'(이 기기는 관리자 계정으로 들어와 있음 — 익명으로 바꾸지 않음)
 export async function join(code) {
   code = String(code || '').replace(/\D/g, '');
   if (!/^\d{4}$/.test(code)) return '틀림';
+  // 12/5: 이미 관리자 계정(소장 · 부소장 · 하우스키퍼 등)으로 들어와 있는 기기면 익명으로 바꾸지 않음
+  //   (같은 사이트라 로그인이 하나뿐 → 익명으로 들어가면 같은 기기의 허브 관리자 로그인이 풀리고 허브가 permission-denied)
+  const cur = await new Promise(res => { let done = false; DB.onUser(u => { if (!done) { done = true; res(u); } }); });
+  if (cur && !cur.anon) return '관리자';
   try {
-    const c = await DB.signInAnon();
+    const c = cur && cur.anon ? { user: { uid: cur.uid } } : await DB.signInAnon();
     const uid = c && c.user ? c.user.uid : await uidNow();
     await DB.set('misched_crew/' + uid, { code, at: Date.now() });
     return true;

@@ -1,6 +1,6 @@
 // hub/cs/cs.js — 👥 미화 · 사우나 근무자 앱 첫 화면 (12/5 소장님: 별도 앱 · 공통 4자리)
 import * as DB from '../../rm/app/store.js';
-import * as CR from '../misched/crew.js?v=2026.12.05-22';
+import * as CR from '../misched/crew.js?v=2026.12.05-26';
 
 const $ = id => document.getElementById(id);
 document.getElementById('crewCss').textContent = CR.CREW_CSS;
@@ -34,7 +34,7 @@ async function go() {
   const r = await CR.join(v);
   st.busy = false;
   if (r === true) { drawMenu(); return; }
-  st.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawIn();
+  st.err = r === '관리자' ? '이 기기는 관리자 계정으로 들어와 있어요. 새로 고침하면 그대로 열려요.' : r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 관리자에게 문의해 주세요.'; drawIn();
 }
 // 12/5: 앱 범위가 cs/ 뿐이라 ../misched/ 로 옮겨 가면 휴대폰이 주소창을 띄움 → 같은 화면 안에 겹쳐 띄우고, 뒤로가기 · ‹ 로 닫음
 function openFr(href) {
