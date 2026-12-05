@@ -294,7 +294,7 @@ function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; if (S.red
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
 // 이름 옆: 사우나는 직무(캐셔 · 남탕 · 여탕), 미화는 조 제목줄이 있어 이름만
-const roleTag = r => (S.part === 'sauna' && r.grp ? `<span class="job j-${esc(r.grp)}">${esc(r.grp)}</span>` : '') + (r.alba ? '<span class="job j-alba">알바</span>' : '');
+const roleTag = r => (S.part === 'sauna' && r.grp ? `<span class="job j-${esc(r.grp)}">${esc(r.grp)}</span>` : '') + (r.alba ? '<span class="job j-alba">단기</span>' : '');
 // 12/5 소장님: 사우나 A · B · C 색 따로 (미화는 그대로)
 const cc = c => !c ? 'e' : C.isWork(S.part, c) ? (S.part === 'sauna' ? 'k-' + esc(c) : '') : 'c-' + esc(c);
 const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무', '/': '휴무' };
@@ -334,7 +334,7 @@ function personDlg(r) {
     <label>이름</label><input type="text" id="pName" value="${esc(r.name)}" maxlength="12" autocomplete="off">
     ${P0.grps.length ? `<label>${P0.gl}</label><select id="pGrp"><option value="">(없음)</option>${P0.grps.concat(r.grp && !P0.grps.includes(r.grp) ? [r.grp] : []).map(g => `<option ${g === r.grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}
     <label>할 수 있는 근무조 (여러 개 가능 · 처음 고른 것 = 평소 근무)</label><div id="pBase">${chipsHtml(C.canDo(r.base), false)}</div><p id="pBaseNow" style="margin:6px 0 0;font-weight:800;color:var(--ink)">${baseWord(C.canDo(r.base))}</p>
-    ${P0.blank ? `<label class="chk"><input type="checkbox" id="pAlba" ${r.alba ? 'checked' : ''}><span><b>아르바이트 · 기본 휴무</b><small>켜면 이 달 빈칸이 모두 휴무(회색)로 깔려요. 출근하는 날만 눌러 근무조를 넣으면 돼요. 이미 적힌 칸은 그대로예요.</small></span></label>` : ''}
+    ${P0.blank ? `<label class="chk"><input type="checkbox" id="pAlba" ${r.alba ? 'checked' : ''}><span><b>단기 근무 · 기본 휴무</b><small>켜면 이 달 빈칸이 모두 휴무(회색)로 깔려요. 출근하는 날만 눌러 근무조를 넣으면 돼요. 이미 적힌 칸은 그대로예요.</small></span></label>` : ''}
     <div class="btns">${isNew ? '' : '<button class="dan" data-del="1">명단에서 빼기</button>'}<button data-x="1">닫기</button><button class="pri" data-ok="1">${isNew ? '넣기' : '저장'}</button></div>`);
   setTimeout(() => { const i = $('pName'); if (i && isNew) i.focus(); }, 50);
   let bsel = String(r.base || P0.base).split('+').filter(Boolean);
