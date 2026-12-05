@@ -57,9 +57,15 @@ main{max-width:1440px;margin:0 auto;padding:12px 12px 140px}
 .d em{display:block;font-style:normal;font-size:19px;line-height:1.35}.d em.m{font-size:14px;letter-spacing:-.5px;line-height:1.9}
 .d.sat i{color:#2f6fd0}.d.sun i,.d.hol i{color:#c0392b}
 .d.x{visibility:hidden}
-.c-주,.c-\/{background:#CFE0F5!important;border-color:#7FA6DA!important;color:#1F4E8C}
+.c-주{background:#FBD5DA!important;border-color:#E58A98!important;color:#A32638}
+.c-\/{background:#CFE0F5!important;border-color:#7FA6DA!important;color:#1F4E8C}
 .c-연{background:#C6E7B4!important;border-color:#86C26A!important;color:#2E6B1E}
-.c-공,.c-대휴{background:#FDE2C8!important;border-color:#F2A766!important;color:#9A3412}
+.c-공{background:#CFE0F5!important;border-color:#5B8FD6!important;color:#1F4E8C}
+.c-대휴{background:#FDE2C8!important;border-color:#F2A766!important;color:#9A3412}
+.brush{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}
+.brush button{min-height:56px;border-radius:12px;border:2px solid;font-weight:900;font-size:20px;line-height:1.1;opacity:.55}
+.brush button small{display:block;font-size:12.5px;font-weight:700}
+.brush button.on{opacity:1;box-shadow:0 0 0 3px var(--navy)}
 .c-병가,.c-퇴사{background:#E5E7EB!important;color:#374151}
 .c-교육,.c-교A,.c-교B,.c-교C{background:#C9ECEF!important;color:#0F6670}
 .d.chg{box-shadow:0 0 0 3px #F59E0B}
@@ -121,6 +127,6 @@ body.wide main{padding-bottom:40px}
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2026.12.05-4"></script>
+<script type="module" src="app.js?v=2026.12.05-11"></script>
 </body>
 </html>

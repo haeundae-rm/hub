@@ -7,7 +7,7 @@
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-3';
+import * as C from './core.js?v=2026.12.05-11';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +30,7 @@ const q = new URLSearchParams(location.search);
 const S = {
   role: null, part: PARTS[q.get('p')] ? q.get('p') : (localStorage.getItem('misched_part') || 'mihwa'),
   ym: todayYmd().slice(0, 7), wi: 0, doc: null, prev: null, loaded: false,
-  mode: 'rest', view: '', undo: [], chg: {}, saveT: 0, tab: 'view'
+  mode: 'rest', brush: '주', view: '', undo: [], chg: {}, saveT: 0, tab: 'view'
 };
 if (!PARTS[S.part]) S.part = 'mihwa';
 const P = () => PARTS[S.part];
@@ -109,8 +109,10 @@ function weekHtml(D, ro) {
   else h += '<div class="acts"><button data-copy="1">📋 지난주 그대로</button><button data-undo="1" ' + (S.undo.length ? '' : 'disabled') + '>↶ 되돌리기</button></div>';
   if (!ro) h += `<div class="mode"><button data-mode="rest" class="${S.mode === 'rest' ? 'on' : ''}">쉬는 날 넣기</button><button data-mode="pick" class="${S.mode === 'pick' ? 'on' : ''}">다른 글자 고르기</button></div>`;
   if (!ro) h += S.mode === 'rest'
-    ? `<p class="hint">쉬는 날만 누르세요. ${S.part === 'mihwa' ? '한 번 = <b class="r">주</b>(주휴) · 두 번 = <b class="y">연</b>(연차) · 세 번 = 다시 근무' : '한 번 = <b class="r">/</b>(휴무) · 두 번 = 다시 근무'}</p>`
-    : '<p class="hint">칸을 누르면 글자를 고를 수 있어요 (근무조 · 공휴 · 대휴 · 병가 · 교육 등).</p>';
+    ? (S.part === 'mihwa'
+      ? `<div class="brush">${P().rest.map(k => `<button data-brush="${k}" class="c-${k} ${S.brush === k ? 'on' : ''}"><b>${k}</b><small>${REST_T[k]}</small></button>`).join('')}</div><p class="hint">위에서 글자를 고르고 쉬는 날 칸을 누르세요. 같은 칸을 한 번 더 누르면 다시 근무.</p>`
+      : '<p class="hint">쉬는 날만 누르세요. 한 번 = <b class="r">/</b>(휴무) · 두 번 = 다시 근무</p>')
+    : '<p class="hint">칸을 누르면 글자를 고를 수 있어요 (근무조 여러 개 · 병가 · 교육 등).</p>';
   const cells = r => {
     let o = '';
     const lead = (wdOf(S.ym, w.from) + 6) % 7;   // 월=0
@@ -188,6 +190,7 @@ function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="d
 function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
+const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무' };
 const joinCodes = sel => C.KINDS[S.part].codes.filter(c => sel.includes(c)).join('+');
 function chipsHtml(sel, withRest) {
   const codes = C.KINDS[S.part].codes.filter(c => c && (withRest || C.isWork(S.part, c)) && (withRest || !/^교|교육|퇴사/.test(c)));
@@ -257,6 +260,7 @@ document.addEventListener('click', e => {
   if (ds.mon) { S.ym = C.shiftYm(S.ym, +ds.mon); load(); return; }
   if (ds.wi) { S.wi = +ds.wi; S.chg = {}; draw(); return; }
   if (ds.mode) { S.mode = ds.mode; draw(); return; }
+  if (ds.brush) { S.brush = ds.brush; draw(); return; }
   if (ds.view) { S.view = ds.view; localStorage.setItem('misched_view', S.view); draw(); return; }
   if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
   if (ds.undo) { undo(); return; }
@@ -278,7 +282,7 @@ document.addEventListener('click', e => {
   if (ds.r && ds.d && editing()) {
     const r = S.doc.rows.find(x => x.id === ds.r), d = +ds.d; if (!r) return;
     if (S.mode === 'pick' || isWide()) { pickDlg(r, d); return; }
-    const nx = C.cycle(S.part, r.base, r.v[d - 1]);
+    const nx = C.cycle(S.part, r.base, r.v[d - 1], S.brush);
     change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = nx; }, true); S.chg[r.id + '|' + d] = 1; draw();
   }
 });

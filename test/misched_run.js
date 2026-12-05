@@ -55,16 +55,22 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   ok(D.rows.every((r, i) => r.v.every((c, d) => (wdOf(d + 1) === (i % 6) + 1 ? c === '주' : c === BASES[i]))), '주휴 요일 이어감 · 나머지는 기본 근무조 (연차는 안 이어감)');
   ok(await p.$$eval('.p', x => x.length) === 6 && await p.$$eval('.wchips button', x => x.length) === 5, '사람 카드 6 · 12월 5주');
   ok(/1주/.test(await p.innerText('.wchips button.on')), '오늘(12/5)이 든 1주 먼저');
-  console.log('② 칸 톡: A → 주 → 연 → A');
+  console.log('② 쉬는 글자 고르고 칸 톡: 주 · 연 · 공 · 대휴');
   await p.click('.wchips [data-wi="1"]'); await sleep(200);
-  const sel = '.p:nth-of-type(1) [data-d="9"]';
-  const tap = async () => { await p.click('[data-r="' + D.rows[0].id + '"][data-d="9"]'); await sleep(150); };
-  await tap(); ok((await p.innerText('[data-r="' + D.rows[0].id + '"][data-d="9"] em')) === '주', '한 번 = 주');
-  await tap(); ok((await p.innerText('[data-r="' + D.rows[0].id + '"][data-d="9"] em')) === '연', '두 번 = 연');
+  const cell = '[data-r="' + D.rows[0].id + '"][data-d="9"]';
+  const tap = async () => { await p.click(cell); await sleep(150); };
+  const now = () => p.innerText(cell + ' em');
+  ok(await p.$$eval('.brush button', x => x.map(b => b.querySelector('b').textContent).join()) === '주,연,공,대휴', '쉬는 글자 4개 (주 연 공 대휴)');
+  await tap(); ok(await now() === '주', '기본 = 주');
+  await p.click('[data-brush="공"]'); await tap(); ok(await now() === '공', '공 고르고 톡 = 공 (주 → 공)');
+  ok(await p.$eval(cell, e => getComputedStyle(e).backgroundColor) === 'rgb(207, 224, 245)', '공 = 파란색');
+  await p.click('[data-brush="대휴"]'); await tap(); ok(await now() === '대휴', '대휴 톡');
+  ok(await p.$eval(cell, e => getComputedStyle(e).backgroundColor) === 'rgb(253, 226, 200)', '대휴 = 주황색');
+  await p.click('[data-brush="연"]'); await tap(); ok(await now() === '연', '연 톡');
   await p.screenshot({ path: path.join(OUT, '1_주별_폰.png'), fullPage: false });
   await tap(); await sleep(900);
-  D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[0].v[8] === 'A' && D.updBy === '반장', '세 번 = 다시 A · 저장됨 (반장)');
-  await tap(); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[0].v[8] === '주', '주 저장');
+  D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[0].v[8] === 'A' && D.updBy === '반장', '같은 글자 한 번 더 = 다시 A · 저장됨 (반장)');
+  await p.click('[data-brush="주"]'); await tap(); await sleep(900); D = await doc(p, 'misched/mihwa_2026-12'); ok(D.rows[0].v[8] === '주', '주 저장');
   console.log('③ 다른 글자 고르기 · 지난주 그대로');
   await p.click('[data-mode="pick"]'); await p.click('[data-r="' + D.rows[1].id + '"][data-d="10"]'); await p.waitForSelector('.codes');
   await p.screenshot({ path: path.join(OUT, '2_글자고르기_폰.png') });
@@ -117,6 +123,20 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
     }
     await q.screenshot({ path: path.join(OUT, '5_PC_' + w + '.png') });
     ok(!q.errs.length, w + ' 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
+  }
+  for (const w of [1000, 1093, 1288, 1440]) {
+    const q = await page(b, { viewport: { width: w, height: 760 } }, 'boss', 'hub/misched/?p=mihwa');
+    await q.waitForSelector('[data-new]', { timeout: 5000 }); await q.click('[data-new]');
+    await q.waitForSelector('table.g', { timeout: 5000 }).catch(() => {}); await sleep(300);
+    const ov = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const th = await q.$$eval('table.g thead th', x => x.slice(-4).map(t => t.textContent).join());
+    ok(th === '주,연,공,대휴' && ov <= 0, w + 'px 미화 한 달 표 · 합계 칸 주 연 공 대휴 · 가로 넘침 없음 (' + ov + ')');
+    if (w === 1288) {
+      await q.click('td.c[data-d="3"]'); await q.click('.codes [data-c="공"]'); await sleep(200);
+      await q.click('td.c[data-d="4"]'); await q.click('.codes [data-c="대휴"]'); await sleep(200);
+    }
+    await q.screenshot({ path: path.join(OUT, '5c_PC_미화_' + w + '.png') });
+    ok(!q.errs.length, w + ' 미화 오류 없음 ' + q.errs.join(' | ')); await q.context().close();
   }
   console.log('⑦ 허브 첫 화면 버튼');
   const h = await page(b, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, 'boss', 'hub/');

@@ -5,7 +5,7 @@ import { KINDS, nDays, wdOf, isHol, norm } from '../handatt.js?v=2026.12.05-8';
 export { KINDS, nDays, wdOf, isHol, norm };
 
 export const PARTS = {
-  mihwa: { t: '미화', ic: '🧹', base: 'A', rest: ['주', '연'], grps: ['외부조', '내부조', '객실', '지원', '로비조', '공조'] },
+  mihwa: { t: '미화', ic: '🧹', base: 'A', rest: ['주', '연', '공', '대휴'], grps: ['외부조', '내부조', '객실', '지원', '로비조', '공조'] },
   sauna: { t: '사우나', ic: '🧖', base: 'A', rest: ['/'], grps: [] }
 };
 export const WD = '일월화수목금토';
@@ -15,11 +15,11 @@ export const isWork = (part, c) => !!c && !isRest(part, c);
 export const shiftYm = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 let seq = 0; export const newId = () => 'p' + Date.now().toString(36) + (seq++).toString(36);
 
-// 누를 때마다: 근무 → 쉬는 글자 1 → (2) → 다시 근무 (미화 A→주→연→A · 사우나 A→/→A)
-export function cycle(part, base, cur) {
-  const R = PARTS[part].rest, i = R.indexOf(cur);
-  if (i < 0) return R[0];
-  return i + 1 < R.length ? R[i + 1] : (base || PARTS[part].base);
+// 쉬는 날 넣기: 고른 글자(brush)로 칸을 누르면 그 글자 · 같은 글자를 또 누르면 다시 근무 (사우나는 / 하나)
+// 12/5 소장님: 미화 쉬는 글자 주 · 연 · 공 · 대휴 넷
+export function cycle(part, base, cur, brush) {
+  const R = PARTS[part].rest, b = R.includes(brush) ? brush : R[0];
+  return cur === b ? (base || PARTS[part].base) : b;
 }
 
 // 월요일 시작 주 (달 안쪽만): [{ from, to }] (1부터)
