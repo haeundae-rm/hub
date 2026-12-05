@@ -72,6 +72,16 @@ const seed = () => Object.assign({}, SEED, { 'misched/sauna_2026-12': JSON.parse
   const gb = await h.$$eval('.d.c-\\/', x => x.map(e => getComputedStyle(e).backgroundColor));
   ok(gb.length && gb.every(c => c === 'rgb(166, 166, 166)'), '휴무 칸 = 진한 회색 (하우스키퍼 근무표와 같은 색) ' + gb.length + '칸');
   await h.screenshot({ path: path.join(OUT, '5_휴대폰_편성.png') });
+  // 12/5 소장님: 캐셔 빈칸 누르면 A · B 맨 위, 쉬는 날 · 기타 맨 아래
+  await h.evaluate(() => scrollTo(0, 0));
+  await h.click('[data-r="s1"][data-d="2"]'); await h.waitForSelector('.dlg .codes');
+  const heads = await h.$$eval('.dlg .pkh', x => x.map(e => e.innerText)), firstRow = await h.$$eval('.dlg .codes.mine button', x => x.map(e => e.dataset.c));
+  ok(firstRow[0] === 'A' && firstRow[1] === 'B' && /캐셔/.test(heads[0]) && /쉬는 날/.test(heads[heads.length - 1]), '캐셔 카드: A · B 맨 위, 쉬는 날 · 기타 맨 아래 (' + heads.join(' / ') + ')');
+  await h.screenshot({ path: path.join(OUT, '7_캐셔_카드_폰.png') }); await h.click('.dlg [data-x]');
+  await h.click('[data-r="s2"][data-d="2"]'); await h.waitForSelector('.dlg .codes');
+  { const hh = await h.$$eval('.dlg .pkh', x => x.map(e => e.innerText)); ok(/쉬는 날/.test(hh[hh.length - 1]) && !/쉬는 날/.test(hh[0]), '남탕 카드도 근무조 위 · 쉬는 날 맨 아래 (' + hh.join(' / ') + ')'); }
+  await h.screenshot({ path: path.join(OUT, '8_남탕_카드_폰.png') });
+  await h.click('.dlg [data-x]');
   await h.context().close();
   const pb = await page(b, PH, 'boss', 'hub/misched/?p=sauna', seed());
   await pb.click('[data-tab="edit"]'); await sleep(400);
