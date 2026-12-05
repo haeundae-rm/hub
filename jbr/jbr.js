@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.04-17';
+const VER = '2026.12.05-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -377,10 +377,10 @@ if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FRO
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
 window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 // 🛬 타입별 도착 예정 (12/4 소장님): 오전 오더테이커가 한화 전산 보고 타입별 도착 예정 수를 넣음 → 정비보고서 위 띠에 타입별 부족 수
-//   meta/arrive { d:{ 'YYYY-MM-DD': { s:'FAQ:52,FOR:62', at, by } } } (규칙 meta/* 관리자 쓰기 그대로 · jbr/ 날 문서는 안 건드림 → 서버 연동 영향 없음)
+//   meta/arrive { d:{ 'YYYY-MM-DD': { s:'FAQ:64/4/11,FOR:83/29/10' (도착/공실/지시, 12/5), b:'넣을 때 이미 완료였던 방들', at, by } } } (규칙 meta/* 관리자 쓰기 그대로 · jbr/ 날 문서는 안 건드림 → 서버 연동 영향 없음)
 let ARR = {};
 if (window.JBR) { window.JBR.arr = ds => ARR[ds] || null;
-  window.JBR.arrSave = (ds, s) => { const v = { s: String(s).slice(0, 400), at: Date.now(), by: by() }; ARR = Object.assign({}, ARR, { [ds]: v }); track(S.merge('meta/arrive', { d: { [ds]: v } })); if (window.JBR.redraw) window.JBR.redraw(); }; }
+  window.JBR.arrSave = (ds, s, b) => { const v = { s: String(s).slice(0, 600), b: String(b || '').slice(0, 4000), at: Date.now(), by: by() }; ARR = Object.assign({}, ARR, { [ds]: v }); track(S.merge('meta/arrive', { d: { [ds]: v } })); if (window.JBR.redraw) window.JBR.redraw(); }; }
 window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
 window.addEventListener('beforeunload', e => { if (sv.pend) { e.preventDefault(); e.returnValue = ''; } });
 
