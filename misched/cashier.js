@@ -3,7 +3,7 @@
 //   숙지 사항: 주 1회 휴무 필수 (주마다 점검) · 확정 뒤 바꾸면 「변경 요청」으로 다시 확정 (확정본은 그대로 보임)
 // 로그인 = 미화 · 사우나 스케줄과 같은 기존 계정. 「확정 휴무 보기」 누구나 · 「신청 · 편집」 = 캐셔 4자리 (pin.js 'cashier' → misched/pin_cashier)
 // 저장: misched/cashier_{YYYY-MM} = { names, off: { 0: [일], 1: [일] }, memo, st: draft|sub|rev|ok|chg, sub, rev, conf, pub, log }
-import * as CR from './crew.js?v=2026.12.05-20';
+import * as CR from './crew.js?v=2026.12.05-22';
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import { nDays, wdOf, isHol } from '../handatt.js?v=2026.12.05-8';
@@ -235,6 +235,8 @@ async function doLogin() {
   login.busy = false;
 }
 $('logout').onclick = async () => { if (confirm('나갈까요?')) await DB.signOut(); };
+// 12/5: 근무자 앱(cs/) 안에 겹쳐 열렸으면 ‹ = 겹친 화면 닫기
+if (window.parent !== window) document.querySelector('.back').addEventListener('click', e => { e.preventDefault(); try { parent.postMessage('cs-close', location.origin); } catch (er) { location.href = '../cs/'; } });
 function enter(role) {
   S.role = role; $('logout').hidden = !!role.crew;
   if (role.crew || new URLSearchParams(location.search).get('from') === 'cs') document.querySelector('.back').href = '../cs/';
