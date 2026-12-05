@@ -295,7 +295,9 @@ function weekHtml() {
     for (let d = 0; d < 7; d++) {
       const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
       const ax = C.actDiff(w, r, d);   // 12/5 정비보고서 실제와 다름
-      h += `<td class="c ${st ? 'st-' + st : ''} ${OFF.includes(st) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${ax ? ` title="정비보고서: ${ax === 'plus' ? '실제로 출근함 (스케줄은 휴무)' : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈"` : ''}><span class="s">${esc(st)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? '추가 출근' : '추가 휴무'}</i>` : ''}</td>`;
+      // 추가 출근 칸은 출근 칸처럼 보이게 (휴무 색 · 글자 없앰, 유닛은 그대로) — 스케줄 원래 값은 저장된 그대로, 칸에 마우스를 올리면 보임
+      const sh = ax === 'plus' ? '' : st, tip = ax ? ` title="정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${esc(st || '유닛 없음')})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈"` : '';
+      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? '추가 출근' : '추가 휴무'}</i>` : ''}</td>`;
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
