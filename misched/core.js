@@ -5,8 +5,8 @@ import { KINDS, nDays, wdOf, isHol, norm } from '../handatt.js?v=2026.12.05-8';
 export { KINDS, nDays, wdOf, isHol, norm };
 
 export const PARTS = {
-  mihwa: { t: '미화', ic: '🧹', base: 'A', rest: ['주', '연', '공', '대휴'], grps: ['외부조', '내부조', '객실', '지원', '로비조', '공조'] },
-  sauna: { t: '사우나', ic: '🧖', base: 'A', rest: ['/'], grps: [] }
+  mihwa: { t: '미화', ic: '🧹', base: 'A', rest: ['주', '연', '공', '대휴'], grps: ['외부조', '내부조', '객실', '지원', '로비조', '공조'], gl: '조' },
+  sauna: { t: '사우나', ic: '🧖', base: 'A', rest: ['/'], grps: ['캐셔', '남탕', '여탕'], gl: '직무' }
 };
 export const WD = '일월화수목금토';
 export const workCodes = part => KINDS[part].codes.filter(c => c && !KINDS[part].rest.includes(c) && !/^교/.test(c) && c !== '교육');
@@ -19,7 +19,7 @@ let seq = 0; export const newId = () => 'p' + Date.now().toString(36) + (seq++).
 // 12/5 소장님: 미화 쉬는 글자 주 · 연 · 공 · 대휴 넷
 export function cycle(part, base, cur, brush) {
   const R = PARTS[part].rest, b = R.includes(brush) ? brush : R[0];
-  return cur === b ? (base || PARTS[part].base) : b;
+  return cur === b ? mainOf(part, base) : b;
 }
 
 // 월요일 시작 주 (달 안쪽만): [{ from, to }] (1부터)
@@ -30,10 +30,13 @@ export function weeksOf(ym) {
 }
 export const weekOfDay = (ym, d) => weeksOf(ym).findIndex(w => w.from <= d && d <= w.to);
 
+// 기본 근무조 「A+C」 = A 또는 C 를 할 수 있는 분 (12/5 소장님: A 와 C 를 같이가 아니라 둘 중 하나). 첫 글자 = 평소 근무
+export const mainOf = (part, b) => String(b || '').split('+').filter(Boolean)[0] || PARTS[part].base;
+export const canDo = b => String(b || '').split('+').filter(Boolean);
 export function emptyDoc(part, ym) { return { part, ym, rows: [], min: null, sent: null }; }
 export function newRow(part, ym, o = {}) {
-  const base = o.base || PARTS[part].base;
-  return { id: newId(), name: o.name || '', grp: o.grp || '', base, v: Array.from({ length: nDays(ym) }, (_, i) => (o.v && o.v[i]) || base) };
+  const base = o.base || PARTS[part].base, m = mainOf(part, base);
+  return { id: newId(), name: o.name || '', grp: o.grp || '', base, v: Array.from({ length: nDays(ym) }, (_, i) => (o.v && o.v[i]) || m) };
 }
 
 // 새 달: 지난달 사람 · 조 · 기본 근무 그대로 + 지난달 마지막 7일의 요일별 글자를 이어 감 (주휴 요일이 같게)
@@ -46,7 +49,7 @@ export function newMonth(part, ym, prev) {
     if (!r.name || (r.v || []).includes('퇴사')) return;
     const byWd = {};
     for (let d = Math.max(1, pn - 6); d <= pn; d++) byWd[wdOf(prev.ym, d)] = r.v[d - 1];
-    const v = Array.from({ length: nd }, (_, i) => { const c = byWd[wdOf(ym, i + 1)]; return c === '주' || c === '/' ? c : r.base || PARTS[part].base; });
+    const v = Array.from({ length: nd }, (_, i) => { const c = byWd[wdOf(ym, i + 1)]; return c === '주' || c === '/' ? c : mainOf(part, r.base); });
     D.rows.push({ id: newId(), name: r.name, grp: r.grp || '', base: r.base || PARTS[part].base, v });
   });
   return D;

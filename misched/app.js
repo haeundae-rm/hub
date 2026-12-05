@@ -107,7 +107,7 @@ function weekHtml(D, ro) {
   if (ro) h += '';
   else if (!S.role.boss) h += '<div class="acts"><button data-copy="1" style="grid-column:1/-1">📋 지난주 그대로</button></div>';
   else h += '<div class="acts"><button data-copy="1">📋 지난주 그대로</button><button data-undo="1" ' + (S.undo.length ? '' : 'disabled') + '>↶ 되돌리기</button></div>';
-  if (!ro) h += '<p class="hint">날짜 칸을 누르면 고르는 카드가 떠요 (근무조 여러 개 · 주 · 연 · 공 · 대휴 등).</p>';
+  if (!ro) h += `<p class="hint">날짜 칸을 누르면 고르는 카드가 떠요 (${S.part === 'mihwa' ? '근무조 · 주 · 연 · 공 · 대휴 등' : '근무조 · 휴무 · 교육 등'}).</p>`;
   const cells = r => {
     let o = '';
     const lead = (wdOf(S.ym, w.from) + 6) % 7;   // 월=0
@@ -124,7 +124,7 @@ function weekHtml(D, ro) {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<p class="hint" style="margin:12px 4px 6px;font-weight:800;color:var(--brand)">${esc(r.grp)}</p>`; }
     const pc = C.personCount(D, r);
     const wk = (() => { let n = 0; for (let d = w.from; d <= w.to; d++) if (C.isWork(S.part, r.v[d - 1])) n++; return n; })();
-    h += `<div class="p"><button class="nm" ${ro ? 'disabled' : `data-person="${r.id}"`}><b>${esc(r.name || '(이름 없음)')}</b><span class="bs">${esc(r.base)}</span><span class="c">이번 주 ${wk}일 · 달 ${pc.work}일</span></button><div class="days">${cells(r)}</div></div>`;
+    h += `<div class="p"><button class="nm" ${ro ? 'disabled' : `data-person="${r.id}"`}><b>${esc(r.name || '(이름 없음)')}</b>${roleTag(r)}<span class="c">이번 주 ${wk}일 · 달 ${pc.work}일</span></button><div class="days">${cells(r)}</div></div>`;
   });
   if (!ro) h += '<button class="add" data-add="1">＋ 사람 넣기</button>';
   return h;
@@ -150,14 +150,14 @@ function monthHtml(D, ro) {
   D.rows.forEach(r => {
     if (S.part === 'mihwa' && r.grp !== lastG) { lastG = r.grp; if (r.grp) h += `<tr class="gs"><td class="nmc" style="background:var(--tile)">${esc(r.grp)}</td><td colspan="${nd + 1 + R.length}"></td></tr>`; }
     const pc = C.personCount(D, r);
-    h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${esc(r.name || '(이름 없음)')}<small>${esc(r.base)}</small></td>`;
+    h += `<tr><td class="nmc" ${ro ? '' : `data-person="${r.id}"`}>${esc(r.name || '(이름 없음)')}${roleTag(r)}</td>`;
     for (let d = 1; d <= nd; d++) { const c = r.v[d - 1]; h += `<td class="c ${String(c).includes('+') ? 'm' : ''} ${C.isWork(S.part, c) ? '' : 'c-' + esc(c)}" ${ro ? '' : `data-r="${r.id}" data-d="${d}"`}>${esc(c)}</td>`; }
     h += `<td class="n">${pc.work}</td>` + R.map(k => `<td class="n">${pc[k] || ''}</td>`).join('') + '</tr>';
   });
   h += '</tbody><tfoot><tr><td class="nmc" style="background:#EEF2F8">출근 인원</td>';
   for (let d = 1; d <= nd; d++) h += `<td class="${C.short(D, d) ? 'low' : ''}">${C.dayCount(D, d)}</td>`;
   h += `<td colspan="${1 + R.length}"></td></tr></tfoot></table></div>`;
-  h += `<div class="lg">${R.map(k => `<span><i class="c-${esc(k)}">${esc(k)}</i>${k === '주' ? '주휴' : k === '연' ? '연차' : '휴무'}</span>`).join('')}${ro ? '' : '<span>칸을 누르면 글자를 골라요 · 이름을 누르면 조 · 기본 근무 고치기</span>'}</div>`;
+  h += `<div class="lg">${R.map(k => `<span><i class="c-${esc(k)}">${esc(k)}</i>${REST_T[k] || '휴무'}</span>`).join('')}${ro ? '' : `<span>칸을 누르면 글자를 골라요 · 이름을 누르면 ${esc(P().gl)} · 할 수 있는 근무조 고치기</span>`}</div>`;
   if (!ro) h += '<button class="add" data-add="1" style="max-width:320px">＋ 사람 넣기</button>';
   return h;
 }
@@ -185,60 +185,58 @@ function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="d
 function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
+// 이름 옆: 사우나는 직무(캐셔 · 남탕 · 여탕), 미화는 조 제목줄이 있어 이름만
+const roleTag = r => S.part === 'sauna' && r.grp ? `<span class="job j-${esc(r.grp)}">${esc(r.grp)}</span>` : '';
 const REST_T = { 주: '주휴', 연: '연차', 공: '공휴', 대휴: '대체휴무', '/': '휴무' };
-const joinCodes = sel => C.KINDS[S.part].codes.filter(c => sel.includes(c)).join('+');
 function chipsHtml(sel, withRest) {
   const codes = C.KINDS[S.part].codes.filter(c => c && (withRest || C.isWork(S.part, c)) && (withRest || !/^교|교육|퇴사/.test(c)));
   return `<div class="codes">${codes.map(c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
 }
 // 12/5 소장님: 휴대폰도 칸을 누르면 카드 → 위 = 쉬는 날 · 기타(누르면 바로), 아래 = 근무조(여러 개 → 「넣기」)
-function pickHtml(sel) {
+function pickHtml(r, cur) {
   const all = C.KINDS[S.part].codes.filter(Boolean), work = all.filter(c => C.isWork(S.part, c) && !/^교|교육/.test(c)), rest = all.filter(c => !work.includes(c));
-  const btn = c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${sel.includes(c) ? 'on' : ''}">${esc(c)}${REST_T[c] ? `<small>${REST_T[c]}</small>` : ''}</button>`;
-  return `<p class="pkh">쉬는 날 · 기타 · 누르면 바로 넣어요</p><div class="codes">${rest.map(btn).join('')}</div>
-    <p class="pkh">근무조 · 여러 개 고르고 「넣기」</p><div class="codes">${work.map(btn).join('')}</div>`;
+  const mine = C.canDo(r.base).filter(c => work.includes(c)), other = work.filter(c => !mine.includes(c));
+  const btn = c => `<button data-c="${esc(c)}" class="${C.isWork(S.part, c) ? '' : 'c-' + esc(c)} ${cur === c ? 'on' : ''}">${esc(c)}${REST_T[c] ? `<small>${REST_T[c]}</small>` : ''}</button>`;
+  return (mine.length ? `<p class="pkh">${esc(r.name)} 님 근무조</p><div class="codes mine">${mine.map(btn).join('')}</div>` : '')
+    + `<p class="pkh">쉬는 날 · 기타</p><div class="codes">${rest.map(btn).join('')}</div>`
+    + `<p class="pkh">다른 근무조</p><div class="codes">${other.map(btn).join('')}</div>`;
 }
+// 12/5 소장님: 칸 하나 = 근무 하나 (A 또는 C 중 그날 하는 것). 누르면 바로 들어감
 function pickDlg(r, d) {
-  let sel = String(r.v[d - 1] || '').split('+').filter(Boolean);
-  const box = dlg(`<h3>${esc(r.name)} · ${(+S.ym.slice(5, 7))}/${d} (${WD[wdOf(S.ym, d)]})</h3>
-    <div id="pk">${pickHtml(sel)}</div><p id="pkNow" style="margin:0;font-weight:800;color:var(--ink)">${sel.length ? '고른 것: ' + esc(joinCodes(sel)) : ''}</p>
-    <div class="btns"><button data-x="1">닫기</button><button class="pri" data-ok="1">넣기</button></div>`);
-  const put = c => { closeDlg(); change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }); S.chg[r.id + '|' + d] = 1; draw(); };
+  const box = dlg(`<h3>${esc(r.name)} · ${(+S.ym.slice(5, 7))}/${d} (${WD[wdOf(S.ym, d)]})</h3><p>누르면 바로 들어가요.</p>
+    ${pickHtml(r, r.v[d - 1])}<div class="btns"><button data-x="1">닫기</button></div>`);
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
-    if (b.dataset.ok) { if (!sel.length) { toast('글자를 골라 주세요'); return; } return put(joinCodes(sel)); }
     const c = b.dataset.c; if (!c) return;
-    if (!C.isWork(S.part, c)) return put(c);
-    sel = sel.filter(x => C.isWork(S.part, x));
-    sel = sel.includes(c) ? sel.filter(x => x !== c) : sel.concat(c);
-    $('pk').innerHTML = pickHtml(sel); $('pkNow').textContent = sel.length ? '고른 것: ' + joinCodes(sel) : '';
+    closeDlg(); change(D => { D.rows.find(x => x.id === r.id).v[d - 1] = c; }); S.chg[r.id + '|' + d] = 1; draw();
   };
 }
+const baseWord = a => !a.length ? '' : a.length === 1 ? '평소 ' + a[0] : '평소 ' + a[0] + ' · 필요하면 ' + a.slice(1).join(' · ');
 function personDlg(r) {
   const isNew = !r, P0 = P();
   r = r || { name: '', grp: '', base: P0.base };
   const box = dlg(`<h3>${isNew ? '사람 넣기' : esc(r.name) + ' 고치기'}</h3>
     <label>이름</label><input type="text" id="pName" value="${esc(r.name)}" maxlength="12" autocomplete="off">
-    ${P0.grps.length ? `<label>조</label><select id="pGrp"><option value="">(없음)</option>${P0.grps.concat(r.grp && !P0.grps.includes(r.grp) ? [r.grp] : []).map(g => `<option ${g === r.grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}
-    <label>기본 근무조 (쉬지 않는 날 글자 · 여러 개 고르면 「A+C」)</label><div id="pBase">${chipsHtml(String(r.base).split('+'), false)}</div>
+    ${P0.grps.length ? `<label>${P0.gl}</label><select id="pGrp"><option value="">(없음)</option>${P0.grps.concat(r.grp && !P0.grps.includes(r.grp) ? [r.grp] : []).map(g => `<option ${g === r.grp ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}
+    <label>할 수 있는 근무조 (여러 개 가능 · 처음 고른 것 = 평소 근무)</label><div id="pBase">${chipsHtml(C.canDo(r.base), false)}</div><p id="pBaseNow" style="margin:6px 0 0;font-weight:800;color:var(--ink)">${baseWord(C.canDo(r.base))}</p>
     <div class="btns">${isNew ? '' : '<button class="dan" data-del="1">명단에서 빼기</button>'}<button data-x="1">닫기</button><button class="pri" data-ok="1">${isNew ? '넣기' : '저장'}</button></div>`);
   setTimeout(() => { const i = $('pName'); if (i && isNew) i.focus(); }, 50);
   let bsel = String(r.base || P0.base).split('+').filter(Boolean);
   box.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
-    if (b.dataset.c) { bsel = bsel.includes(b.dataset.c) ? bsel.filter(x => x !== b.dataset.c) : bsel.concat(b.dataset.c); $('pBase').innerHTML = chipsHtml(bsel, false); return; }
+    if (b.dataset.c) { bsel = bsel.includes(b.dataset.c) ? bsel.filter(x => x !== b.dataset.c) : bsel.concat(b.dataset.c); $('pBase').innerHTML = chipsHtml(bsel, false); $('pBaseNow').textContent = baseWord(bsel); return; }
     if (b.dataset.del) { if (!confirm(r.name + ' 님을 이 달 명단에서 뺄까요?')) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
     if (!b.dataset.ok) return;
-    const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = joinCodes(bsel);
+    const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = bsel.join('+');
     if (!base) { toast('기본 근무조를 하나 이상 골라 주세요'); return; }
     if (!name) { toast('이름을 넣어 주세요'); return; }
     if (S.doc.rows.some(x => x.name === name && x.id !== r.id)) { toast('같은 이름이 이미 있어요'); return; }
     closeDlg();
     change(D => {
       if (isNew) { D.rows.push(C.newRow(S.part, S.ym, { name, grp, base })); }
-      else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; if (ob !== base) x.v = x.v.map(c => c === ob ? base : c); }
+      else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; const om = C.mainOf(S.part, ob), nm = C.mainOf(S.part, base); if (om !== nm) x.v = x.v.map(c => c === om || c === ob ? nm : c); }
       if (P0.grps.length) { const o = g => { const i = P0.grps.indexOf(g); return i < 0 ? 99 : i; }; D.rows.sort((a, b) => o(a.grp) - o(b.grp)); }
     });
   };
