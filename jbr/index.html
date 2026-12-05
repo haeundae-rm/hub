@@ -121,6 +121,11 @@ main{padding:10px max(2vw,12px) 40px}
 .fl{flex-direction:column;gap:4px}.fl .fb{display:block;width:20px;height:3px;border-radius:2px;background:#E6E2D8;overflow:hidden}.fl .fb i{display:block;height:100%;background:#58B37C;border-radius:2px}.fl.fd{color:#1E7F4D}
 .fs{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border-left:1px dashed #E4E1D8;padding-left:2px;cursor:default;font-family:Inter,'Noto Sans KR',sans-serif}
 .fs span{display:flex;flex-direction:column;align-items:center;line-height:1}.fs b{font-size:13px;font-weight:800}.fs small{font-size:8.5px;font-weight:600;letter-spacing:-.3px;margin-top:1px;color:#9AA1AB}
+/* 시안 비교용 (12/5) */
+body.fsvA .fl .fb,body.fsvB .fl .fb,body.fsvC .fl .fb{display:none}
+.fsa{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-family:Inter,sans-serif}.fsa b{min-width:24px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 5px}.fsa .u{background:#E8730C;color:#fff}.fsa .v{background:#fff;color:#5B6B80;box-shadow:inset 0 0 0 1.5px #C9D1DC}.fsa .k{color:#1E7F4D;background:#E3F4E9}
+.fsb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:Inter,sans-serif}.fsb .ring{width:26px;height:26px;border-radius:50%;background:conic-gradient(#58B37C calc(var(--p)*1%),#ECE8DF 0);display:flex;align-items:center;justify-content:center}.fsb .ring b{width:20px;height:20px;border-radius:50%;background:var(--paper,#fff);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#B4540A}.fsb .ring.all b{color:#1E7F4D}.fsb .ring.none{visibility:hidden}.fsb i{font-style:normal;font-size:11px;font-weight:700;color:#5B6B80;min-height:13px}.fsb i:not(:empty)::before{content:'';display:inline-block;width:7px;height:7px;border-radius:2px;border:1.3px solid #9AA6B6;margin-right:2px;vertical-align:0}
+.fsc{position:relative;border-radius:7px;background:linear-gradient(to top,#D6EFDF var(--p),#F4F2EC var(--p));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:Inter,sans-serif;overflow:hidden}.fsc b{font-size:14px;font-weight:800;color:#B4540A}.fsc.all b{color:#1E7F4D}.fsc i{font-style:normal;font-size:10px;font-weight:700;color:#fff;background:#8A97A8;border-radius:5px;padding:0 4px;line-height:14px}
 .fs .fu b{color:#B4540A}.fs .fv b{color:#5B6B80}.fs .fok{font-size:12px;font-weight:800;color:#58B37C}
 .c{position:relative;border:1px solid #E4E1D8;border-radius:7px;background:#fff;min-height:58px;padding:3px 4px 3px 6px;font-size:11.5px;line-height:1.25;cursor:cell;overflow:hidden}
 .c.e{visibility:hidden}
@@ -1551,6 +1556,13 @@ function floorStat(f, d, bkOn) {
   return o;
 }
 function fsCell(f, o) {
+  const V = window.__fsv || '';
+  if (V) { const t0 = [o.un.length ? '미완 ' + o.un.length + '실 (배정됐는데 완료 안 됨): ' + o.un.join(', ') : '', o.vac.length ? '공실 ' + o.vac.length + '실: ' + o.vac.join(', ') : ''].filter(Boolean).join('\n'), pct = o.todo ? Math.round(o.done / o.todo * 100) : 0, all = o.todo && o.done === o.todo;
+    const tt = t0 ? ' title="' + esc(f + '층\n' + t0) + '"' : '';
+    if (V === 'A') return '<div class="fsa"' + tt + '>' + (o.un.length ? '<b class="u">' + o.un.length + '</b>' : all ? '<b class="k">✓</b>' : '') + (o.vac.length ? '<b class="v">' + o.vac.length + '</b>' : '') + '</div>';
+    if (V === 'B') return '<div class="fsb"' + tt + '>' + (o.todo ? '<span class="ring' + (all ? ' all' : '') + '" style="--p:' + pct + '"><b>' + (all ? '✓' : o.un.length || '') + '</b></span>' : '<span class="ring none"></span>') + (o.vac.length ? '<i>' + o.vac.length + '</i>' : '<i></i>') + '</div>';
+    if (V === 'C') return '<div class="fsc' + (all ? ' all' : '') + '"' + tt + ' style="--p:' + pct + '%">' + (o.un.length ? '<b>' + o.un.length + '</b>' : all ? '<b>✓</b>' : '') + (o.vac.length ? '<i>' + o.vac.length + '</i>' : '') + '</div>';
+  }
   const tip = [o.un.length ? '미완 ' + o.un.length + '실 (배정됐는데 완료 안 됨): ' + o.un.join(', ') : '', o.vac.length ? '공실 ' + o.vac.length + '실: ' + o.vac.join(', ') : ''].filter(Boolean).join('\n');
   return '<div class="fs"' + (tip ? ' title="' + esc(f + '층\n' + tip) + '"' : '') + '>' +
     (o.un.length ? '<span class="fu"><b>' + o.un.length + '</b><small>미완</small></span>' : o.todo && o.done === o.todo ? '<span class="fok">✓</span>' : '') +
