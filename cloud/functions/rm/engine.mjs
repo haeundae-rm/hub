@@ -170,12 +170,15 @@ const TIME_PRIO = new RegExp('(' + D + '{1,2})\\s*시\\s*(?:(반)|(' + D + '{1,2
 const TIME_RANGE = new RegExp('(' + D + '{1,2})\\s*시\\s*(반)?\\s*[~\\-]\\s*(' + D + '{1,2})\\s*시\\s*(반)?', 'u');
 const ORDER = ['14시까지', '마감', '테마', '재실', '연박·재입', '룸체', 'VIP', '단체', '당직', '학단 회수', '학단 복구', '학단', '주의'];
 const memoOf = r => [r.m1, r.m2].filter(x => x).map(String).join(' ');
+// ❗ 중요 메모 (12/5 소장님): 정비보고서 메모를 「*」로 시작하면 메이드 휴대폰 안내 줄 맨 앞에 「❗내용」 (붉은 굵은 글씨)
+const IMP = /^\s*[*＊]\s*/u;
+const impOf = r => [r.m1, r.m2].flatMap(x => String(x || '').split('\n')).filter(l => IMP.test(l)).map(l => l.replace(IMP, '').replace(/\s*·\s*/gu, ', ').trim()).filter(Boolean);
 const setupKind = m => (/(?<!린넨)회수|해제|off/iu.test(m) ? '학단 회수' : /복구|인덕션\s*on/iu.test(m) ? '학단 복구' : '학단');
 const setupItems = m => ITEMS.filter(([, rx]) => rx.test(m)).map(([k]) => k).join('·');
 
 function makeRows(d, day) {
-  const GROUP = {}, GTIME = {}, MEMO = {};
-  for (const r of d.rooms) MEMO[String(r.room)] = memoOf(r);
+  const GROUP = {}, GTIME = {}, MEMO = {}, IMPM = {};
+  for (const r of d.rooms) { MEMO[String(r.room)] = memoOf(r); IMPM[String(r.room)] = impOf(r); }
   for (const g of d.groups) for (const x of g.rooms) { GROUP[x] = g.name; GTIME[x] = g.time || ''; }
   const THEME = new Set(d.themes.map(t => t.room));
   const key0 = t => ORDER.indexOf(t.split(':')[0]);
@@ -222,7 +225,7 @@ function makeRows(d, day) {
     return { tags, due, after, shown };
   }
   function noteFor(tags, due, after, room) {
-    const n = [], grp = tags.some(t => t.startsWith('단체'));
+    const n = (IMPM[room] || []).map(t => '❗' + t), grp = tags.some(t => t.startsWith('단체'));
     const hm = t => t.slice(0, 2).replace(/^0+/, '') + '시' + (t.endsWith(':00') ? '' : ' ' + t.slice(3) + '분');
     if (due && after) n.push(hm(after) + '~' + hm(due) + ' 사이 정비');
     else if (due) n.push(due.slice(0, 2).replace(/^0+/, '') + '시' + (due.endsWith(':00') ? '' : ' ' + due.slice(3) + '분') + '까지 우선 정비');
