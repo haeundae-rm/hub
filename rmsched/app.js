@@ -5,7 +5,7 @@
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
 import { openBlockPick } from './blockpick.js?v=2026.11.25-8';   // 🗺 작업객실 도면 (11/25)
-import { prune as bkPrune, newId as bkNewId } from '../blocks.js?v=2026.11.28-29';
+import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse } from '../blocks.js?v=2026.11.28-29';
 {
 const C = window.RMCore, $ = id => document.getElementById(id);
 const { DAYS, STATUSES, OFF, isNum, num, addDays, md } = C;
@@ -333,7 +333,7 @@ function workHtml() {
       <td class="calc">${x.d.reduce((a, v) => a + (isNum(v) ? v : 0), 0)}</td><td><input type="text" data-wk="${i}" data-f="resume" value="${esc(x.resume)}" style="min-width:90px"></td><td><button data-wkdel="${i}" class="dan" aria-label="지우기" style="min-height:32px;padding:2px 8px">✕</button></td></tr>`;
   return `<div class="card"><h3>작업객실 미판매 현황 <small>시설작업 · 미정비 객실 수 · 🗺 도면으로 고른 줄은 자동 배정 🚧 장기 미정비와 같이 쓰여요 (날짜별 수 자동)</small></h3><div class="scroll"><table class="sum wktab"><tr><th class="rh">작업 내용</th>${DAYS.map((d, k) => `<th>${d}<br>${md(addDays(w.mon, k))}</th>`).join('')}<th>계</th><th>판매 재개</th><th></th></tr>
     ${w.work.map(row).join('')}
-    </table></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="addWorkMap" class="pri">🗺 도면으로 작업 추가</button><button id="addWork">＋ 숫자만 적기</button></div>
+    </table></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="workImg" class="pri">📷 사진으로 작업 넣기</button><button id="addWorkMap">🗺 도면으로 작업 추가</button><button id="addWork">＋ 숫자만 적기</button></div>
     <style>.wkmap{margin-left:6px;min-height:32px;padding:2px 10px;border-radius:8px;border:1.5px solid #F2B48A;background:#FFF4EC;color:#9A3412;font-weight:800;cursor:pointer;white-space:nowrap}.wkmap.on{background:#F97316;border-color:#C2410C;color:#fff}.wkb td.calc{font-weight:800}.wktab td.rh{white-space:nowrap;min-width:250px}.wktab td.rh input{min-width:140px!important;width:150px}</style></div>`;
 }
 function helperHtml() {
@@ -494,6 +494,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'ordClear') { ask('신청순 번호를 모두 지울까요?', '모두 지우기').then(ok => ok && change(w => w.rows.forEach(r => { r.ord = null; }))); return; }
     if (b.id === 'addRow') { rowDlg(null); return; }
     if (b.id === 'offImg') { offImgDlg(); return; }
+    if (b.id === 'workImg') { workImgDlg(); return; }
     if (b.id === 'addWork') { change(w => w.work.push({ name: '', d: Array(7).fill(null), resume: '' })); return; }
     if (b.id === 'addWorkMap') { editWorkMap(-1); return; }
     if (b.dataset.wkmap != null) { editWorkMap(+b.dataset.wkmap); return; }
@@ -751,6 +752,86 @@ function offResult(res) {
     <p class="lbl" style="margin:10px 0 0">AI 가 읽은 결과라 틀릴 수 있어요. 표에서 한 번 확인해 주세요.</p>
     <div class="acts"><button data-a="undo">되돌리기</button><button class="pri" data-a="ok">확인</button></div>`);
   m.querySelector('.acts').onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; closeDlg(); if (a === 'undo') undo(); };
+}
+
+// ---------- 📷 사진으로 시설작업 넣기 (12/5 소장님): 시설팀 공지 캡처 → AI 가 작업 · 기간 · 객실을 읽음 → 확인 후 🚧 장기 미정비 블럭(meta/blocks)으로 저장
+//   블럭이라 이 주 '작업객실 미판매 현황'에 날짜별 수가 자동으로 들어가고, 자동 배정에서도 그 기간 빠짐. 다음 주에 걸친 작업은 그 주차를 열면 나타남
+function workPrompt(w) {
+  return `이 사진은 호텔 시설팀이 보낸 '시설작업 객실' 공지야. 작업마다 아래 JSON 으로 뽑아 줘. 설명 없이 JSON 만.
+{"items":[{"name":"작업 이름(짧게, 예: PLT 벽지보수)","from":"YYYY-MM-DD","to":"YYYY-MM-DD","rooms":["2901"],"line":null,"exceptFloors":[],"onlyFloors":[],"text":"그 작업의 원문 일자 · 호실 줄"}]}
+규칙:
+- 기준 날짜는 ${w.mon} (월요일). 연도가 없으면 이 날짜와 가장 가까운 연도로 (12월에 받은 1월 날짜는 다음 해).
+- from ~ to 는 객실을 못 파는 날(작업 · 미판매 · 미정비)만. '○일부터 판매가능' · '○일 정비 및 판매가능' 처럼 판매가 되는 날은 넣지 마. 예) "12/14,15(월,화)_16(수) 정비 및 판매가능" → from 12-14, to 12-15. "12/13(일)~12/17(목) 작업 및 미판매 / 12/18(금)부터 판매가능" → from 12-13, to 12-17.
+- 객실 번호가 적혀 있으면 rooms 에 4자리(또는 3자리) 그대로. 범위(1305~1311)는 하나씩 풀어서.
+- '17호 라인 전체' 처럼 라인이면 line 에 호수(17), '23,24층 제외'면 exceptFloors [23,24], '5~10층'처럼 층을 좁히면 onlyFloors 에 층 숫자.
+- 전화기 고장 같은 객실 판매와 상관없는 내용은 빼.`;
+}
+function workRooms(it) {
+  const set = new Set(BK_ROOMS), out = [], bad = [];
+  (it.rooms || []).forEach(r => { const x = String(r).replace(/\D/g, ''); if (set.has(x)) { if (!out.includes(x)) out.push(x); } else if (x) bad.push(x); });
+  const slot = num(it.line);
+  if (slot) {
+    const ex = new Set((it.exceptFloors || []).map(Number)), only = new Set((it.onlyFloors || []).map(Number));
+    Object.keys(BK_FLOORS).map(Number).sort((a, b) => a - b).filter(f => BK_FLOORS[f].includes(slot) && !ex.has(f) && (!only.size || only.has(f))).forEach(f => { const x = String(f * 100 + slot); if (!out.includes(x)) out.push(x); });
+  }
+  return { rooms: out, bad };
+}
+function workImgDlg() {
+  const m = dlg(`<h3>📷 사진으로 시설작업 넣기</h3>
+    <p>시설팀 '시설작업객실' 공지를 캡처해서 올려 주세요. 작업 이름 · 기간 · 객실을 읽어서 <b>장기 미정비(시설작업)</b>로 넣어요.</p>
+    <label style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="pri" style="background:var(--navy);color:#fff;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer">사진 고르기</span><span id="wkN" class="lbl">아직 고른 사진이 없어요</span><input type="file" id="wkF" accept="image/*" multiple hidden></label>
+    <details style="margin:0 0 8px"><summary class="lbl" style="cursor:pointer">사진 대신 글로 붙여넣기</summary><textarea id="wkT" style="min-height:110px;margin-top:6px" placeholder="-17호라인 침대증설작업&#10;-일자: 12/13~12/17 작업 및 미판매&#10;-호실: 17호 라인 전체(23,24층 제외)"></textarea></details>
+    <ul class="lbl" style="margin:0 0 6px;padding-left:18px;line-height:1.7"><li>판매가능한 날은 빼고, 못 파는 날만 미정비로 잡아요</li><li>저장 전에 읽은 내용을 한 번 보여 드려요</li><li>다음 주에 걸친 작업도 같이 저장돼서, 그 주차를 열면 자동으로 나와요</li></ul>
+    <p id="wkSt" class="lbl" style="margin:8px 0 0"></p>
+    <div class="acts"><button data-a="x">닫기</button><button class="pri" data-a="go">읽기</button></div>`);
+  m.querySelector('#wkF').onchange = ev => { const n = ev.target.files.length; m.querySelector('#wkN').textContent = n ? '사진 ' + n + '장 골랐어요' : '아직 고른 사진이 없어요'; };
+  m.querySelector('.acts').onclick = async e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'x') return closeDlg();
+    const files = Array.from(m.querySelector('#wkF').files || []).slice(0, 6), txt = m.querySelector('#wkT').value.trim();
+    if (!files.length && !txt) { toast('사진을 고르거나 글을 붙여 넣어 주세요'); return; }
+    let items = [];
+    if (files.length) {
+      e.target.disabled = true; m.querySelector('#wkSt').textContent = `사진 ${files.length}장을 읽는 중이에요… (보통 20 ~ 40초)`;
+      try { const j = await AI.read(files, workPrompt(S.w)); items = (Array.isArray(j) ? j : (j && j.items) || []).map(it => Object.assign({ name: String(it.name || '시설작업').slice(0, 20), from: it.from, to: it.to || it.from, text: it.text || '' }, workRooms(it))); }
+      catch (err) { e.target.disabled = false; m.querySelector('#wkSt').textContent = '읽지 못했어요: ' + (err && (err.message || err.code) || err); return; }
+    } else items = bkParse(txt, S.w.mon).map(g => ({ name: g.name, from: g.from, to: g.to, rooms: g.rooms, bad: g.bad, text: '' }));
+    items = items.filter(it => it.rooms.length && /^\d{4}-\d\d-\d\d$/.test(it.from || '') && /^\d{4}-\d\d-\d\d$/.test(it.to || '')).map(it => (it.to < it.from ? Object.assign(it, { to: it.from }) : it));
+    if (!items.length) { e.target.disabled = false; m.querySelector('#wkSt').textContent = '작업 객실 · 날짜를 찾지 못했어요. 일자 · 호실 줄이 보이게 다시 캡처해 주세요.'; return; }
+    workPreview(items);
+  };
+}
+async function workPreview(items) {
+  await loadBlocks();
+  const lo = S.w.mon, hi = addDays(S.w.mon, 6), key = b => b.from + '|' + b.to + '|' + b.rooms.slice().sort().join(',');
+  const have = new Set(S.blocks.map(key));
+  const rows = items.map((it, i) => {
+    const dup = have.has(key(it)), inWk = it.from <= hi && it.to >= lo;
+    return `<tr><td><input type="checkbox" data-wi="${i}" ${dup ? '' : 'checked'} style="width:20px;height:20px"></td>
+      <td class="rh"><input type="text" data-wn="${i}" value="${esc(it.name)}" style="min-width:190px;text-align:left"></td>
+      <td style="white-space:nowrap"><input type="date" data-wf="${i}" value="${it.from}" style="width:140px"> ~<br><input type="date" data-wt="${i}" value="${it.to}" style="width:140px"><br><small class="lbl">${inWk ? '이번 주에 걸려요' : '다른 주 (그 주차에서 나와요)'}</small></td>
+      <td style="text-align:left;font-size:13px;max-width:320px"><b>${it.rooms.length}실</b> · ${esc(it.rooms.slice(0, 12).join(', '))}${it.rooms.length > 12 ? ' …' : ''}${it.bad && it.bad.length ? `<br><span class="neg">없는 객실 번호는 뺐어요: ${esc(it.bad.join(', '))}</span>` : ''}${dup ? '<br><span class="neg">이미 같은 작업이 있어요</span>' : ''}${it.text ? `<br><small class="lbl">${esc(it.text)}</small>` : ''}</td></tr>`;
+  }).join('');
+  const m = dlg(`<h3>읽은 시설작업 ${items.length}건</h3>
+    <div class="scroll" style="max-height:52vh"><table class="sum"><tr><th></th><th class="rh">작업 이름</th><th>미정비 기간 (고칠 수 있어요)</th><th>객실</th></tr>${rows}</table></div>
+    <p class="lbl" style="margin:10px 0 0">AI 가 읽은 결과라 틀릴 수 있어요. 저장한 뒤에도 작업 줄의 🗺 버튼으로 객실 · 날짜를 고칠 수 있어요.</p>
+    <div class="acts"><button data-a="x">취소</button><button class="pri" data-a="ok">고른 작업 저장</button></div>`);
+  m.querySelector('.acts').onclick = async e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'x') return closeDlg();
+    const pick = items.map((it, i) => Object.assign({}, it, { name: (m.querySelector(`[data-wn="${i}"]`).value.trim() || it.name), from: m.querySelector(`[data-wf="${i}"]`).value || it.from, to: m.querySelector(`[data-wt="${i}"]`).value || it.to })).filter((_, i) => m.querySelector(`[data-wi="${i}"]`).checked);
+    if (!pick.length) { toast('저장할 작업을 골라 주세요'); return; }
+    if (pick.some(it => it.to < it.from)) { toast('끝 날짜가 시작 날짜보다 빨라요'); return; }
+    e.target.disabled = true; setSave('저장 중…');
+    let n = 0;
+    for (const it of pick) {
+      const blk = { id: bkNewId(), name: it.name, rooms: it.rooms, from: it.from, to: it.to, prio: false, memo: '룸메이드 스케줄 · 사진으로', by: S.by || '', at: Date.now() };
+      try { await putBlock(blk); n++; } catch (err) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); break; }
+    }
+    closeDlg(); syncWork(); saveW(); draw();
+    const wk = pick.filter(it => it.from <= hi && it.to >= lo).length;
+    toast(`시설작업 ${n}건 저장 · 이번 주 ${wk}건 · 자동 배정에서도 빠져요`);
+  };
 }
 
 // 주간 스케줄에서 고친 정비보조 이름 · 가능요일은 기본 명단(cfg.helpers)에도 → 다음 주차부터 이어짐
