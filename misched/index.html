@@ -54,7 +54,7 @@ main{max-width:1440px;margin:0 auto;padding:12px 12px 140px}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .d{border:1.5px solid var(--line);border-radius:11px;text-align:center;padding:5px 0 6px;background:#fff;font-weight:900;min-height:66px}
 .d i{display:block;font-style:normal;font-size:13.5px;color:#6b7280;font-weight:700;line-height:1.2}
-.d em{display:block;font-style:normal;font-size:19px;line-height:1.35}
+.d em{display:block;font-style:normal;font-size:19px;line-height:1.35}.d em.m{font-size:14px;letter-spacing:-.5px;line-height:1.9}
 .d.sat i{color:#2f6fd0}.d.sun i,.d.hol i{color:#c0392b}
 .d.x{visibility:hidden}
 .c-주,.c-\/{background:#CFE0F5!important;border-color:#7FA6DA!important;color:#1F4E8C}
@@ -81,7 +81,7 @@ table.g{border-collapse:separate;border-spacing:0;width:100%}
 .g .nmc{position:sticky;left:0;z-index:1;background:#fff;font-weight:800;white-space:nowrap;padding:0 10px;text-align:left;min-width:110px;cursor:pointer}
 .g thead .nmc{z-index:3;background:var(--brand)}
 .g .nmc small{color:var(--muted);font-weight:600;font-size:12px;margin-left:4px}
-.g td.c{cursor:pointer;font-weight:800;min-width:34px}.g td.c:hover{outline:2px solid #3b6fd8;outline-offset:-2px}
+.g td.c{cursor:pointer;font-weight:800;min-width:34px}.g td.c.m{font-size:10.5px;letter-spacing:-.6px;line-height:1.05;white-space:normal}.g td.c:hover{outline:2px solid #3b6fd8;outline-offset:-2px}
 .g td.n{font-weight:800;min-width:44px;background:#F8FAFC}
 .g tfoot td{background:#EEF2F8;font-weight:800;position:sticky;bottom:0}.g tfoot td.low{background:#FDE2E2;color:var(--warn)}
 .g tr.gs td{background:var(--tile);text-align:left;font-weight:800;font-size:13px;color:var(--muted);padding:0 10px;height:28px}
@@ -121,6 +121,6 @@ body.wide main{padding-bottom:40px}
 <div class="foot" id="foot" hidden></div>
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=2026.12.05-3"></script>
+<script type="module" src="app.js?v=2026.12.05-4"></script>
 </body>
 </html>
