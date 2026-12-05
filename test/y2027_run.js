@@ -43,8 +43,14 @@ async function open(browser, TODAY, url) {
     const T1 = add(TODAY, 1);
     console.log('■ ' + TODAY + ' 밤 10시');
     const p = await open(b, TODAY, 'hub/jbr/'); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(300);
-    const mons = await p.$$eval('#mons [data-mon]', x => x.map(e => e.dataset.mon + ':' + e.textContent));
-    ok(mons.join() === (TODAY === '2026-12-31' ? '2026-12:12월,2027-01:1월' : '2026-12:12월,2027-01:1월'), '달 단추 순서: ' + mons.join(' '));
+    ok(!(await p.$('#mons')) && !(await p.$('#days [data-mon]')), '머리줄 달 단추 없음 · 평소 접힘');
+    ok((await p.innerText('#days [data-mtog]')).replace(/\s/g, '') === (TODAY === '2026-12-31' ? '12월▾' : '1월▾'), '날짜 줄 맨 앞 「' + (await p.innerText('#days [data-mtog]')).replace(/\s+/g, '') + '」');
+    await p.click('#days [data-mtog]'); await sleep(200);
+    const mons = await p.$$eval('#days [data-mon]', x => x.map(e => e.dataset.mon + ':' + e.textContent));
+    ok(mons.join() === '2026-12:26년12월,2027-01:27년1월', '펼치면 달 단추 순서 (해가 섞이면 26년 · 27년): ' + mons.join(' '));
+    ok(await p.locator('#days [data-d]').count() === 0, '펼친 동안 날짜 단추는 숨김');
+    await p.keyboard.press('Escape'); await sleep(150);
+    ok(await p.locator('#days [data-mon]').count() === 0 && await p.locator('#days [data-d]').count() > 0, 'Esc 로 다시 접힘');
     ok(!!(await p.$('[data-jnew="' + T1 + '"]')), '🌙 초안 단추 = ' + T1);
     await p.click('[data-jnew="' + T1 + '"]'); await sleep(500);
     const d = await p.evaluate(k => window.__seed[k], 'jbr/' + T1);
@@ -54,7 +60,7 @@ async function open(browser, TODAY, url) {
     const days = await p.$$eval('#days [data-d]', x => x.map(e => e.dataset.d));
     ok(days.every(x => x.slice(0, 7) === days[0].slice(0, 7)) && days.includes(T1), '그 달 날짜 줄: ' + days[0] + ' ~ ' + days[days.length - 1]);
     const V = add(TODAY, 9);
-    await p.evaluate(ds => { const mb = document.querySelector('[data-mon="' + ds.slice(0, 7) + '"]'); if (mb && !mb.classList.contains('on')) mb.click(); }, V); await sleep(200);
+    await p.evaluate(ds => { if (!document.querySelector('#days [data-d^="' + ds.slice(0, 7) + '"]')) { document.querySelector('[data-mtog]').click(); const mb = document.querySelector('[data-mon="' + ds.slice(0, 7) + '"]'); if (mb) mb.click(); } }, V); await sleep(200);
     ok(!!(await p.$('#days [data-d="' + V + '"]')), '앞날(흐린 날) ' + V + ' 보임');
     console.log('  자동 배정 날짜');
     await p.evaluate(async () => { const S = await import('../../rm/app/store.js'); const m = await import('../assignui.js');

@@ -48,7 +48,7 @@ const asp = p => p.innerText('#asp');
 (async () => {
   const b = await chromium.launch();
   const p = await open(b);
-  await p.click('[data-mon="2026-10"]'); await sleep(300);
+  await p.click('[data-mtog]'); await p.click('[data-mon=\"2026-10\"]'); await sleep(300);
   ok(await p.locator('#days [data-d]').count() === 31, '10월 = 31일 단추');
   for (const w of [1280, 1366, 1440, 1536, 1600, 1920, 2560]) {
     await p.setViewportSize({ width: w, height: 900 }); await sleep(250);
