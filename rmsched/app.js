@@ -160,11 +160,21 @@ async function openWeek(mon) {
   const w = await Store.getWeek(mon); if (!w) return toast('그 주차를 찾지 못했어요');
   S.w = w; S.undo = [];
   if (!Array.isArray(S.w.work)) S.w.work = [];
+  await syncPrevWeek();
   await loadBlocks(); syncWork();
   await loadHol(Number(mon.slice(0, 4)));
   pushHk(clone(S.w));
   const t = today(), tm = addDays(t, 1); S.di = (tm >= mon && tm <= addDays(mon, 6)) ? C.dowIdx(tm) : (t >= mon && t <= addDays(mon, 6)) ? C.dowIdx(t) : 0;   // 11/25: 처음엔 내일(인계 대상) 칸
   drawBar(); draw();
+}
+// 12/5: 지난 주차를 나중에 고쳐도 이번 주 '지난주 누적'이 따라오게 — 주차를 열 때 지난 주차(7일 전) 합계로 다시 맞춤 (매월 1일부터 새로 · ↶ 되돌리기 가능)
+async function syncPrevWeek() {
+  const pm = addDays(S.w.mon, -7); if (!S.weeks.includes(pm)) return;
+  let P = null; try { P = await Store.getWeek(pm); } catch (e) { return; }
+  const before = JSON.stringify(S.w), n = C.syncPrev(S.w, P);
+  if (!n) return;
+  S.undo.push(before); saveW();
+  setTimeout(() => toast(`지난주 누적 ${n}명을 ${C.weekTitle(P)} 합계에 맞췄어요`), 300);
 }
 async function flushNow() { if (q.w.t) { clearTimeout(q.w.t); q.w.t = 0; await flush('w'); } }
 
@@ -179,7 +189,7 @@ function drawBar() {
     <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>
     <button id="newW" class="pri">＋ 새 주차 만들기</button>
     <button id="impX">엑셀 가져오기</button>
-    ${w ? '<button id="expX">엑셀로 내려받기</button>' : ''}`;
+    ${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}`;
 }
 $('weekBar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -190,7 +200,23 @@ $('weekBar').addEventListener('click', e => {
   else if (b.id === 'newW') newWeekDlg();
   else if (b.id === 'impX') $('fileIn').click();
   else if (b.id === 'expX') exportX();
+  else if (b.id === 'delWTop') delWeekDlg();
 });
+// 12/5: 주차 삭제 (위 띠 버튼 · 명단 · 기본값 > 백업 버튼 같이 씀) — 지운 주차의 HK 전파 날짜도 함께 정리, 지운 뒤엔 바로 앞 주차를 엶
+function delWeekDlg() {
+  if (!S.w) return;
+  const w = S.w, m = w.mon;
+  ask(`${C.weekTitle(w)} (${md(m)} ~ ${md(addDays(m, 6))}) 주차를 지울까요? 근무표 · 일일 스케줄 · 정비보조 출근이 모두 지워져요. 지우기 전에 이 주차만 담은 백업 파일(.json)을 자동으로 내려받아 둬요 (백업 불러오기로 되살릴 수 있어요).`, '지우기').then(async ok => {
+    if (!ok) return;
+    try { await download(`룸메이드_스케줄_${m}_삭제전.json`, new Blob([JSON.stringify({ app: 'rmsched', v: 1, at: today() + ' 삭제 전', cfg: S.cfg, weeks: { [m]: clone(w) }, hol: null }, null, 1)], { type: 'application/json' })); } catch (e) {}
+    clearTimeout(q.w.t); q.w.t = 0;
+    try { await Store.delWeek(m); } catch (e) { toast('지우지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+    if (!Store.local) for (let d = 0; d < 7; d++) { const ds = addDays(m, d); try { const o = await DB.get('rmsched_hk/' + ds); if (o && o.mon === m) await DB.del('rmsched_hk/' + ds); delete hkSent[ds]; } catch (e) {} }
+    const i = S.weeks.indexOf(m); S.weeks = S.weeks.filter(x => x !== m); S.w = null; S.undo = [];
+    if (S.weeks.length) await openWeek(S.weeks[Math.max(0, Math.min(i - 1, S.weeks.length - 1))]); else { drawBar(); draw(); }
+    toast(C.weekTitle(w) + ' 주차를 지웠어요');
+  });
+}
 $('weekBar').addEventListener('change', e => { if (e.target.id === 'weekSel') openWeek(e.target.value); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.tab; closePop(); if (S.tab === 'hol') { S.holMsg = ''; holSyncRoster(); } draw(); });
 
@@ -238,7 +264,8 @@ function weekHtml() {
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 뒤로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
   h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${COLW.grid}px">${COLG.grid}<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>`;
   DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''}" title="${hd ? esc(hd.name) : ''}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}</th>`; });
-  h += `<th>지난주<br>누적</th><th>이번주</th><th>${[1, 2, 3, 4, 5, 6].some(d => addDays(w.mon, d).slice(8) === '01') ? `합계<br><small>${Number(addDays(w.mon, 6).slice(5, 7))}월 1일부터</small>` : '합계'}</th><th>특이사항 메모</th></tr></thead><tbody>`;
+  const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
+  h += `<th>지난주<br>누적</th>${cut > 0 ? `<th class="mcut">이번주<br><small>${md(addDays(w.mon, cut))}부터</small></th><th class="mcut">합계<br><small>${nm}월분</small></th>` : '<th>이번주</th><th>합계</th>'}<th>특이사항 메모</th></tr></thead><tbody>`;
   let no = 0, lastG = null;
   w.rows.forEach(r => {
     const grp = r.group === '고정' ? '고정' : (r.group ? 'ABC' : '기타');
@@ -250,7 +277,11 @@ function weekHtml() {
       const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
       h += `<td class="c ${st ? 'st-' + st : ''} ${OFF.includes(st) ? 'off' : ''} ${miss ? 'miss' : ''}" data-d="${d}"><span class="s">${esc(st)}</span><span class="u">${nv(u)}</span></td>`;
     }
-    h += `<td class="n">${nv(r.prev)}</td><td class="n ${k.cnt > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}"${k.cut ? ` title="${k.pm}월 최종 ${k.prevEnd}일 · ${k.pm % 12 + 1}월 1일부터 ${k.total}일"` : ''}>${isNum(r.prev) || k.cnt ? k.total : ''}${k.cut && (isNum(r.prev) || k.cnt) ? `<small class="pmEnd">${k.pm}월 ${k.prevEnd}</small>` : ''}</td><td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
+    const shown = isNum(r.prev) || k.all;
+    h += k.cut
+      ? `<td class="n" title="${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
+      : `<td class="n">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
+    h += `<td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
   h += `</tbody><tfoot><tr><td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td></tr></tfoot></table></div>
@@ -500,7 +531,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'syncRos') { syncRoster(); return; }
     if (b.id === 'bkOut') { backupOut(); return; }
     if (b.id === 'bkIn') { $('jsonIn').click(); return; }
-    if (b.id === 'delW') { ask(`${C.weekTitle(S.w)} (${md(S.w.mon)}~) 주차를 지울까요? 되돌릴 수 없어요.`, '지우기').then(async ok => { if (!ok) return; const m = S.w.mon; clearTimeout(q.w.t); q.w.t = 0; await Store.delWeek(m); S.weeks = S.weeks.filter(x => x !== m); S.w = null; if (S.weeks.length) await openWeek(S.weeks[S.weeks.length - 1]); else { drawBar(); draw(); } toast('지웠어요'); }); return; }
+    if (b.id === 'delW') { delWeekDlg(); return; }
     return;
   }
   const hp = t.closest('td[data-hp]');
@@ -865,7 +896,7 @@ function newWeekDlg() {
       <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 출근 · 작업객실을 비워요 (다음 월 예약 · 체크아웃은 월요일로)</li>
       ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}</ul>
       <div class="f" style="grid-template-columns:110px minmax(0,1fr)"><label for="nwNo">주차 번호</label><input type="number" id="nwNo" value="${nw.no}"></div>
-      ${pre.monthChange && nw.mon.slice(8) !== '01' ? '<p class="lbl" style="margin:0 0 8px">📅 달이 바뀌는 주예요 — 1일부터 누적 출근일수를 자동으로 새로 세요 (누적 칸 아래 작은 글씨 = 지난달 최종)</p>' : ''}
+      ${pre.monthChange && nw.mon.slice(8) !== '01' ? '<p class="lbl" style="margin:0 0 8px">📅 달이 바뀌는 주예요 — 1일부터 이번주 · 합계 출근일수를 새로 세요 (지난주 누적 칸 아래 작은 글씨 = 지난달 최종)</p>' : ''}
       ${S.weeks.includes(nw.mon) ? '<p class="neg"><b>이 주차가 이미 있어요. 만들면 덮어써요.</b></p>' : ''}
       <div class="acts"><button data-a="x">취소</button><button class="pri" data-a="ok">만들기</button></div>`);
     m.querySelector('.acts').onclick = async e => {
@@ -923,7 +954,7 @@ async function exportX() {
   const fn = `룸메이드_스케줄표_${Number(S.w.mon.slice(5, 7))}월${S.w.no}주차.xlsx`;
   try {
     toast('엑셀 만드는 중…');
-    const [F, r] = await Promise.all([import('./xlsfill.js'), fetch('./template.xlsx')]);
+    const [F, r] = await Promise.all([import('./xlsfill.js?v=2026.12.05-1'), fetch('./template.xlsx')]);
     if (!r.ok) throw new Error('양식 파일을 못 읽었어요');
     const out = await F.fillSchedule(new Uint8Array(await r.arrayBuffer()), S.w, S.di);
     download(fn, new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
