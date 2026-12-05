@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.05-15';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.05-15';
-import * as PIN from './pin.js?v=2026.12.05-15';
-import { setupClose } from './close.js?v=2026.12.05-15';
-import { setupSupAtt } from './supatt.js?v=2026.12.05-15';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.05-15';
-import { setupHand } from './handatt.js?v=2026.12.05-15';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.05-15';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.05-15';
-import { setupMeal } from './meal.js?v=2026.12.05-15';
-import * as BD from './bday.js?v=2026.12.05-15';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.05-16';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.05-16';
+import * as PIN from './pin.js?v=2026.12.05-16';
+import { setupClose } from './close.js?v=2026.12.05-16';
+import { setupSupAtt } from './supatt.js?v=2026.12.05-16';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.05-16';
+import { setupHand } from './handatt.js?v=2026.12.05-16';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.05-16';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.05-16';
+import { setupMeal } from './meal.js?v=2026.12.05-16';
+import * as BD from './bday.js?v=2026.12.05-16';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.05-15';
+const VER = '2026.12.05-16';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -987,9 +987,9 @@ function secHtml() {
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
-  else if (sec === 'cs') h += '<div class="hm-grid">' + [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['sauna', '🧖', '사우나 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['cashier', '💳', '사우나 캐셔 휴무', '두 분 월간 휴무 신청 · 주 1회 점검 · 부소장 검토 · 소장 확정']].map(x =>
-      '<a class="hm-tile" href="./misched/' + (x[0] === 'cashier' ? 'cashier.html' : '?p=' + x[0]) + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' +
-      '<div class="card"><p class="note" style="margin:0">누구나 확정된 근무표를 볼 수 있어요. 편성(고치기)은 「✏️ 편성」 탭에서 반장 비밀번호 4자리를 넣어야 열려요.</p></div>';
+  else if (sec === 'cs') h += '<div class="hm-grid">' + [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['sauna', '🧖', '사우나 스케줄', '빈칸에 근무자가 직접 · 누구나 편성'], ['cashier', '💳', '사우나 캐셔 휴무', '두 분 월간 휴무 신청 · 부소장 · 소장 중 한 분 확정'], ['crew', '📲', '근무자 앱 (계정 없이)', '공통 4자리로 들어가는 미화 · 사우나 앱 · 주소 /hub/cs/']].map(x =>
+      '<a class="hm-tile" href="' + (x[0] === 'crew' ? './cs/' : './misched/' + (x[0] === 'cashier' ? 'cashier.html' : '?p=' + x[0])) + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' +
+      '<div class="card"><p class="note" style="margin:0">근무자는 계정 없이 「📲 근무자 앱」에서 공통 4자리로 들어가요 (4자리는 스케줄 화면 「🔑 근무자 공통 4자리」에서 소장 · 부소장이 정함). 미화 편성은 반장 4자리, 사우나는 누구나.</p></div>';
   return h;
 }
 function draw() {

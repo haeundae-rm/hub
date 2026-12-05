@@ -6,8 +6,9 @@
 //   「✏️ 편성」 탭 = 반장님 4자리 (pin.js 'cs' → misched/pin, 처음 값 · 바꾸기는 소장 · 부소장). 소장 · 부소장은 4자리 없이 편성
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
+import * as CR from './crew.js?v=2026.12.05-16';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-14';
+import * as C from './core.js?v=2026.12.05-16';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,6 +28,7 @@ const ROLES = [   // 하우스키퍼 근무 스케줄 보기(sched/view)와 같�
 const roleOf = u => (!u || u.anon) ? null : ROLES.find(r => (r.uid && r.uid === u.uid) || r.email === u.email) || null;
 
 const q = new URLSearchParams(location.search);
+document.head.insertAdjacentHTML('beforeend', '<style>' + CR.CREW_CSS + '</style>');
 const S = {
   role: null, part: PARTS[q.get('p')] ? q.get('p') : (localStorage.getItem('misched_part') || 'mihwa'),
   ym: todayYmd().slice(0, 7), wi: 0, doc: null, prev: null, loaded: false,
@@ -102,7 +104,7 @@ function draw() {
     m.innerHTML = h; f.hidden = true; return;
   }
   h += stateHtml();
-  if (S.role.boss) h += `<div class="pcbar">${P().open ? '' : `<button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button>`}<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
+  if (S.role.boss) h += `<div class="pcbar">${P().open ? '' : `<button data-pinchg="1">🔒 반장 비밀번호 ${S.pinSet ? '바꾸기' : '정하기'}</button>`}<button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별(휴대폰) 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-undo="1" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button><button data-crewcode="1">🔑 근무자 공통 4자리</button><button data-min="1">하루 최소 인원${minLabel()}</button>${isWide() ? sendBtn() : ''}<button data-print="1">🖨 인쇄</button></div>`;
   h += lackHtml();
   h += isWide() ? monthHtml(S.doc) : weekHtml(S.doc);
   if (S.role.boss && P().blank) h += `<button class="add" data-wipe="1" style="max-width:420px;color:#A32638;border-color:#E7B8C1">🧽 ${nm} 칸 모두 비우기 (이름 · 직무는 그대로)</button>`;
@@ -283,6 +285,15 @@ function lackDlg(L) {
     <div class="btns"><button data-x="1">닫기</button><button class="pri" data-lk="${L[0].d}">첫 날로 가기</button></div>`);
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return closeDlg(); if (b.dataset.lk) { closeDlg(); goLack(+b.dataset.lk); } };
 }
+async function crewCodeDlg() {
+  const cur = await CR.getCode();
+  const box = dlg(`<h3>🔑 근무자 공통 비밀번호</h3><p>미화 · 사우나 근무자 앱(<b>허브 주소/cs/</b>)에 들어갈 때 쓰는 숫자 4자리예요. ${cur ? `지금: <b style="font-size:20px;letter-spacing:3px">${esc(cur)}</b> · ` : '아직 안 정했어요 · '}바꾸면 모든 근무자 휴대폰이 새 4자리를 다시 물어요.</p>
+    <input type="tel" inputmode="numeric" maxlength="4" id="ccIn" placeholder="새 숫자 4자리" style="width:100%;font-size:26px;letter-spacing:10px;text-align:center;padding:12px;border:1.5px solid var(--line);border-radius:12px">
+    <div class="btns"><button data-x="1">닫기</button><button class="pri" data-ok="1">저장</button></div>`);
+  box.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return closeDlg(); if (!b.dataset.ok) return;
+    const v = $('ccIn').value.replace(/\D/g, ''); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 넣어 주세요'); return; }
+    try { await CR.setCode(v); closeDlg(); toast('근무자 공통 4자리를 정했어요'); } catch (err) { toast('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); } };
+}
 function minDlg() {
   const J = S.doc.minJ || {}, G = S.part === 'sauna' ? P().grps : [];
   const box = dlg(`<h3>하루 최소 근무 인원</h3><p>모자란 날은 빨간색으로 알려 드려요.${S.part === 'sauna' ? ' 사우나는 모자라면 <b>확정이 안 돼요</b>.' : ''} 비우면 확인 안 함.</p>
@@ -311,6 +322,7 @@ document.addEventListener('click', e => {
   if (ds.new) { S.doc = C.newMonth(S.part, S.ym, S.prev); S.undo = []; S.dirty = {}; S.dirtyAll = true; save(); draw(); toast(S.doc.rows.length ? '지난달 명단으로 만들었어요' : '빈 근무표를 만들었어요 · 사람을 넣어 주세요'); if (!S.doc.rows.length) personDlg(null); return; }
   if (ds.undo) { undo(); return; }
   if (ds.min) { minDlg(); return; }
+  if (ds.crewcode) { crewCodeDlg(); return; }
   if (ds.lk) { goLack(+ds.lk); return; }
   if (ds.print) { print(); return; }
   if (ds.add) { personDlg(null); return; }
@@ -343,16 +355,36 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
 
 // ---------- 로그인 (rmsched 와 같은 방식: 이 기기에서 한 번 들어가면 계속)
-const login = { who: 0, err: '', busy: false };
+const login = { who: 0, err: '', busy: false, admin: false };
+// 12/5 소장님: 근무자는 계정 없이 공통 4자리 (crew.js) · 관리자는 기존 계정
 function drawLogin() {
-  $('main').innerHTML = `<div class="card login"><h2>로그인</h2><div class="seg">${ROLES.map((r, i) => `<button data-who="${i}" class="${login.who === i ? 'on' : ''}">${r.label}</button>`).join('')}</div>
+  if (!login.admin) {
+    $('main').innerHTML = `<div class="card login"><h2>🔒 근무자 공통 비밀번호</h2>${CR.codeBoxHtml(login.err, login.busy)}
+      <p class="hint" style="margin-top:14px;text-align:center"><button data-admin="1" style="border:0;background:none;color:var(--brand);font-weight:800;text-decoration:underline;font-size:15px">관리자 계정으로 들어가기</button></p></div>`;
+    $('foot').hidden = true; $('logout').hidden = true; return;
+  }
+  $('main').innerHTML = `<div class="card login"><h2>관리자 로그인</h2><div class="seg">${ROLES.map((r, i) => `<button data-who="${i}" class="${login.who === i ? 'on' : ''}">${r.label}</button>`).join('')}</div>
     <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">${login.err ? `<p class="err">${esc(login.err)}</p>` : ''}
     <button class="bigbtn" id="doLogin" style="width:100%;border-style:solid;background:var(--navy);color:#fff" ${login.busy ? 'disabled' : ''}>${login.busy ? '확인 중…' : '들어가기'}</button>
-    <p class="hint" style="margin-top:12px">하우스키퍼 근무 스케줄과 같은 계정이에요. 한 번 들어가면 이 휴대폰에서는 다시 묻지 않아요.</p></div>`;
+    <p class="hint" style="margin-top:12px">하우스키퍼 근무 스케줄과 같은 계정이에요. <button data-admin="0" style="border:0;background:none;color:var(--brand);font-weight:800;text-decoration:underline;padding:0">← 근무자 4자리로</button></p></div>`;
   $('foot').hidden = true; $('logout').hidden = true;
 }
-$('main').addEventListener('click', e => { const w = e.target.closest('[data-who]'); if (w && !S.role) { login.who = +w.dataset.who; drawLogin(); } if (e.target.id === 'doLogin') doLogin(); });
+$('main').addEventListener('click', e => {
+  if (S.role) return;
+  const a = e.target.closest('[data-admin]'); if (a) { login.admin = a.dataset.admin === '1'; login.err = ''; drawLogin(); return; }
+  const w = e.target.closest('[data-who]'); if (w) { login.who = +w.dataset.who; drawLogin(); }
+  if (e.target.id === 'doLogin') doLogin();
+  if (e.target.id === 'crewGo') crewGo();
+});
+$('main').addEventListener('input', e => { if (!S.role && e.target.id === 'crewCode' && e.target.value.replace(/\D/g, '').length === 4) crewGo(); });
 $('main').addEventListener('keydown', e => { if (e.target.id === 'pw' && e.key === 'Enter') doLogin(); });
+async function crewGo() {
+  if (login.busy) return;
+  const v = ($('crewCode') || {}).value || ''; login.busy = true; login.err = ''; drawLogin();
+  const r = await CR.join(v); login.busy = false;
+  if (r === true) { enter(CR.CREW); return; }
+  login.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 반장님께 다시 확인해 주세요.'; drawLogin();
+}
 async function doLogin() {
   const pw = ($('pw') || {}).value || ''; if (!pw) { login.err = '비밀번호를 적어 주세요.'; drawLogin(); return; }
   login.busy = true; login.err = ''; drawLogin();
@@ -360,16 +392,21 @@ async function doLogin() {
   login.busy = false;
 }
 $('logout').onclick = async () => { if (!confirm('이 휴대폰에서 나갈까요? 다시 들어오려면 비밀번호가 필요해요.')) return; await DB.signOut(); };
-DB.onUser(u => {
-  const role = roleOf(u);
-  if (u && !u.anon && !role) login.err = '이 계정은 이 화면을 쓸 수 없어요.';
+function enter(role) {
   S.role = role;
-  if (!role) { drawLogin(); return; }
-  $('logout').hidden = false;
+  $('logout').hidden = !!role.crew;
+  if (role.crew || q.get('from') === 'cs') document.querySelector('.back').href = '../cs/';
   if (!S.view) S.view = innerWidth >= 900 ? (localStorage.getItem('misched_view') || 'month') : 'week';
   if (role.boss) PIN.exists('cs').then(x => { S.pinSet = x; if (S.loaded) draw(); }).catch(() => {});
   if (role.boss && q.get('tab') !== 'view') S.tab = 'edit';
   load();
+}
+DB.onUser(async u => {
+  let role = roleOf(u);
+  if (!role && u && u.anon && await CR.isCrew(u)) role = CR.CREW;
+  if (u && !u.anon && !role) { login.err = '이 계정은 이 화면을 쓸 수 없어요.'; login.admin = true; }
+  if (!role) { S.role = null; drawLogin(); return; }
+  enter(role);
 });
 window.addEventListener('beforeunload', e => { if (S.saveT) { e.preventDefault(); e.returnValue = ''; } });
 }

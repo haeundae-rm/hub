@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10233F">
+<title>미화 · 사우나 근무표</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="미화·사우나">
+<style>
+/* 👥 미화 · 사우나 근무자 앱 (12/5 소장님: 허브와 따로 · 계정 없이 공통 4자리)
+   휴대폰 홈 화면에 올려 두고 쓰는 첫 화면 → 미화 스케줄 · 사우나 스케줄 · 캐셔 휴무 */
+:root{--navy:#10233F;--gold:#C8A96A;--ink:#111827;--muted:#4B5563;--line:#DCE1E8;--bg:#F4F6F9;--f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:var(--f);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 18px;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:24px;font-weight:900}header p{margin:4px 0 0;color:#C9D3E3;font-size:15px}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h2{margin:0 0 12px;font-size:21px}
+.go{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px;text-decoration:none;color:var(--ink);min-height:92px}
+.go .ic{font-size:38px;width:56px;text-align:center}.go b{display:block;font-size:22px;font-weight:900}.go small{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.go:active{background:#EEF3FB}
+.tip{color:var(--muted);font-size:14.5px;line-height:1.6;margin:16px 4px 0}
+.ver{color:#9CA3AF;font-size:12px;text-align:center;margin-top:20px}
+</style>
+<style id="crewCss"></style>
+</head>
+<body>
+<header><h1>🧽 미화 · 사우나 근무표</h1><p>한화리조트 해운대</p></header>
+<main id="main"><div class="card">불러오는 중…</div></main>
+<script type="module" src="cs.js?v=2026.12.05-16"></script>
+</body>
+</html>
