@@ -6,7 +6,7 @@
 //   「✏️ 편성」 탭 = 반장님 4자리 (pin.js 'cs' → misched/pin, 처음 값 · 바꾸기는 소장 · 부소장). 소장 · 부소장은 4자리 없이 편성
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
-import * as CR from './crew.js?v=2026.12.05-19';
+import * as CR from './crew.js?v=2026.12.05-20';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import * as C from './core.js?v=2026.12.05-16';
 {
@@ -52,7 +52,29 @@ async function load() {
   S.undo = []; S.chg = {}; S.loaded = true;
   const t = todayYmd();
   S.wi = t.slice(0, 7) === S.ym ? C.weekOfDay(S.ym, +t.slice(8)) : 0;
+  draw(); live();
+}
+// 12/5 소장님: 사우나는 근무자가 틈틈이 자기 칸을 적음 → 다른 사람이 적은 것도 새로고침 없이 바로 보이게 (실시간 듣기)
+function live() {
+  if (S.unl) { try { S.unl(); } catch (e) {} S.unl = null; }
+  if (!DB.listenDoc) return;
+  const path = docPath(S.part, S.ym), key = S.part + S.ym;
+  S.unl = DB.listenDoc(path, (d, meta) => {
+    if (S.part + S.ym !== key || !S.loaded || (meta && meta.pending)) return;
+    if (S.saveT || S.saving || Object.keys(S.dirty).length || S.dirtyAll) return;   // 내가 적은 게 저장 중이면 저장 끝난 뒤 다음 알림에 맞춤
+    const R = clone(d);
+    if (R && R.rows) R.rows.forEach(r => { const nd = nDays(S.ym); r.v = Array.from({ length: nd }, (_, i) => (r.v || [])[i] || ''); });
+    if (JSON.stringify(R) === JSON.stringify(S.doc)) return;
+    const old = S.doc; S.doc = R; S.undo = [];   // 남이 바꾼 뒤엔 되돌리기가 남의 칸까지 덮지 않게 비움
+    if (old && old.rows && R && R.rows) R.rows.forEach(r => { const o = old.rows.find(x => x.id === r.id); r.v.forEach((c, i) => { if (!o || (o.v[i] || '') !== c) S.chg[r.id + '|' + (i + 1)] = 1; }); });
+    if (!$('dlg').hidden) { S.redraw = 1; return; }   // 카드가 열려 있으면 닫은 뒤 그림
+    redrawKeep();
+  });
+}
+function redrawKeep() {
+  const b = document.querySelector('.board'), sl = b ? b.scrollLeft : 0, st = b ? b.scrollTop : 0;
   draw();
+  const b2 = document.querySelector('.board'); if (b2) { b2.scrollLeft = sl; b2.scrollTop = st; }
 }
 function setSave(t) { $('saveSt').textContent = t; }
 // 12/5 사우나: 여러 근무자가 동시에 자기 칸을 적음 → 저장할 때 최신본을 다시 읽어 내가 바꾼 칸만 얹음 (명단 · 인원 · 완료 등은 통째로)
@@ -70,8 +92,9 @@ function save(now) {
   return new Promise(res => { S.saveT = setTimeout(async () => {
     S.saveT = 0;
     const d = await merged(); d.upd = Date.now(); d.updBy = by();
-    try { await DB.set(docPath(d.part, d.ym), d); S.dirty = {}; S.dirtyAll = false; S.doc = d; setSave('저장됨 ' + hm(Date.now()).slice(-5)); draw(); res(true); }
-    catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); res(false); }
+    S.saving = 1;
+    try { await DB.set(docPath(d.part, d.ym), d); S.saving = 0; S.dirty = {}; S.dirtyAll = false; S.doc = d; setSave('저장됨 ' + hm(Date.now()).slice(-5)); redrawKeep(); res(true); }
+    catch (e) { S.saving = 0; setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); res(false); }
   }, now ? 0 : 600); });
 }
 function change(fn, quiet, cell) {
@@ -88,7 +111,7 @@ function undo() { if (!S.undo.length) return; S.doc = JSON.parse(S.undo.pop()); 
 function draw() {
   const m = $('main'), f = $('foot');
   document.body.classList.toggle('wide', isWide());
-  $('ttl').innerHTML = esc(P().ic + ' ' + P().t + ' 스케줄') + '<small>' + (S.role ? esc(by()) + ' · ' : '') + (!editing() ? '편성 완료된 근무표' : isWide() ? '한 달 표' : '칸을 눌러 고르세요') + '</small>';
+  $('ttl').innerHTML = esc(P().ic + ' ' + P().t + ' 스케줄') + '<small>' + (S.role ? esc(by()) + ' · ' : '') + (!editing() ? (P().open ? '적는 대로 바로 보여요' : '편성 완료된 근무표') : isWide() ? '한 달 표' : '칸을 눌러 고르세요') + '</small>';
   if (!S.role) { f.hidden = true; return; }
   let h = '<div class="seg">' + Object.keys(PARTS).map(k => `<button data-part="${k}" class="${k === S.part ? 'on' : ''}">${PARTS[k].ic} ${PARTS[k].t}</button>`).join('') + '</div>';
   h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss || P().open ? '' : ' 🔒'}</button></div>`;
@@ -185,10 +208,22 @@ function jobSort(rows) {
 }
 // ---------- 📅 보기: 편성 완료본(pub)만 — 근무자 · 하우스키퍼 · 파트장
 function viewHtml() {
+  if (P().open) return liveViewHtml();
   const pub = S.doc && S.doc.pub;
   if (!pub || !pub.rows || !pub.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표는 아직 편성 중이에요</b><p class="hint" style="text-align:center">${P().open ? '' : '반장님이 '}「편성 완료」를 누르면 여기에 보여요.</p></div>`;
   const V = { part: S.part, ym: S.ym, rows: jobSort(pub.rows.map(r => { const n = (S.doc.rows || []).find(x => x.id === r.id || (x.name && x.name === r.name)); return n ? Object.assign({}, r, { grp: n.grp || '' }) : r; })), min: S.doc.min, minJ: S.doc.minJ };
   let h = `<div class="state"><span class="pill ok">✓ ${esc(pub.by || '')} ${esc(hm(pub.at))} 편성 완료</span>${S.doc.sent && S.doc.sent.edited ? '<span class="pill w">고치는 중 (완료되면 바뀜)</span>' : ''}</div>`;
+  if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
+  h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
+  if (!isWide()) { const W = C.weeksOf(S.ym), w = W[S.wi] || W[0]; h += '<div class="card"><div class="cnt" style="margin:0"><span class="lb">출근</span>' + Array.from({ length: (wdOf(S.ym, w.from) + 6) % 7 }, () => '<span></span>').join('') + Array.from({ length: w.to - w.from + 1 }, (_, k) => `<span class="${C.short(V, w.from + k) ? 'low' : ''}">${WD[wdOf(S.ym, w.from + k)]}<b>${C.dayCount(V, w.from + k)}</b></span>`).join('') + '</div></div>'; }
+  return h;
+}
+// 12/5 사우나 보기 = 완료 안 해도 지금까지 적힌 그대로 (실시간)
+function liveViewHtml() {
+  const D = S.doc;
+  if (!D || !D.rows || !D.rows.length) return `<div class="card empty"><b>${(+S.ym.slice(5, 7))}월 ${esc(P().t)} 근무표가 아직 없어요</b><p class="hint" style="text-align:center">「✏️ 편성」에서 자기 칸을 적으면 여기에 바로 보여요.</p></div>`;
+  const V = { part: S.part, ym: S.ym, rows: jobSort(D.rows), min: D.min, minJ: D.minJ };
+  let h = `<div class="state"><span class="pill live">● 실시간 · 적는 대로 바로 보여요</span>${D.sent && !D.sent.edited ? `<span class="pill ok">✓ ${esc(D.sent.by || '')} ${esc(hm(D.sent.at))} 편성 완료</span>` : ''}${D.updBy ? `<span style="color:var(--muted);font-size:14px">마지막 고침 ${esc(D.updBy)} ${D.upd ? esc(hm(D.upd)) : ''}</span>` : ''}</div>`;
   if (S.role.boss || innerWidth >= 900) h += `<div class="pcbar"><button data-view="${isWide() ? 'week' : 'month'}">${isWide() ? '📱 주별로 보기' : '🗓️ 한 달 표로 보기'}</button><span class="sp"></span><button data-print="1">🖨 인쇄</button></div>`;
   h += isWide() ? monthHtml(V, true) : weekHtml(V, true);
   if (!isWide()) { const W = C.weeksOf(S.ym), w = W[S.wi] || W[0]; h += '<div class="card"><div class="cnt" style="margin:0"><span class="lb">출근</span>' + Array.from({ length: (wdOf(S.ym, w.from) + 6) % 7 }, () => '<span></span>').join('') + Array.from({ length: w.to - w.from + 1 }, (_, k) => `<span class="${C.short(V, w.from + k) ? 'low' : ''}">${WD[wdOf(S.ym, w.from + k)]}<b>${C.dayCount(V, w.from + k)}</b></span>`).join('') + '</div></div>'; }
@@ -203,7 +238,7 @@ async function openEdit() {
 
 // ---------- 창
 function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; return m.firstChild; }
-function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; }
+function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; if (S.redraw) { S.redraw = 0; redrawKeep(); } }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 // 12/5 소장님: 한 사람이 하루에 근무조 두 가지를 같이 하는 날 → 여러 개 골라 「A+C」 (쉬는 글자는 하나만)
 // 이름 옆: 사우나는 직무(캐셔 · 남탕 · 여탕), 미화는 조 제목줄이 있어 이름만
