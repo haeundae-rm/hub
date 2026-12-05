@@ -129,6 +129,10 @@ main{padding:10px max(2vw,12px) 40px}
 .c .mm{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
 .c .mm span{font-size:10px;border-radius:3px;padding:0 2px;background:#eef0f3;color:#333;white-space:normal;word-break:break-all;letter-spacing:-.4px;line-height:1.2;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .c .mm span.loud{letter-spacing:-.5px}
+.c .mm span.imp{background:#FFE4E4;color:#C62828;font-weight:800;box-shadow:inset 0 0 0 1px #F3A5A5}   /* 12/5 소장님: 「*」 중요 메모 = 붉은 굵은 글씨 · 완료여도 안 흐려짐 (.loud) */
+.hrow .imptop{flex:none;border:1px solid #FF9C8A;background:#C62828;color:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:clamp(11px,.8vw,13px);font-weight:800;white-space:nowrap;cursor:pointer;margin-left:4px}.hrow .imptop[hidden]{display:none}.hrow .imptop.on,.hrow .imptop:hover{background:#fff;color:#C62828}.hrow .imptop.alld{background:none;color:#FFB4A8;border-color:#ffffff40;font-weight:600}
+.wpop.ipop{border-color:#F3A5A5}.ipop .wh b{color:#C62828}.ipop tr{cursor:pointer}.ipop tr:hover td{background:#FFF4F4}.ipop td.im{color:#C62828;font-weight:800}.ipop tr.dn td{color:#9aa1ab}.ipop tr.dn td.im{color:#C62828aa}
+#pv .qo b.qimp{color:#C62828;font-weight:900}
 .c .mm.one span{-webkit-line-clamp:3}   /* 11/28 소장님 (2차): 긴 메모는 아래 줄까지 — 메모 하나면 3줄, 둘이면 2줄씩 · 넘치면 … · 전체는 칸에 마우스 · 오른쪽 편집 칸 */
 .c .mm{flex-wrap:nowrap;flex-direction:column;align-items:flex-start;gap:1px;max-height:38px;overflow:hidden}
 #spop{position:fixed;z-index:72;left:50%;top:50%;transform:translate(-50%,-50%);max-height:calc(100vh - 24px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:12px 14px;width:min(360px,94vw);display:flex;flex-direction:column;gap:8px}#spop b{font-size:15px}#spop small{font-size:12px;color:var(--mute)}#spop .sl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}#spop .inp{font-size:16px}#spop .srow{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}#spop .srow.end{opacity:.5}#spop .mpc{display:flex;flex-wrap:wrap;gap:4px}#spop .mpc button{border:1px solid #BCD7F2;background:#EEF5FD;color:#1C4E80;border-radius:8px;padding:5px 12px;font-weight:700;min-width:38px}#spop .mpc button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -434,7 +438,7 @@ header h1{font-size:clamp(14px,1.15vw,19px)}
 </head>
 <body>
 <header>
-  <div class="hrow"><h1>정비보고서</h1><a class="tag" id="hubBtn" href="../" style="text-decoration:none;color:#fff;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4)">‹ 허브</a><span class="tag" id="liveTag">불러오는 중</span><span class="mons" id="mons"></span><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button><button class="fs" id="fsBtn" data-fs="1">⛶ 전체 화면</button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
+  <div class="hrow"><h1>정비보고서</h1><a class="tag" id="hubBtn" href="../" style="text-decoration:none;color:#fff;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4)">‹ 허브</a><span class="tag" id="liveTag">불러오는 중</span><span class="mons" id="mons"></span><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button><button class="fs" id="fsBtn" data-fs="1">⛶ 전체 화면</button><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
     <div class="tabs" id="tabs"><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button></div></div>
   <div class="days" id="days"></div>
 </header>
@@ -489,7 +493,12 @@ const LOUD = [   // 11/28 15:02 소장님 확정: 연한 색 + 검정 글씨 (15
   { re: /시설(?!\s*작업\s*완료)/ },   // 12/4: 시설작업 내용 = 베이지 그대로, 완료여도 안 흐려짐
 ];
 const mcolOf = m => MCOL[Object.keys(MCOL).find(k => m.includes(k))] || '#eef0f3';
-const mchip = m => { const L = LOUD.find(x => x.re.test(m));
+// ❗ 중요 메모 (12/5 소장님): 메모를 「*」로 시작 → 붉은 굵은 글씨 + ❗ · 완료여도 안 흐려짐 · 메이드 휴대폰 안내 줄 맨 앞 · 인쇄도 · 머리줄 「❗ 중요 n」
+const IMP = /^\s*[*＊]\s*/;
+const isImp = m => String(m || '').split('\n').some(l => IMP.test(l));
+const impLines = x => x ? [x.m1, x.m2].flatMap(m => String(m || '').split('\n')).filter(l => IMP.test(l)).map(l => l.replace(IMP, '').trim()).filter(Boolean) : [];
+const impHtml = m => String(m).split('\n').map(l => IMP.test(l) ? '❗' + esc(l.replace(IMP, '')) : esc(l)).join(' ');
+const mchip = m => { if (isImp(m)) return '<span class="loud imp">' + impHtml(m) + '</span>'; const L = LOUD.find(x => x.re.test(m));
   if (L) return '<span class="loud" style="background:' + (L.bg || mcolOf(m)) + (L.fg ? ';color:' + L.fg : '') + '">' + (L.ic || '') + esc(m) + '</span>';
   return '<span style="background:' + mcolOf(m) + '">' + esc(m) + '</span>'; };
 const GCOL = ['#E53935', '#1E88E5', '#43A047', '#8E24AA', '#F4511E', '#00897B', '#6D4C41', '#3949AB', '#C0CA33', '#D81B60'];
@@ -505,6 +514,17 @@ function jaeHtml(d) {
       '<div class="wsum"><span>담당 있음<b> ' + nA + '실</b>' + (L.length - nA ? ' · 배정 안 됨 ' + (L.length - nA) : '') + '</span><span>완료<b> ' + nD + ' / ' + L.length + '</b></span></div>'
       : '<p class="hint" style="margin:4px 0">오늘은 재실(2) 방이 없어요</p>') + '</div>';
 }
+// ❗ 중요 메모 목록 (12/5 소장님 「4번도」): 머리줄 단추 → 방 · 담당 · 내용 · 완료 — 줄을 누르면 그 방으로
+let impOpen = false;
+const impList = d => d.rooms.map((x, i) => [i, P.rooms[i], x, impLines(x)]).filter(a => a[3].length).sort((a, b) => (a[2].done ? 1 : 0) - (b[2].done ? 1 : 0) || +a[1] - +b[1]);
+function impHtmlPop(d) { const L = impList(d), nd = L.filter(a => a[2].done).length;
+  return '<div class="wpop ipop"><div class="wh"><b>❗ 중요 메모 ' + L.length + '실' + (nd ? ' <small style="color:#8a93a0;font-weight:600">(완료 ' + nd + ')</small>' : '') + '</b><button data-impl="1" aria-label="닫기">✕</button></div>' +
+    (L.length ? '<table><thead><tr><th>호실</th><th>담당</th><th>중요 메모</th><th>완료</th></tr></thead><tbody>' +
+      L.map(([i, r, x, im]) => '<tr data-impgo="' + i + '"' + (x.done ? ' class="dn"' : '') + ' title="누르면 ' + r + '호로"><td class="num"><b>' + r + '</b></td><td>' + esc(x.nm || (downKind(x) ? x.m1 : '') || '—') + '</td><td class="im">' + im.map(t => '❗' + esc(t)).join('<br>') + '</td><td>' + (x.done ? '✓' : '') + '</td></tr>').join('') + '</tbody></table>'
+      : '<p class="hint" style="margin:4px 0">이 날은 중요 메모가 없어요. 메모를 <b>*</b> 로 시작하면 (예: <b>*손님 알레르기</b>) 여기 모여요</p>') + '</div>'; }
+function impTop() { const el = $('#impTop'); if (!el) return; const d = tab === 'grid' && P && P.days[day] ? R() : null, L = d ? impList(d) : [], left = L.filter(a => !a[2].done).length;
+  el.hidden = !L.length; if (!L.length) return; el.textContent = '❗ 중요 ' + (left || L.length); el.classList.toggle('alld', !left); el.classList.toggle('on', impOpen);
+  el.title = '중요 메모 ' + L.length + '실' + (left ? ' · 아직 정비 전 ' + left + '실' : ' · 모두 완료') + ' — 누르면 목록'; }
 // 💾 실제 저장 (11/27): 저장 켜진 날(live)은 고칠 때마다 바뀐 방만 저장소로 — jbr.js 가 window.JBR.sv 를 채움. 꺼진 날은 연습(저장 안 됨)
 const live = ds => !!(window.JBR && window.JBR.sv && window.JBR.sv.live(ds));
 const packX = x => x ? [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0] : ['', '', '', '', 0, 0];
@@ -1058,6 +1078,7 @@ function drawGrid() {
       ? '<button class="tile jt' + (t[2] && !d.edited ? ' ok' : '') + (jaeOpen ? ' on' : '') + '" data-jae="1" title="재실 청소 호실 목록"><small>🧹 재실 ▾</small><b class="num">' + t[1] + '</b></button>'
       : '<div class="tile' + (t[2] && !d.edited ? ' ok' : '') + '"><small>' + t[0] + '</small><b class="num">' + t[1] + '</b></div>').join('') +
     '<button class="tile wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>💧 생수</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
+  if (impOpen) h += impHtmlPop(d);
   if (jaeOpen) h += jaeHtml(d);
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
     WTYPES.map(t => { const no = t[0] === 'RYL' || t[0] === 'PLT'; return '<tr' + (d.rooms.length && !wa.n[t[0]] ? ' class="z"' : '') + '><td><b>' + t[1] + '</b> <small>' + t[0] + ' · ' + t[2] + '</small></td><td class="r">' + wa.n[t[0]] + '</td><td class="r">' + wa.f[t[0]] + '</td><td class="r">' + (no ? '<small>제외</small>' : wa.n[t[0]] * WATER_PER) + '</td></tr>'; }).join('') +
@@ -1152,7 +1173,7 @@ function barHtml(d) {
   { const r1 = one ? P.rooms[[...sel][0]] : '', onPr = !!(one && (memoKind(one.m1) === '우선' || memoKind(one.m2) === '우선' || prioList().some(q => q.rooms.includes(r1)))), onLt = !!(one && lateOf(r1));
     h += '<div class="eb2"><span class="btns">' + MEMOS.filter(m => m !== '우선').map(m => '<button data-memo="' + m + '"' + (one && (memoKind(one.m1) === m || memoKind(one.m2) === m) ? ' class="on"' : '') + dis + '>' + m + '</button>').join('') +
       '</span><span class="btns pl"><button data-memo="우선" class="mpr' + (onPr || drawer === 'prio' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 해제 / 방을 안 고르고 누르면 목록">🟠 우선정비 <b class="num">' + prioList().reduce((a, q) => a + q.rooms.length, 0) + '</b></button><button data-memo="늦은퇴실" class="mlt' + (onLt || drawer === 'late' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 퇴실 · 해제 / 방을 안 고르고 누르면 목록">🟣 늦은퇴실 <b class="num">' + Object.values(lateMap()).filter(l => !l.out).length + '</b></button></span>'; }
-  { const fv = one ? freeMemo(one) : ''; h += '<textarea class="inp" id="fmemo" rows="' + Math.min(3, Math.max(1, fv.split('\n').length)) + '" autocomplete="off" placeholder="' + (n ? '메모 → Enter 저장 · Shift+Enter 다음 줄' : '메모') + '"' + dis + '>' + esc(fv) + '</textarea>'; }   // 11/26 기존 메모 두고 다음 줄에 추가
+  { const fv = one ? freeMemo(one) : ''; h += '<textarea class="inp" id="fmemo" rows="' + Math.min(3, Math.max(1, fv.split('\n').length)) + '" autocomplete="off" placeholder="' + (n ? '메모 → Enter 저장 · Shift+Enter 다음 줄 · * 로 시작 = ❗중요(빨강)' : '메모') + '"' + dis + '>' + esc(fv) + '</textarea>'; }   // 11/26 기존 메모 두고 다음 줄에 추가
   h += '</div>';   // 11/28 소장님: 「호실 번호로 → 퇴실 · 재실 · 완료」 칸 뺌 — 방 고르고 Space 가 더 빠름
   return h;
 }
@@ -1745,7 +1766,7 @@ function draw() {
   const L = $('#left'), top = L ? L.scrollTop : 0, ae = document.activeElement, aid = ae && ae.id, ss = ae && ae.selectionStart;
   const keepV = aid === 'fmemo' ? ae.value : null;   // 실시간 갱신 중에도 쓰던 메모가 안 지워지게
   document.body.classList.toggle('gm', tab === 'grid');
-  drawHead(); arrTop(); document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+  drawHead(); arrTop(); impTop(); document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
   if (tab === 'grid') drawGrid(); else if (tab === 'prio') drawPrio(); else drawClose();
   const L2 = $('#left'); if (L2) L2.scrollTop = top;
   if (aid && /^(gname|gtime|grooms|pname|ptime|quick|cmd|fmemo)$/.test(aid)) { const el = document.getElementById(aid); if (el) { if (keepV != null && aid === 'fmemo') { el.value = keepV; el.rows = Math.min(3, Math.max(1, keepV.split('\n').length)); } el.focus(); try { el.setSelectionRange(ss, ss); } catch (e) {} } }
@@ -1755,7 +1776,7 @@ window.addEventListener('resize', () => document.documentElement.style.setProper
 
 // ---------- 이벤트
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,[data-i],[data-gk]'); if (!t) return;   // 11/30: 단체 줄(div)은 button 이 아니라 눌러도 안 열렸음
+  const t = e.target.closest('button,[data-i],[data-gk],[data-impgo]'); if (!t) return;   // 11/30: 단체 줄(div)은 button 이 아니라 눌러도 안 열렸음
   if (t.dataset.cp) { const k = t.dataset.cp; if (!CP) return;
     if (k === 'eng') Object.keys(CP.quota).forEach(ty => { for (const r of CP.order[ty] || []) { if (cpLeft(ty) <= 0) break; CP.sel.add(String(r)); } });
     if (k === 'clr') CP.sel.clear();
@@ -1877,6 +1898,8 @@ document.addEventListener('click', e => {
   if (t.dataset.arrclr) { if (!confirm((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 도착 예정을 지울까요?')) return; window.JBR.arrSave(day, ''); arrOpen = false; arrDraft = null; draw(); toast('🛬 도착 예정을 지웠어요'); return; }
   if (t.dataset.water) { waterOpen = !waterOpen; jaeOpen = false; draw(); return; }
   if (t.dataset.jae) { jaeOpen = !jaeOpen; waterOpen = false; draw(); return; }
+  if (t.dataset.impl) { impOpen = !impOpen; if (impOpen && tab !== 'grid') tab = 'grid'; draw(); return; }
+  if (t.dataset.impgo != null) { const i = +t.dataset.impgo; sel = new Set([i]); selG = false; cur = i; draw(); const c = document.querySelector('.c[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.asgo) { asgOpen(t.dataset.asgo); return; }
   if (t.dataset.asgx) { asgClose(); return; }
   if (t.dataset.blocks) { asgOpen('blocks'); return; }
@@ -2016,7 +2039,7 @@ function buildReport() {
     const cl = /^[1-4]$/.test(x.st) ? 's' + x.st : /간단/.test(x.st) ? 'q6' : x.yl ? 'yl' : '';
     const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ');
     return '<td><div class="qw">' + (r in gi ? '<div class="qb" style="background:' + GCOL[gi[r] % 10] + '"></div>' : '') + (x.done ? '<span class="qck">✓</span>' : '') +
-      '<div class="qn' + (cl ? ' ' + cl : '') + '">' + r + '</div><div class="qm">' + esc(nmShort(r, x)) + '</div>' + (memo ? '<div class="qo" data-r="' + r + '" data-n="' + esc(nmShort(r, x)) + '">' + esc(memo) + '</div>' : '') + '</div></td>';
+      '<div class="qn' + (cl ? ' ' + cl : '') + '">' + r + '</div><div class="qm">' + esc(nmShort(r, x)) + '</div>' + (memo ? '<div class="qo" data-r="' + r + '" data-n="' + esc(nmShort(r, x)) + '">' + memo.split(' · ').map(t => isImp(t) ? '<b class="qimp">' + impHtml(t) + '</b>' : esc(t)).join(' · ') + '</div>' : '') + '</div></td>';
   };
   const grid = fl => '<table class="qg"><tbody>' + fl.map(f => '<tr><td class="qf">' + f + 'F</td>' + Array.from({ length: maxS }, (_, k) => k + 1).map(s => F[f][s] != null ? cell(F[f][s]) : '<td class="qe"></td>').join('') + '</tr>').join('') + '</tbody></table>';
   const legend = '<div class="ql"><span><i style="background:#B6EAB6"></i>1 퇴실</span><span><i style="background:#FFB257"></i>2 재실</span><span><i style="background:#C4C4C4"></i>3 이월</span><span><i style="background:#A9CDEE"></i>4 예정</span><span><i style="background:#FFF27A"></i>5 연박</span><span><i style="background:#E9E4F7"></i>6 간단</span><span><b style="color:#1E7F4D">✓</b> 정비 완료</span>' +
@@ -2060,7 +2083,7 @@ function fitReport(pv) {
   });
   const box = pv.querySelector('.qcutl');
   if (box && cut.length) box.innerHTML = '<h3>객실 메모 전문 <small style="font-weight:400;color:#555;font-size:8pt">— 1~3쪽 칸에 다 못 쓴 메모 (' + cut.length + '실)</small></h3><table class="qt"><thead><tr><th style="width:14mm">호실</th><th style="width:18mm">정비자</th><th>메모</th></tr></thead><tbody>' +
-    cut.map(o => '<tr><td><b>' + esc(o.dataset.r) + '</b></td><td>' + esc(o.dataset.n) + '</td><td>' + esc(o.textContent) + '</td></tr>').join('') + '</tbody></table>';
+    cut.map(o => '<tr><td><b>' + esc(o.dataset.r) + '</b></td><td>' + esc(o.dataset.n) + '</td><td>' + o.innerHTML + '</td></tr>').join('') + '</tbody></table>';
   if (!had) pv.classList.remove('cap');
 }
 function printReport() {
@@ -2367,7 +2390,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.05-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.05-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2461,8 +2484,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.05-1"></script>
+<script src="kplt.js?v=2026.12.05-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.05-1"></script>
+<script type="module" src="jbr.js?v=2026.12.05-2"></script>
 </body>
 </html>

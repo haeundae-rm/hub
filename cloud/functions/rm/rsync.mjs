@@ -33,12 +33,15 @@ export const STABLE_MS = 120000, POLL_MS = 60000, BIG = 20, HB_MS = 5 * 60000, O
 const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
 const hmK = t => { if (!t) return ''; const p = String(t).split(':'); return Number(p[0]) + '시' + (p[1] === '00' ? '' : ' ' + Number(p[1]) + '분'); };
 export function timeText(after, due) { return after && due ? hmK(after) + '~' + hmK(due) : due ? hmK(due) + '까지' : after ? hmK(after) + ' 이후' : ''; }
-export function showText(s) { const t = (s.tags.length ? s.tags.join('·') : '') + (s.after || s.due ? (s.tags.length ? ' · ' : '') + timeText(s.after, s.due) : '') + (s.gin ? (s.tags.length || s.after || s.due ? ' · ' : '') + '입실 ' + s.gin : ''); return t || '표시 없음'; }
+export function showText(s) { const t = (s.tags.length ? s.tags.join('·') : '') + (s.after || s.due ? (s.tags.length ? ' · ' : '') + timeText(s.after, s.due) : '') + (s.gin ? (s.tags.length || s.after || s.due ? ' · ' : '') + '입실 ' + s.gin : '') + (s.imp ? (s.tags.length || s.after || s.due || s.gin ? ' · ' : '') + s.imp : ''); return t || '표시 없음'; }
 // 12/3 소장님: 단체 입실 시간(안내 줄의 「입실 17시」)만 바꿔도 메이드 휴대폰으로 넘어가게 → 비교에 넣음 (전엔 표시 · 정비 시간만 비교해서 안 넘어갔음)
 export const ginOf = note => { const m = /(?:^|· )입실 ([^·]+?)\s*(?=·|$)/.exec(String(note || '')); return m && !/^시간 추후/.test(m[1]) ? m[1] : ''; };
 // 안내 줄은 60자까지만 저장 → 잘려서 「입실 …」이 빠지면 다음 비교에서 또 다르다고 나옴 → 입실을 맨 앞으로
-function noteCut(note, gin) { const n = String(note || ''); if (n.length <= 60 || !gin) return n.slice(0, 60); return ['입실 ' + gin].concat(n.split(' · ').filter(t => !/^입실 /.test(t))).join(' · ').slice(0, 60); }
-const sigOf = s => s.tags.slice().sort().join(',') + '|' + (s.after || '') + '|' + (s.due || '') + '|' + (s.gin || '');
+// 12/5 ❗ 중요 메모(정비보고서 「*」 메모)도 입실 다음 맨 앞 · 비교에 넣음 (잘린 뒤 글자로 비교 → 계속 다르다고 안 나옴)
+function noteCut(note, gin) { const n = String(note || ''), S = n.split(' · '), im = S.filter(t => /^❗/.test(t)); if (n.length <= 60 || (!gin && !im.length)) return n.slice(0, 60);
+  return (gin ? ['입실 ' + gin] : []).concat(im, S.filter(t => !/^입실 /.test(t) && !/^❗/.test(t))).join(' · ').slice(0, 60); }
+export const impOfNote = note => String(noteCut(note, ginOf(note))).split(' · ').filter(t => /^❗/.test(t)).join(' · ');
+const sigOf = s => s.tags.slice().sort().join(',') + '|' + (s.after || '') + '|' + (s.due || '') + '|' + (s.gin || '') + (s.imp ? '|❗' + s.imp : '');
 export function opKey(o) { return o.k + '|' + (o.maid || '') + '|' + o.room + (o.k === '표시' ? '|' + sigOf(o.to) : ''); }
 
 /**
@@ -51,10 +54,10 @@ export function planSync(rows, st) {
   const pk = tags => uniq((tags || []).map(keyOf).filter(t => pick.indexOf(t) >= 0)).sort((a, b) => pick.indexOf(a) - pick.indexOf(b));
   const rep = {}, app = {}, eff = {}, known = {};
   rows.forEach(r => {
-    const room = String(r[2]), x = rep[room] || (rep[room] = { maids: [], tags: pk(String(r[3] || '').split('|').filter(Boolean)), note: String(r[4] || ''), due: r[5] || '', after: r[6] || '', gin: ginOf(r[4]) });
+    const room = String(r[2]), x = rep[room] || (rep[room] = { maids: [], tags: pk(String(r[3] || '').split('|').filter(Boolean)), note: String(r[4] || ''), due: r[5] || '', after: r[6] || '', gin: ginOf(r[4]) }); if (!('imp' in x)) x.imp = impOfNote(noteCut(x.note, x.gin));
     if (x.maids.indexOf(r[1]) < 0) x.maids.push(r[1]);
   });
-  st.maids.forEach(m => { known[m.name] = 1; m.rooms.forEach(x => { (app[x.room] = app[x.room] || []).push(m.name); if (!eff[x.room]) eff[x.room] = { tags: pk(x.tags), after: x.after || '', due: x.due || '', gin: ginOf(x.note) }; }); });
+  st.maids.forEach(m => { known[m.name] = 1; m.rooms.forEach(x => { (app[x.room] = app[x.room] || []).push(m.name); if (!eff[x.room]) eff[x.room] = { tags: pk(x.tags), after: x.after || '', due: x.due || '', gin: ginOf(x.note), imp: impOfNote(x.note) }; }); });
   const manual = {};
   (st.chg || []).forEach(c => { if (st.mine[c.id]) return; const d = c.data || {}; if (d.room) manual[d.room] = 1; if (d.toRoom) manual[d.toRoom] = 1; });
   const ops = [], diff = [], warn = [], held = [];
@@ -81,8 +84,8 @@ export function planSync(rows, st) {
     if (!x || blocked || !R.some(n => known[n])) return;
     const i = st.info[room];
     const cur = eff[room] && A.some(n => R.indexOf(n) >= 0) ? eff[room]
-      : i ? { tags: pk(Array.isArray(i.tags) ? i.tags : []), after: i.after || '', due: i.due || '', gin: ginOf(i.note) } : { tags: [], after: '', due: '', gin: '' };   // 새로 들어오는 방 = '추가' 카드 + 남아 있는 표시
-    const to = { tags: x.tags, after: x.after, due: x.due, gin: x.gin };
+      : i ? { tags: pk(Array.isArray(i.tags) ? i.tags : []), after: i.after || '', due: i.due || '', gin: ginOf(i.note), imp: impOfNote(i.note) } : { tags: [], after: '', due: '', gin: '', imp: '' };   // 새로 들어오는 방 = '추가' 카드 + 남아 있는 표시
+    const to = { tags: x.tags, after: x.after, due: x.due, gin: x.gin, imp: x.imp };
     if (sigOf(cur) === sigOf(to)) return;
     if (i && i.by !== '보고서') { diff.push({ room, why: '관리자가 표시를 바꾼 방', rep: R, app: A, from: cur, to }); return; }
     push({ k: '표시', room, from: cur, to, note: noteCut(x.note, x.gin), prev: i || null, maids: R });
