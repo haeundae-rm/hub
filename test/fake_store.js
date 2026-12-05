@@ -30,8 +30,8 @@ export async function getQuery(c, w) { const r = kids(c).filter(p => match(D[p],
 export async function count(c, w) { window.__counts++; window.__reads++; return kids(c).filter(p => match(D[p], w || [])).length; }
 // window.__hold (Promise): 화면엔 바로 반영되지만 서버 확인은 늦게 — 오프라인 · 저장 대기 흉내 (정비보고서 11/27)
 // window.__deny (함수 p => true): 규칙 거부 흉내 — 저장 안 되고 약속이 실패
-const ack = p => { if (window.__deny && window.__deny(p)) return Promise.reject(Object.assign(new Error('permission-denied'), { code: 'permission-denied' })); return window.__hold || Promise.resolve(); };
-export function set(p, d) { if (window.__deny && window.__deny(p)) return ack(p); D[p] = val(d); keepFx(p); fire(); return ack(p); }
+const ack = (p, d) => { if (window.__deny && window.__deny(p, d)) return Promise.reject(Object.assign(new Error('permission-denied'), { code: 'permission-denied' })); return window.__hold || Promise.resolve(); };
+export function set(p, d) { if (window.__deny && window.__deny(p, d)) return ack(p, d); D[p] = val(d); keepFx(p); fire(); return ack(p, d); }
 export function merge(p, d) { if (window.__deny && window.__deny(p)) return ack(p); D[p] = deep(D[p], val(d)); keepFx(p); fire(); return ack(p); }
 export function add(c, d) { const id = 'a' + Math.random().toString(36).slice(2); return { id, done: set(c + '/' + id, d) }; }
 export function batch(ops) {   // 묶음: 하나라도 거부면 아무것도 안 씀

@@ -3,6 +3,7 @@
 //   숙지 사항: 주 1회 휴무 필수 (주마다 점검) · 확정 뒤 바꾸면 「변경 요청」으로 다시 확정 (확정본은 그대로 보임)
 // 로그인 = 미화 · 사우나 스케줄과 같은 기존 계정. 「확정 휴무 보기」 누구나 · 「신청 · 편집」 = 캐셔 4자리 (pin.js 'cashier' → misched/pin_cashier)
 // 저장: misched/cashier_{YYYY-MM} = { names, off: { 0: [일], 1: [일] }, memo, st: draft|sub|rev|ok|chg, sub, rev, conf, pub, log }
+import * as CR from './crew.js?v=2026.12.05-16';
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import { nDays, wdOf, isHol } from '../handatt.js?v=2026.12.05-8';
@@ -202,13 +203,31 @@ document.addEventListener('click', async e => {
 document.addEventListener('input', e => { const p = e.target.dataset && e.target.dataset.memo; if (p == null || !S.doc) return; S.doc.memo[p] = e.target.value; save(); });
 
 // ---------- 로그인 (미화 · 사우나 스케줄과 같은 계정)
-const login = { who: 0, err: '', busy: false };
+const login = { who: 0, err: '', busy: false, admin: false };
+document.head.insertAdjacentHTML('beforeend', '<style>' + CR.CREW_CSS + '</style>');
+// 12/5 소장님: 근무자는 공통 4자리 (crew.js) · 관리자는 기존 계정
 function drawLogin() {
-  $('main').innerHTML = `<div class="card login"><p class="eyebrow">Sign in</p><h2 style="margin:0;font:700 22px var(--serif)">로그인</h2><div class="seg">${ROLES.map((r, i) => `<button data-who="${i}" class="${login.who === i ? 'on' : ''}">${r.label}</button>`).join('')}</div>
-    <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">${login.err ? `<p class="err">${esc(login.err)}</p>` : ''}<button class="big" id="doLogin" ${login.busy ? 'disabled' : ''}>${login.busy ? '확인 중…' : '들어가기'}</button></div>`;
+  $('main').innerHTML = !login.admin
+    ? `<div class="card login"><p class="eyebrow">Staff</p><h2 style="margin:0 0 12px;font:700 22px var(--serif)">근무자 공통 비밀번호</h2>${CR.codeBoxHtml(login.err ? esc(login.err) : '', login.busy)}<p style="text-align:center;margin:14px 0 0"><button data-admin="1" style="border:0;background:none;color:var(--gold2);font-weight:800;text-decoration:underline">관리자 계정으로 들어가기</button></p></div>`
+    : `<div class="card login"><p class="eyebrow">Sign in</p><h2 style="margin:0;font:700 22px var(--serif)">관리자 로그인</h2><div class="seg">${ROLES.map((r, i) => `<button data-who="${i}" class="${login.who === i ? 'on' : ''}">${r.label}</button>`).join('')}</div>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">${login.err ? `<p class="err">${esc(login.err)}</p>` : ''}<button class="big" id="doLogin" ${login.busy ? 'disabled' : ''}>${login.busy ? '확인 중…' : '들어가기'}</button><p style="text-align:center;margin:12px 0 0"><button data-admin="0" style="border:0;background:none;color:var(--gold2);font-weight:800;text-decoration:underline">← 근무자 4자리로</button></p></div>`;
   $('foot').hidden = true; $('logout').hidden = true;
 }
-$('main').addEventListener('click', e => { const w = e.target.closest('[data-who]'); if (w && !S.role) { login.who = +w.dataset.who; drawLogin(); } if (e.target.id === 'doLogin') doLogin(); });
+$('main').addEventListener('click', e => {
+  if (S.role) return;
+  const a = e.target.closest('[data-admin]'); if (a) { login.admin = a.dataset.admin === '1'; login.err = ''; drawLogin(); return; }
+  const w = e.target.closest('[data-who]'); if (w) { login.who = +w.dataset.who; drawLogin(); }
+  if (e.target.id === 'doLogin') doLogin();
+  if (e.target.id === 'crewGo') crewGo();
+});
+$('main').addEventListener('input', e => { if (!S.role && e.target.id === 'crewCode' && e.target.value.replace(/\D/g, '').length === 4) crewGo(); });
+async function crewGo() {
+  if (login.busy) return;
+  const v = ($('crewCode') || {}).value || ''; login.busy = true; login.err = ''; drawLogin();
+  const r = await CR.join(v); login.busy = false;
+  if (r === true) { enter(CR.CREW); return; }
+  login.err = r === '인터넷' ? '인터넷 연결을 확인해 주세요.' : '숫자 4자리가 맞지 않아요. 반장님께 다시 확인해 주세요.'; drawLogin();
+}
 async function doLogin() {
   const pw = ($('pw') || {}).value || ''; if (!pw) { login.err = '비밀번호를 적어 주세요.'; drawLogin(); return; }
   login.busy = true; login.err = ''; drawLogin();
@@ -216,12 +235,17 @@ async function doLogin() {
   login.busy = false;
 }
 $('logout').onclick = async () => { if (confirm('나갈까요?')) await DB.signOut(); };
-DB.onUser(u => {
-  S.role = roleOf(u);
-  if (!S.role) { if (u && !u.anon) login.err = '이 계정은 이 화면을 쓸 수 없어요.'; drawLogin(); return; }
-  $('logout').hidden = false;
+function enter(role) {
+  S.role = role; $('logout').hidden = !!role.crew;
+  if (role.crew || new URLSearchParams(location.search).get('from') === 'cs') document.querySelector('.back').href = '../cs/';
   if (S.role.boss && new URLSearchParams(location.search).get('tab') !== 'view') S.tab = 'edit';
   load();
+}
+DB.onUser(async u => {
+  let role = roleOf(u);
+  if (!role && u && u.anon && await CR.isCrew(u)) role = CR.CREW;
+  if (!role) { S.role = null; if (u && !u.anon) { login.err = '이 계정은 이 화면을 쓸 수 없어요.'; login.admin = true; } drawLogin(); return; }
+  enter(role);
 });
 window.__cashierCheck = check;
 }
