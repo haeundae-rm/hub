@@ -38,10 +38,25 @@
   // 누적 출근일수는 달마다 1일부터 새로 (11/25 소장님): 주 중간에 1일이 끼면 1일 앞은 지난달(전주누적에 더해 끝), 1일부터는 새 달 누적
   const monthCut = mon => { for (let d = 1; d < 7; d++) if (addDays(mon, d).slice(8) === '01') return d; return -1; };
   // 12/5: 달이 바뀌는 주는 '이번주'도 1일부터만 셈 (합계 = 이번주, 지난달 것은 prevEnd 로 따로) · all = 7일 전체 출근일수
+  // 12/5 정비보고서 실제 출근 (w.act = { 'YYYY-MM-DD': { 이름: 1 출근 | 0 휴무 } } — 정비보고서가 있는 지난 날 · 오늘만)
+  //   스케줄(예정)과 다르면 실제를 따라 출근일수를 셈 · 칸에는 '추가 출근' / '추가 휴무'로 표시 (정비보고서는 안 건드림)
+  const planned = (r, d) => !OFF.includes(r.st[d] || '') && isNum(r.u[d]);
+  function actOf(w, r, d) { const a = w.act && w.act[addDays(w.mon, d)]; return a && r.name && a[r.name] != null ? a[r.name] : null; }
+  function worked(w, r, d) { const a = actOf(w, r, d); return a == null ? planned(r, d) : a === 1; }
+  function actDiff(w, r, d) { const a = actOf(w, r, d); if (a == null) return null; const p = planned(r, d); return a === 1 && !p ? 'plus' : a === 0 && p ? 'minus' : null; }
+  // 정비보고서 하루(jbr/{날}) → { 이름: 1 | 0 } (이 주 명단만). 그날 일한 사람이 아무도 안 잡히면(초안만 있는 날) null
+  function actFromReport(doc, names) {
+    if (!doc) return null;
+    const nm = v => String(v == null ? '' : v).replace(/\s+/g, ''), on = new Set();
+    Object.values(doc.r || {}).forEach(x => { if (Array.isArray(x)) String(x[1] || '').split(/[,，·]/).map(nm).filter(Boolean).forEach(n => on.add(n)); });
+    (doc.cards || []).forEach(c => { const n = nm(c && c.n), u = String(c && c.u != null ? c.u : '').trim(); if (n && u && !/휴|퇴사|공란/.test(u)) on.add(n); });
+    if (!on.size) return null;
+    const o = {}; names.forEach(n => { o[n] = on.has(nm(n)) ? 1 : 0; }); return o;
+  }
   function rowCalc(w, r) {
     let all = 0, before = 0;
     const b = monthCut(w.mon);
-    for (let d = 0; d < 7; d++) if (!OFF.includes(r.st[d] || '') && isNum(r.u[d])) { all++; if (d < b) before++; }
+    for (let d = 0; d < 7; d++) if (worked(w, r, d)) { all++; if (d < b) before++; }
     const prev = isNum(r.prev) ? r.prev : 0;
     if (b < 0) { const total = prev + all; return { cnt: all, all, total, over: total > w.fullDays }; }
     const prevEnd = prev + before, cnt = all - before;   // 지난달 최종 · 이번 달(1일부터) 출근일수 = 합계
@@ -367,6 +382,6 @@
     return { year: y, days, rows: names.map(name => ({ name, v: {} })) };
   }
 
-  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);
