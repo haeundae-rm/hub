@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.05-7';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.05-7';
-import * as PIN from './pin.js?v=2026.12.05-7';
-import { setupClose } from './close.js?v=2026.12.05-7';
-import { setupSupAtt } from './supatt.js?v=2026.12.05-7';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.05-7';
-import { setupHand } from './handatt.js?v=2026.12.05-7';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.05-7';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.05-7';
-import { setupMeal } from './meal.js?v=2026.12.05-7';
-import * as BD from './bday.js?v=2026.12.05-7';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.05-9';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.05-9';
+import * as PIN from './pin.js?v=2026.12.05-9';
+import { setupClose } from './close.js?v=2026.12.05-9';
+import { setupSupAtt } from './supatt.js?v=2026.12.05-9';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.05-9';
+import { setupHand } from './handatt.js?v=2026.12.05-9';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.05-9';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.05-9';
+import { setupMeal } from './meal.js?v=2026.12.05-9';
+import * as BD from './bday.js?v=2026.12.05-9';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.05-7';
+const VER = '2026.12.05-9';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -48,7 +48,7 @@ const JOBS = ['관리', '룸메이드', '정비보조', '하우스키퍼', '하�
 const BROOM = '<svg class="svgic" viewBox="0 0 60 60" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.12em;overflow:visible"><g transform="translate(3 -3) rotate(40 32 34)"><rect x="29" y="0" width="6" height="32" rx="3" fill="#9a5b2e"/><path d="M22 36 L42 36 L54 61 Q32 67 10 61 Z" fill="#f4b93a"/><path d="M26.5 40 L18 60 M32 40 L32 63 M37.5 40 L46 60" stroke="#d8941c" stroke-width="2" stroke-linecap="round"/><path d="M17.6 46.5 Q32 50 46.4 46.5" stroke="#d9502f" stroke-width="3.4" fill="none"/><rect x="21" y="29.5" width="22" height="8" rx="3.5" fill="#d9502f"/></g></svg>';
 const LINKS = [
   { ic: BROOM, t: '정비 레포트', s: '메이드별 현황 · 룸메이드 명단 · 메이드 화면', href: '../rm/' },
-  { ic: '🛏', t: '정비 지원', s: '정비보조 명단 · 정비보조 화면', href: '../dirty/' },
+  { ic: '🛏', t: '정비 지원', s: '정비보조 · 하우스맨 명단 · 정비보조 화면', href: '../dirty/' },
   { ic: '🧾', t: '입퇴사 서류', s: '근로계약서 · 입사서류 · 사직서 (별도 비밀번호 · 새 창)', href: '../unies-contract/', tab: 1 },
   { ic: '📋', t: '연차 관리', s: '룸메이드 연차 · 휴가신청서 승인 · 내 근무 휴대폰 승인', href: './leave/' },
   { ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)', href: '../inventory/' }
@@ -1007,19 +1007,22 @@ route = parseRoute();
 // 정비보조 이름 고르기 목록 맞추기 (2026-11-19): 정비 지원 앱 명단(dirty index.html '정비보조 명단' sync)과 같은 규칙
 //   직종 '정비보조' 재직·입사 진행 = sup_meta/roster.add 에 넣음, 퇴사 = hide 로 뺌, 이름 고침 = 예전 이름 뺌, 명단에서 지움 = add 에서 뺌
 //   예전엔 허브에서 정비보조를 넣어도 정비 지원 이름 고르기에 안 나왔음. 바뀐 게 있을 때만 한 번 씀
+//   12/5 소장님: 직종 '하우스맨'도 같이 → 이름 고르기에 넣고 roster.hm(하우스맨 = 출근 · 퇴근 버튼 없음)도 맞춤
 async function supRosterSync(list, info) {
   try {
     info = info || {};
-    const nm = x => String(x || '').trim(), sup = list.filter(p => p.job === '정비보조');
-    const active = [], gone = [], rm = nm(info.removed);
-    sup.forEach(p => { const n = nm(p.name); if (!n) return; if ((p.status || '재직') === '퇴사') gone.push(n); else active.push(n); });
+    const nm = x => String(x || '').trim(), sup = list.filter(p => p.job === '정비보조' || p.job === '하우스맨');
+    const active = [], gone = [], rm = nm(info.removed), on = p => (p.status || '재직') !== '퇴사';
+    sup.forEach(p => { const n = nm(p.name); if (!n) return; if (!on(p)) gone.push(n); else active.push(n); });
+    const supA = sup.filter(p => p.job === '정비보조' && on(p)).map(p => nm(p.name));
+    const hm = sup.filter(p => p.job === '하우스맨' && on(p)).map(p => nm(p.name)).filter((n, i, a) => n && a.indexOf(n) === i && supA.indexOf(n) < 0).sort();
     if (info.renamedFrom) gone.push(nm(info.renamedFrom));
-    const g0 = await S.get('sup_meta/roster') || {}, g = { add: (g0.add || []).slice(), hide: (g0.hide || []).slice() };
+    const g0 = await S.get('sup_meta/roster') || {}, g = { add: (g0.add || []).slice(), hide: (g0.hide || []).slice(), hm: Array.isArray(g0.hm) ? g0.hm.slice() : [] };
     const goneF = gone.filter(n => active.indexOf(n) < 0), uniq = (n, i, a) => a.indexOf(n) === i;
     const add = g.add.concat(active).filter((n, i, a) => uniq(n, i, a) && goneF.indexOf(n) < 0 && (n !== rm || active.indexOf(n) >= 0));
     const hide = g.hide.filter(n => active.indexOf(n) < 0).concat(goneF).filter(uniq);
-    if (JSON.stringify(add) === JSON.stringify(g.add) && JSON.stringify(hide) === JSON.stringify(g.hide)) return;
-    await S.set('sup_meta/roster', { add, hide, at: S.SERVER_TIME, uid: user.uid });
+    if (JSON.stringify(add) === JSON.stringify(g.add) && JSON.stringify(hide) === JSON.stringify(g.hide) && JSON.stringify(hm) === JSON.stringify(g.hm)) return;
+    await S.set('sup_meta/roster', { add, hide, hm, at: S.SERVER_TIME, uid: user.uid });
   } catch (e) { alert('정비 지원 이름 고르기 목록을 못 맞췄어요: ' + (e && (e.code || e.message) || e) + '\n정비 지원 앱 관리자 화면의 「👥 정비보조 명단」을 한 번 열면 다시 맞춰져요.'); }
 }
 function openStaff() {
