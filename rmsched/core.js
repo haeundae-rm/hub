@@ -53,7 +53,7 @@
     const by = {}; P.rows.forEach(r => { if (r.name) by[r.name] = r; });
     let n = 0;
     w.rows.forEach(r => {
-      if (!r.name) return;
+      if (!r.name || r.prevHand) return;   // 12/5: 수기로 고친 칸은 자동 맞춤 안 함
       const want = w.mon.slice(8) === '01' ? 0 : by[r.name] ? rowCalc(P, by[r.name]).total : null;
       if (want == null || r.prev === want) return;
       r.prev = want; n++;
