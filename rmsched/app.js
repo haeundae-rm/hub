@@ -235,7 +235,7 @@ function draw() {
 // =============== 주간 스케줄 ===============
 const ordCls = o => !isNum(o) ? '' : o <= 9 ? 'o1' : o <= 19 ? 'o2' : o <= 29 ? 'o3' : 'o4';
 // 근무표와 일별 요약의 요일 칸을 같은 자리 · 같은 폭으로 (왼쪽 4칸 합 = 일별 요약 첫 칸)
-const CW = { no: 44, gp: 44, ord: 66, nm: 110, day: 86, prev: 56, cnt: 56, tot: 56, memo: 280 };
+const CW = { no: 44, gp: 44, ord: 66, nm: 110, day: 116, prev: 56, cnt: 56, tot: 56, memo: 280 };
 const CL = CW.no + CW.gp + CW.ord + CW.nm;
 const COLW = { grid: CL + CW.day * 7 + CW.prev + CW.cnt + CW.tot + CW.memo, sum: CL + CW.day * 8 };
 const COLG = {
