@@ -7,7 +7,7 @@
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
 import * as DB from '../../rm/app/store.js';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-11';
+import * as C from './core.js?v=2026.12.05-12';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
