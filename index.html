@@ -428,15 +428,17 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 button.ds-nav.ds-nav{box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid #E0E5EC;border-radius:12px;background:#fff;color:#1D3A6E;font-family:inherit;font-size:24px;font-weight:500;line-height:1;display:inline-grid;place-items:center;cursor:pointer;box-shadow:none;text-shadow:none}
 button.ds-nav.ds-nav:hover:not(:disabled){background:#F2F5FA;border-color:#C9D2DE}
 button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
+/* 빈 화면 안내 한 모양 (12/6 디자인 작은 부품 4): 옅은 회청 바탕 · 모서리 12 · 가운데 · 14px 회색 글 */
+.ds-empty.ds-empty{display:block;margin-top:4px;padding:18px 16px;border-radius:12px;background:#F2F5FA;color:#4B5563;font-size:14px;line-height:1.5;text-align:center;word-break:keep-all;font-weight:500}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.06-12"></script>
-<script src="autoreload.js?v=2026.12.06-12"></script>
-<script type="module" src="hub.js?v=2026.12.06-12"></script>
+<script src="ui/dlg.js?v=2026.12.06-13"></script>
+<script src="autoreload.js?v=2026.12.06-13"></script>
+<script type="module" src="hub.js?v=2026.12.06-13"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

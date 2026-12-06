@@ -36,7 +36,7 @@ function devHtml(D) {
   return '<div class="card"><h2>승인 기다리는 휴대폰 ' + nWait + '대</h2>' +
     '<p class="muted" style="margin:0 0 8px">정비 레포트에서 이름을 고른 휴대폰이에요. 승인하면 그 휴대폰의 \'📅 내 근무\'에 그분 연차·신청서가 보여요 (비밀번호 없음). 본인 휴대폰이 맞는지 확인하고 승인해 주세요.<br>2인 1조로 묶인 분은 짝의 연차도 같이 보여요.</p>' +
     (wait.length ? '<div class="row" style="margin-bottom:6px"><button class="btn" id="pickall"' + (can.length ? '' : ' disabled') + '>' + (n === can.length && n ? '모두 풀기' : '승인할 수 있는 ' + can.length + '대 모두 고르기') + '</button><span class="grow"></span><button class="btn pri" id="approve-picked"' + (n ? '' : ' disabled') + '>고른 ' + n + '대 승인</button></div>' + wait.map(d => row(d, false)).join('') : '<div class="empty">기다리는 휴대폰이 없어요.</div>') +
-    '</div><div class="card"><h2>승인된 휴대폰 ' + ok.length + '대</h2>' + (ok.length ? ok.map(d => row(d, true)).join('') : '<div class="empty">아직 없어요.</div>') +
+    '</div><div class="card"><h2>승인된 휴대폰 ' + ok.length + '대</h2>' + (ok.length ? ok.map(d => row(d, true)).join('') : '<div class="empty ds-empty">승인된 휴대폰이 아직 없어요.</div>') +
     '<p class="muted" style="margin:8px 0 0">휴대폰을 바꾸거나 잃어버렸으면 \'해제\'를 눌러 주세요. 정비 레포트 쪽 이름 등록 해제는 레포트 관리자 화면에서 따로 해요.</p></div>';
 }
 document.addEventListener('click', e => {

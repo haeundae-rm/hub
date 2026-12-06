@@ -159,7 +159,7 @@ export function setupMeal(c) {
       '<button class="big-btn" data-ml="up">📷 식단표 사진 올리기</button></div>';
     h += '<div class="card"><h2>🗓 주간 식단표 <span class="ml-nav"><button class="ds-nav ref" data-ml="prev" aria-label="지난주">‹</button><button class="ds-nav ref" data-ml="next" aria-label="다음 주">›</button></span></h2>' +
       '<p class="ml-range">' + md(wkFrom) + ' (월) ~ ' + md(addDays(wkFrom, 6)) + ' (일)' + (wkFrom === mon(ymd()) ? ' · 이번 주' : '') + '</p>';
-    if (!hasWeek(wkFrom)) h += '<p class="note" style="margin:0">이 주 식단표는 아직 없어요.</p>';
+    if (!hasWeek(wkFrom)) h += '<p class="note ds-empty" style="margin:0">이 주 식단표는 아직 없어요.</p>';
     else h += '<div class="ml-scroll">' + tableHtml(wkFrom, false) + '</div>' + ((doc.notes || []).length ? '<ul class="ml-notes">' + doc.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') +
       '<button class="big-btn sec" style="margin-top:12px" data-ml="print">🖨 A4 인쇄 · PDF 저장</button><p class="note" style="margin-top:6px">인쇄 창에서 프린터 대신 \'PDF로 저장\'을 고르면 파일로 받아요.</p>' +
       '<button class="big-btn sec" style="margin-top:8px" data-ml="edit">✏ 이 주 고치기</button>';

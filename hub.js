@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-12';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.06-12';
-import * as PIN from './pin.js?v=2026.12.06-12';
-import { setupClose } from './close.js?v=2026.12.06-12';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-12';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-12';
-import { setupHand } from './handatt.js?v=2026.12.06-12';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-12';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-12';
-import { setupMeal } from './meal.js?v=2026.12.06-12';
-import * as BD from './bday.js?v=2026.12.06-12';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-13';
+import * as PIN from './pin.js?v=2026.12.06-13';
+import { setupClose } from './close.js?v=2026.12.06-13';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-13';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-13';
+import { setupHand } from './handatt.js?v=2026.12.06-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-13';
+import { setupMeal } from './meal.js?v=2026.12.06-13';
+import * as BD from './bday.js?v=2026.12.06-13';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-12';
+const VER = '2026.12.06-13';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -157,8 +157,10 @@ async function load(force) {
     }
   }
   const ls = null, [lt, fb, fl] = await Promise.all([safe(S.getQuery('lost', [['date', '==', d]])), safe(S.get('meta/bday_fn')), safe(S.get('meta/lost_fn'))]);   // + 11/25 서버 함수 실행 기록 (문제일 때만 표시)   // 🧳 습득물: 오늘 접수 (11/25: 서버 처리 대기 수는 허브에 안 띄움 — 대장 '처리 대기' 탭에서)
+  // 12/6 첫 화면 「정비 보조」 칸: 아침 배분 뒤 일 바꾸기(더티 ↔ 기타 업무) — 더티 배분이 있는 날만 근태 줄을 읽음
+  const satt = sup && !sup.__err && Array.isArray(sup.plan) && sup.plan.length ? await safe(S.getQuery('sup/' + d + '/rows', [['tab', '==', '근태']])) : null;
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
-  view.st = { d, tm, up, rl, srl, cmp, sup, day, recs, errs, base, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
+  view.st = { d, tm, up, rl, srl, cmp, sup, satt, day, recs, errs, base, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
   view.busy = false; view.at = Date.now(); draw();
 }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
@@ -312,7 +314,7 @@ function dreqHtml(req, rows) {
   let h = '<div class="card"><h2>🔔 오늘 더티 요청 <small>메이드 → 정비보조</small></h2>';
   if (req && req.__err) return h + '<p class="note" style="margin:0">아직 읽을 수 없어요 (규칙 v23 게시 전).</p></div>';
   const L = dreqStats(req, rows);
-  if (!L.length) return h + '<p class="note" style="margin:0">오늘은 아직 요청이 없어요.</p></div>';
+  if (!L.length) return h + '<p class="note ds-empty" style="margin:0">오늘은 아직 요청이 없어요.</p></div>';
   const allW = [].concat(...L.map(r => r.waits)), avg = allW.length ? Math.round(allW.reduce((s, w) => s + w, 0) / allW.length) : null;
   const now = Date.now(), openN = L.filter(r => r.open).length;
   h += '<div class="kv"><div><b>' + L.reduce((s, r) => s + r.n, 0) + '</b><span>요청 수</span></div><div><b>' + L.length + '</b><span>요청한 메이드</span></div><div><b>' + (avg === null ? '-' : avg + '분') + '</b><span>평균 기다림</span></div></div>';
@@ -326,7 +328,7 @@ function actsHtml(v) {
   if (v.acts && v.acts.__err) return h + '<p class="err">활동을 못 읽었어요: ' + esc(v.acts.__err) + '</p></div>';
   const L = Array.isArray(v.acts) ? v.acts : [];
   const btn = '<button class="big-btn sec" style="margin-top:12px" data-act="1">🗺 객실 활동판 열기 <small style="font-weight:600;color:var(--muted)">만들기 · 고치기 · 도면 · 출력</small></button>';
-  if (!L.length) return h + '<p class="note" style="margin:0">지금 진행 중인 활동이 없어요.</p>' + btn + '</div>';
+  if (!L.length) return h + '<p class="note ds-empty" style="margin:0">지금 진행 중인 활동이 없어요.</p>' + btn + '</div>';
   h += L.map(a => {
     const pct = a.target && a.proc !== null ? Math.min(100, Math.round(a.proc * 1000 / a.target) / 10) : 0, col = COLORS[a.color] || '#1FB59A';
     return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + col + ';margin-right:6px"></span>' + esc(a.name) + '</b>' +
@@ -705,7 +707,7 @@ function hrHtml(v) {
   const row = (p, sub) => '<li><b>' + esc(p.name || '(이름 없음)') + '</b><span>' + esc([p.job, sub].filter(Boolean).join(' · ')) + '</span></li>';
   h += '<div class="kv"><div><b>' + r.join.length + '</b><span>입사 진행</span></div><div><b>' + r.soon.length + '</b><span>퇴사 예정</span></div>' +
     '<div' + (r.past.length ? ' style="background:var(--wait-soft)"' : '') + '><b' + (r.past.length ? ' style="color:var(--wait)"' : '') + '>' + r.past.length + '</b><span>퇴사일 지남</span></div></div>';
-  if (!r.join.length && !r.soon.length && !r.past.length) h += '<p class="note">입사 진행 중이거나 퇴사 예정인 분이 없어요. 입퇴사 서류 앱의 바뀐 내용은 1시간 안에 여기 나와요.</p>';
+  if (!r.join.length && !r.soon.length && !r.past.length) h += '<p class="note ds-empty">입사 진행 중이거나 퇴사 예정인 분이 없어요. 입퇴사 서류 앱의 바뀐 내용은 1시간 안에 여기 나와요.</p>';
   if (r.join.length) h += '<h3 class="hrh">입사 진행 <small>서류 링크를 보냈고 아직 제출 전</small></h3><ul class="hrl">' + r.join.map(p => row(p, p.hired ? '입사 ' + md(p.hired) : '')).join('') + '</ul>';
   if (r.soon.length) h += '<h3 class="hrh">퇴사 예정</h3><ul class="hrl">' + r.soon.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul>';
   if (r.past.length) h += '<h3 class="hrh" style="color:var(--wait)">퇴사일 지남 <small>아직 재직으로 남아 있어요</small></h3><ul class="hrl">' + r.past.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul><p class="note" style="margin-top:6px">입퇴사 서류 앱에서 퇴사 처리를 마치면 다음 갱신 때 빠져요.</p>';
@@ -860,7 +862,7 @@ function srvCardHtml() {
   if (c) { const miss = (c.list || []).filter(e => e.pc === 'miss').slice(-5);
     h += '<p class="note" style="margin:8px 0 4px"><b>오늘 비교</b> (서버 계산 ↔ PC 창이 실제로 넣은 것): 같음 <b>' + (c.same || 0) + '</b> · 다름 <b style="color:' + (c.miss ? 'var(--bad)' : 'inherit') + '">' + (c.miss || 0) + '</b> · 확인 중 ' + (c.wait || 0) + (c.pcPend ? ' · PC 대기 ' + c.pcPend : '') + '</p>' +
       (miss.length ? '<p class="note" style="margin:0 0 8px">다른 것: ' + miss.map(e => hm(e.at) + ' ' + esc((e.pcMissing || []).slice(0, 4).join(', '))).join(' / ') + '</p>' : '');
-  } else h += '<p class="note" style="margin:8px 0">오늘 비교 기록은 아직 없어요 (정비보고서가 바뀌면 쌓여요).</p>';
+  } else h += '<p class="note ds-empty" style="margin:8px 0">오늘 비교 기록은 아직 없어요 (정비보고서가 바뀌면 쌓여요).</p>';
   h += '<p class="note" style="margin:8px 0 4px">모드 ' + (boss ? '(소장님만 바꿀 수 있어요)' : '— 소장 로그인에서만 바꿔요') + '</p><div class="seg2" style="margin:0">' +
     [['shadow', '비교만'], ['live', '실제 반영'], ['off', '끄기']].map(([k, l]) => '<button data-srvmode="' + k + '" aria-pressed="' + (mode === k) + '"' + (boss ? '' : ' disabled') + '>' + l + '</button>').join('') + '</div>' +
     '<p class="note" style="margin:6px 0 0">실제 반영 중엔 PC 연결 창이 쉬고, 서버가 5분 넘게 멈추면 PC 창이 다시 맡아요. 처음 며칠은 PC 창도 켜 두세요.</p></div>';
@@ -963,7 +965,11 @@ function kpiOf(v) {
   const p = progress(v), sp = v.sup && !v.sup.__err && Array.isArray(v.sup.plan) ? v.sup.plan : [];
   const sup = Array.from(new Set(sp.map(x => x && x.w).filter(Boolean))).length;
   // 12/6 소장님: 정비 보조 칸 설명 = 하는 일 짧게 (더티 = 메이드 지원 있는 사람, 기타 = 메이드 없이 다른 일만)
-  const dW = new Set(sp.filter(x => x && x.w && x.m && Number(x.n) > 0).map(x => x.w)), eW = new Set(sp.filter(x => x && x.w && !x.m && !dW.has(x.w)).map(x => x.w));
+  //   12/6 소장님: 아침 배분 뒤 정비 지원 앱에서 「일 바꾸기」(근태 줄 구분 출근/업무 · 업무 더티/기타 업무)로 바꾸면 그 마지막 값을 따름
+  const task = {}; (Array.isArray(v.satt) ? v.satt : []).map(x => x.data || {}).filter(x => x.tab === '근태' && Array.isArray(x.row)).sort((a, b) => Number(a.at || 0) - Number(b.at || 0))
+    .forEach(x => { const r = x.row; if (r[2] && (r[3] === '출근' || r[3] === '업무') && (r[4] === '더티' || r[4] === '기타 업무')) task[r[2]] = r[4]; });
+  const pW = Array.from(new Set(sp.map(x => x && x.w).filter(Boolean))), hasM = w => sp.some(x => x && x.w === w && x.m && Number(x.n) > 0);
+  const dW = new Set(pW.filter(w => task[w] ? task[w] === '더티' : hasM(w))), eW = new Set(pW.filter(w => !dW.has(w)));
   const supTxt = !sp.length ? '더티 배분 전' : dW.size && eW.size ? '<span>더티 ' + dW.size + '명 ·</span> <span>기타 ' + eW.size + '명</span>' : dW.size ? '더티 ' + dW.size + '명' : eW.size ? '기타 업무 ' + eW.size + '명' : '더티 없음';
   let base = 9; try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o && +o.base > 0) base = +o.base; } catch (e) {}
   const ppl = (p.maids || 0) + sup, per = {};
