@@ -86,12 +86,12 @@ button,input,textarea,select{font:inherit;color:inherit}
 .lt{cursor:pointer}.ro .lt{cursor:default}
 .lted{display:grid;grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:6px;margin-top:8px}
 .lted label{display:grid;grid-template-columns:72px 54px 1fr;gap:4px;align-items:center;font-size:13px;font-weight:700}
-.lted input{border:1px solid var(--line);border-radius:8px;padding:5px 7px;min-width:0}
+.lted input{border:1.5px solid var(--line);border-radius:10px;padding:5px 7px;min-width:0}
 .lted .row{grid-column:1/-1}   /* 11/29 정비 전 추가로 칸이 7개(홀수) → '다 됐어요' 줄은 늘 맨 아래 한 줄 통째로 */
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ni{position:relative}.ni .ed{position:absolute;top:6px;right:8px;font-size:12px;color:#8A6A1F;background:none;border:0;cursor:pointer;font-weight:700}
 .nform{display:grid;gap:6px;margin-top:8px;background:#FBF8F1;border:1px dashed #E2CF9F;border-radius:10px;padding:10px}
-.nform input,.nform textarea,.ited textarea{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;width:100%}
+.nform input,.nform textarea,.ited textarea{border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;width:100%}
 .nform textarea,.ited textarea{min-height:70px;resize:vertical}
 .empty{color:#9AA1AC;font-size:13px;padding:10px 2px}
 .ck{cursor:pointer;background:#fff}.ro .ck{cursor:default}
@@ -134,6 +134,7 @@ button,input,textarea,select{font:inherit;color:inherit}
  .daychips button.today{animation:none}
 }
 .ph{display:none}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,select:focus,textarea:focus{outline:none;border-color:#1D3A6E;box-shadow:0 0 0 3px rgba(29,58,110,.18)}   /* 12/6 입력칸 통일: 누르면 파란 테두리 */
 </style>
 <link rel="stylesheet" href="../ui/base.css?v=2">
 </head>
