@@ -107,7 +107,7 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
 
   // ③ 업무 이월
   const curT = await p.$$eval('#wk .wk-two > div:first-child [data-f^="t.cur.hk."]', L => L.map(x => x.value));
-  ok(curT.length === 3 && curT[0] === '공통 업무', '첫 주 금주 = 12/4 보고의 차주 (HK ' + curT.length + '개)');
+  ok(curT.length === 8 && curT[0] === '공통 업무' && curT.includes('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)'), '첫 주 금주 = 12/4 보고의 차주 전부 (HK ' + curT.length + '개)');
   const nxt0 = await p.$$eval('[data-f^="t.next.hk."]', L => L.map(x => x.value));
   ok(nxt0.length === 2 && nxt0[1].includes('12월 2주차'), '매주 항목은 차주에 저절로 · 「12월 1주차」 → 「12월 2주차」 ' + nxt0[1]);
   await p.click('[data-w="st"][data-k="hk"][data-i="2"][data-s="cont"]'); await sleep(200);
@@ -168,6 +168,31 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.emulateMedia({ media: 'screen' });
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 2).join(' | '));
 
+  // ⑥-2 12/6 지적: 이미 저장된 12/11 문서(빠진 줄 있는 옛 첫 주)에 빠진 항목 · 줄만 채움, 지운 건 다시 안 넣음
+  SEED['wk/2026-12-11'] = { F: '2026-12-11', cur: { hk: [], rm: [], pa: [{ id: 'x1', t: '업무사항', sub: ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비'], fix: false, st: 'done', memo: '' }], sn: [] }, next: { hk: [], rm: [], pa: [], sn: [] }, note: '메모', sum: { good: [{ t: '가', s: '' }], risk: [], next: [] }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
+  { const q = await open(b, 1288, 900); await ready(q); await q.click('[data-w="part"][data-p="pa"]'); await sleep(1200);
+    const sub = await q.locator('[data-f="sub.cur.pa.0"]').inputValue();
+    ok(sub.split('\n').length === 6 && /3층 채광창 유리 세정/.test(sub) && (await q.locator('[data-w="st"][data-k="pa"][data-i="0"].on').count()) === 1, '저장된 첫 주에 빠진 미화 줄 채움 (완료 표시 · 메모는 그대로) ' + sub.split('\n').length + '줄');
+    ok((await q.$$eval('[data-f^="t.cur.pa."]', L => L.map(x => x.value))).includes('복도 정비') && (await q.click('[data-w="part"][data-p="hk"]'), await sleep(200), await q.$$eval('[data-f^="t.cur.hk."]', L => L.length)) === 8, '빠진 항목(복도 정비 · HK 활동 등)도 채움');
+    const s2 = await q.evaluate(async () => { const S = await import('https://haeundae-rm.github.io/rm/app/store.js'); await new Promise(r => setTimeout(r, 1500)); return S.get('wk/2026-12-11'); });
+    ok(s2 && s2.sum.seed === 2 && s2.note === '메모' && s2.sum.good[0].t === '가', '한 번 채운 뒤 표시(seed 2) 저장 · 적어 둔 내용 그대로');
+    // ⑥-3 글 점검 · Claude 검수 (12/6 소장님 선택)
+    await q.locator('[data-f="t.cur.hk.1"]').fill('12월 1주차 객실 인스팩션 활동'); await q.locator('[data-f="sub.cur.hk.1"]').fill('신규 룸메이드  정비 객실 전수 인스펙션.\n몇일 안에 피드백'); await sleep(200);
+    await q.click('[data-w="chk"]'); await sleep(300);
+    const ck = await q.$$eval('#wkChk .wk-chk li', L => L.map(x => x.innerText.replace(/\s+/g, ' ')));
+    ok(ck.some(x => /인스팩션/.test(x) && /인스펙션/.test(x)) && ck.some(x => /몇일/.test(x) && /며칠/.test(x)) && ck.some(x => /결과\(완료/.test(x)) && ck.some(x => /핵심 성과/.test(x)), '글 점검: 맞춤법 · 빈칸 · 마침표 · 결과 안 고름 · 요약 빈칸 찾음 (' + ck.length + '곳)');
+    await q.screenshot({ path: OUT + '/글점검_결과.png', clip: await q.locator('#wkChk').boundingBox() });
+    await q.click('[data-w="chkAll"]'); await sleep(300);
+    ok(await q.locator('[data-f="t.cur.hk.1"]').inputValue() === '12월 1주차 객실 인스펙션 활동' && await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백', '「모두 고치기」 → 칸 글이 고쳐짐');
+    await q.click('[data-w="clCopy"]'); await sleep(400);
+    const cl = await q.evaluate(async () => { try { return await navigator.clipboard.readText(); } catch (e) { return document.getElementById('wkClBack').value; } });
+    ok(/#c\.hk\.1\.t 12월 1주차 객실 인스펙션 활동/.test(cl) && /숫자 · 날짜/.test(cl), '검수용 글 = #표시 줄 + 안내 (' + cl.split('\n').length + '줄)');
+    await q.locator('#wkClBack').fill('여기 고친 줄이에요\n#c.hk.1.s1 며칠 안에 피드백 진행\n#c.pa.0.t 미화 업무사항\n#없는.자리 무시\n고친 이유: 표현 통일'); await q.click('[data-w="clParse"]'); await sleep(300);
+    ok(await q.locator('#wkChk .wk-cl .wk-chk li').count() === 2, 'Claude 답에서 바뀔 곳 2곳만 (#표시 없는 줄 · 없는 자리는 무시)');
+    await q.click('[data-w="clApply"]'); await sleep(300);
+    ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백 진행', '「반영」 → 그 줄만 바뀜');
+    await q.screenshot({ path: OUT + '/글점검.png', fullPage: false, clip: await q.locator('#wkChk').boundingBox() });
+    await q.context().close(); delete SEED['wk/2026-12-11']; }
   // ⑦ 허브 카드
   const h = await open(b, 1288, 900);
   await h.goto(BASE + 'hub/#field'); await h.waitForSelector('#pw, .hm-tile, .hm-sec, .card', { timeout: 8000 });

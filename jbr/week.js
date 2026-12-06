@@ -8,6 +8,8 @@
 //   보고서 = 16:9 슬라이드(1280×720, 리디자인 디자인 규칙: 남색 0B2A4A · 금색 B8894A · 청록 145C72 · 맑은 고딕) → 발표 화면 · PDF(인쇄 → PDF로 저장)
 //   저장: wk/{F} = 그 주 문서 하나 · wk_img/{id} = 사진 한 장(긴 변 1600px JPEG, 원본 비율) · meta/wk_kw = Shift Log 분류 단어 추가 (규칙 v38)
 import * as S from '../../rm/app/store.js';
+let CK = null;   // ✍ 글 점검 · Claude 검수용 글 (12/6, weekcheck.js) — 이 파일과 같은 ?v= 로 불러서 새 버전이 바로 들어가게
+import('./weekcheck.js' + new URL(import.meta.url).search).then(m => { CK = m; }).catch(e => console.warn(e));
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,24 +36,34 @@ function wkLabel(fri) {
 const PARTS = [['hk', 'HK', '하우스키핑'], ['rm', 'RM', '룸메이드'], ['pa', '미화', '미화'], ['sn', '사우나', '사우나']];
 const PART_NM = Object.fromEntries(PARTS.map(p => [p[0], p[2]]));
 
-// 12/4 보고서의 「차주」 칸 (원본 PPT) — 첫 주(12/11 보고)의 금주로 들어감. 그 뒤로는 앱에 저장된 지난주 차주가 이어짐
+// 12/4 보고서의 「차주」 칸 (원본 PPT 표 그대로, 12/6 소장님 지적으로 빠진 줄 채움) — 첫 주(12/11 보고)의 금주로 들어감. 그 뒤로는 앱에 저장된 지난주 차주가 이어짐
 const FIRST_F = '2026-12-11';
 const FIRST_PREV = { n: 1656, work: 190, avg: 236.6 };   // 12/4 보고(11/27~12/3) 7일 합계 · 근무 합 (인수인계: 일평균 236.6 · 인당 8.72) — 전주 대비 분모
 const it = (t, sub, fix) => ({ id: uid(), t, sub: sub || [], fix: !!fix, st: '', memo: '' });
 function seedFirst() {
   return {
-    hk: [it('공통 업무', ['고객 요청 오더 처리', '객실 대여 물품 회수', '오염·훼손 린넨, VIP·특화 린넨 별도 수거', '린넨 수거 : 월·금(고층부), 수·일(저층부)', '일일 로테이션 창고 및 일상관리(야간조)', '로테이션 기반 린넨 회수 체계 상시 운영'], 1),
+    hk: [
+      Object.assign(it('공통 업무', ['고객 요청 오더 처리', '객실 대여 물품 회수', '오염·훼손 린넨, VIP·특화 린넨 별도 수거', '린넨 수거 : 월·금(고층부), 수·일(저층부)', '일일 로테이션 창고 및 일상관리(야간조)'], 1), { memo: '로테이션 기반 린넨 회수 체계 상시 운영' }),
       it('12월 1주차 객실 인스펙션 활동', ['신규 룸메이드 정비 객실 전수 인스펙션', '정비 눈높이 고도화 (피드백 및 정비 기준 지속 안내)'], 1),
+      it('창고 2차 정리정돈 (12월 6일까지 완료 목표)', []),
+      it('객실 식탁 노후도 조사 (2차)', ['노후 수준 재선별 (훼손 범위 70% 이상 = 훼손도 높음)']),
+      it('주방 수전 백화 제거 (SR100 약품 양생)', []),
+      it('전 객실 에어컨 필터 청소 (재가동 전까지 상태 유지)', []),
+      it('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)', []),
       it('유실물 관리 강화', ['선제 처리 대상 확대 (브랜드 의류·외투 등)', '매주 화·금 선제적 유실물 처리 (정기 관리)'])],
-    rm: [it('12월 1주차 테마정비', ['싱크대 배관 오염 제거 (락스)', '배수구 트렌치 물때 세척', '(신규) 천장 풀자국 제거']),
-      it('비데 분리 및 세척 활동 (12월)'),
+    rm: [
+      it('12월 1주차 테마정비', ['싱크대 배관 오염 제거 (락스)', '배수구 트렌치 물때 세척', '(신규) 천장 풀자국 제거']),
+      it('비데 분리 및 세척 활동 (12월)', []),
       it('룸메이드 사전 고충 청취제 시행', ['룸메이드 고충 개선 (12월 10일까지)']),
-      it('룸메이드 세미나', ['겨울 성수기 대비 객실 관리 구역 안내', '시즌성 머리카락(정전기)·먼지 관리']),
+      it('외주(외국인) 정비보조 계약 종료', ['11월 30일부 전원 계약 종료', '12월 1일 이후 전원 내국인으로 전환']),
+      it('룸메이드 세미나', ['겨울 성수기 대비 객실 관리 구역 안내', '시즌성 머리카락(정전기)·먼지 관리', '롤테이프 침구류 사용 영상 전파']),
       it('동절기 룸메이드 스트레칭 강화', ['정례회의 시 상시 진행'], 1),
       it('룸메이드 코칭 점검', ['객실 입장 프로세스', '1분 자가 인스펙션', '룸메이드 청소 시연 및 공정 점검'], 1)],
-    pa: [it('업무사항', ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비']),
+    pa: [
+      it('업무사항', ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비', '공용화장실 칸막이 벽면 얼룩·먼지 제거', '고객·직원 엘리베이터 레일 틈새 이물질 제거', '32층 화장실 / 2층 블루시걸 화장실 바닥 돌돌이 작업', '3층 채광창 유리 세정']),
       it('복도 정비', ['객실 복도 25층~21층 샴푸', '고객 엘리베이터 홀 배연창 정비', '고객 엘리베이터 홀 벽면 얼룩 제거', '카펫 부분 샴푸'])],
-    sn: [it('파우더 룸', ['선풍기 분리 및 날개 세척', '파우더룸 하부장 내부 먼지·머리카락 제거', '사우나 화장실 벽면 곰팡이 제거', '시스템 에어컨 필터 정비']),
+    sn: [
+      it('파우더 룸', ['선풍기 분리 및 날개 세척', '파우더룸 하부장 내부 먼지·머리카락 제거', '사우나 화장실 벽면 곰팡이 제거', '시스템 에어컨 필터 정비']),
       it('탕', ['입식·좌식 샤워대 칸막이면 세정', '샤워기 헤드·호스 물때 제거', '침탕 벽면 물때 제거', '좌식 의자·바가지 락스 세정']),
       it('기타', ['신규 캐셔 업무 모니터링 (지속)'])]
   };
@@ -90,13 +102,24 @@ function load() {
   Promise.all([S.get('wk/' + f).catch(() => null), S.get('wk/' + addD(f, -7)).catch(() => null)]).then(([d, p]) => {
     if (f !== F) return;
     prevDoc = p || null;
-    doc = d ? unpack(d) : init(p);
+    doc = d ? seedFix(unpack(d)) : init(p);
     if (!d) dirty = true;   // 새 주: 처음 한 번 저장
     redraw(); loadActs(); loadSup(); loadImgs();
   });
 }
 // Shift Log · 스마트오더 집계는 표(시간 × 날짜) · 순위 쌍이라 배열 안 배열 → Firestore 가 못 받음. 글자(JSON)로 저장하고 읽을 때 풀기
 function unpack(d) { ['sl', 'so'].forEach(k => { if (typeof d[k] === 'string') { try { d[k] = JSON.parse(d[k]); } catch (e) { d[k] = null; } } }); return d; }
+// 12/6 소장님: 첫 주 금주에 12/4 「차주」 줄이 일부 빠져 있었음(미화 업무사항 · HK 활동 등) → 이미 저장된 12/11 문서에도 빠진 항목 · 줄만 한 번 채움 (sum.seed = 2 표시, 지운 항목은 다시 안 넣음)
+function seedFix(d) {
+  if (d.F !== FIRST_F || (d.sum && d.sum.seed >= 2)) return d;
+  const S0 = seedFirst(); d.cur = d.cur || {};
+  PARTS.forEach(([k]) => { const L = d.cur[k] = d.cur[k] || [];
+    S0[k].forEach(x => { const y = L.find(z => strip(z.t) === strip(x.t));
+      if (y) { const have = new Set(y.sub || []); y.sub = (y.sub || []).concat(x.sub.filter(t => !have.has(t))); if (!y.memo && x.memo) y.memo = x.memo; }
+      else L.push(Object.assign(x, { src: x.id })); }); });
+  d.sum = Object.assign({ good: [], risk: [], next: [] }, d.sum || {}, { seed: 2 }); dirty = true; setTimeout(save, 500);
+  return d;
+}
 function init(p) {
   const cur = {}, next = {};
   const base = p && p.next ? p.next : (F === FIRST_F ? seedFirst() : {});
@@ -104,7 +127,7 @@ function init(p) {
     cur[k] = (base[k] || []).map(x => Object.assign(clone(x), { id: x.src && p ? uid() : (x.id || uid()), src: x.id || '', st: '', memo: '' }));
     next[k] = cur[k].filter(x => x.fix).map(x => fromPrev(x, F));
   });
-  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [] }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
+  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [], seed: 2 }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
 }
 function touch() { dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 1200); tagSave(); }
 async function save() {
@@ -372,8 +395,21 @@ function prep() {
     [['good', '핵심 성과', 'nv'], ['risk', '이슈 · 리스크', 'rd'], ['next', '차주 중점 사항', 'tl']].map(([k, nm, c]) => { const L = (doc.sum && doc.sum[k]) || [];
       return '<div><div class="wk-colh ' + c + '">' + nm + '</div>' + [0, 1, 2].map(i => '<div class="sm-it"><b>' + (i + 1) + '</b><div><input class="wk-in" data-f="sum.' + k + '.' + i + '.t" value="' + esc((L[i] || {}).t) + '" placeholder="굵은 제목"><input class="wk-in sm" data-f="sum.' + k + '.' + i + '.s" value="' + esc((L[i] || {}).s) + '" placeholder="한 줄 설명 (수치)"></div></div>').join('') + '</div>'; }).join('') + '</div>' +
     '<p class="wk-note">후보: ' + cands().map((c, i) => '<button class="chip" data-w="cand" data-c="' + i + '">' + esc(c.t) + '</button>').join('') + '</p></section>';
+  // ⑦ 글 점검 (12/6 소장님 선택: 앱 점검 + Claude 검수 복사)
+  h += '<section class="wk-card" id="wkChk"><h2><i>7</i>글 점검 <small>다 쓴 뒤 한 번 · 맞춤법 · 기호 · 주차 글자 · 빠진 칸을 찾아요. 문맥까지 다듬으려면 아래 「Claude 검수」</small></h2>' +
+    '<div class="row"><button class="wb2" data-w="chk">글 점검하기</button>' + (CHK && CHK.some(x => x.fix != null) ? '<button class="wb2" data-w="chkAll">고칠 수 있는 것 모두 고치기 (' + CHK.filter(x => x.fix != null).length + ')</button>' : '') + '</div>' +
+    (CHK ? (CHK.length ? '<ul class="wk-chk">' + CHK.map((x, i) => '<li class="' + (x.fix != null ? 'fx' : 'ck') + '"><b>' + esc(x.where) + '</b><span>' + esc(x.why) + '</span>' +
+      (x.fix != null ? '<div class="df"><del>' + esc(x.text) + '</del><ins>' + esc(x.fix) + '</ins></div><button class="wb2 sec" data-w="chkOne" data-i="' + i + '">고치기</button>' : x.text ? '<div class="df"><q>' + esc(x.text) + '</q></div>' : '') + '</li>').join('') + '</ul>'
+      : '<p class="wk-note ok">고칠 곳을 못 찾았어요 ✓</p>') : '') +
+    '<div class="wk-cl"><b>Claude 검수</b> <small class="mu">① 「검수용 글 복사」 → ② Claude 대화(이 프로젝트)에 붙여 넣기 → ③ Claude 가 준 답을 아래 칸에 붙여 넣고 「바뀔 곳 보기」 → 「반영」</small>' +
+    '<div class="row"><button class="wb2" data-w="clCopy">검수용 글 복사</button>' + (CLMSG ? '<span class="mu">' + esc(CLMSG) + '</span>' : '') + '</div>' +
+    '<textarea class="wk-in" data-w="clBack" id="wkClBack" rows="3" placeholder="Claude 답을 여기에 붙여 넣으세요 (#c.hk.0.t 처럼 #표시가 붙은 줄만 바뀌어요)"></textarea>' +
+    '<div class="row"><button class="wb2 sec" data-w="clParse">바뀔 곳 보기</button>' + (BACK && BACK.length ? '<button class="wb2" data-w="clApply">' + BACK.length + '곳 반영</button>' : '') + '</div>' +
+    (BACK ? (BACK.length ? '<ul class="wk-chk">' + BACK.map(x => '<li class="fx"><b>' + esc(x.where) + '</b><div class="df"><del>' + esc(x.from) + '</del><ins>' + esc(x.to) + '</ins></div></li>').join('') + '</ul>' : '<p class="wk-note">바뀔 줄을 못 찾았어요 — Claude 답에 #표시가 붙어 있는지 확인해 주세요.</p>') : '') + '</div></section>';
   return h + '</div>';
 }
+let CHK = null, BACK = null, CLMSG = '', CLV = '';
+const ckOpt = () => ({ wkCur: wkLabel(addD(F, -7)), wkNext: wkLabel(F), moCur: +addD(F, -7).slice(5, 7), moNext: +F.slice(5, 7) });
 function lastTot(W) { const L = W.R.filter(r => r.tot != null); return L.length ? L[L.length - 1].tot : null; }
 function cands() {
   const L = [];
@@ -531,7 +567,7 @@ function photoSlides() {
 function summary() {
   const W = week(), pv = prevWeek(), ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null, sl = doc.sl;
   const K = [[f1(W.avgN), '실', '일 평균 정비 실적' + (ch == null ? '' : ' (전주 대비 ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%)')], [f2(W.per), '실', '인당 평균 정비 수'], [n0(lastTot(W)), '명', '룸메이드 총원'],
-    sl ? [n0(sl.total), '건', 'Shift Log 접수 (일 평균 ' + f1(sl.total / (sl.days.length || 1)) + '건)'] : [n0(doc.so ? doc.so.total : null), '건', '스마트오더 접수']];
+    sl ? [n0(sl.total), '건', 'Shift Log 접수 (일 평균 ' + f1(sl.total / (sl.days.length || 1)) + '건)'] : doc.so ? [n0(doc.so.total), '건', '스마트오더 접수 (일 평균 ' + f1(doc.so.total / (doc.so.days.length || 1)) + '건)'] : [f1(W.avgSup), '명', '정비보조 일 평균 출근']];   // 엑셀을 안 올린 주는 「–건」 대신 정비보조
   const col = (k, nm, c) => { const L = ((doc.sum || {})[k] || []).filter(x => x && (x.t || x.s)); return '<div class="sc"><div class="sh ' + c + '">' + nm + '</div><ol>' + L.map(x => '<li><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span></li>').join('') + '</ol></div>'; };
   return { h: head('EXECUTIVE SUMMARY  ·  ' + per(), '이번 주 핵심 요약') + '<div class="sk">' + K.map(x => '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><span>' + esc(x[2]) + '</span></div>').join('') + '</div>' +
     '<div class="scs">' + col('good', '핵심 성과', 'nv') + col('risk', '이슈 · 리스크', 'rd') + col('next', '차주 중점 사항', 'tl') + '</div>' };
@@ -571,7 +607,7 @@ function onChange(e) {
 function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.w, k = b.dataset.k, i = +b.dataset.i, wh = b.dataset.wh;
-  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; redraw(); return; }
+  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; redraw(); return; }
   if (a === 'tab') { tab = b.dataset.t; redraw(); return; }
   if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = slidesHtml(true); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
@@ -598,6 +634,15 @@ function onClick(e) {
   if (a === 'phDel') { doc.photos.splice(i, 1); touch(); redraw(); return; }
   if (a === 'phUp' && i > 0) { const L = doc.photos; [L[i - 1], L[i]] = [L[i], L[i - 1]]; touch(); redraw(); return; }
   if (a === 'phRm') { doc.photos[i].items.splice(+b.dataset.j, 1); touch(); redraw(); return; }
+  if (/^(chk|cl)/.test(a) && !CK) { msg = '글 점검 도구를 아직 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요'; redraw(); return; }
+  if (a === 'chk') { CHK = CK.check(doc, ckOpt()); redraw(); return; }
+  if (a === 'chkOne') { const x = CHK && CHK[i]; if (x && CK.fixAll(doc, [x])) touch(); CHK = CK.check(doc, ckOpt()); redraw(); return; }
+  if (a === 'chkAll') { const n2 = CK.fixAll(doc, CHK || []); if (n2) touch(); CHK = CK.check(doc, ckOpt()); msg = ''; redraw(); return; }
+  if (a === 'clCopy') { const t = CK.forClaude(doc, mdw(F) + ' 보고 · ' + wkLabel(addD(F, -7)));
+    const done = ok2 => { CLMSG = ok2 ? '복사했어요 — Claude 대화에 붙여 넣으세요 (' + t.split('\n').length + '줄)' : '자동 복사가 막혀서 아래 칸에 글을 넣었어요 — 모두 선택해 복사해 주세요'; if (!ok2) { const ta = document.getElementById('wkClBack'); redraw(); const t2 = document.getElementById('wkClBack'); if (t2) { t2.value = t; t2.select(); } return; } redraw(); };
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) : done(false)); return; }
+  if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redraw(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
+  if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
   if (a === 'cand') { const c = cands()[+b.dataset.c]; if (!c) return; doc.sum = doc.sum || {}; const L = doc.sum[c.k] = (doc.sum[c.k] || []).slice(0, 3); const j = [0, 1, 2].find(q => !L[q] || !(L[q].t || L[q].s)); if (j == null) { msg = '그 칸은 이미 3개가 찼어요 — 하나를 지우고 눌러 주세요'; redraw(); return; } L[j] = { t: c.t, s: c.s }; msg = ''; touch(); redraw(); }
 }
 function closeShow() { present = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (x) {} redraw(); }
@@ -610,7 +655,7 @@ function onKey(e) {
 window.addEventListener('resize', () => { fitDeck(); if (present != null) redraw(); });
 window.addEventListener('beforeunload', () => { if (dirty) save(); });
 
-export const __t = { wkLabel, bump, tally, slLabels, soName, toTime, nextFri, seedFirst };
+export const __t = { CK: () => CK, wkLabel, bump, tally, slLabels, soName, toTime, nextFri, seedFirst };
 
 const CSS = `
 body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:none}
@@ -664,6 +709,9 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .wk-ph{border:1px solid #E0E5EC;border-radius:12px;padding:10px;margin-bottom:10px}.wk-ph .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .wk-ph .th{width:200px;display:flex;flex-direction:column;gap:4px}.wk-ph .th .im{background:#F2F5FA;border-radius:8px;overflow:hidden;max-height:200px}.wk-ph .th img{width:100%;height:100%;object-fit:contain;display:block}
 .wk-ph .th.add{height:140px;border:2px dashed #C9D2DE;border-radius:10px;align-items:center;justify-content:center;color:#1D3A6E;font-weight:700;cursor:pointer}
+.wk-chk{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}.wk-chk li{border:1px solid #E0E5EC;border-left:4px solid #8A5A00;border-radius:8px;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff}
+.wk-chk li.fx{border-left-color:#2F6FD0}.wk-chk li b{font-size:12.5px;color:#4B5563;font-weight:700}.wk-chk li span{grid-column:1;font-size:13.5px}.wk-chk li .df{grid-column:1;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px}.wk-chk li button{grid-column:2;grid-row:1/span 3}
+.wk-chk del{color:#B23A48;text-decoration:line-through}.wk-chk ins{color:#1E8E3E;text-decoration:none;font-weight:700}.wk-chk q{color:#4B5563}.wk-card .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-cl{margin-top:14px;padding-top:12px;border-top:1px dashed #D5DCE5;display:flex;flex-direction:column;gap:8px}.wk-note.ok{color:#1E8E3E;font-weight:700}
 .wk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sm-it{display:flex;gap:8px;padding:8px;border:1px solid #E0E5EC;border-top:0}.sm-it>b{width:20px;height:20px;border-radius:50%;background:#10233F;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:6px}.sm-it>div{flex:1;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1150px){.wk-act{grid-template-columns:1fr 60px}.wk-act .mu{grid-column:1/-1}}
 @media (max-width:820px){.wk-kpi{grid-template-columns:repeat(3,1fr)}.wk-two,.wk-sum{grid-template-columns:1fr}.wk-t{font-size:12px}.wk-tt{display:none}}
