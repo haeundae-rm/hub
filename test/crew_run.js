@@ -81,7 +81,7 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   console.log('③ 미화는 보기 · 편성은 반장 4자리');
   await p.goto(BASE + 'hub/misched/?p=mihwa&from=cs'); await sleep(900);
   ok(/강가을/.test(await p.innerText('main')) && !(await p.$('#crewCode')), '미화 완료본 보임');
-  ok(/🔒/.test(await p.innerText('[data-tab="edit"]')), '미화 편성은 자물쇠 (반장 4자리)');
+  ok(/🔒|M8 11V8a4/.test(await p.innerHTML('[data-tab="edit"]')), '미화 편성은 자물쇠 (반장 4자리)');
   console.log('④ 캐셔 휴무');
   await p.goto(BASE + 'hub/misched/cashier.html?from=cs'); await sleep(900);
   ok(!(await p.$('#crewCode')) && !(await p.$('#pw')) && /캐셔/.test(await p.innerText('body')), '캐셔 휴무도 바로 열림');

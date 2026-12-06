@@ -32,7 +32,7 @@ main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
 .card h2{margin:0 0 12px;font-size:21px}
 .go{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px;text-decoration:none;color:var(--ink);min-height:92px}
-.go .ic{font-size:38px;width:56px;text-align:center}.go b{display:block;font-size:22px;font-weight:900}.go small{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.go .ic{flex:none;width:56px;height:56px;border-radius:14px;background:#EAF0F8;color:#1D3A6E;display:grid;place-items:center}.go b{display:block;font-size:22px;font-weight:900}.go small{display:block;color:var(--muted);font-size:15px;margin-top:2px}
 .go:active{background:#EEF3FB}
 .tip{color:var(--muted);font-size:14.5px;line-height:1.6;margin:16px 4px 0}
 .inst{width:100%;min-height:64px;border:0;border-radius:18px;background:linear-gradient(135deg,#1AA39A,#145E84);color:#fff;font-size:20px;font-weight:900;margin:4px 0 12px;box-shadow:0 4px 14px rgba(20,94,132,.25)}
@@ -44,12 +44,12 @@ main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
 <style id="crewCss"></style>
 </head>
 <body>
-<header><h1>🧽 미화 · 사우나 근무표</h1><p>한화리조트 해운대</p></header>
+<header><h1>미화 · 사우나 근무표</h1><p>한화리조트 해운대</p></header>
 <main id="main"><div class="card">불러오는 중…</div></main>
 <div class="fr" id="fr" hidden></div>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('../sw.js').catch(function () {}); }); }
 // 설치 배너: 크롬이 주는 설치 신호를 잡아 두었다가 「📲 앱 설치」 버튼으로 보여 줌
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; document.dispatchEvent(new Event('cs-install')); });</script>
-<script type="module" src="cs.js?v=2026.12.05-26"></script>
+<script type="module" src="cs.js?v=2026.12.06-15"></script>
 </body>
 </html>

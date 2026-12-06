@@ -1,4 +1,5 @@
 // hub/cs/cs.js — 👥 미화 · 사우나 근무자 앱 첫 화면 (12/5 소장님: 별도 앱 · 공통 4자리)
+import * as LI from '../misched/icons.js?v=2026.12.06-15';
 import * as DB from '../../rm/app/store.js';
 import * as CR from '../misched/crew.js?v=2026.12.05-26';
 
@@ -6,9 +7,9 @@ const $ = id => document.getElementById(id);
 document.getElementById('crewCss').textContent = CR.CREW_CSS;
 const st = { err: '', busy: false };
 const MENU = [
-  ['🧹', '미화 스케줄', '이번 달 근무표 보기', '../misched/?p=mihwa&from=cs'],
-  ['🧖', '사우나 스케줄', '내 칸에 근무 적기 · 보기', '../misched/?p=sauna&from=cs'],
-  ['💳', '사우나 캐셔 휴무', '월간 휴무 신청 · 확정 보기', '../misched/cashier.html?from=cs']
+  ['clean', '미화 스케줄', '이번 달 근무표 보기', '../misched/?p=mihwa&from=cs'],
+  ['drop', '사우나 스케줄', '내 칸에 근무 적기 · 보기', '../misched/?p=sauna&from=cs'],
+  ['card', '사우나 캐셔 휴무', '월간 휴무 신청 · 확정 보기', '../misched/cashier.html?from=cs']
 ];
 function drawIn() {
   $('main').innerHTML = `<div class="card"><h2>🔒 공통 비밀번호</h2>${CR.codeBoxHtml(st.err, st.busy)}</div>`;
@@ -25,7 +26,7 @@ function installHtml() {
 }
 document.addEventListener('cs-install', () => { if (document.querySelector('.go')) drawMenu(); });
 function drawMenu() {
-  $('main').innerHTML = MENU.map(m => `<a class="go" href="${m[3]}"><span class="ic">${m[0]}</span><span><b>${m[1]}</b><small>${m[2]}</small></span></a>`).join('')
+  $('main').innerHTML = MENU.map(m => `<a class="go" href="${m[3]}"><span class="ic">${LI.svg(m[0], 30)}</span><span><b>${m[1]}</b><small>${m[2]}</small></span></a>`).join('')
     + installHtml() + '<p class="ver">2026.12.05</p>';
 }
 async function go() {
@@ -54,3 +55,4 @@ DB.onUser(async u => {
   if (u && !u.anon) { drawMenu(); return; }          // 허브 계정(소장 · 하우스키퍼 등)으로 열면 바로
   if (await CR.isCrew(u)) drawMenu(); else drawIn();
 });
+LI.watch();   // 12/6 이모지 → 선 아이콘 (허브와 같은 한 벌)
