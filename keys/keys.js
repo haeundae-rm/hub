@@ -124,8 +124,8 @@ function cfgState(c) {
   return { on: true, t: '켜짐 · ' + md(c.from) + '부터', s: '메이드는 층마다 키를 알려야 그 층 객실을 완료할 수 있어요.' };
 }
 function dateBar() {
-  return '<div class="card"><div class="datebar"><button data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + (date === ymd() ? ' 오늘' : '') + '</b><small>' + (st ? '읽은 시각 ' + hm(st.at) : '') + '</small></div>' +
-    '<button data-day="1" aria-label="다음 날"' + (date >= ymd() ? ' disabled' : '') + '>›</button><button class="ref" data-ref="1">' + (busy ? '…' : '↻') + '</button></div></div>';
+  return '<div class="card"><div class="datebar"><button class="ds-nav" data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + (date === ymd() ? ' 오늘' : '') + '</b><small>' + (st ? '읽은 시각 ' + hm(st.at) : '') + '</small></div>' +
+    '<button class="ds-nav" data-day="1" aria-label="다음 날"' + (date >= ymd() ? ' disabled' : '') + '>›</button><button class="ref" data-ref="1">' + (busy ? '…' : '↻') + '</button></div></div>';
 }
 const nm = list => list.map(d => esc(d.maid) + ' <small>' + hm(tOf(d)) + (d.by === '관리자' ? ' · ' + esc(d.who || '관리자') : '') + (d.ret ? ' · <b class="rt">반납 표시 ' + hm(d.ret) + '</b>' : '') + '</small>').join('<br>');
 const CELL = { ret: ['rt', '메이드 반납 표시 · 대조 전'], in: ['ok', '반납 확인'], late: ['bad', '미반납'], nosign: ['bad', '서명 없이 없음'], out: ['wait', '가져감 · 대조 전'], '': ['', ''] };

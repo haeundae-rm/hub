@@ -205,9 +205,9 @@ async function flushNow() { if (q.w.t) { clearTimeout(q.w.t); q.w.t = 0; await f
 // ---------- 위 띠: 주차 고르기 · 새 주차 · 엑셀
 function drawBar() {
   const w = S.w, i = w ? S.weeks.indexOf(w.mon) : -1;
-  $('weekBar').innerHTML = (w ? `<div class="wk"><button id="prevW" ${i <= 0 ? 'disabled' : ''} aria-label="지난 주차">◀</button>
+  $('weekBar').innerHTML = (w ? `<div class="wk"><button class="ds-nav" id="prevW" ${i <= 0 ? 'disabled' : ''} aria-label="지난 주차">‹</button>
       <select id="weekSel" aria-label="주차">${S.weeks.slice().reverse().map(m => `<option value="${m}" ${m === w.mon ? 'selected' : ''}>${md(m)} ~ ${md(addDays(m, 6))}</option>`).join('')}</select>
-      <button id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">▶</button>
+      <button class="ds-nav" id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">›</button>
       <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2></div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
     <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>` + (isPh()

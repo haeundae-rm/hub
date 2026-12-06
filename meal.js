@@ -157,7 +157,7 @@ export function setupMeal(c) {
     let h = (saved ? '<p class="ml-info ok">' + esc(saved) + '</p>' : '') + '<div class="card"><h2>📷 식단표 올리기</h2><p class="note" style="margin:0 0 12px">식당 게시판 식단표를 휴대폰으로 찍어 올리면 AI가 표로 읽어요. 저장 전에 한 번 확인하고 고칠 수 있어요. 다음 주 · 다다음 주 식단표를 미리 올려도 날짜에 맞춰 자동으로 보여요.' +
       (ahead.length ? ' <b>' + ahead.join(' · ') + ' 식단은 이미 올라가 있어요.</b>' : '') + '</p>' +
       '<button class="big-btn" data-ml="up">📷 식단표 사진 올리기</button></div>';
-    h += '<div class="card"><h2>🗓 주간 식단표 <span class="ml-nav"><button class="ref" data-ml="prev" aria-label="지난주">‹</button><button class="ref" data-ml="next" aria-label="다음 주">›</button></span></h2>' +
+    h += '<div class="card"><h2>🗓 주간 식단표 <span class="ml-nav"><button class="ds-nav ref" data-ml="prev" aria-label="지난주">‹</button><button class="ds-nav ref" data-ml="next" aria-label="다음 주">›</button></span></h2>' +
       '<p class="ml-range">' + md(wkFrom) + ' (월) ~ ' + md(addDays(wkFrom, 6)) + ' (일)' + (wkFrom === mon(ymd()) ? ' · 이번 주' : '') + '</p>';
     if (!hasWeek(wkFrom)) h += '<p class="note" style="margin:0">이 주 식단표는 아직 없어요.</p>';
     else h += '<div class="ml-scroll">' + tableHtml(wkFrom, false) + '</div>' + ((doc.notes || []).length ? '<ul class="ml-notes">' + doc.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') +

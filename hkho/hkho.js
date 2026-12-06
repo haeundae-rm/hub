@@ -102,12 +102,12 @@ function carried() {
 // ---------- 그리기
 function dayChips() {
   const mon = addDays(D, -((dow(D) + 6) % 7)), t = today();
-  let h = '<div class="daychips"><button class="nav" data-wk="-7" aria-label="지난주">‹</button>';
+  let h = '<div class="daychips"><button class="ds-nav nav" data-wk="-7" aria-label="지난주">‹</button>';
   for (let i = 0; i < 7; i++) {
     const d = addDays(mon, i), cls = [d === D ? 'on' : '', d === t ? 'today' : '', d < t ? 'past' : ''].join(' ').trim();
     h += '<button data-d="' + d + '" class="' + cls + '">' + DW[dow(d)] + '<small>' + md(d) + '</small></button>';
   }
-  return h + '<button class="nav" data-wk="7" aria-label="다음 주">›</button></div>';
+  return h + '<button class="ds-nav nav" data-wk="7" aria-label="다음 주">›</button></div>';
 }
 function glance(c) {
   const L = c.lights || {}, sum = LIGHTS.reduce((a, k) => a + (Number((L[k] || {}).n) || 0), 0);

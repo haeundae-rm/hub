@@ -48,8 +48,8 @@ window.addEventListener('hashchange', () => { if (role && passed) open(); });
 // ---------- 화면
 function draw() {
   const r = rec[kind], K = KINDS[kind], m = +ym.slice(5);
-  let h = '<div class="card"><div class="mbar"><button data-m="-1" aria-label="이전 달">‹</button><div class="d"><b>' + (+ym.slice(0, 4)) + '년 ' + m + '월</b>' +
-    '<span class="stc ' + (r ? 'ok' : '') + '">' + (r ? '확정' : '아직 없음') + '</span></div><button data-m="1" aria-label="다음 달">›</button></div>' +
+  let h = '<div class="card"><div class="mbar"><button class="ds-nav" data-m="-1" aria-label="이전 달">‹</button><div class="d"><b>' + (+ym.slice(0, 4)) + '년 ' + m + '월</b>' +
+    '<span class="stc ' + (r ? 'ok' : '') + '">' + (r ? '확정' : '아직 없음') + '</span></div><button class="ds-nav" data-m="1" aria-label="다음 달">›</button></div>' +
     '<div class="seg">' + Object.keys(KINDS).map(k => '<button data-k="' + k + '" aria-pressed="' + (kind === k) + '">' + KINDS[k].ic + ' ' + KINDS[k].t.replace(' 근태현황', '') + (rec[k] ? '' : ' <small>(없음)</small>') + '</button>').join('') + '</div></div>';
   if (err) h += '<div class="card"><p class="err" style="margin:0">불러오지 못했어요 (' + esc(err) + ')' + (/permission/.test(err) ? ' — 소장 · 부소장 계정만 볼 수 있어요' : ' — 인터넷 연결을 확인해 주세요') + '</p></div>';
   else if (!r || !r.D || !(r.D.rows || []).length) {

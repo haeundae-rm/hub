@@ -117,7 +117,7 @@ function draw() {
   let h = '<div class="seg">' + Object.keys(PARTS).map(k => `<button data-part="${k}" class="${k === S.part ? 'on' : ''}">${PARTS[k].ic} ${PARTS[k].t}</button>`).join('') + '</div>';
   h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss || P().open ? '' : ' 🔒'}</button></div>`;
   const nm = (+S.ym.slice(5, 7)) + '월';
-  h += `<div class="mbar"><button data-mon="-1" aria-label="지난달">‹</button><div class="t">${S.ym.slice(0, 4)}년 ${nm}<small>${P().t} 근무표</small></div><button data-mon="1" aria-label="다음달">›</button></div>`;
+  h += `<div class="mbar"><button class="ds-nav" data-mon="-1" aria-label="지난달">‹</button><div class="t">${S.ym.slice(0, 4)}년 ${nm}<small>${P().t} 근무표</small></div><button class="ds-nav" data-mon="1" aria-label="다음달">›</button></div>`;
   if (!S.loaded) { m.innerHTML = h + '<div class="empty"><b>불러오는 중…</b></div>'; f.hidden = true; return; }
   if (!editing()) { m.innerHTML = h + viewHtml(); f.hidden = true; return; }
   if (!S.doc) {

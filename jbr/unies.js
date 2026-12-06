@@ -179,7 +179,7 @@ function redraw() {
   const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.k ? { ds: ae.dataset.ds, k: ae.dataset.k, s: ae.selectionStart } : null;
   const isT = day === TODAY;
   el.innerHTML = '<div class="un-bar"><a class="ub" href="../#field">‹ 허브</a>' +
-    '<div class="un-nav"><button class="ub" data-un="prev" aria-label="전날">‹</button><b>' + md(day) + ' (' + WD[dow(day)] + ')</b><button class="ub" data-un="next" aria-label="다음 날"' + (day >= TODAY ? ' disabled' : '') + '>›</button>' + (isT ? '' : '<button class="ub" data-un="today">오늘</button>') + '</div>' +
+    '<div class="un-nav"><button class="ds-nav ub" data-un="prev" aria-label="전날">‹</button><b>' + md(day) + ' (' + WD[dow(day)] + ')</b><button class="ds-nav ub" data-un="next" aria-label="다음 날"' + (day >= TODAY ? ' disabled' : '') + '>›</button>' + (isT ? '' : '<button class="ub" data-un="today">오늘</button>') + '</div>' +
     '<span class="sp"></span>' + (edit ? '<button class="ub" data-un="cancel">취소</button><button class="ub pri" data-un="save"' + (busy ? ' disabled' : '') + '>' + (busy ? '저장 중…' : '💾 저장') + '</button>'
       : '<button class="ub" data-un="edit">✏ 수정</button><button class="ub pri" data-un="img">🖼 이미지로 저장</button>') + '</div>' +
     (edit ? '<div class="un-help"><b>흰 칸을 눌러 고친 뒤 💾 저장.</b> 칸을 <b>비우면 자동 값</b>(흐린 숫자)으로 돌아가요. <span class="k ov">주황</span> = 손으로 고친 자동 칸 (이후 자동 갱신이 덮어쓰지 않아요) · <span class="k set">파랑</span> = 이날 넣은 상시 인원 (다음 날로 이어져요)</div>' : '') +

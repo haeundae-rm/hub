@@ -292,7 +292,7 @@ export function setupClosing(c) {
     if (!st.items && !st.busy && !st.err) setTimeout(() => load(false), 0);
     const M = st.ym;
     let h = '<div class="card cs"><h2>📋 결산마감 특이사항 <button class="ref" data-cs="reload">' + (st.busy ? '읽는 중…' : '↻') + '</button></h2>' +
-      '<div class="cl-ym"><button class="ref" data-cs="prev" aria-label="이전 달">‹</button><b>' + esc(M.replace('-', '년 ')) + '월' + (locked() ? ' 🔒' : '') + '</b><button class="ref" data-cs="next" aria-label="다음 달">›</button></div>';
+      '<div class="cl-ym"><button class="ds-nav ref" data-cs="prev" aria-label="이전 달">‹</button><b>' + esc(M.replace('-', '년 ')) + '월' + (locked() ? ' 🔒' : '') + '</b><button class="ds-nav ref" data-cs="next" aria-label="다음 달">›</button></div>';
     if (st.err) h += '<p class="err">' + esc(st.err) + '</p>';
     if (st.msg) h += '<p class="cs-msg">' + esc(st.msg) + '</p>';
     if (!st.items) return h + '<p class="note">읽는 중…</p></div>';

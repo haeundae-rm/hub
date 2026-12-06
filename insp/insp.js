@@ -180,7 +180,7 @@ function homeHtml() {
   if (pend.length) h += '<p class="waitbox">⏫ 사진 ' + pend.reduce((s, x) => s + x.photos.filter(p => !(x.up && x.up[p.pid])).length, 0) + '장을 아직 못 올렸어요. 인터넷이 되면 자동으로 올려요. <button class="ref" data-a="retry">지금 다시</button></p>';
   // 오늘 목록
   const d = V.d, today = ymd();
-  h += '<div class="day"><button class="vp-x" data-a="day" data-v="-1">‹</button><b>' + Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일' + (d === today ? ' · 오늘' : '') + '</b><button class="vp-x" data-a="day" data-v="1"' + (d >= today ? ' disabled' : '') + '>›</button></div>';
+  h += '<div class="day"><button class="ds-nav vp-x" data-a="day" data-v="-1">‹</button><b>' + Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일' + (d === today ? ' · 오늘' : '') + '</b><button class="ds-nav vp-x" data-a="day" data-v="1"' + (d >= today ? ' disabled' : '') + '>›</button></div>';
   if (V.err) h += '<p class="err">' + esc(V.err) + ' <button class="ref" data-a="reload">다시 읽기</button></p>';
   const L = (V.list || []).slice().sort((a, b) => (a.state === '재정비 대기' ? 0 : 1) - (b.state === '재정비 대기' ? 0 : 1) || (b.clientAt || 0) - (a.clientAt || 0));
   const nF = L.reduce((s, x) => s + (x.n || 0), 0);
