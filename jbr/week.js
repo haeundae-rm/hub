@@ -34,24 +34,34 @@ function wkLabel(fri) {
 const PARTS = [['hk', 'HK', '하우스키핑'], ['rm', 'RM', '룸메이드'], ['pa', '미화', '미화'], ['sn', '사우나', '사우나']];
 const PART_NM = Object.fromEntries(PARTS.map(p => [p[0], p[2]]));
 
-// 12/4 보고서의 「차주」 칸 (원본 PPT) — 첫 주(12/11 보고)의 금주로 들어감. 그 뒤로는 앱에 저장된 지난주 차주가 이어짐
+// 12/4 보고서의 「차주」 칸 (원본 PPT 표 그대로, 12/6 소장님 지적으로 빠진 줄 채움) — 첫 주(12/11 보고)의 금주로 들어감. 그 뒤로는 앱에 저장된 지난주 차주가 이어짐
 const FIRST_F = '2026-12-11';
 const FIRST_PREV = { n: 1656, work: 190, avg: 236.6 };   // 12/4 보고(11/27~12/3) 7일 합계 · 근무 합 (인수인계: 일평균 236.6 · 인당 8.72) — 전주 대비 분모
 const it = (t, sub, fix) => ({ id: uid(), t, sub: sub || [], fix: !!fix, st: '', memo: '' });
 function seedFirst() {
   return {
-    hk: [it('공통 업무', ['고객 요청 오더 처리', '객실 대여 물품 회수', '오염·훼손 린넨, VIP·특화 린넨 별도 수거', '린넨 수거 : 월·금(고층부), 수·일(저층부)', '일일 로테이션 창고 및 일상관리(야간조)', '로테이션 기반 린넨 회수 체계 상시 운영'], 1),
+    hk: [
+      Object.assign(it('공통 업무', ['고객 요청 오더 처리', '객실 대여 물품 회수', '오염·훼손 린넨, VIP·특화 린넨 별도 수거', '린넨 수거 : 월·금(고층부), 수·일(저층부)', '일일 로테이션 창고 및 일상관리(야간조)'], 1), { memo: '로테이션 기반 린넨 회수 체계 상시 운영' }),
       it('12월 1주차 객실 인스펙션 활동', ['신규 룸메이드 정비 객실 전수 인스펙션', '정비 눈높이 고도화 (피드백 및 정비 기준 지속 안내)'], 1),
+      it('창고 2차 정리정돈 (12월 6일까지 완료 목표)', []),
+      it('객실 식탁 노후도 조사 (2차)', ['노후 수준 재선별 (훼손 범위 70% 이상 = 훼손도 높음)']),
+      it('주방 수전 백화 제거 (SR100 약품 양생)', []),
+      it('전 객실 에어컨 필터 청소 (재가동 전까지 상태 유지)', []),
+      it('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)', []),
       it('유실물 관리 강화', ['선제 처리 대상 확대 (브랜드 의류·외투 등)', '매주 화·금 선제적 유실물 처리 (정기 관리)'])],
-    rm: [it('12월 1주차 테마정비', ['싱크대 배관 오염 제거 (락스)', '배수구 트렌치 물때 세척', '(신규) 천장 풀자국 제거']),
-      it('비데 분리 및 세척 활동 (12월)'),
+    rm: [
+      it('12월 1주차 테마정비', ['싱크대 배관 오염 제거 (락스)', '배수구 트렌치 물때 세척', '(신규) 천장 풀자국 제거']),
+      it('비데 분리 및 세척 활동 (12월)', []),
       it('룸메이드 사전 고충 청취제 시행', ['룸메이드 고충 개선 (12월 10일까지)']),
-      it('룸메이드 세미나', ['겨울 성수기 대비 객실 관리 구역 안내', '시즌성 머리카락(정전기)·먼지 관리']),
+      it('외주(외국인) 정비보조 계약 종료', ['11월 30일부 전원 계약 종료', '12월 1일 이후 전원 내국인으로 전환']),
+      it('룸메이드 세미나', ['겨울 성수기 대비 객실 관리 구역 안내', '시즌성 머리카락(정전기)·먼지 관리', '롤테이프 침구류 사용 영상 전파']),
       it('동절기 룸메이드 스트레칭 강화', ['정례회의 시 상시 진행'], 1),
       it('룸메이드 코칭 점검', ['객실 입장 프로세스', '1분 자가 인스펙션', '룸메이드 청소 시연 및 공정 점검'], 1)],
-    pa: [it('업무사항', ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비']),
+    pa: [
+      it('업무사항', ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비', '공용화장실 칸막이 벽면 얼룩·먼지 제거', '고객·직원 엘리베이터 레일 틈새 이물질 제거', '32층 화장실 / 2층 블루시걸 화장실 바닥 돌돌이 작업', '3층 채광창 유리 세정']),
       it('복도 정비', ['객실 복도 25층~21층 샴푸', '고객 엘리베이터 홀 배연창 정비', '고객 엘리베이터 홀 벽면 얼룩 제거', '카펫 부분 샴푸'])],
-    sn: [it('파우더 룸', ['선풍기 분리 및 날개 세척', '파우더룸 하부장 내부 먼지·머리카락 제거', '사우나 화장실 벽면 곰팡이 제거', '시스템 에어컨 필터 정비']),
+    sn: [
+      it('파우더 룸', ['선풍기 분리 및 날개 세척', '파우더룸 하부장 내부 먼지·머리카락 제거', '사우나 화장실 벽면 곰팡이 제거', '시스템 에어컨 필터 정비']),
       it('탕', ['입식·좌식 샤워대 칸막이면 세정', '샤워기 헤드·호스 물때 제거', '침탕 벽면 물때 제거', '좌식 의자·바가지 락스 세정']),
       it('기타', ['신규 캐셔 업무 모니터링 (지속)'])]
   };
@@ -90,13 +100,24 @@ function load() {
   Promise.all([S.get('wk/' + f).catch(() => null), S.get('wk/' + addD(f, -7)).catch(() => null)]).then(([d, p]) => {
     if (f !== F) return;
     prevDoc = p || null;
-    doc = d ? unpack(d) : init(p);
+    doc = d ? seedFix(unpack(d)) : init(p);
     if (!d) dirty = true;   // 새 주: 처음 한 번 저장
     redraw(); loadActs(); loadSup(); loadImgs();
   });
 }
 // Shift Log · 스마트오더 집계는 표(시간 × 날짜) · 순위 쌍이라 배열 안 배열 → Firestore 가 못 받음. 글자(JSON)로 저장하고 읽을 때 풀기
 function unpack(d) { ['sl', 'so'].forEach(k => { if (typeof d[k] === 'string') { try { d[k] = JSON.parse(d[k]); } catch (e) { d[k] = null; } } }); return d; }
+// 12/6 소장님: 첫 주 금주에 12/4 「차주」 줄이 일부 빠져 있었음(미화 업무사항 · HK 활동 등) → 이미 저장된 12/11 문서에도 빠진 항목 · 줄만 한 번 채움 (sum.seed = 2 표시, 지운 항목은 다시 안 넣음)
+function seedFix(d) {
+  if (d.F !== FIRST_F || (d.sum && d.sum.seed >= 2)) return d;
+  const S0 = seedFirst(); d.cur = d.cur || {};
+  PARTS.forEach(([k]) => { const L = d.cur[k] = d.cur[k] || [];
+    S0[k].forEach(x => { const y = L.find(z => strip(z.t) === strip(x.t));
+      if (y) { const have = new Set(y.sub || []); y.sub = (y.sub || []).concat(x.sub.filter(t => !have.has(t))); if (!y.memo && x.memo) y.memo = x.memo; }
+      else L.push(Object.assign(x, { src: x.id })); }); });
+  d.sum = Object.assign({ good: [], risk: [], next: [] }, d.sum || {}, { seed: 2 }); dirty = true; setTimeout(save, 500);
+  return d;
+}
 function init(p) {
   const cur = {}, next = {};
   const base = p && p.next ? p.next : (F === FIRST_F ? seedFirst() : {});
@@ -104,7 +125,7 @@ function init(p) {
     cur[k] = (base[k] || []).map(x => Object.assign(clone(x), { id: x.src && p ? uid() : (x.id || uid()), src: x.id || '', st: '', memo: '' }));
     next[k] = cur[k].filter(x => x.fix).map(x => fromPrev(x, F));
   });
-  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [] }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
+  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [], seed: 2 }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
 }
 function touch() { dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 1200); tagSave(); }
 async function save() {
@@ -531,7 +552,7 @@ function photoSlides() {
 function summary() {
   const W = week(), pv = prevWeek(), ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null, sl = doc.sl;
   const K = [[f1(W.avgN), '실', '일 평균 정비 실적' + (ch == null ? '' : ' (전주 대비 ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%)')], [f2(W.per), '실', '인당 평균 정비 수'], [n0(lastTot(W)), '명', '룸메이드 총원'],
-    sl ? [n0(sl.total), '건', 'Shift Log 접수 (일 평균 ' + f1(sl.total / (sl.days.length || 1)) + '건)'] : [n0(doc.so ? doc.so.total : null), '건', '스마트오더 접수']];
+    sl ? [n0(sl.total), '건', 'Shift Log 접수 (일 평균 ' + f1(sl.total / (sl.days.length || 1)) + '건)'] : doc.so ? [n0(doc.so.total), '건', '스마트오더 접수 (일 평균 ' + f1(doc.so.total / (doc.so.days.length || 1)) + '건)'] : [f1(W.avgSup), '명', '정비보조 일 평균 출근']];   // 엑셀을 안 올린 주는 「–건」 대신 정비보조
   const col = (k, nm, c) => { const L = ((doc.sum || {})[k] || []).filter(x => x && (x.t || x.s)); return '<div class="sc"><div class="sh ' + c + '">' + nm + '</div><ol>' + L.map(x => '<li><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span></li>').join('') + '</ol></div>'; };
   return { h: head('EXECUTIVE SUMMARY  ·  ' + per(), '이번 주 핵심 요약') + '<div class="sk">' + K.map(x => '<div><b>' + x[0] + '<small>' + x[1] + '</small></b><span>' + esc(x[2]) + '</span></div>').join('') + '</div>' +
     '<div class="scs">' + col('good', '핵심 성과', 'nv') + col('risk', '이슈 · 리스크', 'rd') + col('next', '차주 중점 사항', 'tl') + '</div>' };

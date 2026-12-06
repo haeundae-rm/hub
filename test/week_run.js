@@ -107,7 +107,7 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
 
   // ③ 업무 이월
   const curT = await p.$$eval('#wk .wk-two > div:first-child [data-f^="t.cur.hk."]', L => L.map(x => x.value));
-  ok(curT.length === 3 && curT[0] === '공통 업무', '첫 주 금주 = 12/4 보고의 차주 (HK ' + curT.length + '개)');
+  ok(curT.length === 8 && curT[0] === '공통 업무' && curT.includes('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)'), '첫 주 금주 = 12/4 보고의 차주 전부 (HK ' + curT.length + '개)');
   const nxt0 = await p.$$eval('[data-f^="t.next.hk."]', L => L.map(x => x.value));
   ok(nxt0.length === 2 && nxt0[1].includes('12월 2주차'), '매주 항목은 차주에 저절로 · 「12월 1주차」 → 「12월 2주차」 ' + nxt0[1]);
   await p.click('[data-w="st"][data-k="hk"][data-i="2"][data-s="cont"]'); await sleep(200);
@@ -168,6 +168,15 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.emulateMedia({ media: 'screen' });
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 2).join(' | '));
 
+  // ⑥-2 12/6 지적: 이미 저장된 12/11 문서(빠진 줄 있는 옛 첫 주)에 빠진 항목 · 줄만 채움, 지운 건 다시 안 넣음
+  SEED['wk/2026-12-11'] = { F: '2026-12-11', cur: { hk: [], rm: [], pa: [{ id: 'x1', t: '업무사항', sub: ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비'], fix: false, st: 'done', memo: '' }], sn: [] }, next: { hk: [], rm: [], pa: [], sn: [] }, note: '메모', sum: { good: [{ t: '가', s: '' }], risk: [], next: [] }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
+  { const q = await open(b, 1288, 900); await ready(q); await q.click('[data-w="part"][data-p="pa"]'); await sleep(1200);
+    const sub = await q.locator('[data-f="sub.cur.pa.0"]').inputValue();
+    ok(sub.split('\n').length === 6 && /3층 채광창 유리 세정/.test(sub) && (await q.locator('[data-w="st"][data-k="pa"][data-i="0"].on').count()) === 1, '저장된 첫 주에 빠진 미화 줄 채움 (완료 표시 · 메모는 그대로) ' + sub.split('\n').length + '줄');
+    ok((await q.$$eval('[data-f^="t.cur.pa."]', L => L.map(x => x.value))).includes('복도 정비') && (await q.click('[data-w="part"][data-p="hk"]'), await sleep(200), await q.$$eval('[data-f^="t.cur.hk."]', L => L.length)) === 8, '빠진 항목(복도 정비 · HK 활동 등)도 채움');
+    const s2 = await q.evaluate(async () => { const S = await import('https://haeundae-rm.github.io/rm/app/store.js'); await new Promise(r => setTimeout(r, 1500)); return S.get('wk/2026-12-11'); });
+    ok(s2 && s2.sum.seed === 2 && s2.note === '메모' && s2.sum.good[0].t === '가', '한 번 채운 뒤 표시(seed 2) 저장 · 적어 둔 내용 그대로');
+    await q.context().close(); delete SEED['wk/2026-12-11']; }
   // ⑦ 허브 카드
   const h = await open(b, 1288, 900);
   await h.goto(BASE + 'hub/#field'); await h.waitForSelector('#pw, .hm-tile, .hm-sec, .card', { timeout: 8000 });
