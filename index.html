@@ -231,7 +231,8 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 .hb-kg .big b{font-size:28px}
 .hb-kg b small{font-size:14px;font-weight:700;color:var(--muted);margin-left:1px}
 .hb-kg b.bad{color:var(--warn)}.hb-kg b.wait{color:var(--wait)}
-.hb-kg em{display:block;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-kg em{display:block;font-style:normal;font-size:12px;line-height:1.35;color:var(--muted);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}   /* 12/6 소장님: 「…」 말줄임 싫음 → 좁으면 두 줄로 */
+.hb-kg em span{display:inline;white-space:nowrap;font-size:inherit;color:inherit;overflow:visible}
 .hb-kg i{position:absolute;left:0;bottom:0;height:4px;background:var(--ok);border-radius:0 4px 0 0}
 .hm-todo .hm-i{width:9px;height:9px;border-radius:50%;background:var(--warn);justify-self:center}
 .hm-todo .hm-i.wait{background:#E0A526}
@@ -423,15 +424,19 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 }
 body.embed header.top{display:none}   /* 11/27 정비보고서 창 안 자동 배정 (?embed=asg) — 허브 머리 숨김 */
 input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,select:focus,textarea:focus{outline:none;border-color:#1D3A6E;box-shadow:0 0 0 3px rgba(29,58,110,.18)}   /* 12/6 입력칸 통일: 누르면 파란 테두리 */
+/* 날짜 넘기기 단추 한 모양 (12/6 디자인 작은 부품 3): 흰 네모 44 · 선 1px · 모서리 12 · 남색 ‹ › */
+button.ds-nav.ds-nav{box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid #E0E5EC;border-radius:12px;background:#fff;color:#1D3A6E;font-family:inherit;font-size:24px;font-weight:500;line-height:1;display:inline-grid;place-items:center;cursor:pointer;box-shadow:none;text-shadow:none}
+button.ds-nav.ds-nav:hover:not(:disabled){background:#F2F5FA;border-color:#C9D2DE}
+button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.06-11"></script>
-<script src="autoreload.js?v=2026.12.06-11"></script>
-<script type="module" src="hub.js?v=2026.12.06-11"></script>
+<script src="ui/dlg.js?v=2026.12.06-12"></script>
+<script src="autoreload.js?v=2026.12.06-12"></script>
+<script type="module" src="hub.js?v=2026.12.06-12"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

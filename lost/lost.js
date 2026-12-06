@@ -291,8 +291,8 @@ function draw() {
     const L = list.filter(x => x.date === date).sort(byTime);
     const ML = monthsList();
     h += '<div class="card"><div class="mons">' + ML.map(m => '<button data-mon="' + m + '" aria-pressed="' + (m === date.slice(0, 7)) + '">' + (m.slice(0, 4) !== today.slice(0, 4) || ML[0].slice(0, 4) !== today.slice(0, 4) ? m.slice(2, 4) + '년 ' : '') + Number(m.slice(5)) + '월</button>').join('') + (date !== today ? '<button data-today="1">오늘</button>' : '') + '</div>' +
-      '<div class="datebar"><button data-d="-1" aria-label="전날">‹</button><button class="d" data-cal="1" title="눌러서 날짜 고르기"><b>' + md(date) + (date === today ? ' 오늘' : '') + ' <span class="cv">📅' + (cal ? '▲' : '▼') + '</span></b><small>' + L.length + '건 · 확인 ' + L.filter(x => x.chk).length + ' · 조치 완료 ' + L.filter(isDone).length + '</small></button>' +
-      '<button data-d="1" aria-label="다음 날"' + (date >= today ? ' disabled' : '') + '>›</button></div>' + (cal ? calHtml() : '') + '</div>' +
+      '<div class="datebar"><button class="ds-nav" data-d="-1" aria-label="전날">‹</button><button class="d" data-cal="1" title="눌러서 날짜 고르기"><b>' + md(date) + (date === today ? ' 오늘' : '') + ' <span class="cv">📅' + (cal ? '▲' : '▼') + '</span></b><small>' + L.length + '건 · 확인 ' + L.filter(x => x.chk).length + ' · 조치 완료 ' + L.filter(isDone).length + '</small></button>' +
+      '<button class="ds-nav" data-d="1" aria-label="다음 날"' + (date >= today ? ' disabled' : '') + '>›</button></div>' + (cal ? calHtml() : '') + '</div>' +
       '<div class="card"><h2>습득물 ' + L.length + '건 <small><button class="add" data-add="1">+ 수기 기재</button></small></h2>' +
       (busy ? '<p class="note">읽는 중…</p>' : L.length ? L.map(x => rowHtml(x, false)).join('') : '<p class="note">이날 접수된 습득물이 없어요. 앱을 안 쓴 접수는 [+ 수기 기재]로 적어 주세요.</p>') + '</div>' +
       '<div class="card"><div class="g3 tools"><button class="big sec" data-xls="1">📥 ' + Number(date.slice(5, 7)) + '월 엑셀</button><label class="big sec">📤 대장 옮기기<input type="file" id="impf" accept=".xlsx" hidden></label><button class="big sec" data-ref="1">↻ 새로</button></div>' +

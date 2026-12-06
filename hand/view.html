@@ -95,6 +95,10 @@ td.c.ed{background:#D8F0E0;color:#166534}td.c.qt{background:#5B6472;color:#fff}t
 .info{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:0 0 10px}.info b{color:var(--ink)}
 .hist{font-size:12.5px;color:var(--muted);margin-top:10px}.hist li{padding:2px 0}
 @media print{@page{size:A4 landscape;margin:8mm}.top,.mbar button,.seg,.prow,.note,.hist,#pick{display:none!important}body{background:#fff}main{max-width:none;padding:0}.card{border:0;padding:0}.board{overflow:visible;border:0}table.g{font-size:9px}.g th,.g td{height:20px;min-width:0}}
+/* 날짜 넘기기 단추 한 모양 (12/6 디자인 작은 부품 3): 흰 네모 44 · 선 1px · 모서리 12 · 남색 ‹ › */
+button.ds-nav.ds-nav{box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid #E0E5EC;border-radius:12px;background:#fff;color:#1D3A6E;font-family:inherit;font-size:24px;font-weight:500;line-height:1;display:inline-grid;place-items:center;cursor:pointer;box-shadow:none;text-shadow:none}
+button.ds-nav.ds-nav:hover:not(:disabled){background:#F2F5FA;border-color:#C9D2DE}
+button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>

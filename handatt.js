@@ -536,7 +536,7 @@ export function setupHand(c) {
       return '<small class="' + (left || s.st.sums ? 'w' : 'ok') + '">' + (left ? '확인할 칸 ' + left + '개' : '확인 끝') + (s.st.sums ? ' · 합계 다른 줄 ' + s.st.sums : '') + '</small>'; };
     const line = k => line0(k) + cloud(k);
     return '<div class="card ha-card"><h2>🧖 사우나 · 🧹 미화 근태현황</h2><p class="note" style="margin:0 0 12px">손으로 쓴 출근부 사진을 올리면 AI가 표로 옮겨요. 애매한 칸은 노란색으로 알려 주고, 고친 뒤 「다시 검수」로 한 번 더 대조해요. 엑셀로 받을 수 있어요.</p>' +
-      '<div class="ha-ym"><button class="ref" data-ha="prev" aria-label="이전 달">‹</button><b>' + ymWord(ym) + '</b><button class="ref" data-ha="next" aria-label="다음 달"' + (ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
+      '<div class="ha-ym"><button class="ds-nav ref" data-ha="prev" aria-label="이전 달">‹</button><b>' + ymWord(ym) + '</b><button class="ds-nav ref" data-ha="next" aria-label="다음 달"' + (ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
       '<div class="ha-two">' + Object.keys(KINDS).map(k => '<button data-ha="open" data-k="' + k + '"><b>' + KINDS[k].ic + ' ' + KINDS[k].t + '</b>' + line(k) + '</button>').join('') + '</div>' +
       '<a class="big-btn sec linkbtn" href="./hand/view.html#' + ym + '" style="margin-top:10px">🗓️ 확정 스케줄 보기 · 고치기 <small>(어느 기기에서든)</small></a>' +
       '<p class="note">작업 중인 사진과 표는 이 컴퓨터에만 저장돼요. 「✅ 확정」한 표는 ☁ 앱에도 기록돼요 (사진은 빼고 · 소장 · 부소장만 봄) — 다른 컴퓨터에서도 보고 엑셀로 받을 수 있어요.</p></div>';

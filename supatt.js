@@ -187,7 +187,7 @@ export function setupSupAtt(c) {
     if (!(st.res && st.res.ym === st.ym) && !st.busy && !st.err) setTimeout(make, 0);
     const R = st.res && st.res.ym === st.ym ? st.res : null, T = R ? table(R) : null, M = T ? pay(R, T) : null;
     let h = '<div class="card sa-card' + (T && T.names.length ? ' wide' : '') + '"><h2>📅 정비보조 근태현황 · 출역</h2><p class="note" style="margin:0 0 12px">정비 지원 앱 출퇴근 기록으로 한 달 출역표와 지급 금액을 만들어요. 출근한 날만 칸이 차고 쉬는 날은 빈칸이에요. 날짜 칸을 누르면 출퇴근 · 시간제 · 금액을, 이름을 누르면 성별 · 구분 · 추가 지급을 고칠 수 있어요.</p>' +
-      '<div class="cl-ym"><button class="ref" data-sa="prev" aria-label="이전 달">‹</button><b>' + esc(st.ym.replace('-', '년 ')) + '월</b><button class="ref" data-sa="next" aria-label="다음 달"' + (st.ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
+      '<div class="cl-ym"><button class="ds-nav ref" data-sa="prev" aria-label="이전 달">‹</button><b>' + esc(st.ym.replace('-', '년 ')) + '월</b><button class="ds-nav ref" data-sa="next" aria-label="다음 달"' + (st.ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
       '<button class="big-btn" style="margin-top:12px" data-sa="make"' + (st.busy ? ' disabled' : '') + '>' + (st.busy || !R && !st.err ? '출퇴근 기록 읽는 중…' : '↻ 다시 읽기') + '</button>';
     if (st.err) h += '<p class="err" style="margin:10px 0 0">' + esc(st.err) + '</p>';
     if (R) {

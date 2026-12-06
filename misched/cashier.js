@@ -118,7 +118,7 @@ function draw() {
   if (!S.role) { f.hidden = true; return; }
   const ymT = S.ym.slice(0, 4) + '년 ' + (+S.ym.slice(5, 7)) + '월';
   let h = `<div class="tabs"><button data-tab="view" class="${!editing() ? 'on' : ''}">확정 휴무 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">신청 · 편집${S.role.boss ? '' : ' 🔒'}</button></div>`;
-  h += `<div class="card"><p class="eyebrow" style="text-align:center">Monthly Day-off</p><div class="hero"><button data-mon="-1" aria-label="지난달">‹</button><div class="t"><b>${ymT}</b><span>사우나 캐셔 월간 휴무 신청 현황</span></div><button data-mon="1" aria-label="다음달">›</button></div>${S.loaded ? stepsHtml(S.doc.st) : ''}</div>`;
+  h += `<div class="card"><p class="eyebrow" style="text-align:center">Monthly Day-off</p><div class="hero"><button class="ds-nav" data-mon="-1" aria-label="지난달">‹</button><div class="t"><b>${ymT}</b><span>사우나 캐셔 월간 휴무 신청 현황</span></div><button class="ds-nav" data-mon="1" aria-label="다음달">›</button></div>${S.loaded ? stepsHtml(S.doc.st) : ''}</div>`;
   if (!S.loaded) { m.innerHTML = h; f.hidden = true; return; }
   const D = S.doc;
   if (!editing()) {

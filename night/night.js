@@ -187,8 +187,8 @@ function loginHtml() {
 }
 function dateBar() {
   const st = doc ? (okCount(doc) === 3 ? '<span class="state ok">결재 끝</span>' : okCount(doc) ? '<span class="state ok">확인 ' + okCount(doc) + '/3</span>' : doc.state === '제출' ? '<span class="state sub">제출됨</span>' : '<span class="state">작성 중</span>') : '<span class="state">새로 쓰기</span>';
-  return '<div class="card"><div class="datebar"><button data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + ' 밤 근무 ' + st + '</b><small>보고일자 ' + md(addDays(date, 1)) + ' 아침</small></div>' +
-    '<button data-day="1" aria-label="다음 날"' + (date >= defDate() ? ' disabled' : '') + '>›</button></div></div>';
+  return '<div class="card"><div class="datebar"><button class="ds-nav" data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + ' 밤 근무 ' + st + '</b><small>보고일자 ' + md(addDays(date, 1)) + ' 아침</small></div>' +
+    '<button class="ds-nav" data-day="1" aria-label="다음 날"' + (date >= defDate() ? ' disabled' : '') + '>›</button></div></div>';
 }
 const inp = (path, v, o = {}) => '<input class="t' + (o.n ? ' n' : '') + '" data-f="' + path + '" value="' + esc(v == null ? '' : v) + '"' + (o.n ? ' inputmode="decimal"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.list ? ' list="' + o.list + '"' : '') + (canEdit() ? '' : ' readonly') + '>';
 function formHtml() {

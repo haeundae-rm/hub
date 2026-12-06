@@ -51,8 +51,8 @@ function draw() {
   const forced = (doc && doc.forced) || {}, locks = (doc && doc.locks) || {}, mgr = (doc && doc.mgr) || {}, grid = (doc && doc.grid) || {}, notes = (doc && doc.notes) || {}, tags = (doc && doc.tags) || {}, autoOff = (doc && doc.autoOff) || {};
   const code = (n, d) => (locks[n] || {})[d + 1] || ((forced[n] || []).includes(d + 1) ? 'O' : (grid[n] || [])[d] || '');
   const t = seoul(), today = t.getUTCFullYear() === Y && t.getUTCMonth() + 1 === M ? t.getUTCDate() : 0;
-  let h = '<div class="card"><div class="mbar"><button data-m="-1" aria-label="이전 달">‹</button><div class="d"><b>' + Y + '년 ' + M + '월</b>' +
-    '<span class="stc ' + (ok ? 'ok' : '') + '">' + (ok ? '확정' : doc ? '편성 중' : '아직 없음') + '</span></div><button data-m="1" aria-label="다음 달">›</button></div>' +
+  let h = '<div class="card"><div class="mbar"><button class="ds-nav" data-m="-1" aria-label="이전 달">‹</button><div class="d"><b>' + Y + '년 ' + M + '월</b>' +
+    '<span class="stc ' + (ok ? 'ok' : '') + '">' + (ok ? '확정' : doc ? '편성 중' : '아직 없음') + '</span></div><button class="ds-nav" data-m="1" aria-label="다음 달">›</button></div>' +
     '<div class="seg">' + [['sch', '스케줄표'], ['off', '휴무신청'], ['hist', '누적 현황']].map(([k, v]) => '<button data-tab="' + k + '" aria-pressed="' + (tab === k) + '">' + v + '</button>').join('') + '</div></div>';
 
   if (tab === 'sch') {

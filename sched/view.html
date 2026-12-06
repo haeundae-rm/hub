@@ -76,6 +76,10 @@ input.t{display:block;width:100%;min-height:46px;border:1.5px solid var(--line);
  .mbar .d{flex-wrap:wrap;gap:4px}.mbar .d b{font-size:17px;white-space:nowrap}
  .mbar button{min-width:40px}
 }
+/* 날짜 넘기기 단추 한 모양 (12/6 디자인 작은 부품 3): 흰 네모 44 · 선 1px · 모서리 12 · 남색 ‹ › */
+button.ds-nav.ds-nav{box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid #E0E5EC;border-radius:12px;background:#fff;color:#1D3A6E;font-family:inherit;font-size:24px;font-weight:500;line-height:1;display:inline-grid;place-items:center;cursor:pointer;box-shadow:none;text-shadow:none}
+button.ds-nav.ds-nav:hover:not(:disabled){background:#F2F5FA;border-color:#C9D2DE}
+button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
