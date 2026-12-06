@@ -224,7 +224,7 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 .hb .card{margin:0}
 .hb-l{display:flex;flex-direction:column;gap:14px}
 .hb-kg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.hb-kg>*{grid-column:span 2;position:relative;overflow:hidden;display:block;text-align:left;background:var(--tile);border:0;border-radius:12px;padding:9px 11px 10px;color:var(--ink);text-decoration:none;font-family:inherit;cursor:pointer;min-width:0}
+.hb-kg>*{grid-column:span 2;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;background:var(--tile);border:0;border-radius:12px;padding:9px 11px 10px;color:var(--ink);text-decoration:none;font-family:inherit;cursor:pointer;min-width:0}
 .hb-kg>.big{grid-column:span 3}
 .hb-kg span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hb-kg b{display:block;font-size:22px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
@@ -429,9 +429,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.06-10"></script>
-<script src="autoreload.js?v=2026.12.06-10"></script>
-<script type="module" src="hub.js?v=2026.12.06-10"></script>
+<script src="ui/dlg.js?v=2026.12.06-11"></script>
+<script src="autoreload.js?v=2026.12.06-11"></script>
+<script type="module" src="hub.js?v=2026.12.06-11"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
