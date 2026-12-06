@@ -922,7 +922,7 @@ function badgeOf(t, v) {
     return p.total ? B('ok', p.pct + '%') : '';
   }
   if (t.go === 'field') return Array.isArray(v.errs) && v.errs.length ? B('wait', '오류 ' + v.errs.length) : '';
-  if (t.href === './night/' || t.go === 'hk') { const n = nightWait(v).length; return n ? B('wait', '확인 ' + n) : schedNew(v) ? B('new', 'NEW') : ''; }
+  if (t.href === './night/' || t.go === 'hk') { const n = nightWait(v).length; return n ? B('wait', '확인 ' + n) : ''; }   // 12/6 소장님: 첫 화면 하우스키퍼 단추의 NEW(새 근무 스케줄) 표시는 뺌
   if (t.href === './keys/') {
     const k = v.ks; if (!k) return v.kc && v.kc.from && v.kc.on !== false && v.kc.from > v.d ? B('wait', md(v.kc.from) + ' 시작') : '';
     const bad = k.late.length + k.nosign.length; if (bad) return B('bad', '미반납 ' + bad);
