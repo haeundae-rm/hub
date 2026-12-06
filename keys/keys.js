@@ -5,8 +5,9 @@
 // 쓰는 사람: 하우스키퍼 공용 계정 · 소장 · 부소장 (규칙 v17: keys · keychk 는 쌓기만, 고치기 · 지우기 없음)
 import * as S from '../../rm/app/store.js';
 import * as K from '../../rm/app/keys.js?v=2026.11.20-3';
+import * as KS from './skip.js?v=2026.12.06-1';
 
-const VER = '2026.11.20-1';
+const VER = '2026.12.06-1';
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
@@ -38,15 +39,15 @@ async function load(d, quiet) {
   if (!quiet) { busy = true; draw(); }
   const D = 'days/' + date, safe = p => p.then(x => x, () => null);
   try {
-    const [cfg, teams, day, plans, chg, keys, chk, ret, recs] = await Promise.all([
+    const [cfg, teams, day, plans, chg, keys, chk, ret, recs, jd] = await Promise.all([
       safe(S.get('meta/keys')), safe(S.get('meta/teams')), safe(S.get(D)),
       safe(S.getQuery(D + '/plans', [])), safe(S.getQuery(D + '/changes', [])),
-      S.getQuery(D + '/keys', []), safe(S.getQuery(D + '/keychk', [])), safe(S.getQuery(D + '/keyret', [])), safe(S.getQuery(D + '/recs', []))
+      S.getQuery(D + '/keys', []), safe(S.getQuery(D + '/keychk', [])), safe(S.getQuery(D + '/keyret', [])), safe(S.getQuery(D + '/recs', [])), safe(S.get('jbr/' + date))
     ]);
     const pl = {}; (plans || []).forEach(x => { pl[x.id] = (x.data && x.data.rooms) || []; });
     const mf = K.maidFloors(pl, chg || []);
     const mate = (teams && teams.mate) || {};
-    const sum = K.summary({ keys, chk: chk || [], ret: ret || [], mf, mr: K.maidRooms ? K.maidRooms(pl, chg || []) : null, recs: Array.isArray(recs) ? recs : null, mate });
+    const sum = KS.dropSkipped(K.summary({ keys, chk: chk || [], ret: ret || [], mf, mr: K.maidRooms ? K.maidRooms(pl, chg || []) : null, recs: Array.isArray(recs) ? recs : null, mate }), KS.skipNames(jd), recs);   // 12/6: 노쇼 · 배정 0개 뺌
     st = { cfg: cfg || {}, mf, mate, keys, chk: chk || [], sum, maids: ((day && day.maids) || Object.keys(pl)).slice(), at: Date.now() };
     msg = '';
   } catch (e) { msg = '읽지 못했어요: ' + errOf(e); if (!st) st = null; }
