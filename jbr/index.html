@@ -369,7 +369,7 @@ table.ex tr.exsum td{background:#F5F8FB;font-weight:700}table.ex tr.exfit td{bac
 .exset{flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}.exset a{color:var(--navy);font-weight:700}.exset button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer}
 /* 📅 근태현황 (엑셀 조건부 서식 색: 토·일 연분홍 · 휴 회색 · 연차·교육 주황 · 특근 초록/빨강) */
 table.kt{font-size:12px}table.kt th,table.kt td{padding:3px 4px;text-align:center;min-width:34px}table.kt th.ktn{font-size:11.5px;line-height:1.15;white-space:nowrap;vertical-align:middle;min-width:44px}table.kt th.ktn small{display:block;font-size:9.5px;color:#9a5200;font-weight:600}
-table.kt td.n{text-align:center}table.kt tr.we td{background:#FDF2F2}table.kt tr.we td.n{background:#FDF2F2}table.kt td.sat{color:#1D4ED8;font-weight:800}table.kt td.sun{color:#B3261E;font-weight:800}
+table.kt td.n{text-align:center}table.kt tr.we td{background:#FDF2F2}table.kt tr.we td.n{background:#FDF2F2}table.kt td.sat{color:#2F6FD0;font-weight:800}table.kt td.sun{color:#D03B3B;font-weight:800}
 table.kt td.kc{cursor:pointer}table.kt td.kc:hover{box-shadow:inset 0 0 0 2px var(--navy)}table.kt td.kc.on{box-shadow:inset 0 0 0 2px var(--org)}
 table.kt td.kh{color:#9AA7B4;background:#F4F6F8}table.kt tr.we td.kh{background:#FDF2F2}table.kt td.kx{background:#FFF0DA;color:#9C5A11;font-weight:800;font-size:11px}table.kt td.kx.ka::before{content:'📋';font-size:9px;margin-right:1px}table.kt td.ko{background:repeating-linear-gradient(135deg,#F4F6F8 0 4px,#fff 4px 8px)}
 table.kt tfoot td{font-weight:800;background:#EAF0F6}table.kt td.tp{color:#1E6B47;background:#E3F4EA}table.kt td.tm{color:#B3261E;background:#FDECEC}
@@ -2499,7 +2499,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.06-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.06-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2616,8 +2616,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.06-7"></script>
+<script src="kplt.js?v=2026.12.06-9"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.06-7"></script>
+<script type="module" src="jbr.js?v=2026.12.06-9"></script>
 </body>
 </html>

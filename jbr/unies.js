@@ -291,7 +291,7 @@ body.unies-on{overflow:hidden}body.unies-on header{display:none}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}.dot.hk{background:#F2A65A}.dot.pa{background:#E57C8A}.dot.sn{background:#6FA3D6}.dot.rm{background:#9C88C8}
 .un-t.wk th.l{width:78px;font-size:12.5px;line-height:1.25}
 .un-t.wk thead th b{display:block;font-size:12.5px;color:#0B2A4A}.un-t.wk thead th small{font:600 11px Inter,sans-serif;color:#64748B}
-.un-t.wk thead th.sat b{color:#2563EB}.un-t.wk thead th.sun b{color:#DC2626}
+.un-t.wk thead th.sat b{color:#2F6FD0}.un-t.wk thead th.sun b{color:#D03B3B}
 .un-t.wk .on{background:#FFF6E6}.un-p .un-t.wk thead th.on{background:#FCE7C2;border-bottom:3px solid #B8894A}
 .un-t.wk .av{background:#F6EEDF;font-weight:800;color:#7A5A22;width:64px}.un-t.wk thead th.av{background:#EAD9B9;color:#6B4A12;font-size:11.5px}
 .un-t .mu,.un-p .mu{color:#B6BFCB}
