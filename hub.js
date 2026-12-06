@@ -154,7 +154,7 @@ async function load(force) {
     if (Array.isArray(kk)) {
       const P = {}; (Array.isArray(pl) ? pl : []).forEach(x => { P[x.id] = (x.data && x.data.rooms) || []; });
       const C = Array.isArray(ch) ? ch : [];
-      ks = K.summary({ keys: kk, chk: Array.isArray(kx) ? kx : [], ret: Array.isArray(kr) ? kr : [], mf: K.maidFloors(P, C), mr: K.maidRooms ? K.maidRooms(P, C) : null, recs: Array.isArray(recs) ? recs : null, mate: (tmz && !tmz.__err && tmz.mate) || {} })
+      ks = K.summary({ keys: kk, chk: Array.isArray(kx) ? kx : [], ret: Array.isArray(kr) ? kr : [], mf: K.maidFloors(P, C), mr: K.maidRooms ? K.maidRooms(P, C) : null, recs: Array.isArray(recs) ? recs : null, mate: (tmz && !tmz.__err && tmz.mate) || {} });
       ks = KS.dropSkipped(ks, KS.skipNames(jd), recs);   // 12/6: 노쇼 · 지금 배정 0개인 분은 키 서명 누락에서 뺌 (정비보고서 앱 jbr/{오늘} 1건 더 읽음)
     }
   }
@@ -1041,7 +1041,7 @@ function schedHtml(v) {
   const S0 = 8 * 60, S1 = 20 * 60, pos = m => (Math.max(0, Math.min(1, (m - S0) / (S1 - S0))) * 100).toFixed(2) + '%', now = mOf(Date.now());
   let h = '<div class="card hb-s"><h2>오늘 일정 <small>우선정비 · 늦은퇴실 시각은 정비보고서에서 넣어요</small></h2><div class="hb-tl' + (E.length ? '' : ' e') + '"><i class="ax"></i>' +
     [8, 10, 12, 14, 16, 18, 20].filter(x => !(now >= S0 && now <= S1 && Math.abs(now - x * 60) < 50)).map(x => '<span class="h' + (x === 8 ? ' f' : x === 20 ? ' l' : '') + '" style="left:' + pos(x * 60) + '">' + x + '시</span>').join('') +   // 12/6: 「지금」과 겹치는 시각 글자는 숨김
-    E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
+    E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" data-p="' + parseFloat(pos(e.m)) + '" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
     (now >= S0 && now <= S1 ? '<span class="now" style="left:' + pos(now) + '"><b>지금 ' + Math.floor(now / 60) + ':' + String(now % 60).padStart(2, '0') + '</b></span>' : '') + '</div>';
   if (!E.length) h += '<p class="note" style="margin:0">오늘 정해진 시각이 아직 없어요.</p>';
   return h + '</div>';
@@ -1090,7 +1090,22 @@ function homeHtml() {
     '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? schedHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
 // 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
+// 12/6 소장님: 휴대폰(좁은 폭)에서 「오늘 일정」 꼬리표가 겹침 → 그린 뒤 실제 폭을 재서, 겹치면 다음 줄로 내리고 칸 밖으로 나가지 않게 (줄 수만큼 높이)
+function packTl() {
+  document.querySelectorAll('.hb-tl:not(.e)').forEach(tl => {
+    const W = tl.clientWidth, ends = [], L = Array.from(tl.querySelectorAll('.ev'));
+    if (!W || !L.length) return;
+    L.forEach(e => { e.style.transform = 'none'; e.style.left = '0px'; });
+    L.forEach(e => {
+      const w = e.offsetWidth, c = parseFloat(e.dataset.p) / 100 * W, x = Math.max(0, Math.min(W - w, c - w / 2));
+      let ln = ends.findIndex(end => x >= end + 6); if (ln < 0) { ln = ends.length; ends.push(0); }
+      ends[ln] = x + w; e.style.left = x + 'px'; e.style.top = (54 + ln * 22) + 'px';
+    });
+    tl.style.height = Math.max(76, 54 + ends.length * 22 + 6) + 'px';
+  });
+}
 function fitHome() {
+  packTl();
   const m = $('#main'), b = document.body; if (!m) return;
   const on = !!(admin && !route.sec && window.innerWidth >= 1100 && document.querySelector('.hb'));
   b.classList.toggle('hw', on);
@@ -1105,6 +1120,7 @@ function fitHome() {
   if (avail / z >= 700) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 아주 낮은 화면(0.72배로도 모자람)은 아래로 내려 봄
 }
 window.addEventListener('resize', () => fitHome());
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => packTl());   // 글꼴이 늦게 오면 꼬리표 폭이 바뀜
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
   const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
