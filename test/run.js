@@ -96,7 +96,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(!(await p.evaluate(() => [...document.querySelectorAll('.hm-todo li')].some(li => /정상/.test(li.innerText)))), '정상 항목은 첫 화면에 안 나옴');
   ok(/승인 2/.test(await p.locator('.hb-row[href="./leave/"]').innerText()), '연차 버튼에 승인 2 표시');
   const r0 = await p.evaluate(() => window.__reads);
-  ok(!(await p.evaluate(() => /더티/.test(document.querySelector('main').innerText.replace(/더티 배분 · 활동판|더티 배분이|더티 배분 만들기|더티 지원 필요[^\n]*/g, '')))), '첫 화면에서 더티 칸 안 그림');
+  ok(!(await p.evaluate(() => /더티/.test(document.querySelector('main').innerText.replace(/더티 배분(?: · 활동판)?|더티 배분이|더티 배분 만들기|더티 지원 필요[^\n]*/g, '')))), '첫 화면에서 더티 칸 안 그림');
   const bdt = await p.locator('.hm-bday').innerText().catch(() => '');
   ok(/이번 주 생일/.test(bdt) && /생일이 오늘/.test(bdt) && /사흘뒤/.test(bdt), '🎂 이번 주 생일: 오늘 · 사흘 뒤 (' + bdt.replace(/\n/g, ' ') + ')');
   ok(!/퇴사생일|키퍼생일|19(70|81)/.test(bdt), '퇴사자 · 하우스키핑 · 생년은 안 보임');
