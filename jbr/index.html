@@ -480,6 +480,14 @@ header{border-bottom:3px solid #C8A96A}
 .tile.big b{font-size:28px;line-height:1}.tile.big,.tile.sm{padding-top:6px;padding-bottom:10px}.tile.sm{background:#F7F9FC}.tile.sm b{font-size:20px;color:#374151}.tile.sm small{font-size:11.5px}
 @media (min-width:761px) and (max-width:1350px){.sum .tile.big b{font-size:24px}.sum .tile.sm b{font-size:17px}}
 .tile{position:relative}.tile .pg{position:absolute;left:10px;right:10px;bottom:5px;height:4px;background:#E5E9F0;border-radius:9px;overflow:hidden}.tile .pg i{display:block;height:100%;background:#1E8E3E;border-radius:9px}
+/* 12/6 소장님: 위쪽 숫자 9칸 정렬 · 일체감 — 모든 칸 같은 바탕 · 이름 12px 한 줄 · 숫자 24px 같은 높이(위에서부터 같은 줄) · ✓(엑셀과 같음)는 칸 오른쪽 위 작은 표시 · 칸 높이 그대로 */
+.sum .tile,.sum .tile.sm,.sum .tile.wt,.sum .tile.jt{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;text-align:left;background:var(--paper);border-color:var(--line);padding:6px 10px 9px;font:inherit}
+.sum .tile small{display:block;font-size:12px;line-height:16px;height:16px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:14px}
+.sum .tile b,.sum .tile.big b,.sum .tile.sm b,.sum .tile.wt b{display:block;font-size:24px;line-height:28px;height:28px;color:var(--ink,#111827);white-space:nowrap}
+.sum .tile.wt b i{font-size:13px;color:var(--mute)}
+.sum .tile.ok b::after{content:'✓';position:absolute;top:6px;right:9px;font-size:13px;line-height:16px;color:var(--ok)}
+.sum .tile.wt:hover,.sum .tile.wt.on,.sum .tile.jt:hover,.sum .tile.jt.on{border-color:#1D3A6E;box-shadow:0 0 0 2px #1D3A6E22}
+@media (min-width:761px) and (max-width:1350px){.sum .tile,.sum .tile.sm,.sum .tile.wt,.sum .tile.jt{padding:6px 8px 8px}.sum .tile b,.sum .tile.big b,.sum .tile.sm b,.sum .tile.wt b{font-size:20px;line-height:24px;height:24px}.sum .tile small{font-size:11.5px}}
 .card.cfl{position:relative}.card.cfl .mb{position:absolute;left:10px;right:10px;bottom:2px;height:3px;background:#E5E9F0;border-radius:9px;overflow:hidden}.card.cfl .mb i{display:block;height:100%;background:#1E8E3E;border-radius:9px}
 .fl .fb{width:32px;height:6px;border-radius:3px;background:#E5E9F0}.fl .fb i{border-radius:3px}button.fl:hover,button.fl.on{background:#EEF2F7}button.fl.on{box-shadow:inset 0 0 0 1.5px #C9D3E0}   /* 층 막대 크게 (32×6) */
 /* 날짜 넘기기 단추 한 모양 (12/6 디자인 작은 부품 3): 흰 네모 44 · 선 1px · 모서리 12 · 남색 ‹ › */
@@ -567,7 +575,7 @@ function jaeHtml(d) {
     (L.length ? '<table><thead><tr><th>호실</th><th>담당</th><th>완료</th><th>메모</th></tr></thead><tbody>' +
       L.map(([r, x]) => '<tr' + (x.nm ? '' : ' class="na"') + '><td class="num"><b>' + r + '</b></td><td>' + (x.nm ? esc(x.nm) : '배정 안 됨') + '</td><td>' + (x.done ? '✓' : '') + '</td><td><small>' + esc([x.m1, x.m2].filter(Boolean).join(' · ')) + '</small></td></tr>').join('') + '</tbody></table>' +
       '<div class="wsum"><span>담당 있음<b> ' + nA + '실</b>' + (L.length - nA ? ' · 배정 안 됨 ' + (L.length - nA) : '') + '</span><span>완료<b> ' + nD + ' / ' + L.length + '</b></span></div>'
-      : '<p class="hint" style="margin:4px 0">오늘은 재실(2) 방이 없어요</p>') + '</div>';
+      : '<p class="hint" style="margin:4px 0">오늘은 재실 방이 없어요</p>') + '</div>';
 }
 // ❗ 중요 메모 목록 (12/5 소장님 「4번도」): 머리줄 단추 → 방 · 담당 · 내용 · 완료 — 줄을 누르면 그 방으로
 let impOpen = false;
@@ -1143,9 +1151,9 @@ function drawGrid() {
     ['로얄', c.roy, same[1][3]], ['인당', c.avg.toFixed(1)], ['재실', c.jae, same[4][3]], ['간단(유닛)', c.gan * 0.5, same[5][3]]];
   const wa = waterOf(day);
   let h = '<div class="sum">' + tiles.map(t => t[0] === '재실'   // 🧹 재실 칸 = 누르면 재실 청소 호실 목록 (11/29 소장님: 엑셀처럼 · 생수 칸처럼)
-      ? '<button class="tile sm jt' + (t[2] && !d.edited ? ' ok' : '') + (jaeOpen ? ' on' : '') + '" data-jae="1" title="재실 청소 호실 목록"><small>🧹 재실 ▾</small><b class="num">' + t[1] + '</b></button>'
+      ? '<button class="tile sm jt' + (t[2] && !d.edited ? ' ok' : '') + (jaeOpen ? ' on' : '') + '" data-jae="1" title="재실 청소 호실 목록"><small>재실 ▾</small><b class="num">' + t[1] + '</b></button>'
       : '<div class="tile' + (t[3] ? ' big' : ' sm') + (t[2] && !d.edited ? ' ok' : '') + '"><small>' + t[0] + '</small><b class="num">' + t[1] + '</b>' + (t[4] != null ? '<i class="pg"><i style="width:' + t[4] + '%"></i></i>' : '') + '</div>').join('') +
-    '<button class="tile sm wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>💧 생수</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
+    '<button class="tile sm wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>생수 ▾</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
   if (impOpen) h += impHtmlPop(d);
   if (jaeOpen) h += jaeHtml(d);
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
@@ -2514,7 +2522,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.06-14'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.06-16'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2631,8 +2639,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.06-14"></script>
+<script src="kplt.js?v=2026.12.06-16"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.06-14"></script>
+<script type="module" src="jbr.js?v=2026.12.06-16"></script>
 </body>
 </html>
