@@ -1064,11 +1064,13 @@ function fitHome() {
   b.classList.toggle('hw', on);
   const ti = document.querySelector('.top-in');
   if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; return; }
-  const z = Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));
+  const top = document.querySelector('.top'), th = top ? top.offsetHeight : 0, room = window.innerHeight - th - 52;
+  // 12/6 소장님: 화면 확대(Ctrl +)를 쓰거나 노트북처럼 낮은 화면이면 아래 「오늘 일정 · 층별 진행」이 잘림 → 높이가 모자라면 내용을 조금 줄여(최소 0.72배) 한 화면에 맞춤
+  const z = room < 720 ? Math.max(0.72, room / 720) : Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));
   m.style.zoom = z === 1 ? '' : String(z);
   if (ti) ti.style.maxWidth = Math.round(1568 * z) + 'px';   // 제목 띠도 아래 내용과 같은 폭
-  const top = document.querySelector('.top'), avail = window.innerHeight - (top ? top.offsetHeight : 0) - 52 * z;
-  if (avail / z >= 720) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 낮은 화면(1366×768 등)은 꽉 맞추지 않고 아래로 내려 봄
+  const avail = window.innerHeight - th - 52 * z;
+  if (avail / z >= 700) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 아주 낮은 화면(0.72배로도 모자람)은 아래로 내려 봄
 }
 window.addEventListener('resize', () => fitHome());
 function secHtml() {
