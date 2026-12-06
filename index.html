@@ -231,7 +231,8 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 .hb-kg .big b{font-size:28px}
 .hb-kg b small{font-size:14px;font-weight:700;color:var(--muted);margin-left:1px}
 .hb-kg b.bad{color:var(--warn)}.hb-kg b.wait{color:var(--wait)}
-.hb-kg em{display:block;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-kg em{display:block;font-style:normal;font-size:12px;line-height:1.35;color:var(--muted);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}   /* 12/6 소장님: 「…」 말줄임 싫음 → 좁으면 두 줄로 */
+.hb-kg em span{display:inline;white-space:nowrap;font-size:inherit;color:inherit;overflow:visible}
 .hb-kg i{position:absolute;left:0;bottom:0;height:4px;background:var(--ok);border-radius:0 4px 0 0}
 .hm-todo .hm-i{width:9px;height:9px;border-radius:50%;background:var(--warn);justify-self:center}
 .hm-todo .hm-i.wait{background:#E0A526}
