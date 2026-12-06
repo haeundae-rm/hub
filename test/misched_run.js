@@ -10,11 +10,12 @@ const NAMES = ['강가을', '나봄', '도여름', '류하늘', '문새벽', '�
 // 11월(30일): 사람마다 주휴 요일 하나 · 가끔 연차
 const nov = i => Array.from({ length: 30 }, (_, d) => { const wd = new Date(Date.UTC(2026, 10, d + 1)).getUTCDay(); return wd === (i % 6) + 1 ? '주' : d === 10 + i ? '연' : BASES[i]; });
 const SEED = {
+  'misched_crew/crewuid': { code: '0000', at: 1 },
   'misched/pin': PINDOC,
   'misched/mihwa_2026-11': { part: 'mihwa', ym: '2026-11', min: 4, sent: { at: 1764000000000, by: '반장' }, rows: NAMES.map((n, i) => ({ id: 'm' + i, name: n, grp: GRP[i], base: BASES[i], v: nov(i) })) },
   'misched/sauna_2026-12': { part: 'sauna', ym: '2026-12', min: 5, sent: null, pub: null, rows: NAMES.slice(0, 5).map((n, i) => ({ id: 's' + i, name: n, grp: '', base: ['A', 'B', 'C'][i % 3], v: Array.from({ length: 31 }, (_, d) => (d + i) % 7 === 0 ? '/' : ['A', 'B', 'C'][i % 3]) })) }
 };
-const WHO = { cs: { uid: 'csuid', anon: false, email: 'unieshaeundae+cs@gmail.com' }, boss: { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }, hk: { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' } };
+const WHO = { cs: { uid: 'csuid', anon: false, email: 'unieshaeundae+cs@gmail.com' }, boss: { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }, hk: { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' }, crew: { uid: 'crewuid', anon: true } };   // 12/6: 하우스키퍼 = 보기만 → 편성 시험은 근무자 앱(crew)으로
 async function page(b, vp, who, url, seed, live) {
   const ctx = await b.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul' }, vp));
   if (live) await ctx.addInitScript(() => { window.__live = 1; });
@@ -36,13 +37,21 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   const b = await chromium.launch();
   console.log('⓪ 하우스키퍼 계정 · 보기만 · 편성은 4자리');
   const PH = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-  const p0 = await page(b, PH, 'hk', 'hub/misched/?p=mihwa', Object.assign({}, SEED, { 'misched/pin': null }));
+  const p0 = await page(b, PH, 'crew', 'hub/misched/?p=mihwa', Object.assign({}, SEED, { 'misched/pin': null }));
   ok(/아직 편성 중이에요/.test(await p0.innerText('main')), '보기 탭: 완료본 없으면 「아직 편성 중」');
   await p0.click('[data-tab="edit"]'); await sleep(400);
   ok(!/근무표가 아직 없어요/.test(await p0.innerText('main')) && /비밀번호를 정하지/.test(await p0.innerText('#toast')), '4자리 안 정했으면 편성 못 엶');
   await p0.context().close();
+  { // 12/6 소장님: 하우스키퍼 계정 = 편성 없이 스케줄표 보기만 (미화 · 사우나 · 캐셔 휴무)
+    for (const u of ['hub/misched/?p=mihwa', 'hub/misched/?p=sauna', 'hub/misched/cashier.html']) {
+      const h0 = await page(b, PH, 'hk', u);
+      await sleep(400); ok(!(await h0.$('[data-tab="edit"]')), '하우스키퍼: 편성 · 신청 탭 없음 (' + u.split('/').pop() + ')');
+      await h0.screenshot({ path: path.join(OUT, '0b_하우스키퍼_' + (u.split('=')[1] || 'cashier') + '_폰.png') });
+      await h0.context().close();
+    }
+  }
   console.log('① 반장(하우스키퍼 계정 + 4자리) · 휴대폰 · 12월 미화 근무표 없음 → 지난달 이어서');
-  const p = await page(b, PH, 'hk', 'hub/misched/?p=mihwa');
+  const p = await page(b, PH, 'crew', 'hub/misched/?p=mihwa');
   await p.click('[data-tab="edit"]'); await p.waitForSelector('.pn-in');
   await p.fill('.pn-in', '9999'); await sleep(300);
   ok(/맞지 않아요/.test(await p.innerText('.pn-err')), '틀린 4자리 거절');
@@ -177,7 +186,7 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   }
   { // 12/5 사우나 실시간: 완료 안 해도 보기에 적힌 만큼 보이고, 다른 분이 적으면 새로고침 없이 바뀜
     console.log('⑥-3 사우나 실시간 공유');
-    const q = await page(b, PH, 'hk', 'hub/misched/?p=sauna&tab=view', null, true);
+    const q = await page(b, PH, 'crew', 'hub/misched/?p=sauna&tab=view', null, true);
     await q.waitForSelector('[data-tab="view"].on'); await q.waitForSelector('.p .d', { timeout: 5000 }).catch(() => {});
     ok(await q.$('.pill.live') && await q.$$eval('.p', x => x.length) === 5, '편성 완료 전에도 보기에 5명 · 「실시간」 표시');
     const remote = async (id, d, c) => q.evaluate(async ([id, d, c]) => {
@@ -204,7 +213,7 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   { // 12/5 사우나: 누구나 편성 (4자리 없음) · 새 달은 빈칸 · A B C 색 · 지우기 · 입력하면 바로 저장 · 동시에 적어도 남의 칸 안 지움
     console.log('⑥-2 사우나 빈칸 · 누구나 · 바로 저장');
     const s11 = Object.assign({}, SEED['misched/sauna_2026-12'], { ym: '2026-11', rows: SEED['misched/sauna_2026-12'].rows.map(r => Object.assign({}, r, { v: r.v.slice(0, 30) })) });
-    const q = await page(b, PH, 'hk', 'hub/misched/?p=sauna', Object.assign({}, SEED, { 'misched/sauna_2026-12': null, 'misched/sauna_2026-11': s11 }));
+    const q = await page(b, PH, 'crew', 'hub/misched/?p=sauna', Object.assign({}, SEED, { 'misched/sauna_2026-12': null, 'misched/sauna_2026-11': s11 }));
     await q.waitForSelector('[data-tab="edit"]'); ok(!/🔒/.test(await q.innerText('[data-tab="edit"]')), '사우나 편성 탭 자물쇠 없음');
     await q.click('[data-tab="edit"]'); await q.waitForSelector('[data-new]'); ok(!(await q.$('.pin, #pinIn')), '4자리 안 물음');
     await q.click('[data-new]'); await sleep(900);
@@ -235,6 +244,9 @@ const doc = (p, k) => p.evaluate(k => window.__seed[k], k);
   const k = await page(b, { viewport: { width: 390, height: 844 } }, 'hk', 'hub/');
   await k.waitForSelector('.hm-grid', { timeout: 6000 }).catch(() => {});
   ok(await k.$('[data-go="cs"]') != null, '하우스키퍼 계정에도 보임 (누구나)');
+  await k.click('[data-go="cs"]'); await sleep(500);
+  ok(await k.$('a[href="./misched/?p=mihwa"]') && await k.$('a[href="./misched/?p=sauna"]') && !(await k.$('a[href="./cs/"]')) && /근무표 보기/.test(await k.innerText('.hm-grid')), '하우스키퍼: 안에 미화 · 사우나 스케줄 보기 (근무자 앱 · 편성 설명 없음)');
+  await k.screenshot({ path: path.join(OUT, '6b_허브_미화사우나_하우스키퍼.png') });
   console.log(`\n${pass} 통과 · ${fail} 실패 · 사진 ${OUT}`);
   await b.close(); process.exit(fail ? 1 : 0);
 })();
