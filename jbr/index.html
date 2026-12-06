@@ -1221,6 +1221,7 @@ function drawGrid() {
     if (gal) h += galHtml(); }
   h = '<div class="wrap' + (drawer ? '' : ' one') + '"><div class="left" id="left">' + cpHtml() + h + (cpOn() ? '' : '<div class="ebar" id="ebar">' + barHtml(d) + '</div>') + '<div class="gridbox ' + (STYLES.find(x => x[0] === doneStyle) || STYLES[0])[2] + (focus ? ' focusing' : '') + (cpOn() ? ' cpm' : '') + '" id="gridbox">' + g + '</div></div>' + (drawer ? '<div class="side">' + sideHtml(d, c) + '</div>' : '') + '</div>';
   $('#main').innerHTML = h; flPopDraw();
+  if (flGo && P && P.days[day]) { const f = flGo; flGo = 0; setTimeout(() => flOpen(f), 0); }   // 12/6 허브 첫 화면 층 칩 → 그 층
   if (arrDraft && arrFoc) { const f = arrFoc === '#' ? $('#arrpaste') : document.querySelector('[data-arrt="' + arrFoc + '"]'); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } }
 }
 function barHtml(d) {
@@ -1612,6 +1613,14 @@ function floorStat(f, d, bkOn) {
 // 진도 색: 40% 미만 주황 · 70% 미만 노랑 · 그 위 연초록 · 다 끝나면 진초록
 const flCls = o => !o.todo ? 'p-' : o.done === o.todo ? 'p3' : o.done / o.todo < .4 ? 'p0' : o.done / o.todo < .7 ? 'p1' : 'p2';
 let flp = 0;   // 작은 창이 열린 층
+// 12/6 허브 첫 화면 「층별 진행」 칩: ?fl=27 로 열리거나(새 창) 이미 열린 창이면 postMessage {jbrFl:27} → 객실 현황 그 층으로 내려가 공실 · 미완료 작은 창
+let flGo = +(new URLSearchParams(location.search).get('fl') || 0) || 0;
+function flOpen(f) {
+  if (tab !== 'grid') { flGo = f; tab = 'grid'; draw(); return; }
+  const b = document.querySelector('button.fl[data-flp="' + f + '"]'); if (!b) return;
+  b.scrollIntoView({ block: 'center' }); flp = f; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); flPopDraw();
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data && +e.data.jbrFl) { if (P && P.days[day]) flOpen(+e.data.jbrFl); else flGo = +e.data.jbrFl; } });
 function flPopDraw() {
   let el = document.getElementById('flpop'); const btn = flp ? document.querySelector('button.fl[data-flp="' + flp + '"]') : null;
   if (!btn || tab !== 'grid' || !P || !P.days[day]) { if (el) el.hidden = true; if (!btn) flp = 0; return; }
@@ -2499,7 +2508,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.06-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.06-10'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2616,8 +2625,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.06-9"></script>
+<script src="kplt.js?v=2026.12.06-10"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.06-9"></script>
+<script type="module" src="jbr.js?v=2026.12.06-10"></script>
 </body>
 </html>
