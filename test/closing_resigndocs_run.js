@@ -39,7 +39,7 @@ async function open(browser, vp) {
   p.on('dialog', d => d.accept());
   await p.goto(BASE + 'hub/');
   await p.waitForSelector('#pw'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
-  await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(400);
+  await p.waitForFunction(() => document.querySelector('.hb-row, .hm-tile, .hm-sec')); await sleep(400);
   await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
   await p.click('[data-cmenu="notes"]');
   await p.waitForSelector('[data-cs="add"]', { timeout: 6000 }); await sleep(200);

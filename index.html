@@ -219,6 +219,82 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 .hm-tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:14px}
 .hm-bd{position:absolute;top:12px;right:12px;border-radius:99px;padding:2px 9px;font-size:12.5px;font-weight:800;font-style:normal;font-variant-numeric:tabular-nums}
 .hm-bd.ok{background:var(--ok-soft);color:var(--ok)}.hm-bd.new{background:#E0483E;color:#fff;font-size:11px;letter-spacing:.5px;padding:2px 8px}.hm-bd.bad{background:var(--warn);color:#fff}.hm-bd.wait{background:var(--wait-soft);color:var(--wait)}
+/* ---------- 첫 화면 B (12/6 소장님 디자인 결정): 오늘판 + 메뉴 세 묶음 · 넓은 화면은 화면 맞춤 */
+.hb{display:flex;flex-direction:column;gap:14px}
+.hb .card{margin:0}
+.hb-l{display:flex;flex-direction:column;gap:14px}
+.hb-kg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.hb-kg>*{grid-column:span 2;position:relative;overflow:hidden;display:block;text-align:left;background:var(--tile);border:0;border-radius:12px;padding:9px 11px 10px;color:var(--ink);text-decoration:none;font-family:inherit;cursor:pointer;min-width:0}
+.hb-kg>.big{grid-column:span 3}
+.hb-kg span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-kg b{display:block;font-size:22px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.hb-kg .big b{font-size:28px}
+.hb-kg b small{font-size:14px;font-weight:700;color:var(--muted);margin-left:1px}
+.hb-kg b.bad{color:var(--warn)}.hb-kg b.wait{color:var(--wait)}
+.hb-kg em{display:block;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-kg i{position:absolute;left:0;bottom:0;height:4px;background:var(--ok);border-radius:0 4px 0 0}
+.hm-todo .hm-i{width:9px;height:9px;border-radius:50%;background:var(--warn);justify-self:center}
+.hm-todo .hm-i.wait{background:#E0A526}
+.hm-todo{border-left:0}.hm-todo.w{border-left:0}
+.hm-todo li>a,.hm-todo li>button{grid-template-columns:16px 1fr auto}
+.hb-n h2,.hb-s h2,.hb-f h2{font-size:16px;margin-bottom:6px}
+.hb-n ul{list-style:none;margin:0;padding:0}
+.hb-n li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.hb-n li:first-child{border-top:0}
+.hb-n li i{font-style:normal;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.hb-n li span{word-break:keep-all;overflow-wrap:anywhere}
+.hb-m{display:flex;flex-direction:column;gap:14px}
+.hb-g h3{margin:0 2px 8px;font-size:14px;font-weight:800;color:var(--muted)}
+.hb-list{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:4px 12px}
+.hb-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-decoration:none;text-align:left;font-family:inherit;cursor:pointer;min-height:64px}
+.hb-row:first-child{border-top:0}
+.hb-row:active{background:var(--tile)}
+.hb-ic{flex:none;width:44px;height:44px;border-radius:12px;background:#EAF0F8;color:var(--brand);display:grid;place-items:center}
+.hb-ic svg{width:23px;height:23px}
+.hb-tx{flex:1;min-width:0}
+.hb-tx b{display:block;font-size:16px;font-weight:800;letter-spacing:-.2px}
+.hb-tx small{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hb-row .hm-bd{position:static;flex:none}
+.hb-go{flex:none;color:#9AA3AE;font-size:22px;line-height:1}
+.hb-b{display:flex;flex-direction:column;gap:14px}
+.hb-tl{position:relative;height:118px;margin:4px 8px 0}
+.hb-tl.e{height:56px!important}
+.hb-tl .ax{position:absolute;left:0;right:0;top:40px;height:4px;background:var(--line);border-radius:9px}
+.hb-tl .h{position:absolute;top:8px;font-size:12px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.hb-tl .h.f{transform:none}.hb-tl .h.l{transform:translateX(-100%)}
+.hb-tl .dt{position:absolute;top:36px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);border:2px solid #fff}
+.hb-tl .ev{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;border-radius:99px;padding:2px 8px}
+.hb-tl .now{position:absolute;top:26px;width:2px;height:30px;background:var(--warn)}
+.hb-tl .now b{position:absolute;top:-22px;left:-12px;font-size:12px;color:var(--warn);white-space:nowrap}
+.hb-fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:4px;text-decoration:none}
+.hb-fl span{border-radius:8px;padding:8px 0;text-align:center;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.hb-fl small{display:block;font-size:11px;font-weight:600}
+.hb-fl .ok{background:var(--ok-soft);color:var(--ok)}.hb-fl .mid{background:#EEF7F0;color:#2E7D4F}.hb-fl .wait{background:var(--wait-soft);color:var(--wait)}.hb-fl .bad{background:var(--warn-soft);color:var(--warn)}
+@media (max-width:1099px){.hb-l{display:contents}.hb-k{order:1}.hb .hm-todo,.hb .hm-ok{order:2}.hb .hm-bday{order:3}.hb-m{order:4}.hb-n{order:5}.hb-b{order:6}}
+@media (max-width:639px){.hb-s h2 small{display:none}}
+@media (min-width:640px) and (max-width:1099px){.hb-m{display:grid;grid-template-columns:1fr 1fr}.hb-m .hb-g:first-child{grid-column:1/-1}}
+@media (min-width:1100px){
+  body.hw main{max-width:1600px;padding:16px 16px 4px}
+  body.hw .top-in{max-width:1568px}
+  body.hw .foot{margin-top:8px}
+  .hb{display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px;height:var(--hbh,auto)}
+  .hb-l .hm-todo{flex:0 1 auto;min-height:96px;display:flex;flex-direction:column}
+  .hb-l .hm-todo ul{overflow:auto;min-height:0}
+  .hb-m{min-height:0}
+  .hb-l{grid-row:1;grid-column:1;gap:12px;min-height:0}
+  .hb-l .hb-n{flex:1 1 0;min-height:120px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+  body.hw .top{padding-top:12px;padding-bottom:12px}
+  body.hw .top-in{display:flex;align-items:center;gap:18px}
+  body.hw .top-row{flex:none}
+  body.hw .top .ring{display:none}
+  body.hw .top .line{margin-top:0;flex:1;justify-content:flex-end}
+  .hb-m{grid-row:1;grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .hb-g{display:flex;flex-direction:column;min-height:0}
+  .hb-list{flex:1;display:flex;flex-direction:column}
+  .hb-row{flex:1 1 auto;max-height:104px}
+  .hb-b{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+  .hb-tl{height:110px}
+}
 .hm-sec{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bg);padding:8px 0 10px;margin:-6px 0 2px}
 .hm-sec b{flex:1;font-size:19px;font-weight:900;letter-spacing:-.3px}
 .hm-back{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:26px;line-height:1;color:var(--navy);cursor:pointer;font-family:inherit;padding:0 0 3px}
@@ -343,8 +419,8 @@ body.embed header.top{display:none}   /* 11/27 정비보고서 창 안 자동 �
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="autoreload.js?v=2026.12.05-26"></script>
-<script type="module" src="hub.js?v=2026.12.05-26"></script>
+<script src="autoreload.js?v=2026.12.06-1"></script>
+<script type="module" src="hub.js?v=2026.12.06-1"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

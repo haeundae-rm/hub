@@ -103,9 +103,9 @@ async function open(browser, url) {
   const h = await open(b, 'hub/');
   await h.waitForSelector('[data-login], .hm-grid', { timeout: 5000 });
   if (await h.$('[data-login]')) { await h.click('[data-who="0"]').catch(() => {}); await h.fill('#pw', 'pw').catch(() => {}); await h.click('[data-login]').catch(() => {}); }
-  await h.waitForSelector('.hm-tile[href="./lost/"]', { timeout: 6000 }).catch(() => {});
+  await h.waitForSelector('.hb-row[href="./lost/"]', { timeout: 6000 }).catch(() => {});
   await sleep(1200);
-  ok(/확인 1/.test(await h.innerText('.hm-tile[href="./lost/"]').catch(() => '')), '습득물 버튼에 "확인 1"');
+  ok(/확인 1/.test(await h.innerText('.hb-row[href="./lost/"]').catch(() => '')), '습득물 버튼에 "확인 1"');
   const todoT = await h.$$eval('.hm-todo li', l => l.map(x => x.innerText.replace(/\s+/g, ' '))).catch(() => []);
   ok(todoT.some(t => /습득물 확인 안 함 1건/.test(t)) && todoT.some(t => /습득물 폐기 대상 2건/.test(t)), '지금 확인할 것: 습득물 확인 안 함 · 폐기 대상');
   ok(!h.errs.length, '허브 오류 없음 ' + h.errs.slice(0, 2).join(' | '));

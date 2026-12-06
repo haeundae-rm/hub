@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.05-26';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.05-26';
-import * as PIN from './pin.js?v=2026.12.05-26';
-import { setupClose } from './close.js?v=2026.12.05-26';
-import { setupSupAtt } from './supatt.js?v=2026.12.05-26';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.05-26';
-import { setupHand } from './handatt.js?v=2026.12.05-26';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.05-26';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.05-26';
-import { setupMeal } from './meal.js?v=2026.12.05-26';
-import * as BD from './bday.js?v=2026.12.05-26';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-1';
+import * as PIN from './pin.js?v=2026.12.06-1';
+import { setupClose } from './close.js?v=2026.12.06-1';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-1';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-1';
+import { setupHand } from './handatt.js?v=2026.12.06-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-1';
+import { setupMeal } from './meal.js?v=2026.12.06-1';
+import * as BD from './bday.js?v=2026.12.06-1';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.05-26';
+const VER = '2026.12.06-1';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -142,7 +142,8 @@ async function load(force) {
   }
   // 연차 신청서 승인 대기 수 (count — 문서를 받지 않음, 1천 건까지 읽기 1건)
   const [hr, lvq, ng, hs] = await Promise.all([hrP, isHk() ? null : safe(S.count('leave_apps', [['status', '==', '대기'], ['deleted', '==', false]])),
-    Promise.all([addDays(d, -1), d].map(x => safe(S.get('night/' + x)))), safe(S.get('hksched/cfg'))]);   // hs: 근무 스케줄 새 확정 알림 (11/22)
+    Promise.all([addDays(d, -1), d].map(x => safe(S.get('night/' + x)))), safe(S.get('hksched/cfg'))]);
+  const [pr, la] = await Promise.all([safe(S.get('meta/prio_' + d)), safe(S.get('meta/late_' + d))]);   // 12/6 첫 화면 「오늘 일정」: 우선정비 · 늦은퇴실 시각 (정비보고서가 쓰는 문서, 읽기 2건)   // hs: 근무 스케줄 새 확정 알림 (11/22)
   // 🔑 플로어키 (2026-11-19): 켜져 있을 때만 오늘 배정 · 변경 · 키 줄 · 대조를 읽음 (꺼져 있으면 meta/keys 1건)
   const kc = await safe(S.get('meta/keys'));
   let ks = null;
@@ -157,7 +158,7 @@ async function load(force) {
   }
   const ls = null, [lt, fb, fl] = await Promise.all([safe(S.getQuery('lost', [['date', '==', d]])), safe(S.get('meta/bday_fn')), safe(S.get('meta/lost_fn'))]);   // + 11/25 서버 함수 실행 기록 (문제일 때만 표시)   // 🧳 습득물: 오늘 접수 (11/25: 서버 처리 대기 수는 허브에 안 띄움 — 대장 '처리 대기' 탭에서)
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
-  view.st = { d, tm, up, rl, srl, cmp, sup, day, recs, errs, base, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp };
+  view.st = { d, tm, up, rl, srl, cmp, sup, day, recs, errs, base, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
   view.busy = false; view.at = Date.now(); draw();
 }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
@@ -763,20 +764,20 @@ const CLOSE_ITEMS = [
 ];
 let closeFromMenu = false;
 const TILES = [
-  { go: 'work', ic: BROOM, t: '오늘 정비', s: '메이드별 현황 · 보고서 올리기 · 더티 배분 · 활동판' },
-  { href: './jbr/', win: 1, ic: '📑', t: '정비보고서', s: '객실 현황 · 입력 · 결산 · 시상 · 엑셀 (노트북은 새 창)' },   // 11/27 소장님: 하우스키퍼 안 → 메인 큰 버튼 (중요 · 자주 들어감)
-  { go: 'quality', ic: '🔍', t: '품질 관리', s: '인스펙션 · 고객만족도 VOC' },
-  { href: './leave/', ic: '📋', t: '룸메이드 연차 · 근무', s: '연차 현황 · 신청서 승인 · 휴대폰 승인' },
-  { href: './rmsched/', ic: '🗓️', t: '룸메이드 스케줄', s: '주간 편성 · 기본유닛 · 휴무 · 국공휴 출근' },   // 11/25 부소장 Claude 제작 (rmsched/{cfg | 월요일 | hol-연도}, 규칙 v29 isBoss)
-  { go: 'people', ic: '👥', t: '인사', s: '입퇴사 진행 · 전 파트 직원 명단' },
-  { go: 'hk', ic: '🛎️', t: '하우스키퍼', s: '야간 업무 보고서 · 근무 스케줄 · 연차 현황' },
-  { go: 'cs', ic: '🧽', t: '미화 / 사우나', s: '미화 스케줄 · 사우나 스케줄 · 사우나 캐셔 휴무' },
-  { href: './keys/', ic: '🔑', t: '플로어 키', s: '키 서명 현황 · 오후 대조 · 미반납 · 대장 인쇄' },
-  { href: './lost/', ic: '🧳', t: '습득물', s: '습득물 관리대장 · 확인 · 조치 · 귀중품 · 엑셀' },
-  { href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)' },
-  { go: 'field', ic: '📱', t: '현장 관리', s: '유니에스 일일업무보고 · 공지 올리기 · 공지 확인 · 2인 1조 · 휴대폰 등록' },
-  { go: 'close', ic: '📊', t: '결산', s: '특이사항 · 정비보조 · 사우나 · 미화 근태 · 룸메이드 결산 · 초과정비수 · 연차 대장' },
-  { go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
+  { g:0,o:0,k:'clean', go: 'work', ic: BROOM, t: '오늘 정비', s: '메이드별 현황 · 보고서 올리기 · 더티 배분 · 활동판' },
+  { g:0,o:1,k:'doc', href: './jbr/', win: 1, ic: '📑', t: '정비보고서', s: '객실 현황 · 입력 · 결산 · 시상 · 엑셀 (노트북은 새 창)' },   // 11/27 소장님: 하우스키퍼 안 → 메인 큰 버튼 (중요 · 자주 들어감)
+  { g:2,o:0,k:'check', go: 'quality', ic: '🔍', t: '품질 관리', s: '인스펙션 · 고객만족도 VOC' },
+  { g:1,o:1,k:'leave', href: './leave/', ic: '📋', t: '룸메이드 연차 · 근무', s: '연차 현황 · 신청서 승인 · 휴대폰 승인' },
+  { g:1,o:0,k:'cal', href: './rmsched/', ic: '🗓️', t: '룸메이드 스케줄', s: '주간 편성 · 기본유닛 · 휴무 · 국공휴 출근' },   // 11/25 부소장 Claude 제작 (rmsched/{cfg | 월요일 | hol-연도}, 규칙 v29 isBoss)
+  { g:1,o:3,k:'people', go: 'people', ic: '👥', t: '인사', s: '입퇴사 진행 · 전 파트 직원 명단' },
+  { g:0,o:2,k:'bell', go: 'hk', ic: '🛎️', t: '하우스키퍼', s: '야간 업무 보고서 · 근무 스케줄 · 연차 현황' },
+  { g:1,o:2,k:'drop', go: 'cs', ic: '🧽', t: '미화 / 사우나', s: '미화 스케줄 · 사우나 스케줄 · 사우나 캐셔 휴무' },
+  { g:0,o:4,k:'key', href: './keys/', ic: '🔑', t: '플로어 키', s: '키 서명 현황 · 오후 대조 · 미반납 · 대장 인쇄' },
+  { g:0,o:3,k:'bag', href: './lost/', ic: '🧳', t: '습득물', s: '습득물 관리대장 · 확인 · 조치 · 귀중품 · 엑셀' },
+  { g:2,o:1,k:'box', href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)' },
+  { g:2,o:2,k:'site', go: 'field', ic: '📱', t: '현장 관리', s: '유니에스 일일업무보고 · 공지 올리기 · 공지 확인 · 2인 1조 · 휴대폰 등록' },
+  { g:2,o:3,k:'sum', go: 'close', ic: '📊', t: '결산', s: '특이사항 · 정비보조 · 사우나 · 미화 근태 · 룸메이드 결산 · 초과정비수 · 연차 대장' },
+  { g:2,o:4,k:'link', go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];
 const FIELD = ['../rm/', '../dirty/', '../unies-contract/'];
 let route = { sec: '', tab: '' }, fromHome = false;
@@ -939,28 +940,136 @@ function badgeOf(t, v) {
 }
 let ML = null;
 function meal() { if (!ML) ML = setupMeal({ S, esc, ymd, addDays, md, draw: () => draw(), go: s => goSec(s, ''), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); return ML; }
+// ---------- 첫 화면 (12/6 소장님 디자인 결정: B 오늘판 + 목록 · 화면 맞춤 · 숫자 5개 · 선 아이콘)
+// 넓은 화면(1100px~): 왼쪽 오늘 숫자 · 지금 확인할 것 · 최근 소식 / 가운데 메뉴 세 묶음 / 아래 오늘 일정 · 층별 진행 — 모니터 높이에 맞춰 꽉 채움
+// 휴대폰 · 좁은 화면: 같은 내용을 위에서 아래로 (숫자 → 확인할 것 → 메뉴 묶음 → 소식 · 일정 · 층별)
+const GRP = ['오늘 운영', '사람과 근무', '관리와 결산'];
+const IC = {
+  clean: '<path d="M4 20h16M6 20l2-8h8l2 8M12 12V3"/>', doc: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+  check: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11l2 2 3-3.5"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  leave: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 15l2 2 4-4M9 3v4M15 3v4"/>', people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6"/>',
+  bell: '<path d="M4 18h16M6 18a6 6 0 0112 0M12 9V7M10 6h4"/>', drop: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>', bag: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5h6v2M9 11v5M15 11v5"/>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', site: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  sum: '<path d="M5 20V10M10 20V5M15 20v-7M20 20V8M3 20h18"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'
+};
+const icSvg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[k] || IC.doc) + '</svg>';
+const tms = x => typeof x === 'number' ? x : x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : Number(x) || 0;
+const hmMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
+// 오늘 숫자 5개 (12/6 소장님): 정비 완료/총 · 초과 정비수 · 출근 메이드 · 정비 보조 · 습득물 대기
+//   초과 정비수 (12/6 소장님): 메이드마다 배정 유닛이 1인 기준(9, 이 PC 에 기억한 값)을 넘는 만큼만 더한 합계. 예) 9·11·13실 → 0+2+4 = 6실. 더티 지원이 필요한지 보는 숫자
+function kpiOf(v) {
+  const p = progress(v), sp = v.sup && !v.sup.__err && Array.isArray(v.sup.plan) ? v.sup.plan : [];
+  const sup = Array.from(new Set(sp.map(x => x && x.w).filter(Boolean))).length;
+  let base = 9; try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o && +o.base > 0) base = +o.base; } catch (e) {}
+  const ppl = (p.maids || 0) + sup, per = {};
+  if (v.base && Array.isArray(v.base.rooms)) { const seen = {}; v.base.rooms.forEach(x => { if (x && x.name && !seen[x.room]) { seen[x.room] = 1; per[x.name] = (per[x.name] || 0) + (ROYAL[x.room] ? 2 : 1); } }); }
+  const ov = Object.keys(per).map(n => ({ n, u: per[n], o: per[n] - base })).filter(x => x.o > 0).sort((a, b) => b.o - a.o);
+  const over = Object.keys(per).length ? ov.reduce((t, x) => t + x.o, 0) : null;
+  const lt = Array.isArray(v.lt) ? v.lt : [], lost = lt.filter(x => !(x.data || {}).chk).length;
+  return { p, sup, base, ppl, over, ov, lost };
+}
+function kpiHtml(v) {
+  if (!v) return '<div class="card hb-k"><p class="note" style="margin:0">오늘 숫자를 읽는 중…</p></div>';
+  const k = kpiOf(v), p = k.p, sg = x => x > 0 ? '+' + x : String(x);
+  return '<div class="card hb-k"><div class="hb-kg">' +
+    '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
+    '<button class="big" data-go="work" title="' + esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음') + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : k.ov.length ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') + '</em></button>' +
+    '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '</b></button>' +
+    '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + '</b></button>' +
+    '<a href="./lost/"><span>습득물 대기</span><b' + (k.lost ? ' class="wait"' : '') + '>' + k.lost + '</b></a>' +
+    '</div></div>';
+}
+// 최근 소식: 오늘 자료에 시각이 있는 것만 (새로 읽지 않음)
+function newsOf(v) {
+  const N = [], add = (t, x) => { if (t) N.push({ t, x }); };
+  const u = v.up && !v.up.__err && v.up.date === v.d ? v.up : null;
+  if (u && u.state === 'done') add(tms(u.doneAt), '배정표 메이드 휴대폰 보냄' + (u.who ? ' · ' + u.who : ''));
+  (Array.isArray(v.lt) ? v.lt : []).forEach(x => { const d = x.data || {}; add(tms(d.at), '습득물 접수' + (d.room ? ' · ' + d.room + '호' : '') + (d.item ? ' ' + String(d.item).slice(0, 16) : '')); });
+  const pr = v.pr && !v.pr.__err && Array.isArray(v.pr.list) ? v.pr.list : [];
+  pr.forEach(x => add(tms(x.upd || x.at), '우선정비 ' + String(x.name || '').slice(0, 14) + ' ' + (x.rooms || []).length + '실' + (x.until ? ' · ' + x.until + '까지' : '')));
+  const la = v.la && !v.la.__err && v.la.rooms ? Object.keys(v.la.rooms).map(k => Object.assign({ k }, v.la.rooms[k] || {})) : [];
+  const ls = la.filter(x => x.set).sort((a, b) => b.set - a.set);
+  if (ls.length) add(ls[0].set, '늦은퇴실 ' + la.length + '실' + (ls[0].at ? ' · 마지막 ' + ls[0].k + '호 ' + ls[0].at : ''));
+  la.filter(x => x.out && x.outAt).forEach(x => add(x.outAt, '늦은퇴실 퇴실 · ' + x.k + '호'));
+  const r = Array.isArray(v.recs) ? v.recs.map(x => x.data || {}).filter(d => d.status === '완료' || d.status === '이상') : [];
+  if (r.length) { const l = r.reduce((a, b) => (Number(b.at) > Number(a.at) ? b : a)); add(Number(l.at), '정비 완료 ' + r.length + '실째 · ' + l.room + '호'); }
+  return N.sort((a, b) => b.t - a.t).slice(0, 6);
+}
+function newsHtml(v) {
+  const N = v ? newsOf(v) : [];
+  return '<div class="card hb-n"><h2>최근 소식 <small>오늘</small></h2>' + (N.length ? '<ul>' + N.map(n => '<li><i>' + hm(n.t) + '</i><span>' + esc(n.x) + '</span></li>').join('') + '</ul>' : '<p class="note" style="margin:0">오늘 소식이 아직 없어요.</p>') + '</div>';
+}
+// 오늘 일정 (8시~20시 띠): 배정 보냄 · 우선정비 마감 · 늦은퇴실 시각 + 지금 위치
+function schedHtml(v) {
+  const E = [], u = v && v.up && !v.up.__err && v.up.date === v.d && v.up.state === 'done' ? v.up : null;
+  const mOf = t => { const d = seoul(t); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+  if (u && tms(u.doneAt)) E.push({ m: mOf(tms(u.doneAt)), x: '배정 보냄', c: '#1D3A6E' });
+  const pr = v && v.pr && !v.pr.__err && Array.isArray(v.pr.list) ? v.pr.list : [];
+  pr.forEach(x => { const m = hmMin(x.until); if (m != null) E.push({ m, x: String(x.name || '우선정비').slice(0, 10) + ' ' + (x.rooms || []).length + '실', c: '#C2410C' }); });
+  const la = v && v.la && !v.la.__err && v.la.rooms ? v.la.rooms : {}, LG = {};
+  Object.keys(la).forEach(k => { const m = hmMin(la[k] && la[k].at); if (m != null) LG[m] = (LG[m] || 0) + 1; });
+  Object.keys(LG).forEach(m => E.push({ m: +m, x: '늦은퇴실 ' + LG[m] + '실', c: '#7C3AED' }));
+  E.sort((a, b) => a.m - b.m);
+  const S0 = 8 * 60, S1 = 20 * 60, pos = m => (Math.max(0, Math.min(1, (m - S0) / (S1 - S0))) * 100).toFixed(2) + '%', now = mOf(Date.now());
+  let h = '<div class="card hb-s"><h2>오늘 일정 <small>우선정비 · 늦은퇴실 시각은 정비보고서에서 넣어요</small></h2><div class="hb-tl' + (E.length ? '' : ' e') + '"><i class="ax"></i>' +
+    [8, 10, 12, 14, 16, 18, 20].map((x, i, a) => '<span class="h' + (i === 0 ? ' f' : i === a.length - 1 ? ' l' : '') + '" style="left:' + pos(x * 60) + '">' + x + '시</span>').join('') +
+    E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
+    (now >= S0 && now <= S1 ? '<span class="now" style="left:' + pos(now) + '"><b>지금</b></span>' : '') + '</div>';
+  if (!E.length) h += '<p class="note" style="margin:0">오늘 정해진 시각이 아직 없어요.</p>';
+  return h + '</div>';
+}
+// 층별 진행: 오늘 배정된 방(정비보고서 저장본) 중 완료 비율 — 누르면 정비보고서
+function floorsOf(v) {
+  const rooms = v && v.base && Array.isArray(v.base.rooms) ? v.base.rooms.filter(x => x && x.name) : [];
+  if (!rooms.length) return [];
+  const done = {}; (Array.isArray(v.recs) ? v.recs : []).forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') done[d.room] = 1; });
+  const F = {}; rooms.forEach(x => { const r = String(x.room), f = r.slice(0, -2); if (!f) return; F[f] = F[f] || { f: +f, n: 0, d: 0, seen: {} }; if (F[f].seen[r]) return; F[f].seen[r] = 1; F[f].n++; if (done[r]) F[f].d++; });
+  return Object.values(F).sort((a, b) => b.f - a.f);
+}
+function floorHtml(v) {
+  const F = floorsOf(v), col = q => q >= .85 ? 'ok' : q >= .5 ? 'mid' : q >= .25 ? 'wait' : 'bad';
+  return '<div class="card hb-f"><h2>층별 진행 <small>누르면 정비보고서</small></h2>' + (F.length ? '<a class="hb-fl" href="./jbr/" data-jbrwin="1">' +
+    F.map(x => { const q = x.n ? x.d / x.n : 0; return '<span class="' + col(q) + '" title="' + x.f + '층 ' + x.d + '/' + x.n + '실">' + x.f + 'F<small>' + Math.round(q * 100) + '%</small></span>'; }).join('') + '</a>'
+    : '<p class="note" style="margin:0">오늘 배정이 올라오면 층마다 진행이 보여요.</p>') + '</div>';
+}
 function homeHtml() {
   const v = view.st;
-  let h = '';
-  if (!v) h += '<div class="card hm-ok"><span>오늘 상황을 읽는 중…</span></div>';
+  let todo = '';
+  if (!v) todo = '<div class="card hm-ok"><span>오늘 상황을 읽는 중…</span></div>';
   else {
     const T = todoItems(v), nb = T.filter(x => x.lv === 'bad').length;
     if (T.length) {
-      h += '<div class="card hm-todo' + (nb ? '' : ' w') + '"><h2>' + (nb ? '❗' : '⏳') + ' 지금 확인할 것 ' + T.length + ' <button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ ' + hm(view.at)) + '</button></h2><ul>' +
+      todo = '<div class="card hm-todo' + (nb ? '' : ' w') + '"><h2>지금 확인할 것 ' + T.length + ' <button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ ' + hm(view.at)) + '</button></h2><ul>' +
         T.map(x => {
-          const inner = '<span class="hm-i">' + (x.lv === 'bad' ? '❗' : '⏳') + '</span><span class="hm-t"><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span class="hm-c">›</span>';
+          const inner = '<span class="hm-i ' + x.lv + '"></span><span class="hm-t"><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span class="hm-c">›</span>';
           return '<li class="' + x.lv + '">' + (x.href ? '<a href="' + x.href + '"' + (x.rs ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>' : '<button data-go="' + x.go + '">' + inner + '</button>') + '</li>';
         }).join('') + '</ul></div>';
-    } else h += '<div class="card hm-ok"><b>✅ 모두 정상</b><span>' + hm(view.at) + ' 기준</span><button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ 새로 고침') + '</button></div>';
+    } else todo = '<div class="card hm-ok"><b>모두 정상</b><span>' + hm(view.at) + ' 기준</span><button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ 새로 고침') + '</button></div>';
   }
-  if (v && v.bd) h += BD.html(v.bd, esc);
-  h += '<div class="hm-grid">' + TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.href === './leave/' || t.href === './rmsched/'))).map(t => {
-    const inner = badgeOf(t, v) + '<span class="hm-ic">' + t.ic + '</span><span class="hm-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>';
-    return t.href ? '<a class="hm-tile' + (t.wide ? ' wide' : '') + '" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>'
-      : '<button class="hm-tile' + (t.wide ? ' wide' : '') + '" data-go="' + t.go + '">' + inner + '</button>';
-  }).join('') + '</div>';
-  return h;
+  const tiles = TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.href === './leave/' || t.href === './rmsched/')));
+  const grp = GRP.map((g, gi) => { const L = tiles.filter(t => t.g === gi).sort((a, b) => a.o - b.o); if (!L.length) return '';
+    return '<section class="hb-g"><h3>' + g + '</h3><div class="hb-list">' + L.map(t => {
+      const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + badgeOf(t, v) + '<span class="hb-go">›</span>';
+      return t.href ? '<a class="hb-row" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hb-row" data-go="' + t.go + '">' + inner + '</button>';
+    }).join('') + '</div></section>'; }).join('');
+  return '<div class="hb"><div class="hb-l">' + kpiHtml(v) + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
+    '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? schedHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
+// 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
+function fitHome() {
+  const m = $('#main'), b = document.body; if (!m) return;
+  const on = !!(admin && !route.sec && window.innerWidth >= 1100 && document.querySelector('.hb'));
+  b.classList.toggle('hw', on);
+  const ti = document.querySelector('.top-in');
+  if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; return; }
+  const z = Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));
+  m.style.zoom = z === 1 ? '' : String(z);
+  if (ti) ti.style.maxWidth = Math.round(1568 * z) + 'px';   // 제목 띠도 아래 내용과 같은 폭
+  const top = document.querySelector('.top'), avail = window.innerHeight - (top ? top.offsetHeight : 0) - 52 * z;
+  if (avail / z >= 720) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 낮은 화면(1366×768 등)은 꽉 맞추지 않고 아래로 내려 봄
+}
+window.addEventListener('resize', () => fitHome());
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
   const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
@@ -994,10 +1103,11 @@ function secHtml() {
 }
 function draw() {
   head();
-  if (user === null) { $('#main').innerHTML = '<div class="card"><p class="note" style="margin:0">여는 중…</p></div>'; return; }
-  if (!admin) { $('#main').innerHTML = loginHtml(); return; }
+  if (user === null) { $('#main').innerHTML = '<div class="card"><p class="note" style="margin:0">여는 중…</p></div>'; fitHome(); return; }
+  if (!admin) { $('#main').innerHTML = loginHtml(); fitHome(); return; }
   $('#main').innerHTML = (route.sec ? secHtml() : homeHtml()) +
     '<div class="foot">객실 통합 관리 시스템 ' + VER + ' · <button data-logout="1">로그아웃</button></div>';
+  fitHome();
 }
 window.addEventListener('hashchange', () => {
   if (/^#(assign|work\/asg)/.test(location.hash)) { EMBED = 'asg'; embedDone = false; setTimeout(embedOpen, 0); }   // 예전 자동 배정 주소

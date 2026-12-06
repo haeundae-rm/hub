@@ -76,7 +76,7 @@ function expect() {
   console.log('① 허브 📊 결산 목록 → 「📈 초과정비수」 타일');
   { const ctx = await ctxOf(b, { viewport: { width: 1288, height: 900 } }), p = await pageOf(ctx);
     await p.goto(BASE + 'hub/'); await p.waitForSelector('#pw'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
-    await p.waitForFunction(() => document.querySelector('.hm-tile, .hm-sec')); await sleep(300);
+    await p.waitForFunction(() => document.querySelector('.hb-row, .hm-tile, .hm-sec')); await sleep(300);
     await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
     const a = await p.$('a.hm-tile[href="./jbr/?close=exc"]');
     ok(!!a && /초과정비수/.test(await a.innerText()), '결산 목록에 「📈 초과정비수」 (정비보고서 결산 탭으로 바로)');

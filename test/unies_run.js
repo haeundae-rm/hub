@@ -45,7 +45,7 @@ async function route(ctx) {
     return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
   });
 }
-const hubIn = async p => { await p.waitForSelector('#pw, .hm-tile, .hm-sec', { timeout: 8000 }); if (await p.locator('#pw').count()) { await p.fill('#pw', 'pw'); await p.click('[data-login]'); await p.waitForSelector('.hm-tile, .hm-sec'); } await sleep(500); };
+const hubIn = async p => { await p.waitForSelector('#pw, .hm-tile, .hm-sec', { timeout: 8000 }); if (await p.locator('#pw').count()) { await p.fill('#pw', 'pw'); await p.click('[data-login]'); await p.waitForSelector('.hb-row, .hm-tile, .hm-sec'); } await sleep(500); };
 const full = p => p.addStyleTag({ content: '#un{position:static!important;overflow:visible!important}body.unies-on{overflow:visible!important}#main{display:none}' });   // 사진용: 보고서 창 전체가 찍히게
 const txt = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' ');
 (async () => {
