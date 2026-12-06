@@ -1430,7 +1430,7 @@ function mpSave(how, val) {
     const slot = memoKind(x.m1) === kind ? 'm1' : memoKind(x.m2) === kind ? 'm2' : '';
     if (!text) { if (slot) x[slot] = ''; if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }
     if (slot) x[slot] = text; else if (!x.m1) x.m1 = text; else x.m2 = text;
-    if (kind === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; moved++; } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
+    if (kind === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
   // ↔ 상대 방 표시 (11/28 소장님 「같이」): 룸체→2603 이면 2603 에 「402에서 옴」 — '룸체' 글자는 안 씀 (2603 이 '룸 변경 후 정비'로 잡히지 않게). 고치거나 지우면 예전 상대 방 표시도 정리
   if (kind === '룸체' && idx.length === 1) {
     const src = P.rooms[idx[0]], d = R(), link = src + '에서 옴', isLink = m => String(m || '') === link;
@@ -1973,7 +1973,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.memo && DETAIL[t.dataset.memo] && idx.length) { mpop = { kind: t.dataset.memo, idx: idx.slice() }; drawMpop(t); return; }
   if (t.dataset.memo) { const m = t.dataset.memo; let moved = 0;
     apply(idx, x => { if (x.m1 === m) x.m1 = ''; else if (x.m2 === m) x.m2 = ''; else { if (!x.m1) x.m1 = m; else x.m2 = m;
-      if (m === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; moved++; } } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
+      if (m === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
     if (moved) toast('연박 ' + moved + '실 룸체인지 → 퇴실(1)로 바꿨어요'); return; }
   if (t.dataset.done) { t.blur(); toggleDone(idx); return; }
   if (t.dataset.yl) { ylToggle(idx); return; }
@@ -2106,7 +2106,7 @@ document.addEventListener('keydown', e => {
     let full = 0;
     apply(idx, x => { const dk = downKind(x); if (dk) { const t2 = txt.split('\n').join(' · '); x.m2 = dk === '미정비' ? '미정비' + (t2 ? ' · ' + t2 : '') : t2; return; }   // 재입 · 미정비 방: 이름(메모1)은 그대로
       const kw = [x.m1, x.m2].filter(m => m && isBtnMemo(m));   // 버튼 메모는 그대로, 나머지 칸에 직접 쓴 메모
-      if (kw.length >= 2 && txt) { full++; return; } x.m1 = kw[0] || ''; x.m2 = ''; if (txt) { if (!x.m1) x.m1 = txt; else x.m2 = txt; } if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) x.st = '1'; });
+      if (kw.length >= 2 && txt) { full++; return; } x.m1 = kw[0] || ''; x.m2 = ''; if (txt) { if (!x.m1) x.m1 = txt; else x.m2 = txt; } if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; } });   // 12/6: 룸체 = 퇴실이라 연박(노랑)도 풀기
     toast(full ? '메모 칸 두 개가 버튼 메모로 차 있는 방 ' + full + '실은 못 넣었어요' : txt ? '메모를 남겼어요' : '직접 쓴 메모를 지웠어요'); focusCmd(); return;
   }
   if (e.target.id === 'quick' && e.key === 'Enter') {
@@ -2499,7 +2499,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.06-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.06-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2616,8 +2616,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.06-6"></script>
+<script src="kplt.js?v=2026.12.06-7"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.06-6"></script>
+<script type="module" src="jbr.js?v=2026.12.06-7"></script>
 </body>
 </html>
