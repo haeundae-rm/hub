@@ -957,21 +957,24 @@ const icSvg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const tms = x => typeof x === 'number' ? x : x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : Number(x) || 0;
 const hmMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
 // 오늘 숫자 5개 (12/6 소장님): 정비 완료/총 · 초과 정비수 · 출근 메이드 · 정비 보조 · 습득물 대기
-//   초과 정비수 = 오늘 배정 정비수 − (메이드 + 정비보조) × 1인 기준 유닛 (정비보고서 결산 📈 초과정비수와 같은 기준 · 이 PC 에 기억한 기준, 없으면 9). 결산 탭은 간단 재정비 0.5 등을 더 따지므로 하루 중엔 '예상'
+//   초과 정비수 (12/6 소장님): 메이드마다 배정 유닛이 1인 기준(9, 이 PC 에 기억한 값)을 넘는 만큼만 더한 합계. 예) 9·11·13실 → 0+2+4 = 6실. 더티 지원이 필요한지 보는 숫자
 function kpiOf(v) {
   const p = progress(v), sp = v.sup && !v.sup.__err && Array.isArray(v.sup.plan) ? v.sup.plan : [];
   const sup = Array.from(new Set(sp.map(x => x && x.w).filter(Boolean))).length;
   let base = 9; try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o && +o.base > 0) base = +o.base; } catch (e) {}
-  const ppl = (p.maids || 0) + sup, over = p.total && ppl ? Math.round((p.total - ppl * base) * 10) / 10 : null;
+  const ppl = (p.maids || 0) + sup, per = {};
+  if (v.base && Array.isArray(v.base.rooms)) { const seen = {}; v.base.rooms.forEach(x => { if (x && x.name && !seen[x.room]) { seen[x.room] = 1; per[x.name] = (per[x.name] || 0) + (ROYAL[x.room] ? 2 : 1); } }); }
+  const ov = Object.keys(per).map(n => ({ n, u: per[n], o: per[n] - base })).filter(x => x.o > 0).sort((a, b) => b.o - a.o);
+  const over = Object.keys(per).length ? ov.reduce((t, x) => t + x.o, 0) : null;
   const lt = Array.isArray(v.lt) ? v.lt : [], lost = lt.filter(x => !(x.data || {}).chk).length;
-  return { p, sup, base, ppl, over, lost };
+  return { p, sup, base, ppl, over, ov, lost };
 }
 function kpiHtml(v) {
   if (!v) return '<div class="card hb-k"><p class="note" style="margin:0">오늘 숫자를 읽는 중…</p></div>';
   const k = kpiOf(v), p = k.p, sg = x => x > 0 ? '+' + x : String(x);
   return '<div class="card hb-k"><div class="hb-kg">' +
     '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
-    '<a class="big" href="./jbr/?close=exc" data-jbrwin="1" title="1인 기준 ' + k.base + '유닛 · (메이드 ' + (p.maids || 0) + ' + 정비보조 ' + k.sup + ') × ' + k.base + ' = 적정 ' + (k.ppl * k.base) + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : sg(k.over)) + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : '적정 ' + (k.ppl * k.base) + ' · 예상') + '</em></a>' +
+    '<button class="big" data-go="work" title="' + esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음') + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : k.ov.length ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') + '</em></button>' +
     '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '</b></button>' +
     '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + '</b></button>' +
     '<a href="./lost/"><span>습득물 대기</span><b' + (k.lost ? ' class="wait"' : '') + '>' + k.lost + '</b></a>' +
