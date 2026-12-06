@@ -56,3 +56,6 @@ button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 
 /* 빈 화면 안내 한 모양 (12/6 디자인 작은 부품 4): 옅은 회청 바탕 · 모서리 12 · 가운데 · 14px 회색 글 */
 .ds-empty.ds-empty{display:block;margin-top:4px;padding:18px 16px;border-radius:12px;background:#F2F5FA;color:#4B5563;font-size:14px;line-height:1.5;text-align:center;word-break:keep-all;font-weight:500}
+
+/* 숫자 글꼴 하나로 (12/6 디자인 작은 부품 5): 본문 글꼴 + 숫자 폭 같게 (표 · 시각 · 수량 줄이 맞음) */
+body{font-variant-numeric:tabular-nums}
