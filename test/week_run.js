@@ -176,6 +176,22 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
     ok((await q.$$eval('[data-f^="t.cur.pa."]', L => L.map(x => x.value))).includes('복도 정비') && (await q.click('[data-w="part"][data-p="hk"]'), await sleep(200), await q.$$eval('[data-f^="t.cur.hk."]', L => L.length)) === 8, '빠진 항목(복도 정비 · HK 활동 등)도 채움');
     const s2 = await q.evaluate(async () => { const S = await import('https://haeundae-rm.github.io/rm/app/store.js'); await new Promise(r => setTimeout(r, 1500)); return S.get('wk/2026-12-11'); });
     ok(s2 && s2.sum.seed === 2 && s2.note === '메모' && s2.sum.good[0].t === '가', '한 번 채운 뒤 표시(seed 2) 저장 · 적어 둔 내용 그대로');
+    // ⑥-3 글 점검 · Claude 검수 (12/6 소장님 선택)
+    await q.locator('[data-f="t.cur.hk.1"]').fill('12월 1주차 객실 인스팩션 활동'); await q.locator('[data-f="sub.cur.hk.1"]').fill('신규 룸메이드  정비 객실 전수 인스펙션.\n몇일 안에 피드백'); await sleep(200);
+    await q.click('[data-w="chk"]'); await sleep(300);
+    const ck = await q.$$eval('#wkChk .wk-chk li', L => L.map(x => x.innerText.replace(/\s+/g, ' ')));
+    ok(ck.some(x => /인스팩션/.test(x) && /인스펙션/.test(x)) && ck.some(x => /몇일/.test(x) && /며칠/.test(x)) && ck.some(x => /결과\(완료/.test(x)) && ck.some(x => /핵심 성과/.test(x)), '글 점검: 맞춤법 · 빈칸 · 마침표 · 결과 안 고름 · 요약 빈칸 찾음 (' + ck.length + '곳)');
+    await q.screenshot({ path: OUT + '/글점검_결과.png', clip: await q.locator('#wkChk').boundingBox() });
+    await q.click('[data-w="chkAll"]'); await sleep(300);
+    ok(await q.locator('[data-f="t.cur.hk.1"]').inputValue() === '12월 1주차 객실 인스펙션 활동' && await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백', '「모두 고치기」 → 칸 글이 고쳐짐');
+    await q.click('[data-w="clCopy"]'); await sleep(400);
+    const cl = await q.evaluate(async () => { try { return await navigator.clipboard.readText(); } catch (e) { return document.getElementById('wkClBack').value; } });
+    ok(/#c\.hk\.1\.t 12월 1주차 객실 인스펙션 활동/.test(cl) && /숫자 · 날짜/.test(cl), '검수용 글 = #표시 줄 + 안내 (' + cl.split('\n').length + '줄)');
+    await q.locator('#wkClBack').fill('여기 고친 줄이에요\n#c.hk.1.s1 며칠 안에 피드백 진행\n#c.pa.0.t 미화 업무사항\n#없는.자리 무시\n고친 이유: 표현 통일'); await q.click('[data-w="clParse"]'); await sleep(300);
+    ok(await q.locator('#wkChk .wk-cl .wk-chk li').count() === 2, 'Claude 답에서 바뀔 곳 2곳만 (#표시 없는 줄 · 없는 자리는 무시)');
+    await q.click('[data-w="clApply"]'); await sleep(300);
+    ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백 진행', '「반영」 → 그 줄만 바뀜');
+    await q.screenshot({ path: OUT + '/글점검.png', fullPage: false, clip: await q.locator('#wkChk').boundingBox() });
     await q.context().close(); delete SEED['wk/2026-12-11']; }
   // ⑦ 허브 카드
   const h = await open(b, 1288, 900);

@@ -8,6 +8,8 @@
 //   보고서 = 16:9 슬라이드(1280×720, 리디자인 디자인 규칙: 남색 0B2A4A · 금색 B8894A · 청록 145C72 · 맑은 고딕) → 발표 화면 · PDF(인쇄 → PDF로 저장)
 //   저장: wk/{F} = 그 주 문서 하나 · wk_img/{id} = 사진 한 장(긴 변 1600px JPEG, 원본 비율) · meta/wk_kw = Shift Log 분류 단어 추가 (규칙 v38)
 import * as S from '../../rm/app/store.js';
+let CK = null;   // ✍ 글 점검 · Claude 검수용 글 (12/6, weekcheck.js) — 이 파일과 같은 ?v= 로 불러서 새 버전이 바로 들어가게
+import('./weekcheck.js' + new URL(import.meta.url).search).then(m => { CK = m; }).catch(e => console.warn(e));
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -393,8 +395,21 @@ function prep() {
     [['good', '핵심 성과', 'nv'], ['risk', '이슈 · 리스크', 'rd'], ['next', '차주 중점 사항', 'tl']].map(([k, nm, c]) => { const L = (doc.sum && doc.sum[k]) || [];
       return '<div><div class="wk-colh ' + c + '">' + nm + '</div>' + [0, 1, 2].map(i => '<div class="sm-it"><b>' + (i + 1) + '</b><div><input class="wk-in" data-f="sum.' + k + '.' + i + '.t" value="' + esc((L[i] || {}).t) + '" placeholder="굵은 제목"><input class="wk-in sm" data-f="sum.' + k + '.' + i + '.s" value="' + esc((L[i] || {}).s) + '" placeholder="한 줄 설명 (수치)"></div></div>').join('') + '</div>'; }).join('') + '</div>' +
     '<p class="wk-note">후보: ' + cands().map((c, i) => '<button class="chip" data-w="cand" data-c="' + i + '">' + esc(c.t) + '</button>').join('') + '</p></section>';
+  // ⑦ 글 점검 (12/6 소장님 선택: 앱 점검 + Claude 검수 복사)
+  h += '<section class="wk-card" id="wkChk"><h2><i>7</i>글 점검 <small>다 쓴 뒤 한 번 · 맞춤법 · 기호 · 주차 글자 · 빠진 칸을 찾아요. 문맥까지 다듬으려면 아래 「Claude 검수」</small></h2>' +
+    '<div class="row"><button class="wb2" data-w="chk">글 점검하기</button>' + (CHK && CHK.some(x => x.fix != null) ? '<button class="wb2" data-w="chkAll">고칠 수 있는 것 모두 고치기 (' + CHK.filter(x => x.fix != null).length + ')</button>' : '') + '</div>' +
+    (CHK ? (CHK.length ? '<ul class="wk-chk">' + CHK.map((x, i) => '<li class="' + (x.fix != null ? 'fx' : 'ck') + '"><b>' + esc(x.where) + '</b><span>' + esc(x.why) + '</span>' +
+      (x.fix != null ? '<div class="df"><del>' + esc(x.text) + '</del><ins>' + esc(x.fix) + '</ins></div><button class="wb2 sec" data-w="chkOne" data-i="' + i + '">고치기</button>' : x.text ? '<div class="df"><q>' + esc(x.text) + '</q></div>' : '') + '</li>').join('') + '</ul>'
+      : '<p class="wk-note ok">고칠 곳을 못 찾았어요 ✓</p>') : '') +
+    '<div class="wk-cl"><b>Claude 검수</b> <small class="mu">① 「검수용 글 복사」 → ② Claude 대화(이 프로젝트)에 붙여 넣기 → ③ Claude 가 준 답을 아래 칸에 붙여 넣고 「바뀔 곳 보기」 → 「반영」</small>' +
+    '<div class="row"><button class="wb2" data-w="clCopy">검수용 글 복사</button>' + (CLMSG ? '<span class="mu">' + esc(CLMSG) + '</span>' : '') + '</div>' +
+    '<textarea class="wk-in" data-w="clBack" id="wkClBack" rows="3" placeholder="Claude 답을 여기에 붙여 넣으세요 (#c.hk.0.t 처럼 #표시가 붙은 줄만 바뀌어요)"></textarea>' +
+    '<div class="row"><button class="wb2 sec" data-w="clParse">바뀔 곳 보기</button>' + (BACK && BACK.length ? '<button class="wb2" data-w="clApply">' + BACK.length + '곳 반영</button>' : '') + '</div>' +
+    (BACK ? (BACK.length ? '<ul class="wk-chk">' + BACK.map(x => '<li class="fx"><b>' + esc(x.where) + '</b><div class="df"><del>' + esc(x.from) + '</del><ins>' + esc(x.to) + '</ins></div></li>').join('') + '</ul>' : '<p class="wk-note">바뀔 줄을 못 찾았어요 — Claude 답에 #표시가 붙어 있는지 확인해 주세요.</p>') : '') + '</div></section>';
   return h + '</div>';
 }
+let CHK = null, BACK = null, CLMSG = '', CLV = '';
+const ckOpt = () => ({ wkCur: wkLabel(addD(F, -7)), wkNext: wkLabel(F), moCur: +addD(F, -7).slice(5, 7), moNext: +F.slice(5, 7) });
 function lastTot(W) { const L = W.R.filter(r => r.tot != null); return L.length ? L[L.length - 1].tot : null; }
 function cands() {
   const L = [];
@@ -592,7 +607,7 @@ function onChange(e) {
 function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.w, k = b.dataset.k, i = +b.dataset.i, wh = b.dataset.wh;
-  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; redraw(); return; }
+  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; redraw(); return; }
   if (a === 'tab') { tab = b.dataset.t; redraw(); return; }
   if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = slidesHtml(true); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
@@ -619,6 +634,15 @@ function onClick(e) {
   if (a === 'phDel') { doc.photos.splice(i, 1); touch(); redraw(); return; }
   if (a === 'phUp' && i > 0) { const L = doc.photos; [L[i - 1], L[i]] = [L[i], L[i - 1]]; touch(); redraw(); return; }
   if (a === 'phRm') { doc.photos[i].items.splice(+b.dataset.j, 1); touch(); redraw(); return; }
+  if (/^(chk|cl)/.test(a) && !CK) { msg = '글 점검 도구를 아직 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요'; redraw(); return; }
+  if (a === 'chk') { CHK = CK.check(doc, ckOpt()); redraw(); return; }
+  if (a === 'chkOne') { const x = CHK && CHK[i]; if (x && CK.fixAll(doc, [x])) touch(); CHK = CK.check(doc, ckOpt()); redraw(); return; }
+  if (a === 'chkAll') { const n2 = CK.fixAll(doc, CHK || []); if (n2) touch(); CHK = CK.check(doc, ckOpt()); msg = ''; redraw(); return; }
+  if (a === 'clCopy') { const t = CK.forClaude(doc, mdw(F) + ' 보고 · ' + wkLabel(addD(F, -7)));
+    const done = ok2 => { CLMSG = ok2 ? '복사했어요 — Claude 대화에 붙여 넣으세요 (' + t.split('\n').length + '줄)' : '자동 복사가 막혀서 아래 칸에 글을 넣었어요 — 모두 선택해 복사해 주세요'; if (!ok2) { const ta = document.getElementById('wkClBack'); redraw(); const t2 = document.getElementById('wkClBack'); if (t2) { t2.value = t; t2.select(); } return; } redraw(); };
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) : done(false)); return; }
+  if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redraw(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
+  if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
   if (a === 'cand') { const c = cands()[+b.dataset.c]; if (!c) return; doc.sum = doc.sum || {}; const L = doc.sum[c.k] = (doc.sum[c.k] || []).slice(0, 3); const j = [0, 1, 2].find(q => !L[q] || !(L[q].t || L[q].s)); if (j == null) { msg = '그 칸은 이미 3개가 찼어요 — 하나를 지우고 눌러 주세요'; redraw(); return; } L[j] = { t: c.t, s: c.s }; msg = ''; touch(); redraw(); }
 }
 function closeShow() { present = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (x) {} redraw(); }
@@ -631,7 +655,7 @@ function onKey(e) {
 window.addEventListener('resize', () => { fitDeck(); if (present != null) redraw(); });
 window.addEventListener('beforeunload', () => { if (dirty) save(); });
 
-export const __t = { wkLabel, bump, tally, slLabels, soName, toTime, nextFri, seedFirst };
+export const __t = { CK: () => CK, wkLabel, bump, tally, slLabels, soName, toTime, nextFri, seedFirst };
 
 const CSS = `
 body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:none}
@@ -685,6 +709,9 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .wk-ph{border:1px solid #E0E5EC;border-radius:12px;padding:10px;margin-bottom:10px}.wk-ph .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .wk-ph .th{width:200px;display:flex;flex-direction:column;gap:4px}.wk-ph .th .im{background:#F2F5FA;border-radius:8px;overflow:hidden;max-height:200px}.wk-ph .th img{width:100%;height:100%;object-fit:contain;display:block}
 .wk-ph .th.add{height:140px;border:2px dashed #C9D2DE;border-radius:10px;align-items:center;justify-content:center;color:#1D3A6E;font-weight:700;cursor:pointer}
+.wk-chk{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}.wk-chk li{border:1px solid #E0E5EC;border-left:4px solid #8A5A00;border-radius:8px;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff}
+.wk-chk li.fx{border-left-color:#2F6FD0}.wk-chk li b{font-size:12.5px;color:#4B5563;font-weight:700}.wk-chk li span{grid-column:1;font-size:13.5px}.wk-chk li .df{grid-column:1;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px}.wk-chk li button{grid-column:2;grid-row:1/span 3}
+.wk-chk del{color:#B23A48;text-decoration:line-through}.wk-chk ins{color:#1E8E3E;text-decoration:none;font-weight:700}.wk-chk q{color:#4B5563}.wk-card .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-cl{margin-top:14px;padding-top:12px;border-top:1px dashed #D5DCE5;display:flex;flex-direction:column;gap:8px}.wk-note.ok{color:#1E8E3E;font-weight:700}
 .wk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sm-it{display:flex;gap:8px;padding:8px;border:1px solid #E0E5EC;border-top:0}.sm-it>b{width:20px;height:20px;border-radius:50%;background:#10233F;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:6px}.sm-it>div{flex:1;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1150px){.wk-act{grid-template-columns:1fr 60px}.wk-act .mu{grid-column:1/-1}}
 @media (max-width:820px){.wk-kpi{grid-template-columns:repeat(3,1fr)}.wk-two,.wk-sum{grid-template-columns:1fr}.wk-t{font-size:12px}.wk-tt{display:none}}
