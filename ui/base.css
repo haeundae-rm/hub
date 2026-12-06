@@ -1,0 +1,50 @@
+/* 디자인 기준 (2026-12-05, 소장님 시안 A 선택) — 허브·룸메이드 앱·근무자 앱 공통 한 벌
+   색·글자·간격·모서리는 여기 이름(--ds-…)으로만 쓰기. 바꾸면 이 파일을 쓰는 모든 화면이 같이 바뀜
+   업무 뜻이 있는 색(객실 태그·근무조·정비보고서 표 상태)은 여기 넣지 않고 각 화면에 그대로 둠 */
+:root{
+  /* 기본 색 9 */
+  --ds-navy:#10233F; --ds-brand:#1D3A6E; --ds-gold:#C8A96A;
+  --ds-ink:#111827; --ds-muted:#4B5563; --ds-line:#E0E5EC;
+  --ds-bg:#F4F6F9; --ds-surface:#FFFFFF; --ds-tile:#F2F5FA;
+  /* 상태 색 4 (진한 글씨 + 옅은 바탕) */
+  --ds-ok:#1E8E3E; --ds-ok-soft:#E8F5EC;
+  --ds-bad:#B23A48; --ds-bad-soft:#FDEDEF;
+  --ds-wait:#8A5A00; --ds-wait-soft:#FDF3DC;
+  --ds-info:#2F6FD0; --ds-info-soft:#EAF1FC;
+  /* 글자 6단계 (시안 A) */
+  --ds-fs-xs:12px; --ds-fs-s:14px; --ds-fs-m:16px; --ds-fs-l:18px; --ds-fs-xl:22px; --ds-fs-xxl:28px;
+  /* 간격 5단계 */
+  --ds-sp-1:4px; --ds-sp-2:8px; --ds-sp-3:12px; --ds-sp-4:16px; --ds-sp-5:24px;
+  /* 모서리 */
+  --ds-r-s:8px; --ds-r-m:12px; --ds-r-l:16px; --ds-r-pill:999px;
+  --ds-font:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+
+/* 제목 띠 — <header class="top ds-top"> : 남색 + 금색 밑줄 3px, 왼쪽 ‹, 제목 18px + 아랫줄 13px, 오른쪽 단추는 알약
+   (자리·겹침 순서 position/z-index 는 각 화면 것을 그대로 씀) */
+.ds-top{background:var(--ds-navy);color:#fff;border-bottom:3px solid var(--ds-gold);
+  padding:10px 14px;min-height:62px;display:flex;align-items:center;gap:10px}
+.ds-top>a.back{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;color:#fff;text-decoration:none;background:transparent;
+  border:1px solid rgba(255,255,255,.4);border-radius:var(--ds-r-pill);min-height:36px;padding:2px 12px 2px 8px;
+  font:700 14px/1 var(--ds-font);white-space:nowrap;cursor:pointer}   /* 뒤로가기: 언제나 왼쪽 위 「‹ 처음으로」 (12/6 소장님) */
+.ds-top>a.back i{font-style:normal;font-size:22px;font-weight:400;line-height:1;margin-top:-2px}
+.ds-top>a.back:hover{background:rgba(255,255,255,.1)}
+.ds-top>h1,.ds-top>b{margin:0;flex:1 1 auto;min-width:0;font-size:var(--ds-fs-l);font-weight:900;line-height:1.25;letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-top>b{flex:0 1 auto}   /* <b> 제목 화면(인수인계)은 뒤의 .sp 가 빈 자리를 맡음 */
+.ds-top [hidden]{display:none!important}
+.ds-top>h1 small{display:block;font-size:13px;font-weight:500;opacity:.78;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis}
+.ds-top .sv,.ds-top .sync{font-size:13px;opacity:.82;white-space:nowrap}
+.ds-top .lo,.ds-top>a:not(.back){flex:0 0 auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:var(--ds-r-pill);
+  min-height:36px;padding:4px 14px;font:700 14px/26px var(--ds-font);display:inline-block;text-decoration:none;cursor:pointer;white-space:nowrap}
+.ds-top .lo:hover,.ds-top>a:not(.back):hover{background:rgba(255,255,255,.1)}
+.ds-top .lo:focus-visible,.ds-top>a:focus-visible{outline:3px solid var(--ds-gold);outline-offset:2px}
+@media(max-width:600px){
+  .ds-top{padding:8px 10px;gap:8px;min-height:56px}
+  .ds-top>a.back{min-height:34px;padding:2px 10px 2px 6px;font-size:13px}
+  .ds-top>h1,.ds-top>b{font-size:var(--ds-fs-m)}
+  .ds-top>b{flex:1 1 auto}
+  .ds-top>h1 small{font-size:var(--ds-fs-xs)}
+  .ds-top .sv,.ds-top .sync{font-size:var(--ds-fs-xs);max-width:84px;white-space:normal;line-height:1.25}
+  .ds-top .lo,.ds-top>a:not(.back){min-height:34px;padding:3px 10px;font-size:13px}
+}
