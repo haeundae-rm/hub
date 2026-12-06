@@ -32,6 +32,11 @@ const Store = {
 };
 
 // ---------- 상태
+// 12/6 소장님: 휴대폰에선 근무표를 한 화면에 (이름 + 7일) — 화면 폭 760px 이하일 때만. PC 는 예전 그대로
+//   휴대폰에서도 [🖥 전체 보기] 누르면 PC 와 같은 표 (이 기기에 기억)
+const PHQ = window.matchMedia('(max-width:760px)');
+const phPref = () => { try { return localStorage.getItem('rmsched_phview') || ''; } catch (e) { return ''; } };
+const isPh = () => PHQ.matches && phPref() !== 'full';
 const S = { cfg: null, weeks: [], w: null, tab: 'week', di: 0, brush: 'edit', ordMode: false, undo: [], showChk: false, blocks: null, by: '', snaps: [], si: 0 };
 
 // ---------- 🗺 작업객실 ↔ 자동 배정 🚧 장기 미정비 블럭 (11/25 소장님: 두 곳에 같이 쓰이게)
@@ -205,10 +210,12 @@ function drawBar() {
       <button id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">▶</button>
       <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2></div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
-    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>
+    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>` + (isPh()
+    ? `<details class="wkmore"><summary>주차 관리 ▾</summary><div><button id="newW" class="pri">＋ 새 주차 만들기</button><button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan">🗑 주차 삭제</button>' : ''}</div></details>`
+    : `
     <button id="newW" class="pri">＋ 새 주차 만들기</button>
     <button id="impX">엑셀 가져오기</button>
-    ${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}`;
+    ${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}`);
 }
 $('weekBar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -239,7 +246,9 @@ function delWeekDlg() {
 $('weekBar').addEventListener('change', e => { if (e.target.id === 'weekSel') openWeek(e.target.value); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.tab; closePop(); if (S.tab === 'hol') { S.holMsg = ''; holSyncRoster(); } draw(); });
 
+{ const f = () => { if (!S.started || S.hkOnly || isPh() === !!S.ph) return; closePop(); drawBar(); draw(); }; PHQ.addEventListener ? PHQ.addEventListener('change', f) : PHQ.addListener(f); }
 function draw() {
+  S.ph = isPh(); document.body.classList.toggle('ph', S.ph);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   drawUndo();
   const v = $('view');
@@ -261,8 +270,16 @@ const COLG = {
   grid: '<colgroup>' + [CW.no, CW.gp, CW.ord, CW.nm, ...Array(7).fill(CW.day), CW.prev, CW.cnt, CW.tot, CW.memo].map(x => `<col style="width:${x}px">`).join('') + '</colgroup>',
   sum: '<colgroup>' + [CL, ...Array(8).fill(CW.day)].map(x => `<col style="width:${x}px">`).join('') + '</colgroup>'
 };
+// 휴대폰: 순번 · 그룹 · 메모 칸 없이 (메모는 이름 누르면) — 신청순 + 이름 + 7일이 390px 화면에 들어감
+const CWP = { ord: 26, nm: 54, day: 41, prev: 36, cnt: 32, tot: 34 };
+const COLP = {
+  grid: CWP.ord + CWP.nm + CWP.day * 7 + CWP.prev + CWP.cnt + CWP.tot, sum: CWP.ord + CWP.nm + CWP.day * 8,
+  gridG: '<colgroup>' + [CWP.ord, CWP.nm, ...Array(7).fill(CWP.day), CWP.prev, CWP.cnt, CWP.tot].map(x => `<col style="width:${x}px">`).join('') + '</colgroup>',
+  sumG: '<colgroup>' + [CWP.ord + CWP.nm, ...Array(8).fill(CWP.day)].map(x => `<col style="width:${x}px">`).join('') + '</colgroup>'
+};
+const phBtn = () => PHQ.matches ? `<button id="phView" class="phv">${S.ph ? '🖥 전체 보기' : '📱 휴대폰 보기'}</button>` : '';
 function weekHtml() {
-  const w = S.w, iss = C.issues(w), t = today();
+  const w = S.w, P = S.ph, iss = C.issues(w), t = today();
   const dupO = new Set(iss.ord.map(x => x.id)), dupN = new Set(iss.name.map(x => x.id));
   let h = `<button class="chk ${iss.total ? 'bad' : ''}" id="chkBtn">${iss.total ? '확인 필요 ' + iss.total + '건' : '점검 이상 없음'}<span>${iss.total ? '· 누르면 내용을 봐요' : '· 입력 규칙에 맞게 입력되었어요'}</span></button>`;
   h += weekHolNote();
@@ -277,37 +294,38 @@ function weekHtml() {
   h += `<div class="tools"><span class="lbl">칸을 누르면</span><div class="seg" id="brush">${B.map(([k, l]) => `<button data-b="${k}" class="${S.brush === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button id="ordBtn" class="${S.ordMode ? 'pri' : ''}">${S.ordMode ? '신청순 매기는 중 · 다음 ' + nextOrd + '번 (끝내기)' : '신청순 매기기'}</button>
     <button id="offImg">📷 카톡 사진으로 휴무 넣기</button>
-    <button id="addRow">＋ 직원 추가</button><span class="sp"></span>
+    <button id="addRow">＋ 직원 추가</button>${phBtn()}<span class="sp"></span>
     <label class="lbl">월 만근 <input type="number" id="fullDays" value="${w.fullDays}" style="width:64px"></label>
     <label class="lbl">총 객실 <input type="number" id="rooms" value="${w.rooms}" style="width:78px"></label></div>`;
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 뒤로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
-  h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${COLW.grid}px">${COLG.grid}<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>`;
+  h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${P ? COLP.grid : COLW.grid}px">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
   DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''}" title="${hd ? esc(hd.name) : ''}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}</th>`; });
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
-  h += `<th>지난주<br>누적</th>${cut > 0 ? `<th class="mcut">이번주<br><small>${md(addDays(w.mon, cut))}부터</small></th><th class="mcut">합계<br><small>${nm}월분</small></th>` : '<th>이번주</th><th>합계</th>'}<th>특이사항 메모</th></tr></thead><tbody>`;
+  h += P ? `<th>지난<br>누적</th>${cut > 0 ? `<th class="mcut">이번<br><small>${md(addDays(w.mon, cut))}~</small></th><th class="mcut">합계<br><small>${nm}월</small></th>` : '<th>이번<br>주</th><th>합계</th>'}</tr></thead><tbody>`
+    : `<th>지난주<br>누적</th>${cut > 0 ? `<th class="mcut">이번주<br><small>${md(addDays(w.mon, cut))}부터</small></th><th class="mcut">합계<br><small>${nm}월분</small></th>` : '<th>이번주</th><th>합계</th>'}<th>특이사항 메모</th></tr></thead><tbody>`;
   let no = 0, fxShown = false;
   w.rows.forEach(r => {
     // 12/5 소장님: 그룹 구분 줄은 '고정 근무'만 남김 (A · B · C 그룹 / 그룹 없음 줄은 없앰)
-    if (r.group === '고정' && !fxShown) { h += `<tr class="gs"><td colspan="15">고정 근무 (기본휴무 유지)</td></tr>`; fxShown = true; }
+    if (r.group === '고정' && !fxShown) { h += `<tr class="gs"><td colspan="${P ? 12 : 15}">고정 근무 (기본휴무 유지)</td></tr>`; fxShown = true; }
     const k = C.rowCalc(w, r); no++;
-    h += `<tr class="${r.group === '고정' ? 'fx' : ''}" data-r="${r.id}"><td class="no">${no}</td><td class="gp">${esc(r.group)}</td><td class="ord ${ordCls(r.ord) || 'nord'} ${dupO.has(r.id) ? 'dup' : ''}">${isNum(r.ord) ? r.ord : '미신청'}</td>
-      <td class="nm ${dupN.has(r.id) ? 'dup' : ''}" data-nm="1">${esc(r.name)}</td>`;
+    h += `<tr class="${r.group === '고정' ? 'fx' : ''}" data-r="${r.id}">${P ? '' : `<td class="no">${no}</td><td class="gp">${esc(r.group)}</td>`}<td class="ord ${ordCls(r.ord) || 'nord'} ${dupO.has(r.id) ? 'dup' : ''}">${isNum(r.ord) ? r.ord : P ? '-' : '미신청'}</td>
+      <td class="nm ${dupN.has(r.id) ? 'dup' : ''} ${P && r.memo ? 'hasmemo' : ''}" data-nm="1"${P && r.memo ? ` title="${esc(r.memo)}"` : ''}>${esc(r.name)}</td>`;
     for (let d = 0; d < 7; d++) {
       const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
       const ax = C.actDiff(w, r, d);   // 12/5 정비보고서 실제와 다름
       // 추가 출근 칸은 출근 칸처럼 보이게 (휴무 색 · 글자 없앰, 유닛은 그대로) — 스케줄 원래 값은 저장된 그대로, 칸에 마우스를 올리면 보임
       const sh = ax === 'plus' ? '' : st, tip = ax ? ` title="정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${esc(st || '유닛 없음')})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈"` : '';
-      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? '추가 출근' : '추가 휴무'}</i>` : ''}</td>`;
+      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
       ? `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일 · 누르면 고쳐요">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
       : `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}누르면 고쳐요">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
-    h += `<td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
+    h += P ? '</tr>' : `<td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
-  h += `</tbody><tfoot><tr><td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td></tr></tfoot></table></div>
-  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
+  h += `</tbody><tfoot><tr>${P ? `<td colspan="2" class="nm">출근<br>정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명<br>${x.jb}</td>`).join('')}<td colspan="3"></td>` : `<td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td>`}</tr></tfoot></table></div>
+  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
   return h;
 }
 // 주간 스케줄 아래쪽 (일별 요약 · 정비보조 출근 · 작업객실): 한 번에 하나씩 — 스크롤 줄이기
@@ -334,7 +352,7 @@ function sumHtml() {
   const calRow = (l, f, n8) => `<tr><td class="rh">${l}</td>${Cd.map((x, d) => f(x, d)).join('')}<td class="calc">${n8 ? n8() : ''}</td></tr>`;
   const avail = v => v == null ? '' : v < 0 ? '-' : v;
   const nAvail = () => isNum(nx.res[7]) ? avail(w.rooms - nx.res[7] - (isNum(nx.spare[7]) ? nx.spare[7] : 0)) : '';
-  return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 나머지는 자동 계산 · 요일 칸은 위 근무표와 같은 줄</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${COLW.sum}px">${COLG.sum}${head}
+  return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 나머지는 자동 계산 · 요일 칸은 위 근무표와 같은 줄</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${S.ph ? COLP.sum : COLW.sum}px">${S.ph ? COLP.sumG : COLG.sum}${head}
     ${inRow('res', '예약', 1)}${inRow('co', '체크아웃', 1)}${inRow('inroom', '재실정비')}${inRow('stay', '유숙')}${inRow('carry', '미정비 이월')}${inRow('spare', '여유공실', 1)}
     ${calRow('미정비 가능수', x => `<td class="calc">${avail(x.avail)}</td>`, nAvail)}
     ${calRow('정비수', x => `<td class="calc">${x.jb}</td>`)}${calRow('출근인원', x => `<td class="calc">${x.ppl}</td>`)}
@@ -512,6 +530,7 @@ $('view').addEventListener('click', e => {
   if (b) {
     if (b.id === 'chkBtn') { S.showChk = !S.showChk; draw(); return; }
     if (b.dataset.ws) { S.wsub = b.dataset.ws; draw(); return; }
+    if (b.id === 'phView') { try { localStorage.setItem('rmsched_phview', S.ph ? 'full' : ''); } catch (e) {} closePop(); drawBar(); draw(); return; }
     if (b.dataset.b) { S.brush = b.dataset.b; S.ordMode = false; draw(); return; }
     if (b.id === 'ordBtn') { S.ordMode = !S.ordMode; draw(); return; }
     if (b.id === 'ordClear') { ask('신청순 번호를 모두 지울까요?', '모두 지우기').then(ok => ok && change(w => w.rows.forEach(r => { r.ord = null; }))); return; }
