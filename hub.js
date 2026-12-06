@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-10';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.06-10';
-import * as PIN from './pin.js?v=2026.12.06-10';
-import { setupClose } from './close.js?v=2026.12.06-10';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-10';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-10';
-import { setupHand } from './handatt.js?v=2026.12.06-10';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-10';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-10';
-import { setupMeal } from './meal.js?v=2026.12.06-10';
-import * as BD from './bday.js?v=2026.12.06-10';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-11';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-11';
+import * as PIN from './pin.js?v=2026.12.06-11';
+import { setupClose } from './close.js?v=2026.12.06-11';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-11';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-11';
+import { setupHand } from './handatt.js?v=2026.12.06-11';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-11';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-11';
+import { setupMeal } from './meal.js?v=2026.12.06-11';
+import * as BD from './bday.js?v=2026.12.06-11';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-10';
+const VER = '2026.12.06-11';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -976,9 +976,9 @@ function kpiHtml(v) {
   return '<div class="card hb-k"><div class="hb-kg">' +
     '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<em>' + p.pct + '% 완료 · 남은 ' + Math.max(0, p.total - p.doneU) + '실</em><i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
     '<button class="big" data-go="work" title="' + esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음') + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : k.ov.length ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') + '</em></button>' +
-    '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '</b></button>' +
-    '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + '</b></button>' +
-    '<a href="./lost/"><span>습득물 대기</span><b' + (k.lost ? ' class="wait"' : '') + '>' + k.lost + '</b></a>' +
+    '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '<small>명</small></b><em>' + (p.maids && p.total ? '인당 ' + (p.total / p.maids).toFixed(1) + '실' : '오늘 출근') + '</em></button>' +
+    '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + (k.sup ? '<small>명</small>' : '') + '</b><em>더티 지원 배치</em></button>' +
+    '<a href="./lost/"><span>습득물 대기</span><b' + (k.lost ? ' class="wait"' : '') + '>' + k.lost + '<small>건</small></b><em>' + (k.lost ? '실물 확인 전' : '모두 확인') + '</em></a>' +
     '</div></div>';
 }
 // 최근 소식: 오늘 자료에 시각이 있는 것만 (새로 읽지 않음)
