@@ -474,6 +474,14 @@ header{border-bottom:3px solid #C8A96A}
 .xmenu[hidden]{display:none}
 .xmenu button.fs{background:#fff;color:#111827;border:0;border-radius:8px;text-align:left;padding:8px 12px;min-height:38px;font-size:14px;width:100%}
 .xmenu button.fs:hover{background:#F2F5FA}
+
+/* 12/6 디자인 2차: 큰 숫자 4개 · 작은 칸 · 진행 막대 · 메이드별 완료 막대 */
+@media (min-width:761px){.sum{grid-template-columns:repeat(4,minmax(0,1.35fr)) repeat(5,minmax(0,1fr))}}
+.tile.big b{font-size:28px;line-height:1}.tile.big,.tile.sm{padding-top:6px;padding-bottom:10px}.tile.sm{background:#F7F9FC}.tile.sm b{font-size:20px;color:#374151}.tile.sm small{font-size:11.5px}
+@media (min-width:761px) and (max-width:1350px){.sum .tile.big b{font-size:24px}.sum .tile.sm b{font-size:17px}}
+.tile{position:relative}.tile .pg{position:absolute;left:10px;right:10px;bottom:5px;height:4px;background:#E5E9F0;border-radius:9px;overflow:hidden}.tile .pg i{display:block;height:100%;background:#1E8E3E;border-radius:9px}
+.card.cfl{position:relative}.card.cfl .mb{position:absolute;left:10px;right:10px;bottom:2px;height:3px;background:#E5E9F0;border-radius:9px;overflow:hidden}.card.cfl .mb i{display:block;height:100%;background:#1E8E3E;border-radius:9px}
+.fl .fb{width:32px;height:6px;border-radius:3px;background:#E5E9F0}.fl .fb i{border-radius:3px}button.fl:hover,button.fl.on{background:#EEF2F7}button.fl.on{box-shadow:inset 0 0 0 1.5px #C9D3E0}   /* 층 막대 크게 (32×6) */
 </style>
 </head>
 <body>
@@ -1123,13 +1131,15 @@ function drawGrid() {
   const same = [['정비수', c.fam], ['로얄', c.roy], ['인원', c.ppl], ['미정비', c.mij], ['재실', c.jae], ['간단', c.gan * 0.5]].map(([k, v]) => [k, v, xl[k], !xc || xl[k] == null || Math.abs(v - xl[k]) < 1e-9]);
   const okN = same.filter(s => s[3]).length;
   const typos = d.rooms.map((x, i) => [P.rooms[i], x]).filter(([r, x]) => typoOf(r, x).length);
-  const tiles = [['금일 정비수', c.fam, same[0][3]], ['로얄', c.roy, same[1][3]], ['정비 인원', c.ppl, same[2][3]], ['인당', c.avg.toFixed(1)], ['미정비', c.mij, same[3][3]],
-    ['진행률', c.asg ? Math.round(c.fin / c.asg * 100) + '%' : '—'], ['재실', c.jae, same[4][3]], ['간단(유닛)', c.gan * 0.5, same[5][3]]];
+  // 12/6 디자인 2차: 큰 숫자 4개(금일 정비수 · 진행률 · 정비 인원 · 미정비) 먼저, 나머지는 작은 칸 (한 줄 그대로 · 아무것도 숨기지 않음)
+  const pg = c.asg ? Math.round(c.fin / c.asg * 100) : null;
+  const tiles = [['금일 정비수', c.fam, same[0][3], 1], ['진행률', pg == null ? '—' : pg + '%', 0, 1, pg], ['정비 인원', c.ppl, same[2][3], 1], ['미정비', c.mij, same[3][3], 1],
+    ['로얄', c.roy, same[1][3]], ['인당', c.avg.toFixed(1)], ['재실', c.jae, same[4][3]], ['간단(유닛)', c.gan * 0.5, same[5][3]]];
   const wa = waterOf(day);
   let h = '<div class="sum">' + tiles.map(t => t[0] === '재실'   // 🧹 재실 칸 = 누르면 재실 청소 호실 목록 (11/29 소장님: 엑셀처럼 · 생수 칸처럼)
-      ? '<button class="tile jt' + (t[2] && !d.edited ? ' ok' : '') + (jaeOpen ? ' on' : '') + '" data-jae="1" title="재실 청소 호실 목록"><small>🧹 재실 ▾</small><b class="num">' + t[1] + '</b></button>'
-      : '<div class="tile' + (t[2] && !d.edited ? ' ok' : '') + '"><small>' + t[0] + '</small><b class="num">' + t[1] + '</b></div>').join('') +
-    '<button class="tile wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>💧 생수</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
+      ? '<button class="tile sm jt' + (t[2] && !d.edited ? ' ok' : '') + (jaeOpen ? ' on' : '') + '" data-jae="1" title="재실 청소 호실 목록"><small>🧹 재실 ▾</small><b class="num">' + t[1] + '</b></button>'
+      : '<div class="tile' + (t[3] ? ' big' : ' sm') + (t[2] && !d.edited ? ' ok' : '') + '"><small>' + t[0] + '</small><b class="num">' + t[1] + '</b>' + (t[4] != null ? '<i class="pg"><i style="width:' + t[4] + '%"></i></i>' : '') + '</div>').join('') +
+    '<button class="tile sm wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>💧 생수</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
   if (impOpen) h += impHtmlPop(d);
   if (jaeOpen) h += jaeHtml(d);
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
@@ -1159,10 +1169,11 @@ function drawGrid() {
     h += '<div class="cards pre">' + (ns.length ? '<span class="card presum">📣 HK 전파 출근 예정 <b>' + ns.length + '명 · ' + U + '</b> ／ 정비할 방 <b>' + T.n + '실 · ' + T.u + '</b>' + (Math.abs(gap) >= 1 ? ' <b class="' + (gap > 0 ? 'gup' : 'gdn') + '">' + (gap > 0 ? '유닛 ' + gap + ' 남음' : '유닛 ' + (-gap) + ' 모자람') + '</b>' : ' <b class="gok">✓ 맞음</b>') + '</span>' +
       ns.map(n => '<span class="card pre"><span>' + esc(n) + '</span><span class="u num">' + hk[n] + '</span></span>').join('')
       : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + kpBtn() + arrBtn() + '</div>'; }
-  else h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
+  const mProg = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { const o = mProg[n] || (mProg[n] = { a: 0, f: 0 }); o.a++; if (x.done) o.f++; }); });   // 12/6 메이드별 완료 막대
+  if (d.cards.length) h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
     const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : k.in ? 'in' : '';
-    const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n);
-    return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em>' + (k.in ? '<i>IN</i>' : '') + '</span></button>';
+    const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n), mp = mProg[k.n];
+    return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em>' + (k.in ? '<i>IN</i>' : '') + '</span>' + (mp && mp.a ? '<span class="mb" title="완료 ' + mp.f + ' / 배정 ' + mp.a + '실"><i style="width:' + Math.round(mp.f / mp.a * 100) + '%"></i></span>' : '') + '</button>';
   }).join('') + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + kpBtn() + arrBtn() + '</div>';
   if (kpOpen) h += kpHtml();
   if (focus) { const k = d.cards.find(x => x.n === focus); if (k) { const ho = handOf(k), u = c.per[k.n] || 0, fl = [...new Set(d.rooms.map((x, i) => x && x.nm && people(P.rooms[i], x).includes(k.n) ? Math.floor(+P.rooms[i] / 100) : 0).filter(Boolean))].sort((a, b) => b - a);
@@ -2488,7 +2499,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.06-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.06-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2605,8 +2616,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.06-5"></script>
+<script src="kplt.js?v=2026.12.06-6"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.06-5"></script>
+<script type="module" src="jbr.js?v=2026.12.06-6"></script>
 </body>
 </html>
