@@ -266,33 +266,42 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 .hb-tl .ev{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;border-radius:99px;padding:2px 8px}
 .hb-tl .now{position:absolute;top:26px;width:2px;height:30px;background:var(--warn)}
 .hb-tl .now b{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;background:var(--warn);border-radius:99px;padding:1px 7px;white-space:nowrap}
-.hb-fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:4px;text-decoration:none}
-.hb-fl span{border-radius:8px;padding:8px 0;text-align:center;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
-.hb-fl small{display:block;font-size:11px;font-weight:600}
-.hb-fl .ok{background:var(--ok-soft);color:var(--ok)}.hb-fl .mid{background:#EEF7F0;color:#2E7D4F}.hb-fl .wait{background:var(--wait-soft);color:var(--wait)}.hb-fl .bad{background:var(--warn-soft);color:var(--warn)}
-@media (max-width:1099px){.hb-l{display:contents}.hb-k{order:1}.hb .hm-todo,.hb .hm-ok{order:2}.hb .hm-bday{order:3}.hb-m{order:4}.hb-n{order:5}.hb-b{order:6}}
+.hb-fl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+@media (min-width:640px){.hb-fl{grid-template-columns:repeat(14,minmax(0,1fr))}}
+.hb-fl a{border-radius:8px;padding:6px 0 5px;text-align:center;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;text-decoration:none;line-height:1.15}
+.hb-fl small{display:block;font-size:11px;font-weight:700}
+.hb-fl .no{background:var(--tile);color:#9AA3AE}
+.hb-fl .q1,.hb-fk .q1{background:#EAF5EE;color:#1E6B34}.hb-fl .q2,.hb-fk .q2{background:#CDE9D6;color:#1E6B34}.hb-fl .q3,.hb-fk .q3{background:#9FD3AF;color:#14532B}
+.hb-fl .q4,.hb-fk .q4{background:#55AE6F;color:#fff}.hb-fl .q5,.hb-fk .q5{background:#1E8E3E;color:#fff}
+.hb-fk{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:6px;font-size:12px;color:var(--muted)}
+.hb-fk i{width:16px;height:8px;border-radius:3px}.hb-fk span{margin:0 4px}
+@media (max-width:1099px){.hb-l{display:contents}.hb-k{order:1}.hb-kg{grid-template-columns:repeat(6,minmax(0,1fr))}.hb .hm-todo,.hb .hm-ok{order:2}.hb .hm-bday{order:3}.hb-m{order:4}.hb-n{order:5}.hb-b{order:6}}
 @media (max-width:639px){.hb-s h2 small{display:none}}
 @media (min-width:640px) and (max-width:1099px){.hb-m{display:grid;grid-template-columns:1fr 1fr}.hb-m .hb-g:first-child{grid-column:1/-1}}
 @media (min-width:1100px){
   body.hw main{max-width:1600px;padding:16px 16px 4px}
   body.hw .top-in{max-width:1568px}
   body.hw .foot{margin-top:8px}
-  .hb{display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px;height:var(--hbh,auto)}
+  .hb{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 16px;height:var(--hbh,auto)}
+  .hb>.hb-k{grid-row:1;grid-column:1/-1;padding:10px}
+  .hb-kg{grid-template-columns:1.35fr 1.35fr 1fr 1fr 1fr;gap:10px}
+  .hb-kg>*,.hb-kg>.big{grid-column:auto;padding:10px 14px 12px}
+  .hb-kg b{font-size:28px}
   .hb-l .hm-todo{flex:0 1 auto;min-height:96px;display:flex;flex-direction:column}
   .hb-l .hm-todo ul{overflow:auto;min-height:0}
   .hb-m{min-height:0}
-  .hb-l{grid-row:1;grid-column:1;gap:12px;min-height:0}
+  .hb-l{grid-row:2;grid-column:1;gap:12px;min-height:0}
   .hb-l .hb-n{flex:1 1 0;min-height:120px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
   body.hw .top{padding-top:12px;padding-bottom:12px}
   body.hw .top-in{display:flex;align-items:center;gap:18px}
   body.hw .top-row{flex:none}
   body.hw .top .ring{display:none}
   body.hw .top .line{margin-top:0;flex:1;justify-content:flex-end}
-  .hb-m{grid-row:1;grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .hb-m{grid-row:2;grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .hb-g{display:flex;flex-direction:column;min-height:0}
   .hb-list{flex:1;display:flex;flex-direction:column}
   .hb-row{flex:1 1 auto;max-height:104px}
-  .hb-b{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+  .hb-b{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
   .hb-tl{height:110px}
 }
 .hm-sec{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bg);padding:8px 0 10px;margin:-6px 0 2px}
@@ -420,9 +429,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.06-9"></script>
-<script src="autoreload.js?v=2026.12.06-9"></script>
-<script type="module" src="hub.js?v=2026.12.06-9"></script>
+<script src="ui/dlg.js?v=2026.12.06-10"></script>
+<script src="autoreload.js?v=2026.12.06-10"></script>
+<script type="module" src="hub.js?v=2026.12.06-10"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-9';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.06-9';
-import * as PIN from './pin.js?v=2026.12.06-9';
-import { setupClose } from './close.js?v=2026.12.06-9';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-9';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-9';
-import { setupHand } from './handatt.js?v=2026.12.06-9';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-9';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-9';
-import { setupMeal } from './meal.js?v=2026.12.06-9';
-import * as BD from './bday.js?v=2026.12.06-9';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-10';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-10';
+import * as PIN from './pin.js?v=2026.12.06-10';
+import { setupClose } from './close.js?v=2026.12.06-10';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-10';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-10';
+import { setupHand } from './handatt.js?v=2026.12.06-10';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-10';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-10';
+import { setupMeal } from './meal.js?v=2026.12.06-10';
+import * as BD from './bday.js?v=2026.12.06-10';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-9';
+const VER = '2026.12.06-10';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -974,7 +974,7 @@ function kpiHtml(v) {
   if (!v) return '<div class="card hb-k"><p class="note" style="margin:0">오늘 숫자를 읽는 중…</p></div>';
   const k = kpiOf(v), p = k.p, sg = x => x > 0 ? '+' + x : String(x);
   return '<div class="card hb-k"><div class="hb-kg">' +
-    '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
+    '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<em>' + p.pct + '% 완료 · 남은 ' + Math.max(0, p.total - p.doneU) + '실</em><i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
     '<button class="big" data-go="work" title="' + esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음') + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : k.ov.length ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') + '</em></button>' +
     '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '</b></button>' +
     '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + '</b></button>' +
@@ -1028,10 +1028,16 @@ function floorsOf(v) {
   const F = {}; rooms.forEach(x => { const r = String(x.room), f = r.slice(0, -2); if (!f) return; F[f] = F[f] || { f: +f, n: 0, d: 0, seen: {} }; if (F[f].seen[r]) return; F[f].seen[r] = 1; F[f].n++; if (done[r]) F[f].d++; });
   return Object.values(F).sort((a, b) => b.f - a.f);
 }
+// 층 칩 (12/6 소장님 채택): 31층~4층 모든 층을 한 판에 · 진행률만큼 진한 초록 (배정 없는 층은 회색 「-」) · 누르면 정비보고서 그 층
+const FLOOR_ALL = Array.from({ length: 28 }, (_, i) => 31 - i);
 function floorHtml(v) {
-  const F = floorsOf(v), col = q => q >= .85 ? 'ok' : q >= .5 ? 'mid' : q >= .25 ? 'wait' : 'bad';
-  return '<div class="card hb-f"><h2>층별 진행 <small>누르면 정비보고서</small></h2>' + (F.length ? '<a class="hb-fl" href="./jbr/" data-jbrwin="1">' +
-    F.map(x => { const q = x.n ? x.d / x.n : 0; return '<span class="' + col(q) + '" title="' + x.f + '층 ' + x.d + '/' + x.n + '실">' + x.f + 'F<small>' + Math.round(q * 100) + '%</small></span>'; }).join('') + '</a>'
+  const F = floorsOf(v), M = {}; F.forEach(x => { M[x.f] = x; });
+  const tot = F.reduce((t, x) => t + x.n, 0), dn = F.reduce((t, x) => t + x.d, 0);
+  return '<div class="card hb-f"><h2>층별 진행 <small>' + (tot ? '전체 ' + dn + '/' + tot + '실 · 누르면 정비보고서 그 층' : '누르면 정비보고서') + '</small></h2>' + (F.length ? '<div class="hb-fl">' +
+    FLOOR_ALL.map(f => { const x = M[f]; if (!x) return '<a class="no" href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '" title="' + f + '층 배정 없음">' + f + '<small>-</small></a>';
+      const q = x.n ? x.d / x.n : 0, lv = q >= 1 ? 5 : q >= .75 ? 4 : q >= .5 ? 3 : q >= .25 ? 2 : 1;
+      return '<a class="q' + lv + '" href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '" title="' + f + '층 ' + x.d + '/' + x.n + '실 완료">' + f + '<small>' + Math.round(q * 100) + '%</small></a>'; }).join('') + '</div>' +
+    '<div class="hb-fk"><span>진행</span><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i><i class="q5"></i><span>완료</span></div>'
     : '<p class="note" style="margin:0">오늘 배정이 올라오면 층마다 진행이 보여요.</p>') + '</div>';
 }
 function homeHtml() {
@@ -1054,7 +1060,7 @@ function homeHtml() {
       const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + badgeOf(t, v) + '<span class="hb-go">›</span>';
       return t.href ? '<a class="hb-row" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hb-row" data-go="' + t.go + '">' + inner + '</button>';
     }).join('') + '</div></section>'; }).join('');
-  return '<div class="hb"><div class="hb-l">' + kpiHtml(v) + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
+  return '<div class="hb">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
     '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? schedHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
 // 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
@@ -1162,6 +1168,15 @@ document.addEventListener('click', e => {
   { const jw = e.target.closest && e.target.closest('[data-jbrwin]');
     if (jw && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) {
       e.preventDefault();
+      const fl = jw.dataset.fl, feat = 'popup,left=0,top=0,width=' + (screen.availWidth || 1600) + ',height=' + (screen.availHeight || 900);
+      if (fl) {   // 12/6 층 칩: 정비보고서 창이 이미 열려 있으면 다시 읽지 않고 그 층만 보여 줌
+        const w = window.open('', 'jbr_window', feat);
+        if (!w) { location.href = jw.href; return; }
+        let open = false; try { open = /\/jbr\//.test(w.location.pathname); } catch (er) {}
+        if (open) w.postMessage({ jbrFl: +fl }, location.origin); else w.location.href = jw.href;
+        try { w.focus(); } catch (er) {}
+        return;
+      }
       const w = window.open(jw.href, 'jbr_window', 'popup,left=0,top=0,width=' + (screen.availWidth || 1600) + ',height=' + (screen.availHeight || 900));
       if (w) { try { w.focus(); } catch (er) {} } else location.href = jw.href;
       return;
