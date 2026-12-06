@@ -1014,9 +1014,9 @@ function schedHtml(v) {
   E.sort((a, b) => a.m - b.m);
   const S0 = 8 * 60, S1 = 20 * 60, pos = m => (Math.max(0, Math.min(1, (m - S0) / (S1 - S0))) * 100).toFixed(2) + '%', now = mOf(Date.now());
   let h = '<div class="card hb-s"><h2>오늘 일정 <small>우선정비 · 늦은퇴실 시각은 정비보고서에서 넣어요</small></h2><div class="hb-tl' + (E.length ? '' : ' e') + '"><i class="ax"></i>' +
-    [8, 10, 12, 14, 16, 18, 20].map((x, i, a) => '<span class="h' + (i === 0 ? ' f' : i === a.length - 1 ? ' l' : '') + '" style="left:' + pos(x * 60) + '">' + x + '시</span>').join('') +
+    [8, 10, 12, 14, 16, 18, 20].filter(x => !(now >= S0 && now <= S1 && Math.abs(now - x * 60) < 50)).map(x => '<span class="h' + (x === 8 ? ' f' : x === 20 ? ' l' : '') + '" style="left:' + pos(x * 60) + '">' + x + '시</span>').join('') +   // 12/6: 「지금」과 겹치는 시각 글자는 숨김
     E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
-    (now >= S0 && now <= S1 ? '<span class="now" style="left:' + pos(now) + '"><b>지금</b></span>' : '') + '</div>';
+    (now >= S0 && now <= S1 ? '<span class="now" style="left:' + pos(now) + '"><b>지금 ' + Math.floor(now / 60) + ':' + String(now % 60).padStart(2, '0') + '</b></span>' : '') + '</div>';
   if (!E.length) h += '<p class="note" style="margin:0">오늘 정해진 시각이 아직 없어요.</p>';
   return h + '</div>';
 }
