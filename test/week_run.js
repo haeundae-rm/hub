@@ -6,7 +6,7 @@
 //   ⑥ 보고서 슬라이드 · 발표 · PDF(인쇄 미리) ⑦ 허브 현장관리 카드 ⑧ 1000 · 1093 · 1288 · 1440 사진 + 슬라이드 사진
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') };
+const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm'), dirty: process.env.DIRTY || path.resolve(__dirname, '../../dirty') };   // dirty 없으면 /tmp/dirty 에 clone
 const BASE = 'https://haeundae-rm.github.io/';
 const XLSX_JS = process.env.XLSX_JS || '/tmp/xl/node_modules/xlsx/dist/xlsx.full.min.js';   // npm i xlsx@0.18.5 (cdnjs 와 같은 판)
 const XL = require(path.dirname(XLSX_JS) + '/../');
@@ -52,7 +52,7 @@ async function route(ctx) {
     if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     const rel = u.slice(BASE.length).split('?')[0].split('#')[0]; const [app, ...rest] = rel.split('/'); let f = rest.join('/') || 'index.html';
     if (f.endsWith('/')) f += 'index.html';
-    const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app] || '/nope', f);
+    const file = (app === 'rm' && f === 'app/store.js') || (app === 'dirty' && f === 'store.js') ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app] || '/nope', f);
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
     const ct = /\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json';
     return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
@@ -145,6 +145,9 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
   const n = await p.locator('#wk .wk-deck .sl').count();
   ok(n >= 9, '보고서 슬라이드 ' + n + '장');
+  await p.waitForSelector('#wk .wk-deck .bdimg img', { timeout: 30000 }).catch(() => {});
+  const bimg = await p.$$eval('#wk .wk-deck .bdimg img', L => L.map(x => [x.naturalWidth, x.naturalHeight]));
+  ok(bimg.length === 1 && bimg[0][0] === 2400 && Math.abs(bimg[0][0] / bimg[0][1] - 16 / 9) < 0.02, '도면 장 = 정비 지원 앱 출력 16:9 그림 그대로 ' + JSON.stringify(bimg));
   const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
   const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
   ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);

@@ -99,7 +99,7 @@ export function start(c) {
 window.addEventListener('jbr-newday', e => { TODAY = e.detail.t; if (ctx) redraw(); });
 
 function load() {
-  if (loaded === F) return; loaded = F; doc = null; prevDoc = undefined; ACTS = null; IMG = {};
+  if (loaded === F) return; loaded = F; doc = null; prevDoc = undefined; ACTS = null; IMG = {}; BOARD = {};
   const f = F;
   Promise.all([S.get('wk/' + f).catch(() => null), S.get('wk/' + addD(f, -7)).catch(() => null)]).then(([d, p]) => {
     if (f !== F) return;
@@ -202,8 +202,26 @@ async function loadActs() {
       const proc = tg.filter(r => M[r]).length;
       return { id: a.id, name: x.name || a.id, due: x.due || '', from: x.from || x.start || '', proc, target: tg.length, wk, M, rooms: tg, off: [...off] };
     }));
-    if (f === F) { ACTS = out; redraw(); }
+    if (f === F) { ACTS = out; redraw(); loadBoards(f); }
   } catch (e) { if (f === F) { ACTS = { err: (e && (e.code || e.message)) || String(e) }; redraw(); } }
+}
+// 도면 장 = 정비 지원 앱 「🖨 도면 출력 → ▭ 슬라이드 16:9」 그림 그대로 (12/6 소장님). 같은 사이트라 숨은 창으로 열어 그림만 받음
+let BOARD = {};   // 활동 id → PNG 글자(data:) · 'err' · 'wait'
+async function loadBoards(f) {
+  for (const a of ACTS || []) {
+    if (f !== F) return; if (BOARD[a.id] && BOARD[a.id] !== 'err') continue; BOARD[a.id] = 'wait';
+    BOARD[a.id] = await new Promise(res => {
+      const fr = document.createElement('iframe'); let n = 0;
+      fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:1400px;height:800px;border:0;visibility:hidden';
+      fr.src = '../../dirty/print.html?id=' + encodeURIComponent(a.id) + '&r=169';
+      const done = v => { clearInterval(t); fr.remove(); res(v); };
+      const t = setInterval(() => { n++;
+        try { const w = fr.contentWindow; if (w && w.__printed && w.cv) { const c = document.createElement('canvas'), k = 2400 / w.cv.width; c.width = 2400; c.height = Math.round(w.cv.height * k); c.getContext('2d').drawImage(w.cv, 0, 0, c.width, c.height); done(c.toDataURL('image/png')); return; } } catch (e) { done('err'); return; }
+        if (n > 120) done('err'); }, 250);
+      document.body.appendChild(fr);
+    });
+    if (f === F) redraw();
+  }
 }
 const tsOf = v => Number(v && v.toMillis ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : v instanceof Date ? v.getTime() : v) || 0;
 
@@ -455,7 +473,7 @@ const FOOT = () => F.replace(/-/g, '.') + ' (' + WD[dow(F)] + ') · 주간회의
 function slidesHtml() {
   if (!doc || !SL) return '';
   const W = week(), P0 = window.JBR && window.JBR.data && window.JBR.data();
-  return SL.deck({ F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
+  return SL.deck({ F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], board: id => BOARD[id], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
     shift: k => { const x = shiftSlide(k); return x ? x.h : ''; }, esc, md, addD, WD, dow, f1, f2, n0, wkLabel });
 }
 // 화면 밖에서 한 번 그려 크기를 맞춘 뒤의 글 (PDF · 발표용) — 업무 표 한 장 맞춤 · Shift Log 카드 꽉 차게
