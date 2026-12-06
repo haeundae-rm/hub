@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-18';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.06-18';
-import * as PIN from './pin.js?v=2026.12.06-18';
-import { setupClose } from './close.js?v=2026.12.06-18';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-18';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-18';
-import { setupHand } from './handatt.js?v=2026.12.06-18';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-18';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-18';
-import { setupMeal } from './meal.js?v=2026.12.06-18';
-import * as BD from './bday.js?v=2026.12.06-18';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-19';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-19';
+import * as PIN from './pin.js?v=2026.12.06-19';
+import { setupClose } from './close.js?v=2026.12.06-19';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-19';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-19';
+import { setupHand } from './handatt.js?v=2026.12.06-19';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-19';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-19';
+import { setupMeal } from './meal.js?v=2026.12.06-19';
+import * as BD from './bday.js?v=2026.12.06-19';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-18';
+const VER = '2026.12.06-19';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1039,7 +1039,7 @@ function schedHtml(v) {
   const S0 = 8 * 60, S1 = 20 * 60, pos = m => (Math.max(0, Math.min(1, (m - S0) / (S1 - S0))) * 100).toFixed(2) + '%', now = mOf(Date.now());
   let h = '<div class="card hb-s"><h2>오늘 일정 <small>우선정비 · 늦은퇴실 시각은 정비보고서에서 넣어요</small></h2><div class="hb-tl' + (E.length ? '' : ' e') + '"><i class="ax"></i>' +
     [8, 10, 12, 14, 16, 18, 20].filter(x => !(now >= S0 && now <= S1 && Math.abs(now - x * 60) < 50)).map(x => '<span class="h' + (x === 8 ? ' f' : x === 20 ? ' l' : '') + '" style="left:' + pos(x * 60) + '">' + x + '시</span>').join('') +   // 12/6: 「지금」과 겹치는 시각 글자는 숨김
-    E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
+    E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" data-p="' + parseFloat(pos(e.m)) + '" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
     (now >= S0 && now <= S1 ? '<span class="now" style="left:' + pos(now) + '"><b>지금 ' + Math.floor(now / 60) + ':' + String(now % 60).padStart(2, '0') + '</b></span>' : '') + '</div>';
   if (!E.length) h += '<p class="note" style="margin:0">오늘 정해진 시각이 아직 없어요.</p>';
   return h + '</div>';
@@ -1088,7 +1088,22 @@ function homeHtml() {
     '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? schedHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
 // 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
+// 12/6 소장님: 휴대폰(좁은 폭)에서 「오늘 일정」 꼬리표가 겹침 → 그린 뒤 실제 폭을 재서, 겹치면 다음 줄로 내리고 칸 밖으로 나가지 않게 (줄 수만큼 높이)
+function packTl() {
+  document.querySelectorAll('.hb-tl:not(.e)').forEach(tl => {
+    const W = tl.clientWidth, ends = [], L = Array.from(tl.querySelectorAll('.ev'));
+    if (!W || !L.length) return;
+    L.forEach(e => { e.style.transform = 'none'; e.style.left = '0px'; });
+    L.forEach(e => {
+      const w = e.offsetWidth, c = parseFloat(e.dataset.p) / 100 * W, x = Math.max(0, Math.min(W - w, c - w / 2));
+      let ln = ends.findIndex(end => x >= end + 6); if (ln < 0) { ln = ends.length; ends.push(0); }
+      ends[ln] = x + w; e.style.left = x + 'px'; e.style.top = (54 + ln * 22) + 'px';
+    });
+    tl.style.height = Math.max(76, 54 + ends.length * 22 + 6) + 'px';
+  });
+}
 function fitHome() {
+  packTl();
   const m = $('#main'), b = document.body; if (!m) return;
   const on = !!(admin && !route.sec && window.innerWidth >= 1100 && document.querySelector('.hb'));
   b.classList.toggle('hw', on);
@@ -1103,6 +1118,7 @@ function fitHome() {
   if (avail / z >= 700) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 아주 낮은 화면(0.72배로도 모자람)은 아래로 내려 봄
 }
 window.addEventListener('resize', () => fitHome());
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => packTl());   // 글꼴이 늦게 오면 꼬리표 폭이 바뀜
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
   const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
