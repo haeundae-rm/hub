@@ -21,6 +21,7 @@
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
 import * as K from '../rm/app/keys.js?v=2026.12.06-20';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.06-20';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
 import { setupNotice } from './notice.js?v=2026.12.06-20';
 import * as PIN from './pin.js?v=2026.12.06-20';
 import { setupClose } from './close.js?v=2026.12.06-20';
@@ -148,12 +149,13 @@ async function load(force) {
   const kc = await safe(S.get('meta/keys'));
   let ks = null;
   if (kc && !kc.__err && K.enabled(kc, d)) {
-    const [pl, ch, kk, kx, tmz, kr] = await Promise.all([safe(S.getQuery('days/' + d + '/plans', [])), safe(S.getQuery('days/' + d + '/changes', [])),
-      safe(S.getQuery('days/' + d + '/keys', [])), safe(S.getQuery('days/' + d + '/keychk', [])), safe(S.get('meta/teams')), safe(S.getQuery('days/' + d + '/keyret', []))]);
+    const [pl, ch, kk, kx, tmz, kr, jd] = await Promise.all([safe(S.getQuery('days/' + d + '/plans', [])), safe(S.getQuery('days/' + d + '/changes', [])),
+      safe(S.getQuery('days/' + d + '/keys', [])), safe(S.getQuery('days/' + d + '/keychk', [])), safe(S.get('meta/teams')), safe(S.getQuery('days/' + d + '/keyret', [])), safe(S.get('jbr/' + d))]);
     if (Array.isArray(kk)) {
       const P = {}; (Array.isArray(pl) ? pl : []).forEach(x => { P[x.id] = (x.data && x.data.rooms) || []; });
       const C = Array.isArray(ch) ? ch : [];
       ks = K.summary({ keys: kk, chk: Array.isArray(kx) ? kx : [], ret: Array.isArray(kr) ? kr : [], mf: K.maidFloors(P, C), mr: K.maidRooms ? K.maidRooms(P, C) : null, recs: Array.isArray(recs) ? recs : null, mate: (tmz && !tmz.__err && tmz.mate) || {} });
+      ks = KS.dropSkipped(ks, KS.skipNames(jd), recs);   // 12/6: 노쇼 · 지금 배정 0개인 분은 키 서명 누락에서 뺌 (정비보고서 앱 jbr/{오늘} 1건 더 읽음)
     }
   }
   const ls = null, [lt, fb, fl] = await Promise.all([safe(S.getQuery('lost', [['date', '==', d]])), safe(S.get('meta/bday_fn')), safe(S.get('meta/lost_fn'))]);   // + 11/25 서버 함수 실행 기록 (문제일 때만 표시)   // 🧳 습득물: 오늘 접수 (11/25: 서버 처리 대기 수는 허브에 안 띄움 — 대장 '처리 대기' 탭에서)
