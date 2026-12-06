@@ -1927,7 +1927,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.gk != null) { const g = R().groups[+t.dataset.gk]; gEdit = { k: +t.dataset.gk, name: g.name, time: g.time, txt: compress(g.rooms) }; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r)).filter(i => i >= 0)); selG = true; draw(); return; }
   if (t.dataset.gnew) { gEdit = { k: -1, name: '', time: '', txt: sel.size ? compress([...sel].map(i => P.rooms[i])) : '' }; draw(); return; }
   if (t.dataset.gsel) { gEdit.name = $('#gname').value; gEdit.time = $('#gtime').value; const cur0 = parseRooms($('#grooms').value).map(i => P.rooms[i]); gEdit.txt = compress(cur0.concat([...sel].map(i => P.rooms[i]))); draw(); return; }
-  if (t.dataset.gcancel) { gEdit = null; draw(); return; }
+  if (t.dataset.gcancel) { gEdit = null; if (selG) { sel = new Set(); selG = false; } draw(); return; }   // 12/6 소장님: 단체를 닫아도 그 방들이 골라진 채(남색 테두리)로 남아 「메모 표시」처럼 보였음 → 닫으면 고르기 풀기
   if (t.dataset.gmerge) { const d = R(), L = t.dataset.gmerge.split(',').map(Number).filter(k => d.groups[k]); if (L.length < 2) return;
     const n = new Set([].concat(...L.map(k => d.groups[k].rooms))).size;
     if (!(await UI.ask('「' + d.groups[L[0]].name + '」 ' + L.length + '개를 하나로 합칠까요?\n\n' + L.map(k => '· ' + d.groups[k].name + ' ' + (d.groups[k].time || '시간 없음') + ' · ' + d.groups[k].rooms.length + '실').join('\n') + '\n→ 겹치는 방을 빼고 ' + n + '실 (이름 · 시간은 첫째 것)\n· 변경 기록에 남아요'))) return;
