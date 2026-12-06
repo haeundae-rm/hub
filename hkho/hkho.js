@@ -128,7 +128,7 @@ function noticeCard() {
     (ro() ? '' : '<button class="btn sm noprint" data-nadd="1" style="margin-left:auto">+ 공지</button>') + '</h3>';
   h += act.length ? '<div class="nl">' + act.map(n => '<div class="ni">' + (ro() ? '' : '<button class="ed" data-ned="' + esc(n.id) + '">고치기</button>') +
     '<span class="t">' + esc(n.title) + '</span><span class="p">' + md(n.from) + (n.to && n.to !== n.from ? ' ~ ' + md(n.to) : '') + '</span>' +
-    (n.body ? '<div class="d">' + roomify(n.body).replace(/\n/g, '<br>') + '</div>' : '') + '</div>').join('') + '</div>' : '<div class="empty">오늘 해당하는 공지가 없어요.</div>';
+    (n.body ? '<div class="d">' + roomify(n.body).replace(/\n/g, '<br>') + '</div>' : '') + '</div>').join('') + '</div>' : '<div class="empty ds-empty">오늘 해당하는 공지가 없어요.</div>';
   if (ui.note) {
     const n = ui.note;
     h += '<div class="nform"><input data-nf="title" value="' + esc(n.title) + '" placeholder="제목 (예: 2911호 난방 수리)">' +
@@ -155,7 +155,7 @@ function shiftCard(sh, label, pill, c) {
     const cr = carried();
     if (cr.length) h += '<div class="carry"><div class="k">↪ 이어받은 일 ' + cr.length + '</div>' + cr.map(o => itemHtml(o.x, o.d, o.sh, true)).join('') + '</div>';
   }
-  h += '<div class="list">' + (L.length ? L.map(x => itemHtml(x, D, sh, false)).join('') : '<div class="empty">아직 적은 인계가 없어요.</div>') + '</div>';
+  h += '<div class="list">' + (L.length ? L.map(x => itemHtml(x, D, sh, false)).join('') : '<div class="empty ds-empty">아직 적은 인계가 없어요.</div>') + '</div>';
   if (!ro()) h += '<div class="add"><input data-add="' + sh + '" placeholder="+ 인계 사항 적기 (Enter)' + (sh === 'day' ? ' · 호실 번호는 자동으로 표시돼요' : '') + '"></div>' +
     '<div class="quick">' + QUICK[sh].map(q => '<span data-q="' + sh + '" data-v="' + esc(q) + '">' + esc(q) + '</span>').join('') + '</div>';
   return h + '</div>';

@@ -122,7 +122,7 @@ function learnHtml() {
   let h = '<details class="aiset"><summary>🧠 AI가 배운 것 <small>' + it.filter(x => off.indexOf(lkey(x)) < 0).length + '개' + (L.week ? ' · ' + Number(L.week.slice(5, 7)) + '/' + Number(L.week.slice(8)) + ' 주' : '') + '</small></summary>' +
     '<p class="note">매주 월요일 관리자가 처음 열 때 지난 4주 점검에서 <b>AI 문구를 같은 식으로 2번 이상 고친 것</b>을 모아 판독 때 같이 알려 줘요. 이상한 건 ✕ 로 빼세요.<br>점검자분들이 틀린 AI 문구를 <b>지우고 맞게 고쳐 적어야</b> 배워요.</p>';
   if (V.learnErr) h += '<p class="err">' + esc(V.learnErr) + '</p>';
-  if (!it.length) h += '<p class="note">아직 배운 게 없어요' + (L.docs != null ? ' (지난 4주 점검 ' + L.docs + '건)' : '') + '.</p>';
+  if (!it.length) h += '<p class="note ds-empty">아직 배운 게 없어요' + (L.docs != null ? ' (지난 4주 점검 ' + L.docs + '건)' : '') + '.</p>';
   h += it.map(x => { const k = lkey(x), o = off.indexOf(k) >= 0;
     return '<div class="lrn' + (o ? ' off' : '') + '"><span><s>' + esc(x.a) + '</s> → <b>' + esc(x.t) + '</b> <small>' + x.n + '번</small></span>' +
       '<button class="ref" data-a="lrn" data-v="' + esc(k) + '">' + (o ? '되살리기' : '✕ 빼기') + '</button></div>'; }).join('');
@@ -186,7 +186,7 @@ function homeHtml() {
   const nF = L.reduce((s, x) => s + (x.n || 0), 0);
   h += '<div class="card"><h2>점검 ' + L.length + '실 <small>지적 ' + nF + '건 · 재정비 ' + L.filter(x => x.close === '재정비').length + '</small></h2>';
   if (!V.list) h += '<p class="note" style="margin:0">읽는 중…</p>';
-  else if (!L.length) h += '<p class="note" style="margin:0">아직 없어요.</p>';
+  else if (!L.length) h += '<p class="note ds-empty" style="margin:0">아직 없어요.</p>';
   h += L.map(x => '<button class="row' + (x.state === '재정비 대기' ? ' wait' : '') + '" data-a="open" data-v="' + esc(x.id) + '"><span class="rm">' + esc(x.room) + '</span><span class="rt"><b>' + esc(x.maid || '정비자 모름') + '</b><small>' + (x.n ? '지적 ' + x.n + '건' : '이상 없음') + ' · ' + esc(x.by || '') + ' · ' + hm(x.clientAt) + '</small></span><span class="st' + (x.state === '재정비 대기' ? ' w' : '') + '">' + esc(x.close === '재정비' ? x.state : x.n ? '수정완료' : '이상 없음') + '</span></button>').join('');
   h += '</div>';
   if (acct.admin) h += '<details class="aiset"><summary>⚙ AI 판독 설정 (관리자)</summary><div class="f"><label>모델</label><input id="aimodel" placeholder="비우면 자동 (gemini-3.5-flash → 2.5)" value="' + esc(V.aicfg.model || '') + '"></div>' +

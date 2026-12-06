@@ -316,7 +316,7 @@ export function setupClosing(c) {
       stray.map(x => '<li><div><span class="cs-tag" style="--tc:' + (TCOL[x.it.type] || '#4B5563') + '">' + esc(x.it.type || '기타') + '</span> <b>' + esc(x.it.name || '') + '</b> <small>' + esc(partOf(x.it)) + ' · ' + esc(md(kstDay(x.it.at))) + ' 적음</small><br>' + esc(x.it.text || '') +
         (x.dup ? '<br><em>⚠ ' + esc(ymLabel(M)) + '에 비슷한 글이 이미 있어요: ' + esc(x.dup.text || '') + ' → 같은 건이면 옮기지 말고 ' + esc(ymLabel(ymAdd(M, 1))) + ' 쪽을 지워 주세요</em>' : '') + '</div>' +
         '<button class="ref" data-cs="moveym" data-id="' + esc(x.it.id) + '">' + esc(ymLabel(M)) + '로 옮기기</button></li>').join('') + '</ul></div>';
-    h += shown.length ? '<ul class="cs-list">' + shown.map((r, i) => partHead(shown, i) + rowHtml(r)).join('') + '</ul>' : '<p class="note">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
+    h += shown.length ? '<ul class="cs-list">' + shown.map((r, i) => partHead(shown, i) + rowHtml(r)).join('') + '</ul>' : '<p class="note ds-empty">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
     // 근속 도래
     const ten = tenureDue(tenPeople(st.staff, st.lp), M, st.tenDone);
     if (ten.length) {

@@ -164,7 +164,7 @@ function mainHtml() {
   h += '<div class="card"><h2>바꾼 기록 <small>지우기 없음 · 처음 기록도 남음</small></h2>' + (ch.length ? '<div class="hist">' + ch.map(k => {
     const L = hist[k], f = L[0];
     return '<div><b>' + f.floor + '층 ' + esc(f.maid) + '</b>' + L.map(d => '<span>' + hm(tOf(d)) + ' ' + esc(K.KEY_LABEL[d.key] || d.key) + (d.reason ? ' (' + esc(d.reason) + ')' : '') + (d.by === '관리자' ? ' · ' + esc(d.who || '관리자') + ' 고침' : '') + '</span>').join(' → ') + '</div>';
-  }).join('') + '</div>' : '<p class="note" style="margin:0">없어요.</p>') + '</div>';
+  }).join('') + '</div>' : '<p class="note ds-empty" style="margin:0">바꾼 기록이 없어요.</p>') + '</div>';
   // 설정 (소장 · 부소장)
   if (role.k === 'boss') h += cfgEdit ? cfgHtml() : '<div class="card"><h2>설정 <small>소장 · 부소장</small></h2><p class="note" style="margin:0 0 10px">시작 날짜 · 켜기/끄기 · 마지막 객실 완료 때 나오는 안내 문구</p><button class="big sec" data-cfg="1">설정 열기</button></div>';
   h += '<div class="card" style="text-align:center"><button class="chip" data-print="1">🖨 A4 인쇄 (종이 대장 모양)</button> <button class="chip" data-logout="1">로그아웃</button></div>';

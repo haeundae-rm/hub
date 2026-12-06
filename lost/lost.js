@@ -207,7 +207,7 @@ function findResHtml() {
   const rows = L => L.slice(0, N).map(x => rowHtml(x, true)).join('') + (L.length > N ? '<button class="chip" data-fmore="1" style="width:100%;margin-top:8px">더 보기 (' + (L.length - N) + '건 더)</button>' : '');
   const likeRows = (L, ai) => L.map(y => '<div class="likewhy">' + (ai ? '🤖 ' : '≈ ') + esc(y.why || '비슷함') + '</div>' + rowHtml(y.x, true)).join('');
   let h = '<div class="card"><h2>' + (R.empty ? '이 기간 습득물 ' : '찾은 것 ') + R.hit.length + '건<small>' + (F.st === 'open' ? '보관 중만' : F.st === 'done' ? '조치 완료만' : '') + '</small></h2>' +
-    (R.hit.length ? rows(R.hit) : '<p class="note">' + (R.empty ? '이 기간에 습득물이 없어요.' : '똑같은 말로 적힌 물건은 없어요.' + (words ? ' 아래 「비슷한 물건」을 보세요.' : ' 호실 · 기간을 바꿔 보세요.')) + '</p>') + '</div>';
+    (R.hit.length ? rows(R.hit) : '<p class="note ds-empty">' + (R.empty ? '이 기간에 습득물이 없어요.' : '똑같은 말로 적힌 물건은 없어요.' + (words ? ' 아래 「비슷한 물건」을 보세요.' : ' 호실 · 기간을 바꿔 보세요.')) + '</p>') + '</div>';
   if (R.empty) return h + '<p class="note" style="text-align:center">위에 물건 이름이나 호실을 적으면 찾아 줘요.</p>';
   if (!words) return h;
   const A = F.ai && F.ai.key === aiKey() ? F.ai : null;
@@ -294,7 +294,7 @@ function draw() {
       '<div class="datebar"><button class="ds-nav" data-d="-1" aria-label="전날">‹</button><button class="d" data-cal="1" title="눌러서 날짜 고르기"><b>' + md(date) + (date === today ? ' 오늘' : '') + ' <span class="cv">📅' + (cal ? '▲' : '▼') + '</span></b><small>' + L.length + '건 · 확인 ' + L.filter(x => x.chk).length + ' · 조치 완료 ' + L.filter(isDone).length + '</small></button>' +
       '<button class="ds-nav" data-d="1" aria-label="다음 날"' + (date >= today ? ' disabled' : '') + '>›</button></div>' + (cal ? calHtml() : '') + '</div>' +
       '<div class="card"><h2>습득물 ' + L.length + '건 <small><button class="add" data-add="1">+ 수기 기재</button></small></h2>' +
-      (busy ? '<p class="note">읽는 중…</p>' : L.length ? L.map(x => rowHtml(x, false)).join('') : '<p class="note">이날 접수된 습득물이 없어요. 앱을 안 쓴 접수는 [+ 수기 기재]로 적어 주세요.</p>') + '</div>' +
+      (busy ? '<p class="note">읽는 중…</p>' : L.length ? L.map(x => rowHtml(x, false)).join('') : '<p class="note ds-empty">이날 접수된 습득물이 없어요. 앱을 안 쓴 접수는 [+ 수기 기재]로 적어 주세요.</p>') + '</div>' +
       '<div class="card"><div class="g3 tools"><button class="big sec" data-xls="1">📥 ' + Number(date.slice(5, 7)) + '월 엑셀</button><label class="big sec">📤 대장 옮기기<input type="file" id="impf" accept=".xlsx" hidden></label><button class="big sec" data-ref="1">↻ 새로</button></div>' +
       '<p class="note">메이드가 정비 레포트 🧳 습득물로 접수하면 여기에 저절로 들어와요. 실물을 받으면 [확인], 처리하면 줄을 눌러 조치를 골라 주세요 (조치일은 자동).</p></div>';
   } else if (tab === 'find') {
@@ -302,9 +302,9 @@ function draw() {
   } else if (tab === 'val') {
     const open = V.filter(x => !isDone(x)).length;
     h += '<div class="card"><h2>귀중품 모아보기 · ' + Number(date.slice(5, 7)) + '월 <small>보관 중 ' + open + ' · 조치 완료 ' + (V.length - open) + '</small></h2>' +
-      (V.length ? V.map(x => rowHtml(x, true)).join('') : '<p class="note">이 달 귀중품이 없어요.</p>') + '</div>';
+      (V.length ? V.map(x => rowHtml(x, true)).join('') : '<p class="note ds-empty">이 달 귀중품이 없어요.</p>') + '</div>';
   } else {
-    const sec = (t, sub, L, extra) => '<div class="card"><h2>' + t + ' ' + L.length + '건<small>' + sub + '</small></h2>' + (L.length ? L.map(x => rowHtml(x, true)).join('') + (extra || '') : '<p class="note">없어요 ✓</p>') + '</div>';
+    const sec = (t, sub, L, extra) => '<div class="card"><h2>' + t + ' ' + L.length + '건<small>' + sub + '</small></h2>' + (L.length ? L.map(x => rowHtml(x, true)).join('') + (extra || '') : '<p class="note ds-empty">없어요 ✓</p>') + '</div>';
     h += sec('🚨 경찰 인계 대기', '귀중품 · 카드 · 신분증 — 찾아가지 않으면 경찰 인계', T.police) +
       sec('📞 사전 연락 필요', '외투 · 명품 옷 · 고가 — 연락하면 줄을 눌러 [고객 연락]', T.call) +
       sec('🗑 폐기 대상', '일반 물품 30일 지남', T.dispose, '<button class="big" data-dispose="1" style="margin-top:10px"' + (busy ? ' disabled' : '') + '>모두 폐기 처리</button>') +
