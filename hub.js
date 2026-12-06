@@ -974,7 +974,7 @@ function kpiHtml(v) {
   if (!v) return '<div class="card hb-k"><p class="note" style="margin:0">오늘 숫자를 읽는 중…</p></div>';
   const k = kpiOf(v), p = k.p, sg = x => x > 0 ? '+' + x : String(x);
   return '<div class="card hb-k"><div class="hb-kg">' +
-    '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
+    '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<em>' + p.pct + '% 완료 · 남은 ' + Math.max(0, p.total - p.doneU) + '실</em><i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
     '<button class="big" data-go="work" title="' + esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음') + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : k.ov.length ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') + '</em></button>' +
     '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '</b></button>' +
     '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + '</b></button>' +
@@ -1028,10 +1028,16 @@ function floorsOf(v) {
   const F = {}; rooms.forEach(x => { const r = String(x.room), f = r.slice(0, -2); if (!f) return; F[f] = F[f] || { f: +f, n: 0, d: 0, seen: {} }; if (F[f].seen[r]) return; F[f].seen[r] = 1; F[f].n++; if (done[r]) F[f].d++; });
   return Object.values(F).sort((a, b) => b.f - a.f);
 }
+// 층 칩 (시안): 31층~4층 모든 층을 한 판에 · 진행률만큼 진한 초록 (배정 없는 층은 회색 「-」) · 누르면 정비보고서 그 층
+const FLOOR_ALL = Array.from({ length: 28 }, (_, i) => 31 - i);
 function floorHtml(v) {
-  const F = floorsOf(v), col = q => q >= .85 ? 'ok' : q >= .5 ? 'mid' : q >= .25 ? 'wait' : 'bad';
-  return '<div class="card hb-f"><h2>층별 진행 <small>누르면 정비보고서</small></h2>' + (F.length ? '<a class="hb-fl" href="./jbr/" data-jbrwin="1">' +
-    F.map(x => { const q = x.n ? x.d / x.n : 0; return '<span class="' + col(q) + '" title="' + x.f + '층 ' + x.d + '/' + x.n + '실">' + x.f + 'F<small>' + Math.round(q * 100) + '%</small></span>'; }).join('') + '</a>'
+  const F = floorsOf(v), M = {}; F.forEach(x => { M[x.f] = x; });
+  const tot = F.reduce((t, x) => t + x.n, 0), dn = F.reduce((t, x) => t + x.d, 0);
+  return '<div class="card hb-f"><h2>층별 진행 <small>' + (tot ? '전체 ' + dn + '/' + tot + '실 · 누르면 정비보고서 그 층' : '누르면 정비보고서') + '</small></h2>' + (F.length ? '<div class="hb-fl">' +
+    FLOOR_ALL.map(f => { const x = M[f]; if (!x) return '<a class="no" href="./jbr/?fl=' + f + '" data-jbrwin="1" title="' + f + '층 배정 없음">' + f + '<small>-</small></a>';
+      const q = x.n ? x.d / x.n : 0, lv = q >= 1 ? 5 : q >= .75 ? 4 : q >= .5 ? 3 : q >= .25 ? 2 : 1;
+      return '<a class="q' + lv + '" href="./jbr/?fl=' + f + '" data-jbrwin="1" title="' + f + '층 ' + x.d + '/' + x.n + '실 완료">' + f + '<small>' + Math.round(q * 100) + '%</small></a>'; }).join('') + '</div>' +
+    '<div class="hb-fk"><span>진행</span><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i><i class="q5"></i><span>완료</span></div>'
     : '<p class="note" style="margin:0">오늘 배정이 올라오면 층마다 진행이 보여요.</p>') + '</div>';
 }
 function homeHtml() {
@@ -1054,7 +1060,7 @@ function homeHtml() {
       const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + badgeOf(t, v) + '<span class="hb-go">›</span>';
       return t.href ? '<a class="hb-row" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hb-row" data-go="' + t.go + '">' + inner + '</button>';
     }).join('') + '</div></section>'; }).join('');
-  return '<div class="hb"><div class="hb-l">' + kpiHtml(v) + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
+  return '<div class="hb">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
     '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? schedHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
 // 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
