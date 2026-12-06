@@ -107,7 +107,7 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
 
   // ③ 업무 이월
   const curT = await p.$$eval('#wk .wk-two > div:first-child [data-f^="t.cur.hk."]', L => L.map(x => x.value));
-  ok(curT.length === 8 && curT[0] === '공통 업무' && curT.includes('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)'), '첫 주 금주 = 12/4 보고의 차주 전부 (HK ' + curT.length + '개)');
+  ok(curT.length === 8 && curT[0] === '' && (await p.inputValue('[data-f="tp.cur.hk.0"]')) === '공통 업무' && curT.includes('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)'), '첫 주 금주 = 12/4 보고의 차주 전부 (HK ' + curT.length + '개)');
   const nxt0 = await p.$$eval('[data-f^="t.next.hk."]', L => L.map(x => x.value));
   ok(nxt0.length === 2 && nxt0[1].includes('12월 2주차'), '매주 항목은 차주에 저절로 · 「12월 1주차」 → 「12월 2주차」 ' + nxt0[1]);
   await p.click('[data-w="st"][data-k="hk"][data-i="2"][data-s="cont"]'); await sleep(200);
@@ -145,8 +145,9 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
   const n = await p.locator('#wk .wk-deck .sl').count();
   ok(n >= 9, '보고서 슬라이드 ' + n + '장');
-  const titles = await p.$$eval('#wk .wk-deck .sl h1, #wk .wk-deck .sl .ct', L => L.map(x => x.innerText));
-  ok(titles.indexOf('이번 주 핵심 요약') > titles.findIndex(x => /Shift Log/.test(x)), '핵심 요약은 뒤쪽 (소장님 12/6)');
+  const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
+  const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
+  ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);
   ok((await txt(p, '#wk .wk-deck')).includes('객실 동절기 난방 점검'), '새 차주 항목이 보고서 표에');
   // 슬라이드 사진 (1280×720 원래 크기)
   await p.setViewportSize({ width: 1320, height: 800 }); await p.addStyleTag({ content: '#wk .wk-deck.shot{--k:1!important}' }); await p.evaluate(() => document.querySelector('#wk .wk-deck').classList.add('shot')); await sleep(400);
@@ -175,7 +176,7 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
     ok(sub.split('\n').length === 6 && /3층 채광창 유리 세정/.test(sub) && (await q.locator('[data-w="st"][data-k="pa"][data-i="0"].on').count()) === 1, '저장된 첫 주에 빠진 미화 줄 채움 (완료 표시 · 메모는 그대로) ' + sub.split('\n').length + '줄');
     ok((await q.$$eval('[data-f^="t.cur.pa."]', L => L.map(x => x.value))).includes('복도 정비') && (await q.click('[data-w="part"][data-p="hk"]'), await sleep(200), await q.$$eval('[data-f^="t.cur.hk."]', L => L.length)) === 8, '빠진 항목(복도 정비 · HK 활동 등)도 채움');
     const s2 = await q.evaluate(async () => { const S = await import('https://haeundae-rm.github.io/rm/app/store.js'); await new Promise(r => setTimeout(r, 1500)); return S.get('wk/2026-12-11'); });
-    ok(s2 && s2.sum.seed === 2 && s2.note === '메모' && s2.sum.good[0].t === '가', '한 번 채운 뒤 표시(seed 2) 저장 · 적어 둔 내용 그대로');
+    ok(s2 && s2.sum.seed === 3 && s2.note === '메모' && s2.sum.good[0].t === '가', '한 번 채운 뒤 표시(seed 3) 저장 · 적어 둔 내용 그대로');
     // ⑥-3 글 점검 · Claude 검수 (12/6 소장님 선택)
     await q.locator('[data-f="t.cur.hk.1"]').fill('12월 1주차 객실 인스팩션 활동'); await q.locator('[data-f="sub.cur.hk.1"]').fill('신규 룸메이드  정비 객실 전수 인스펙션.\n몇일 안에 피드백'); await sleep(200);
     await q.click('[data-w="chk"]'); await sleep(300);

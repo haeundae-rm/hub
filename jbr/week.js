@@ -8,6 +8,8 @@
 //   보고서 = 16:9 슬라이드(1280×720, 리디자인 디자인 규칙: 남색 0B2A4A · 금색 B8894A · 청록 145C72 · 맑은 고딕) → 발표 화면 · PDF(인쇄 → PDF로 저장)
 //   저장: wk/{F} = 그 주 문서 하나 · wk_img/{id} = 사진 한 장(긴 변 1600px JPEG, 원본 비율) · meta/wk_kw = Shift Log 분류 단어 추가 (규칙 v38)
 import * as S from '../../rm/app/store.js';
+let SL = null;   // 📊 슬라이드 모양 (weekslides.js — 기존 PPT 수치 그대로, 12/6)
+import('./weekslides.js' + new URL(import.meta.url).search).then(m => { SL = m; const st = document.createElement('style'); st.textContent = m.CSS; document.head.appendChild(st); if (window.WEEK) window.WEEK.redraw(); }).catch(e => console.warn(e));
 let CK = null;   // ✍ 글 점검 · Claude 검수용 글 (12/6, weekcheck.js) — 이 파일과 같은 ?v= 로 불러서 새 버전이 바로 들어가게
 import('./weekcheck.js' + new URL(import.meta.url).search).then(m => { CK = m; }).catch(e => console.warn(e));
 
@@ -39,33 +41,33 @@ const PART_NM = Object.fromEntries(PARTS.map(p => [p[0], p[2]]));
 // 12/4 보고서의 「차주」 칸 (원본 PPT 표 그대로, 12/6 소장님 지적으로 빠진 줄 채움) — 첫 주(12/11 보고)의 금주로 들어감. 그 뒤로는 앱에 저장된 지난주 차주가 이어짐
 const FIRST_F = '2026-12-11';
 const FIRST_PREV = { n: 1656, work: 190, avg: 236.6 };   // 12/4 보고(11/27~12/3) 7일 합계 · 근무 합 (인수인계: 일평균 236.6 · 인당 8.72) — 전주 대비 분모
-const it = (t, sub, fix) => ({ id: uid(), t, sub: sub || [], fix: !!fix, st: '', memo: '' });
+const it = (t, sub, fix, topic) => Object.assign({ id: uid(), t, sub: sub || [], fix: !!fix, st: '', memo: '' }, topic ? { topic } : {});   // topic = 보고서 표의 「업무 · 주제」 칸 (12/6 PPT 그대로)
 function seedFirst() {
   return {
     hk: [
-      Object.assign(it('공통 업무', ['고객 요청 오더 처리', '객실 대여 물품 회수', '오염·훼손 린넨, VIP·특화 린넨 별도 수거', '린넨 수거 : 월·금(고층부), 수·일(저층부)', '일일 로테이션 창고 및 일상관리(야간조)'], 1), { memo: '로테이션 기반 린넨 회수 체계 상시 운영' }),
-      it('12월 1주차 객실 인스펙션 활동', ['신규 룸메이드 정비 객실 전수 인스펙션', '정비 눈높이 고도화 (피드백 및 정비 기준 지속 안내)'], 1),
-      it('창고 2차 정리정돈 (12월 6일까지 완료 목표)', []),
-      it('객실 식탁 노후도 조사 (2차)', ['노후 수준 재선별 (훼손 범위 70% 이상 = 훼손도 높음)']),
-      it('주방 수전 백화 제거 (SR100 약품 양생)', []),
-      it('전 객실 에어컨 필터 청소 (재가동 전까지 상태 유지)', []),
-      it('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)', []),
-      it('유실물 관리 강화', ['선제 처리 대상 확대 (브랜드 의류·외투 등)', '매주 화·금 선제적 유실물 처리 (정기 관리)'])],
+      Object.assign(it('', ['고객 요청 오더 처리 / 객실 대여 물품 회수', '오염·훼손 린넨, VIP·특화 린넨 별도 수거', '린넨 수거 : 월·금(고층부), 수·일(저층부)', '일일 로테이션 창고 및 일상관리(야간조)'], 1, '공통 업무'), { memo: '로테이션 기반 린넨 회수 체계 상시 운영' }),
+      it('12월 1주차 객실 인스펙션 활동', ['신규 룸메이드 정비 객실 전수 인스펙션', '정비 눈높이 고도화 (피드백 및 정비 기준 지속 안내)'], 1, '인스펙션'),
+      it('창고 2차 정리정돈 (12월 6일까지 완료 목표)', [], 0, '활동'),
+      it('객실 식탁 노후도 조사 (2차)', ['노후 수준 재선별 (훼손 범위 70% 이상 = 훼손도 높음)'], 0, '활동'),
+      it('주방 수전 백화 제거 (SR100 약품 양생)', [], 0, '활동'),
+      it('전 객실 에어컨 필터 청소 (재가동 전까지 상태 유지)', [], 0, '활동'),
+      it('뮤직룸 갈색 소파 클리닝·코팅 (월 1회 정기 관리)', [], 0, '활동'),
+      it('유실물 관리 강화', ['선제 처리 대상 확대 (브랜드 의류·외투 등)', '매주 화·금 선제적 유실물 처리 (정기 관리)'], 0, '프로세스 강화')],
     rm: [
-      it('12월 1주차 테마정비', ['싱크대 배관 오염 제거 (락스)', '배수구 트렌치 물때 세척', '(신규) 천장 풀자국 제거']),
-      it('비데 분리 및 세척 활동 (12월)', []),
-      it('룸메이드 사전 고충 청취제 시행', ['룸메이드 고충 개선 (12월 10일까지)']),
-      it('외주(외국인) 정비보조 계약 종료', ['11월 30일부 전원 계약 종료', '12월 1일 이후 전원 내국인으로 전환']),
-      it('룸메이드 세미나', ['겨울 성수기 대비 객실 관리 구역 안내', '시즌성 머리카락(정전기)·먼지 관리', '롤테이프 침구류 사용 영상 전파']),
-      it('동절기 룸메이드 스트레칭 강화', ['정례회의 시 상시 진행'], 1),
-      it('룸메이드 코칭 점검', ['객실 입장 프로세스', '1분 자가 인스펙션', '룸메이드 청소 시연 및 공정 점검'], 1)],
+      it('12월 1주차 테마정비', ['싱크대 배관 오염 제거 (락스) / 배수구 트렌치 물때 세척', '(신규) 천장 풀자국 제거'], 0, '테마 정비'),
+      it('비데 분리 및 세척 활동 (12월)', [], 0, '활동'),
+      it('룸메이드 사전 고충 청취제 시행', ['룸메이드 고충 개선 (12월 10일까지)'], 0, '활동'),
+      it('외주(외국인) 정비보조 계약 종료', ['11월 30일부 전원 계약 종료', '12월 1일 이후 전원 내국인으로 전환'], 0, '운영'),
+      it('룸메이드 세미나', ['겨울 성수기 대비 객실 관리 구역 안내', '시즌성 머리카락(정전기)·먼지 관리', '롤테이프 침구류 사용 영상 전파'], 0, '세미나'),
+      it('동절기 룸메이드 스트레칭 강화', ['정례회의 시 상시 진행'], 1, '점검'),
+      it('룸메이드 코칭 점검', ['객실 입장 프로세스 / 1분 자가 인스펙션', '룸메이드 청소 시연 및 공정 점검'], 1, '코칭 점검')],
     pa: [
-      it('업무사항', ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비', '공용화장실 칸막이 벽면 얼룩·먼지 제거', '고객·직원 엘리베이터 레일 틈새 이물질 제거', '32층 화장실 / 2층 블루시걸 화장실 바닥 돌돌이 작업', '3층 채광창 유리 세정']),
-      it('복도 정비', ['객실 복도 25층~21층 샴푸', '고객 엘리베이터 홀 배연창 정비', '고객 엘리베이터 홀 벽면 얼룩 제거', '카펫 부분 샴푸'])],
+      it('업무사항', ['배수로 정비', '비상계단 및 상부 창틀 방충망 정비', '공용화장실 칸막이 벽면 얼룩·먼지 제거', '고객·직원 엘리베이터 레일 틈새 이물질 제거', '32층 화장실 / 2층 블루시걸 화장실 바닥 돌돌이 작업', '3층 채광창 유리 세정'], 0),
+      it('복도 정비', ['객실 복도 25층~21층 샴푸', '고객 엘리베이터 홀 배연창 정비', '고객 엘리베이터 홀 벽면 얼룩 제거', '카펫 부분 샴푸'], 0)],
     sn: [
-      it('파우더 룸', ['선풍기 분리 및 날개 세척', '파우더룸 하부장 내부 먼지·머리카락 제거', '사우나 화장실 벽면 곰팡이 제거', '시스템 에어컨 필터 정비']),
-      it('탕', ['입식·좌식 샤워대 칸막이면 세정', '샤워기 헤드·호스 물때 제거', '침탕 벽면 물때 제거', '좌식 의자·바가지 락스 세정']),
-      it('기타', ['신규 캐셔 업무 모니터링 (지속)'])]
+      it('파우더 룸', ['선풍기 분리 및 날개 세척', '파우더룸 하부장 내부 먼지·머리카락 제거', '사우나 화장실 벽면 곰팡이 제거', '시스템 에어컨 필터 정비'], 0),
+      it('탕', ['입식·좌식 샤워대 칸막이면 세정', '샤워기 헤드·호스 물때 제거', '침탕 벽면 물때 제거', '좌식 의자·바가지 락스 세정'], 0),
+      it('기타', ['신규 캐셔 업무 모니터링 (지속)'], 0)]
   };
 }
 // 차주로 넘길 때 글자 바꾸기: 「11월 5주차」 → 차주 주차, 「(11월)」 · 「(11월, 완료)」 → 차주 달
@@ -90,7 +92,7 @@ export function start(c) {
   el.addEventListener('input', onInput);
   el.addEventListener('change', onChange);
   document.addEventListener('keydown', onKey);
-  window.addEventListener('beforeprint', () => { const r = document.getElementById('wkPrint'); if (r) r.innerHTML = slidesHtml(true); });
+  window.addEventListener('beforeprint', () => { const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); });
   S.listenDoc('meta/wk_kw', x => { KW = (x && Array.isArray(x.list)) ? x.list : []; }, () => {});
   redraw();
 }
@@ -111,13 +113,18 @@ function load() {
 function unpack(d) { ['sl', 'so'].forEach(k => { if (typeof d[k] === 'string') { try { d[k] = JSON.parse(d[k]); } catch (e) { d[k] = null; } } }); return d; }
 // 12/6 소장님: 첫 주 금주에 12/4 「차주」 줄이 일부 빠져 있었음(미화 업무사항 · HK 활동 등) → 이미 저장된 12/11 문서에도 빠진 항목 · 줄만 한 번 채움 (sum.seed = 2 표시, 지운 항목은 다시 안 넣음)
 function seedFix(d) {
-  if (d.F !== FIRST_F || (d.sum && d.sum.seed >= 2)) return d;
-  const S0 = seedFirst(); d.cur = d.cur || {};
+  if (d.F !== FIRST_F) return d;
+  const lv = (d.sum && d.sum.seed) || 0; if (lv >= 3) return d;
+  const S0 = seedFirst(), key = x => strip(x.t) || '#' + (x.topic || ''); d.cur = d.cur || {}; d.next = d.next || {};
   PARTS.forEach(([k]) => { const L = d.cur[k] = d.cur[k] || [];
-    S0[k].forEach(x => { const y = L.find(z => strip(z.t) === strip(x.t));
-      if (y) { const have = new Set(y.sub || []); y.sub = (y.sub || []).concat(x.sub.filter(t => !have.has(t))); if (!y.memo && x.memo) y.memo = x.memo; }
-      else L.push(Object.assign(x, { src: x.id })); }); });
-  d.sum = Object.assign({ good: [], risk: [], next: [] }, d.sum || {}, { seed: 2 }); dirty = true; setTimeout(save, 500);
+    L.forEach(y => { if (!y.topic && strip(y.t) === '공통업무') { y.topic = '공통 업무'; y.t = ''; } });   // v3 (12/6 PPT 모양): 「공통 업무」는 표의 업무 칸으로
+    S0[k].forEach(x => { const y = L.find(z => key(z) === key(x));
+      if (y) { if (!y.topic && x.topic) y.topic = x.topic;
+        if (lv < 2) { const have = new Set(y.sub || []); y.sub = (y.sub || []).concat(x.sub.filter(t => !have.has(t) && !String(t).split(' / ').every(q => have.has(q.trim())))); if (!y.memo && x.memo) y.memo = x.memo; } }
+      else if (lv < 2) L.push(Object.assign(x, { src: x.id })); });
+    (d.next[k] = d.next[k] || []).forEach(n => { if (n.topic) return; const c = L.find(z => z.id === n.src); if (c && c.topic) { n.topic = c.topic; if (c.topic === '공통 업무' && strip(n.t) === '공통업무') n.t = ''; } });
+  });
+  d.sum = Object.assign({ good: [], risk: [], next: [] }, d.sum || {}, { seed: 3 }); dirty = true; setTimeout(save, 500);
   return d;
 }
 function init(p) {
@@ -127,7 +134,7 @@ function init(p) {
     cur[k] = (base[k] || []).map(x => Object.assign(clone(x), { id: x.src && p ? uid() : (x.id || uid()), src: x.id || '', st: '', memo: '' }));
     next[k] = cur[k].filter(x => x.fix).map(x => fromPrev(x, F));
   });
-  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [], seed: 2 }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
+  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [], seed: 3 }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
 }
 function touch() { dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 1200); tagSave(); }
 async function save() {
@@ -329,7 +336,7 @@ function redraw() {
   el.hidden = false; if (JST) JST.disabled = true; load();
   const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.f ? { f: ae.dataset.f, s: ae.selectionStart } : null;
   const sc = document.getElementById('wkBody'), y = sc ? sc.scrollTop : 0;
-  el.innerHTML = bar() + (msg ? '<div class="wk-msg">' + esc(msg) + '</div>' : '') + '<div id="wkBody" class="wk-body">' + (!doc ? '<p class="wk-empty">불러오는 중…</p>' : tab === 'prep' ? prep() : '<div class="wk-deck">' + slidesHtml(false) + '</div>') + '</div>' +
+  el.innerHTML = bar() + (msg ? '<div class="wk-msg">' + esc(msg) + '</div>' : '') + '<div id="wkBody" class="wk-body">' + (!doc ? '<p class="wk-empty">불러오는 중…</p>' : tab === 'prep' ? prep() : '<div class="wk-deck">' + (SL ? slidesHtml() : '<p class="wk-empty">보고서 모양을 불러오는 중…</p>') + '</div>') + '</div>' +
     '<div id="wkPrint" class="wk-print"></div>' + (present != null ? presentHtml() : '');
   const sc2 = document.getElementById('wkBody'); if (sc2) sc2.scrollTop = y;
   if (keep) { const x = el.querySelector('[data-f="' + keep.f + '"]'); if (x) { x.focus(); try { x.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
@@ -429,7 +436,7 @@ function list(which, k) {
   const L = doc[which][k] || [];
   const btn = (x, i) => which === 'cur' ? '<div class="seg">' + [['done', '✓ 완료'], ['cont', '↻ 차주 계속'], ['part', '일부 · 메모'], ['drop', '빼기']].map(([s, t]) => '<button class="' + (x.st === s ? 'on ' + s : '') + '" data-w="st" data-k="' + k + '" data-i="' + i + '" data-s="' + s + '">' + t + '</button>').join('') + '</div>' +
     (x.st === 'part' || x.memo ? '<input class="wk-in sm" data-f="memo.' + k + '.' + i + '" value="' + esc(x.memo) + '" placeholder="결과 한 줄 예) 212 / 221실, 12/6까지">' : '') : '';
-  return '<div class="wk-list">' + L.map((x, i) => '<div class="wk-it' + (x.st === 'drop' ? ' drop' : '') + '"><div class="h"><input class="wk-in t" data-f="t.' + which + '.' + k + '.' + i + '" value="' + esc(x.t) + '" placeholder="항목 제목">' +
+  return '<div class="wk-list">' + L.map((x, i) => '<div class="wk-it' + (x.st === 'drop' ? ' drop' : '') + '"><div class="h">' + (k === 'hk' || k === 'rm' ? '<input class="wk-in tp" data-f="tp.' + which + '.' + k + '.' + i + '" value="' + esc(x.topic || '') + '" placeholder="주제" title="표 왼쪽 「업무」 칸 (같은 주제는 한 칸으로 묶여요)">' : '') + '<input class="wk-in t" data-f="t.' + which + '.' + k + '.' + i + '" value="' + esc(x.t) + '" placeholder="' + (x.topic ? '제목 (없어도 돼요)' : '항목 제목') + '">' +
     '<button class="tg' + (x.fix ? ' on' : '') + '" data-w="fix" data-wh="' + which + '" data-k="' + k + '" data-i="' + i + '" title="매주 고정: 금주 · 차주에 늘 나와요">매주</button>' +
     '<button class="ic" data-w="up" data-wh="' + which + '" data-k="' + k + '" data-i="' + i + '" aria-label="위로">↑</button><button class="ic" data-w="del" data-wh="' + which + '" data-k="' + k + '" data-i="' + i + '" aria-label="지우기">✕</button></div>' +
     '<textarea class="wk-in sub" data-f="sub.' + which + '.' + k + '.' + i + '" rows="' + Math.max(1, (x.sub || []).length) + '" placeholder="세부 내용 (한 줄에 하나)">' + esc((x.sub || []).join('\n')) + '</textarea>' + btn(x, i) + '</div>').join('') +
@@ -438,22 +445,24 @@ function list(which, k) {
 }
 let pickOpen = '', pickList = null, ovT = null;
 function pickHtml(k) {
-  if (!pickList) { pickList = []; S.getQuery('wk', []).then(L => { const seen = new Set(); pickList = []; L.map(x => x.data).filter(Boolean).sort((a, b) => (a.F < b.F ? 1 : -1)).forEach(d => ['cur', 'next'].forEach(w => ((d[w] || {})[k] || []).forEach(x => { const key = x.t.replace(/\d{1,2}월\s?\d주차|\(\d{1,2}월.*?\)/g, '').trim(); if (!seen.has(key)) { seen.add(key); pickList.push(x); } }))); redraw(); }).catch(() => { pickList = []; }); }
+  if (!pickList) { pickList = []; S.getQuery('wk', []).then(L => { const seen = new Set(); pickList = []; L.map(x => x.data).filter(Boolean).sort((a, b) => (a.F < b.F ? 1 : -1)).forEach(d => ['cur', 'next'].forEach(w => ((d[w] || {})[k] || []).forEach(x => { const key = ((x.topic || '') + '|' + x.t).replace(/\d{1,2}월\s?\d주차|\(\d{1,2}월.*?\)/g, '').trim(); if (!seen.has(key)) { seen.add(key); pickList.push(x); } }))); redraw(); }).catch(() => { pickList = []; }); }
   if (!pickList.length) return '<p class="wk-note">지난 기록이 아직 없어요 (다음 주부터 쌓여요).</p>';
-  return '<div class="wk-pick">' + pickList.slice(0, 40).map((x, i) => '<button data-w="pickOne" data-k="' + k + '" data-i="' + i + '">' + esc(x.t) + '</button>').join('') + '</div>';
+  return '<div class="wk-pick">' + pickList.slice(0, 40).map((x, i) => '<button data-w="pickOne" data-k="' + k + '" data-i="' + i + '">' + esc([x.topic, x.t].filter(Boolean).join(' · ')) + '</button>').join('') + '</div>';
 }
 
 // ---------- 슬라이드
 const FOOT = () => F.replace(/-/g, '.') + ' (' + WD[dow(F)] + ') · 주간회의 보고 · 한화리조트 해운대 객실관리';
-function slidesHtml(print) {
-  if (!doc) return '';
-  const L = [cover(), perf()].concat(tblSlides('HOUSEKEEPING', '하우스키핑 주요 추진 업무', [['hk', 'HK']]), actSlides(), [shiftSlide('sl'), shiftSlide('so')].filter(Boolean),
-    tblSlides('ROOM MAID', '룸메이드 주요 추진 업무', [['rm', 'RM']]), tblSlides('FACILITY', '미화·사우나 주요 추진 업무', [['pa', '미화'], ['sn', '사우나']], true), photoSlides(), [summary(), ending()]);
-  const N = L.length;
-  return L.map((s, i) => '<section class="sl' + (s.dark ? ' dark' : '') + '" data-n="' + (i + 1) + '">' + s.h + (s.noFoot ? '' : '<div class="ft"><span>' + esc(FOOT()) + '</span><span>' + (i + 1) + ' / ' + N + '</span></div>') + '</section>').join('');
+function slidesHtml() {
+  if (!doc || !SL) return '';
+  const W = week(), P0 = window.JBR && window.JBR.data && window.JBR.data();
+  return SL.deck({ F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
+    shift: k => { const x = shiftSlide(k); return x ? x.h : ''; }, esc, md, addD, WD, dow, f1, f2, n0, wkLabel });
 }
-const head = (k, t, sub) => '<div class="kk">' + esc(k) + '</div><h1>' + esc(t) + '</h1>' + (sub ? '<div class="st">' + esc(sub) + '</div>' : '');
-const per = () => md(addD(F, -7)) + '(금) ~ ' + md(addD(F, -1)) + '(목)';
+// 화면 밖에서 한 번 그려 크기를 맞춘 뒤의 글 (PDF · 발표용) — 업무 표 한 장 맞춤 · Shift Log 카드 꽉 차게
+function fitted() {
+  const host = document.getElementById('wk') || document.body, d = document.createElement('div'); d.className = 'wk-off'; d.innerHTML = slidesHtml(); host.appendChild(d);
+  try { SL && SL.fit(d); } catch (e) { console.warn(e); } const h = d.innerHTML; d.remove(); return h;
+}
 function cover() {
   return { dark: 1, h: '<div class="cv"><div class="kk">UNIES · HANWHA RESORT HAEUNDAE</div><div class="cd">' + F.slice(2, 4) + '년 ' + +F.slice(5, 7) + '월 ' + +F.slice(8) + '일 (' + WD[dow(F)] + ')</div><div class="ct">주간 회의 보고</div><div class="co">한화리조트 해운대 객실 관리</div>' +
     '<div class="ag">' + [['01', '인당 정비 객실 수'], ['02', '파트별 주요 추진 업무'], ['03', '기타사항']].map(a => '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>').join('') + '</div></div>' };
@@ -574,10 +583,10 @@ function summary() {
 }
 function fitDeck() {
   const d = document.querySelector('#wk .wk-deck'); if (!d) return;
-  const k = Math.min(1, (d.clientWidth - 24) / 1280); d.style.setProperty('--k', k);
+  const k = Math.min(1, (d.clientWidth - 24) / 1280); d.style.setProperty('--k', k); if (SL && !d.dataset.fit) { d.dataset.fit = 1; try { SL.fit(d); } catch (e) { console.warn(e); } }
 }
 function presentHtml() {
-  const all = document.createElement('div'); all.innerHTML = slidesHtml(false);
+  const all = document.createElement('div'); all.innerHTML = fitted();
   const L = all.querySelectorAll('.sl'); if (present >= L.length) present = L.length - 1; if (present < 0) present = 0;
   const k = Math.min(innerWidth / 1280, innerHeight / 720);
   return '<div class="wk-show" data-w="showNext"><div class="stage" style="transform:translate(-50%,-50%) scale(' + k + ')">' + L[present].outerHTML + '</div><div class="hint">← → 넘기기 · Esc 닫기 · ' + (present + 1) + ' / ' + L.length + '</div></div>';
@@ -588,6 +597,7 @@ function setF(f, v) {
   const p = f.split('.');
   if (p[0] === 'note') doc.note = v;
   else if (p[0] === 't') doc[p[1]][p[2]][+p[3]].t = v;
+  else if (p[0] === 'tp') { const x = doc[p[1]][p[2]][+p[3]]; if (v.trim()) x.topic = v.trim(); else delete x.topic; }
   else if (p[0] === 'sub') doc[p[1]][p[2]][+p[3]].sub = v.split('\n').map(s => s.trim()).filter(Boolean);
   else if (p[0] === 'memo') doc.cur[p[1]][+p[2]].memo = v;
   else if (p[0] === 'sum') { doc.sum = doc.sum || {}; const L = doc.sum[p[1]] = doc.sum[p[1]] || []; L[+p[2]] = Object.assign({ t: '', s: '' }, L[+p[2]] || {}, { [p[3]]: v }); }
@@ -609,9 +619,9 @@ function onClick(e) {
   const a = b.dataset.w, k = b.dataset.k, i = +b.dataset.i, wh = b.dataset.wh;
   if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; redraw(); return; }
   if (a === 'tab') { tab = b.dataset.t; redraw(); return; }
-  if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = slidesHtml(true); setTimeout(() => window.print(), 50); return; }
+  if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
-  if (a === 'showNext') { present++; const n = document.createElement('div'); n.innerHTML = slidesHtml(false); if (present >= n.querySelectorAll('.sl').length) closeShow(); else redraw(); return; }
+  if (a === 'showNext') { present++; const n = document.createElement('div'); n.innerHTML = slidesHtml(); if (present >= n.querySelectorAll('.sl').length) closeShow(); else redraw(); return; }
   if (!doc) return;
   if (a === 'ovClear') { delete doc.ov; touch(); redraw(); return; }
   if (a === 'part') { part = b.dataset.p; pickOpen = ''; redraw(); return; }
@@ -649,7 +659,7 @@ function closeShow() { present = null; try { document.fullscreenElement && docum
 function onKey(e) {
   if (present == null) return;
   if (e.key === 'Escape') { e.preventDefault(); closeShow(); }
-  else if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); const n = document.createElement('div'); n.innerHTML = slidesHtml(false); present = Math.min(present + 1, n.querySelectorAll('.sl').length - 1); redraw(); }
+  else if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); const n = document.createElement('div'); n.innerHTML = slidesHtml(); present = Math.min(present + 1, n.querySelectorAll('.sl').length - 1); redraw(); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); present = Math.max(0, present - 1); redraw(); }
 }
 window.addEventListener('resize', () => { fitDeck(); if (present != null) redraw(); });
@@ -687,7 +697,7 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .wk-t td.ed.ov input{background:#FFF4CC;border-color:#E8C65A;font-weight:800;color:#7A4E00}
 .wk-lbl{display:block;margin:12px 0 4px;font-weight:700;font-size:13px}.wk-lbl small{font-weight:400;color:#6B7A8C}
 .wk-in{width:100%;box-sizing:border-box;font:14px inherit;font-family:inherit;border:1.5px solid #E0E5EC;border-radius:10px;padding:7px 10px;background:#fff;color:#111827}
-.wk-in:focus{outline:3px solid #2F6FD033;border-color:#2F6FD0}.wk-in.sm{font-size:13px;padding:5px 8px}.wk-in.t{font-weight:700}.wk-in.sub{font-size:13px;color:#374151;resize:vertical;margin-top:4px}
+.wk-in:focus{outline:3px solid #2F6FD033;border-color:#2F6FD0}.wk-in.sm{font-size:13px;padding:5px 8px}.wk-in.t{font-weight:700}.wk-in.tp{flex:0 0 118px;font-weight:700;color:#0B2A4A;background:#F4F6F9}.wk-in.sub{font-size:13px;color:#374151;resize:vertical;margin-top:4px}
 .wk-ptabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.wk-ptabs button{border:0;border-radius:99px;padding:7px 14px;background:#F2F5FA;font:700 13px inherit;font-family:inherit;color:#4B5563;cursor:pointer}
 .wk-ptabs button.on{background:#10233F;color:#fff}.wk-ptabs em{font-style:normal;font-weight:400;font-size:11.5px;margin-left:4px}.wk-ptabs em.ok{color:#1E8E3E;font-weight:800}
 .wk-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -716,45 +726,12 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 @media (max-width:1150px){.wk-act{grid-template-columns:1fr 60px}.wk-act .mu{grid-column:1/-1}}
 @media (max-width:820px){.wk-kpi{grid-template-columns:repeat(3,1fr)}.wk-two,.wk-sum{grid-template-columns:1fr}.wk-t{font-size:12px}.wk-tt{display:none}}
 /* ---------- 슬라이드 (1280×720, 리디자인 규칙) */
+.zin{position:relative}
 .wk-deck{--k:1;display:flex;flex-direction:column;align-items:center;gap:calc(18px)}
 .wk-deck .sl{zoom:var(--k)}
-.sl{position:relative;width:1280px;height:720px;flex:none;background:#fff;box-shadow:0 2px 12px #0B2A4A22;overflow:hidden;padding:32px 48px 0;box-sizing:border-box;color:#27313D;font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR','Noto Sans CJK KR',sans-serif;font-size:16px}
-.sl .kk{font-size:12px;font-weight:700;letter-spacing:2px;color:#96702F}
-.sl h1{margin:6px 0 4px;font-size:29px;color:#0B2A4A;font-weight:800}.sl h1.sm{font-size:24px}
-.sl .st{font-size:14px;color:#6B7A8C}
-.sl .ft{position:absolute;left:48px;right:48px;bottom:12px;display:flex;justify-content:space-between;font-size:12px;color:#97A4B3}
-.sl.dark{background:#081D33;color:#fff}.sl.dark .ft{color:#5d7590}
-.sl .mu{color:#6B7A8C}.sl .up{color:#1E7A55}.sl .dn{color:#9B3B3B}
-.cv{padding:70px 40px}.cv .kk{color:#B8894A}.cv .cd{font-size:28px;margin-top:70px;opacity:.9}.cv .ct{font-size:70px;font-weight:800;margin:8px 0}.cv .co{font-size:20px;opacity:.75}
-.cv .ag{display:flex;gap:16px;margin-top:90px}.cv .ag div{border:1px solid #3C5670;border-radius:10px;padding:16px 24px;min-width:240px}.cv .ag b{color:#B8894A;font-size:32px;margin-right:12px}.cv .ag span{font-size:17px;font-weight:700}
-.cv.end{text-align:center;padding-top:220px}.cv.end .ct{font-size:62px}
-.pf{display:grid;grid-template-columns:1fr 1.05fr;gap:22px;margin-top:14px}
-.pf .ch{border:1px solid #DCE4EC;border-radius:10px;padding:14px 16px}.pf .cht{font-weight:700;color:#0B2A4A;font-size:15px}.pf .cht small{font-weight:400;color:#6B7A8C;font-size:12px;margin-left:4px}
-.cv2{width:100%;height:auto;margin:6px 0}.cv2 .ax{font-size:11px;fill:#97A4B3}.cv2 .bv{font-size:13px;font-weight:700;fill:#0B2A4A}.cv2 .dw{font-size:13px;fill:#27313D}.cv2 .dw.sat{fill:#2F6FD0}.cv2 .dw.sun{fill:#D03B3B}.cv2 .avt{font-size:11.5px;font-weight:700;fill:#fff}
-.kpis3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}.kpis3 div,.sk div{background:#EEF3F7;border-radius:10px;padding:12px 16px;border-top:3px solid #0B2A4A}
-.kpis3 b,.sk b{display:block;font-size:33px;color:#0B2A4A;line-height:1.15}.kpis3 b small,.sk b small{font-size:16px;margin-left:2px}.kpis3 span,.sk span{font-size:12.5px;color:#6B7A8C}
-.wk-t.big{font-size:16px}.wk-t.big th,.wk-t.big td{padding:9px 3px}.wk-t.big th.l{width:110px;padding-left:12px}
-.call{background:#F6EFE3;border-left:4px solid #B8894A;padding:10px 14px;font-size:15px;margin-top:12px;border-radius:6px}
-table.cmp{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;font-size:16px}
-table.cmp th{background:#0B2A4A;color:#fff;font-size:14.5px;padding:5px 6px;font-weight:700}table.cmp th small{font-weight:400;font-size:12px;opacity:.8}table.cmp th.nx{background:#145C72}
-table.cmp td{border-bottom:1px solid #DCE4EC;padding:3px 9px;vertical-align:top;line-height:1.36}
-table.cmp td.pt{background:#081D33;color:#fff;font-weight:800;text-align:center;vertical-align:middle;font-size:15px}
-table.cmp td.tp{background:#EEF3F7;font-weight:700;color:#0B2A4A;font-size:14px;text-align:center;vertical-align:middle}
-table.cmp td.c.z{background:#F7F9FB}table.cmp td.nx{background:#E2EEF1}
-.cmp .m{font-weight:700;color:#0B2A4A}.cmp .s{font-size:14.5px;color:#4b5a6b;padding-left:18px}.cmp .s.memo{color:#96702F;font-weight:700}
-.cmp i{font-style:normal;display:inline-block;width:18px}.cmp .b1{color:#0B2A4A;font-weight:900}.cmp .b2{color:#97A4B3;margin-left:-18px}.cmp .b3{color:#B8894A;margin-left:-18px}
-.pl{font-style:normal;display:inline-block;font-size:11.5px;font-weight:700;color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}.pl.ok{background:#1E7A55}.pl.go,.pl.gd{background:#96702F}.pl.rd{background:#9B3B3B}.pl.nv{background:#0B2A4A}
-.acts{margin-top:16px}.ar{display:grid;grid-template-columns:330px 1fr 120px 170px;gap:16px;align-items:center;padding:15px 4px;border-bottom:1px solid #DCE4EC;font-size:17px}
-.ar.hd{font-size:13px;color:#6B7A8C;border-bottom:2px solid #0B2A4A;padding:6px 4px}.ar b{color:#0B2A4A}.ar .r{text-align:right}.ar .pc{font-size:26px;font-weight:800;color:#0B2A4A}.ar .mu{font-size:14px}
-.bar{display:block;height:12px;border-radius:99px;background:#E4EBF3;overflow:hidden}.bar>i{display:block;height:100%;background:#145C72;border-radius:99px}
-.bd{display:grid;grid-template-columns:1fr 230px;gap:18px;margin-top:10px}
-.bg{display:grid;gap:2px;font-size:9px;align-content:start}.bg .fl{font-weight:700;color:#0B2A4A;font-size:10px;text-align:right;padding-right:4px;line-height:15px}
-.bg .rc{border:1px solid #DCE4EC;border-radius:2px;text-align:center;line-height:13px;height:15px;color:#6B7A8C;overflow:hidden}
-.bg .rc.on{background:#1FA67A;border-color:#1FA67A;color:#fff;font-weight:700}.bg .rc.bad{border:2px solid #C0392B;color:#C0392B}.bg .rc.x{background:repeating-linear-gradient(135deg,#eef1f4 0 3px,#fff 3px 6px);color:#C3C8D1}
-.bg .fp{font-size:10px;color:#6B7A8C;text-align:right;line-height:15px}
-.bs{background:#EEF3F7;border-radius:10px;padding:16px}.bs .big{font-size:48px;font-weight:800;color:#0B2A4A}.bs .big small{font-size:20px}.bs .up{font-weight:700;margin-top:4px}
-.bs .lg{margin-top:16px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.bs .lg i{display:inline-block;width:14px;height:10px;border:1px solid #DCE4EC;border-radius:2px;margin-right:-6px}.bs .lg i.on{background:#1FA67A;border-color:#1FA67A}.bs .lg i.bad{border:2px solid #C0392B}.bs .lg i.x{background:repeating-linear-gradient(135deg,#eef1f4 0 3px,#fff 3px 6px)}
-.bs .sm{font-size:11px;margin-top:14px}
+.zin .kk{font-size:12px;font-weight:700;letter-spacing:2px;color:#96702F}
+.zin h1{margin:6px 0 4px;font-size:29px;color:#0B2A4A;font-weight:800}.zin h1.sm{font-size:24px}
+.zin .mu{color:#6B7A8C}.sl .up{color:#1E7A55}.sl .dn{color:#9B3B3B}
 .slb{position:absolute;right:48px;top:36px;text-align:right;font-size:12.5px;color:#5d6676;line-height:1.5}.slb b{color:#14233f}
 .slk{display:flex;gap:8px;margin:8px 0 6px;padding-top:6px;border-top:2px solid #14233f}.slk div{flex:1;border:1px solid #dfe3ea;border-top:3px solid #14233f;padding:3px 10px;background:#fafbfd}.slk div.acc{border-top-color:#d66224}
 .slk small{display:block;font-size:11px;color:#6b7383}.slk b{font-size:20px;color:#14233f}.slk b em{font-style:normal;font-size:11.5px;color:#6b7383;font-weight:400;margin-left:4px}
@@ -767,17 +744,9 @@ table.slg tr.bs td{border-top:1.5px solid #14233f}table.slg td.tot{text-align:le
 .br{display:inline-block;width:44px;height:6px;background:#eef1f5;vertical-align:middle;margin-right:4px}.br>i{display:block;height:6px;background:#14233f}
 table.slg td.rk{text-align:left;padding:0 7px;border-left:1px solid #edf0f4}table.slg td.rk b{float:right;color:#6b7383;font-size:10.5px}table.slg td.r1{font-weight:700;color:#14233f;background:#fbf6ec}table.slg td.r1 b{color:#b8862b}table.slg td.r3{color:#5d6676}table.slg td.e{color:#c3c8d1;text-align:center}
 table.slg tfoot td{background:#14233f;color:#fff;font-weight:700;height:16px}
-.phr{display:flex;justify-content:center;align-items:flex-start;gap:22px;margin-top:22px}.phr figure{margin:0;background:#fff;border:1px solid #DCE4EC;border-radius:8px;box-shadow:0 2px 8px rgba(11,42,74,.10);padding:8px;box-sizing:border-box}
-.phr .pim{position:relative}.phr img{width:100%;height:100%;object-fit:contain;display:block;border-radius:3px}.phr .pl{position:absolute;left:8px;top:8px;margin:0;font-size:13px;padding:3px 10px}
-.phr figcaption{font-size:13px;color:#6B7A8C;text-align:center;margin-top:6px}
-.sk{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
-.scs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}.sc{border:1px solid #DCE4EC;border-radius:10px;overflow:hidden;min-height:330px}
-.sh{padding:9px 14px;color:#fff;font-size:15px;font-weight:700;background:#0B2A4A}.sh.rd{background:#9B3B3B}.sh.tl{background:#145C72}
-.sc ol{margin:0;padding:4px 14px 8px;list-style:none;counter-reset:n}.sc li{counter-increment:n;padding:16px 0 16px 32px;position:relative;border-bottom:1px solid #DCE4EC;font-size:14px}.sc li:last-child{border:0}
-.sc li:before{content:counter(n);position:absolute;left:0;top:16px;width:22px;height:22px;border-radius:50%;background:#0B2A4A;color:#fff;font-size:12px;text-align:center;line-height:22px}.sc li b{display:block;font-size:16px;color:#27313D;margin-bottom:3px}.sc li span{color:#6B7A8C}
 .wk-show{position:fixed;inset:0;z-index:90;background:#000;cursor:pointer}.wk-show .stage{position:absolute;left:50%;top:50%;transform-origin:center}.wk-show .sl{box-shadow:none}
 .wk-show .hint{position:absolute;right:14px;bottom:10px;color:#ffffff55;font-size:12px}
-.wk-print{display:none}
+.wk-print{display:none}.wk-off{position:fixed;left:-30000px;top:0;visibility:hidden;display:block}.wk-off .sl{margin-bottom:10px}
 @media print{
   @page{size:1280px 720px;margin:0}
   html,body{background:#fff!important;overflow:visible!important}
