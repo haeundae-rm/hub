@@ -1,0 +1,28 @@
+# 🔒 저장 규칙 자동 검사 (2026-12-06) — PR 마다 허브 · 룸메이드 앱 코드가 저장하는 칸이 Firestore 규칙(cloud/firestore.rules)에 있는지 봄
+#   12/5 습득물 'call' 칸 사고(규칙 목록에 없어 5시간 저장 막힘) 재발 방지. 빨간불이면 규칙 목록에 칸을 넣거나 코드를 고칠 것
+name: 저장 규칙 검사
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: hub }
+      - uses: actions/checkout@v4
+        with: { repository: haeundae-rm/rm, path: rm }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 코드 ↔ 규칙 대조 (hub + rm)
+        run: |
+          set -o pipefail
+          node hub/tools/rules_check.mjs hub rm --all | tee out.txt
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: 검사 도구 자체 시험
+        run: RM=rm node hub/test/rules_check_run.js
