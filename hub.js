@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-16';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.06-16';
-import * as PIN from './pin.js?v=2026.12.06-16';
-import { setupClose } from './close.js?v=2026.12.06-16';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-16';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-16';
-import { setupHand } from './handatt.js?v=2026.12.06-16';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-16';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-16';
-import { setupMeal } from './meal.js?v=2026.12.06-16';
-import * as BD from './bday.js?v=2026.12.06-16';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-17';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-17';
+import * as PIN from './pin.js?v=2026.12.06-17';
+import { setupClose } from './close.js?v=2026.12.06-17';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-17';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-17';
+import { setupHand } from './handatt.js?v=2026.12.06-17';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-17';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-17';
+import { setupMeal } from './meal.js?v=2026.12.06-17';
+import * as BD from './bday.js?v=2026.12.06-17';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-16';
+const VER = '2026.12.06-17';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -554,13 +554,19 @@ function rmCardHtml() {
 let NT = null;
 function fieldHtml() {
   if (!NT) NT = setupNotice({ S, esc, ymd, addDays, md, draw: () => draw(), who: () => (admin ? admin.label : '') });
-  return uniesCardHtml() + NT.html() + fieldRmHtml();
+  return uniesCardHtml() + (isHk() ? '' : weekCardHtml()) + NT.html() + fieldRmHtml();
 }
 // 📝 유니에스 일일업무보고 (12/4 소장님): 오후 4시 이후 보고 한 장 — 정비보고서 화면을 ?view=unies 로 (jbr/unies.js). 노트북도 이 창 그대로 (정비보고서 따로 창을 덮지 않게)
 function uniesCardHtml() {
   return '<div class="card"><h2>📝 유니에스 일일업무보고 <small>오후 4시 이후</small></h2>' +
     '<p class="note" style="margin:0 0 12px">정비수 · 룸메이드 출근 · 인당은 정비보고서에서, 하우스키퍼 출근은 근무 스케줄에서 저절로 채워져요. ✏ 수정으로 고친 값은 그대로 남아요.</p>' +
     '<a class="big-btn" href="./jbr/?view=unies" style="display:flex;align-items:center;justify-content:center;text-decoration:none">보고서 열기</a></div>';
+}
+// 📊 주간회의 보고 (12/6 소장님): 목요일 작성 · 금요일 TV 발표 — 정비보고서 화면을 ?view=week 로 (jbr/week.js). 숫자 자동 · 업무 이월 · PDF
+function weekCardHtml() {
+  return '<div class="card"><h2>📊 주간회의 보고 <small>목요일 작성 · 금요일 발표</small></h2>' +
+    '<p class="note" style="margin:0 0 12px">정비 실적 · 인당 · 총원 · 정비보조 · 진도율은 저절로 채워지고(직접 고칠 수도 있어요), 업무는 지난주 「차주」가 금주로 넘어와요. 발표 화면과 PDF로 내보내요.</p>' +
+    '<a class="big-btn" href="./jbr/?view=week" style="display:flex;align-items:center;justify-content:center;text-decoration:none">주간회의 준비 열기</a></div>';
 }
 function fieldRmHtml() {
   const e = view.st && Array.isArray(view.st.errs) ? view.st.errs.length : 0;
@@ -778,7 +784,7 @@ const TILES = [
   { g:0,o:4,k:'key', href: './keys/', ic: '🔑', t: '플로어 키', s: '키 서명 · 오후 대조' },
   { g:0,o:3,k:'bag', href: './lost/', ic: '🧳', t: '습득물', s: '관리대장 · 귀중품' },
   { g:2,o:1,k:'box', href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고' },
-  { g:2,o:2,k:'site', go: 'field', ic: '📱', t: '현장 관리', s: '일일업무보고 · 공지' },
+  { g:2,o:2,k:'site', go: 'field', ic: '📱', t: '현장 관리', s: '일일·주간 보고 · 공지' },
   { g:2,o:3,k:'sum', go: 'close', ic: '📊', t: '결산', s: '근태 · 룸메이드 결산 · 연차' },
   { g:2,o:4,k:'link', go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];

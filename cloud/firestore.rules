@@ -35,6 +35,7 @@ rules_version = '2';
 //   v35 2026-12-05: 미화 · 사우나 근무자 앱 — 계정 없이 공통 4자리 (misched_secret · misched_crew), 근무자는 misched 스케줄만 읽고 씀
 //   v36 2026-12-05: v35 근무자 4자리 규칙의 경로 글자 고침 ($(database) → $(db), 이 파일의 이름과 맞춤) — v35 로는 근무자 입장이 늘 거절됐음
 //   v37 2026-12-05: 🧳 습득물 lost 에 「📞 사전 연락 필요」 칸(call) 허용 — 12/5 분류 기능이 call 을 저장하는데 v27 목록에 없어 허브 수기 입력 · 메이드 접수가 모두 거절됐음. 그 밖은 v36 과 한 글자도 같음
+//   v38 2026-12-06: 📊 주간회의 보고 wk/{보고일 YYYY-MM-DD} · wk_img/{id}(사진 한 장) 추가 (맨 아래 블록) — 소장 · 부소장 · 봇(isBoss)만 읽고 씀. 그 밖은 v37 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -727,6 +728,21 @@ service cloud.firestore {
     match /misched/{id} {
       allow read: if isAdmin() || isInsp() || isCrew();
       allow write: if isBoss() || ((isAdmin() || isInsp() || isCrew()) && id.matches('^(mihwa|sauna|cashier)_[0-9]{4}-[0-9]{2}$'));
+    }
+    // ---------- 📊 주간회의 보고 (v38, 2026-12-06, 허브 hub/jbr/?view=week · jbr/week.js)
+    //   wk/{보고일 금요일 YYYY-MM-DD} = 그 주 문서 하나 (파트별 업무 금주 · 차주, 핵심 요약, Shift Log · 스마트오더 집계(원문 저장 안 함), 사진 장 목록, 고친 숫자)
+    //   wk_img/{보고일_id} = 사진 한 장 (긴 변 1600px JPEG 글자, 1MB 아래). 소장 · 부소장 · 봇(isBoss)만
+    match /wk/{d} {
+      allow read: if isBoss();
+      allow write: if isBoss() && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['F', 'cur', 'next', 'note', 'sum', 'sl', 'so', 'photos', 'actOff', 'boardOff', 'ov', 'fin', 'at', 'by']);
+    }
+    match /wk_img/{id} {
+      allow read: if isBoss();
+      allow create, update: if isBoss() && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9]{1,12}$')
+        && request.resource.data.keys().hasOnly(['d', 'w', 'h', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 1000000;
+      allow delete: if isBoss();
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
   }

@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.06-16';
+const VER = '2026.12.06-17';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -414,6 +414,8 @@ S.onUser(u => {
 window.__jbr = { ver: VER, toP, SV, sv, schedRoster, hks: () => hks, role: () => role };
 // 📝 유니에스 일일업무보고 (12/4 소장님): 허브 📱 현장관리 → ./jbr/?view=unies — 같은 로그인 · 같은 자료로 보고서 한 장만 (unies.js)
 if (new URLSearchParams(location.search).get('view') === 'unies') import('./unies.js?v=' + VER).then(m => m.start({ ver: VER, by })).catch(e => { console.warn(e); UI.say('보고서 화면을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); });
+// 📊 주간회의 보고 (12/6 소장님): 허브 → ./jbr/?view=week — 목요일 작성 · 금요일 TV 발표 (week.js)
+if (new URLSearchParams(location.search).get('view') === 'week') import('./week.js?v=' + VER).then(m => m.start({ ver: VER, by })).catch(e => { console.warn(e); UI.say('주간회의 화면을 열지 못했어요. 새로 고침 후 다시 열어 주세요.'); });
 // 12/4 소장님 문구: 저장 중에 나가려 하면 구체적으로. (크롬 탭 ✕ · 새로 고침은 브라우저가 정한 문구만 나와서 못 바꿈 → 이 화면의 ‹ 허브 · ✕ 창 닫기 단추만)
 function leaveOk(q) {
   if (!sv.pend) return true;
