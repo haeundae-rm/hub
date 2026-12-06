@@ -5,6 +5,7 @@
 // 12/5 소장님: 로그인은 기존 계정(하우스키퍼 · 파트장 · 소장 · 부소장) 그대로 → 「보기」 = 편성 완료된 스케줄(doc.pub)만,
 //   「✏️ 편성」 탭 = 반장님 4자리 (pin.js 'cs' → misched/pin, 처음 값 · 바꾸기는 소장 · 부소장). 소장 · 부소장은 4자리 없이 편성
 // 저장: misched/{mihwa|sauna}_{YYYY-MM} (편성 중 = rows, 완료본 = pub) · misched/pin — Firestore 규칙 덧붙임 필요
+import * as LI from './icons.js?v=2026.12.06-15';
 import * as DB from '../../rm/app/store.js';
 import * as CR from './crew.js?v=2026.12.05-26';
 import * as PIN from '../pin.js?v=2026.12.05-8';
@@ -505,3 +506,4 @@ DB.onUser(async u => {
 });
 window.addEventListener('beforeunload', e => { if (S.saveT) { e.preventDefault(); e.returnValue = ''; } });
 }
+LI.watch();   // 12/6 이모지 → 선 아이콘 (허브와 같은 한 벌)
