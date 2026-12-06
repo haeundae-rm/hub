@@ -71,7 +71,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   console.log('⑤ 정비보고서 방 기록 그대로');
   ok(await p.evaluate(() => Object.values(window.__seed['jbr/2026-11-26'].r).filter(x => x[1] === '교육생').length === 10), '교육생 방 10실 그대로');
   console.log('⑥ 월 전체 엑셀');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlm]')]); await dl.saveAs('/tmp/aws_month.xlsx');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-exp]').then(() => p.click('[data-xlm]'))]); await dl.saveAs('/tmp/aws_month.xlsx');
   const o = JSON.parse(execFileSync('python3', ['-c', "import openpyxl,json,sys\nwb=openpyxl.load_workbook(sys.argv[1])\nprint(json.dumps({k:[[c.value for c in r][:8] for r in wb[k].iter_rows()] for k in ['객실정비현황','연장근로','시상 명단']},default=str))", '/tmp/aws_month.xlsx'], { stdio: ['pipe', 'pipe', 'ignore'] }).toString());
   const rr = (sh, n) => o[sh].find(x => x[0] === n) || [];
   ok(rr('객실정비현황', '가람')[1] === 8 && rr('객실정비현황', '가람')[2] === 21 && rr('객실정비현황', '라온')[1] === 15 && rr('객실정비현황', '교육생')[3] === 6, '객실정비현황 시트 = 화면과 같음');

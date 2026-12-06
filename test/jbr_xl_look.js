@@ -25,9 +25,9 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() } };
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(BASE + 'hub/jbr/'); await p.click('[data-jwho="0"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');
   await p.waitForSelector('.c[data-i]'); await p.click('#days [data-d="2026-11-26"]'); await new Promise(r => setTimeout(r, 300));
-  let [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlm]')]);
+  let [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-exp]').then(() => p.click('[data-xlm]'))]);
   const f = path.join(OUT, 'month.xlsx'); await dl.saveAs(f);
-  [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xld]')]); await dl.saveAs(path.join(OUT, 'day.xlsx'));
+  [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-exp]').then(() => p.click('[data-xld]'))]); await dl.saveAs(path.join(OUT, 'day.xlsx'));
   // 🖨 인쇄 쪽 그림 (비교용)
   await p.evaluate(() => { const pv = buildReport(); pv.classList.add('cap'); pv.style.left = '0'; pv.style.position = 'absolute'; pv.style.zIndex = 99999; });
   const pgs = await p.$$('#pv .qpg'); for (let k = 0; k < pgs.length; k++) await pgs[k].screenshot({ path: path.join(OUT, 'print_' + (k + 1) + '.png') });

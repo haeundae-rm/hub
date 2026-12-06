@@ -44,7 +44,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() } };
   execFileSync('pdftoppm', ['-r', '130', '-png', path.join(OUT, 'print.pdf'), path.join(OUT, 'pg')]);
   // 월 전체 엑셀도 (날짜 시트 = 같은 4쪽) → LibreOffice PDF
   await p.emulateMedia({ media: 'screen' });
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlm]')]); const fx = path.join(OUT, 'month.xlsx'); await dl.saveAs(fx);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-exp]').then(() => p.click('[data-xlm]'))]); const fx = path.join(OUT, 'month.xlsx'); await dl.saveAs(fx);
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ 오류 없음');
   await b.close();
   execFileSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', OUT, fx], { stdio: 'ignore' });

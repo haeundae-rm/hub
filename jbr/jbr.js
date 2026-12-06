@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.05-16';
+const VER = '2026.12.06-3';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -53,7 +53,7 @@ async function kpImport(file) {
     if (!R.kind) { t('PLT 인지 키즈인지 모르겠어요 — 「PLT 헬퍼 배정 현황」 · 「키즈 헬퍼 배정 현황」 엑셀을 골라 주세요'); return; }
     const ms = Object.keys(R.months).sort(); if (!ms.length) { t('엑셀에서 월별 기록(2026-05 같은 시트)을 찾지 못했어요'); return; }
     const tot = ms.reduce((a, m) => a + Object.values(R.months[m].n).reduce((x, y) => x + y, 0), 0), nm = R.kind === 'plt' ? 'PLT' : '키즈';
-    if (!confirm('📥 ' + nm + ' 지난 기록을 넣을까요?\n\n' + file.name + '\n' + (+ms[0].slice(5)) + '월 ~ ' + (+ms[ms.length - 1].slice(5)) + '월 · ' + ms.length + '개월 · 모두 ' + tot + '회\n\n' + (+KP_FROM.slice(5)) + '월부터는 정비보고서 배정으로 저절로 세요. (이미 넣은 ' + nm + ' 기록이 있으면 새로 바꿔요)')) return;
+    if (!(await UI.ask('📥 ' + nm + ' 지난 기록을 넣을까요?\n\n' + file.name + '\n' + (+ms[0].slice(5)) + '월 ~ ' + (+ms[ms.length - 1].slice(5)) + '월 · ' + ms.length + '개월 · 모두 ' + tot + '회\n\n' + (+KP_FROM.slice(5)) + '월부터는 정비보고서 배정으로 저절로 세요. (이미 넣은 ' + nm + ' 기록이 있으면 새로 바꿔요)'))) return;
     await S.merge('meta/kplt', { [R.kind]: { months: R.months, file: String(file.name).slice(0, 80), at: Date.now(), by: (role && role.label) || '' } });
     t('✅ ' + nm + ' 지난 기록 ' + ms.length + '개월을 넣었어요');
   } catch (e) { t('❌ 넣지 못했어요: ' + (e && e.message || e)); }
@@ -305,19 +305,19 @@ const SV = {
   //   고른 기록 시각(T) 이후에 바뀐 방마다 T 뒤 첫 기록의 「전」 값을 넣음. 되돌린 것도 기록(k:'room', rw:T)이라 다시 되돌릴 수 있음 · 🛟 복구도 이어서 적용
   //   통째로 바뀐 기록(초안·엑셀→앱·복구·엑셀로 돌아감)이 사이에 있으면 안 함. 메이드 휴대폰은 서버 연동이 1~2분 안에 따라감
   async rewind(ds, T) {
-    const d = docOf(ds); if (!d || d.src !== 'app') { alert('앱 원본인 날만 되돌릴 수 있어요'); return false; }
+    const d = docOf(ds); if (!d || d.src !== 'app') { UI.say('앱 원본인 날만 되돌릴 수 있어요'); return false; }
     const L = (await S.getQuery('jbr/' + ds + '/log', [])).map(x => x.data).filter(x => x && x.at).sort((a, b) => Number(a.at) - Number(b.at));
     const win = L.filter(x => Number(x.at) >= T), big = win.filter(x => ['new', 'take', 'restore', 'back', 'on', 'off'].indexOf(x.k) >= 0);
-    if (big.length) { alert('이 시각 뒤에 보고서가 통째로 바뀐 기록이 있어 되돌릴 수 없어요 (' + big.map(x => hm(x.at) + ' ' + x.k).join(', ') + ').\n🛟 복구를 써 주세요.'); return false; }
+    if (big.length) { UI.say('이 시각 뒤에 보고서가 통째로 바뀐 기록이 있어 되돌릴 수 없어요 (' + big.map(x => hm(x.at) + ' ' + x.k).join(', ') + ').\n🛟 복구를 써 주세요.'); return false; }
     const want = {};
     win.forEach(x => { const c = x.ch || {}; Object.keys(c).forEach(k => { if (!(k in want) && Array.isArray(c[k] && c[k].b)) want[k] = clip(c[k].b); }); });
     const cur = d.r || {}, ch = {};
     Object.keys(want).forEach(k => { const b = clip(cur[k] || []); if (JSON.stringify(b) !== JSON.stringify(want[k])) ch[k] = { b, a: want[k] }; });
     const gw = win.some(x => x.k === 'groups'), gPrev = L.filter(x => Number(x.at) < T && x.k === 'groups').pop();
     const n = Object.keys(ch).length;
-    if (!n && !(gw && gPrev)) { alert(hm(T) + ' 뒤로 바뀐 방이 없어요 (이미 그때와 같아요).'); return false; }
+    if (!n && !(gw && gPrev)) { UI.say(hm(T) + ' 뒤로 바뀐 방이 없어요 (이미 그때와 같아요).'); return false; }
     const named = k => (ch[k].a[1] ? 1 : 0) - (ch[k].b[1] ? 1 : 0), plus = Object.keys(ch).reduce((s, k) => s + named(k), 0);
-    if (!confirm('⏪ ' + ds + ' 을 ' + hm(T) + ' 바로 전으로 되돌릴까요?\n\n· 방 ' + n + '칸이 그때 값으로 돌아가요 (정비자 ' + (plus >= 0 ? '+' : '') + plus + '실)' + (gw && gPrev ? '\n· 단체도 그때 것으로' : '') + '\n· 그 뒤 고친 다른 일(시상·근태 등)은 그대로\n· 메이드 휴대폰엔 1~2분 안에 들어가요\n· 이 되돌리기도 기록에 남아서 다시 되돌릴 수 있어요\n\n' + Object.keys(ch).sort().slice(0, 12).join(', ') + (n > 12 ? ' …' : ''))) return false;
+    if (!(await UI.ask('⏪ ' + ds + ' 을 ' + hm(T) + ' 바로 전으로 되돌릴까요?\n\n· 방 ' + n + '칸이 그때 값으로 돌아가요 (정비자 ' + (plus >= 0 ? '+' : '') + plus + '실)' + (gw && gPrev ? '\n· 단체도 그때 것으로' : '') + '\n· 그 뒤 고친 다른 일(시상·근태 등)은 그대로\n· 메이드 휴대폰엔 1~2분 안에 들어가요\n· 이 되돌리기도 기록에 남아서 다시 되돌릴 수 있어요\n\n' + Object.keys(ch).sort().slice(0, 12).join(', ') + (n > 12 ? ' …' : '')))) return false;
     const r = {}; Object.keys(ch).forEach(k => { r[k] = ch[k].a; });
     const data = { date: ds, r, src: 'app', at: S.SERVER_TIME, by: by() };
     if (gw && gPrev && Array.isArray(gPrev.g)) data.groups = gPrev.g;
@@ -329,7 +329,7 @@ const SV = {
     let m = document.getElementById('jlogm');
     if (!m) { m = document.createElement('div'); m.id = 'jlogm'; m.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:90;display:flex;align-items:center;justify-content:center'; document.body.appendChild(m);
       m.addEventListener('click', async e => { if (e.target === m || e.target.closest('[data-jlogx]')) { m.remove(); return; }
-        const b = e.target.closest('[data-jrw]'); if (b) { b.disabled = true; try { if (await SV.rewind(m.dataset.ds, Number(b.dataset.jrw))) SV.showLog(m.dataset.ds); else b.disabled = false; } catch (er) { alert('되돌리기 실패: ' + (er && er.message || er)); b.disabled = false; } } }); }
+        const b = e.target.closest('[data-jrw]'); if (b) { b.disabled = true; try { if (await SV.rewind(m.dataset.ds, Number(b.dataset.jrw))) SV.showLog(m.dataset.ds); else b.disabled = false; } catch (er) { UI.say('되돌리기 실패: ' + (er && er.message || er)); b.disabled = false; } } }); }
     m.dataset.ds = ds;
     const box = h => { m.innerHTML = '<div style="background:#fff;border-radius:12px;width:min(760px,94vw);max-height:84vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>📜 ' + ds + ' 변경 기록</b><button data-jlogx="1">닫기</button></div>' + h + '</div>'; };
     box('<p class="hint">불러오는 중…</p>');
@@ -413,7 +413,7 @@ S.onUser(u => {
 });
 window.__jbr = { ver: VER, toP, SV, sv, schedRoster, hks: () => hks, role: () => role };
 // 📝 유니에스 일일업무보고 (12/4 소장님): 허브 📱 현장관리 → ./jbr/?view=unies — 같은 로그인 · 같은 자료로 보고서 한 장만 (unies.js)
-if (new URLSearchParams(location.search).get('view') === 'unies') import('./unies.js?v=' + VER).then(m => m.start({ ver: VER, by })).catch(e => { console.warn(e); alert('보고서 화면을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); });
+if (new URLSearchParams(location.search).get('view') === 'unies') import('./unies.js?v=' + VER).then(m => m.start({ ver: VER, by })).catch(e => { console.warn(e); UI.say('보고서 화면을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); });
 // 12/4 소장님 문구: 저장 중에 나가려 하면 구체적으로. (크롬 탭 ✕ · 새로 고침은 브라우저가 정한 문구만 나와서 못 바꿈 → 이 화면의 ‹ 허브 · ✕ 창 닫기 단추만)
 function leaveOk(q) {
   if (!sv.pend) return true;

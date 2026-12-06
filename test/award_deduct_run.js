@@ -60,7 +60,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   c = await p.evaluate(() => window.__seed['jbr/cfg-2026-11'].deduct);
   ok(c[0].d !== d1, '🎲 → ' + d1 + ' 에서 ' + c[0].d + ' 로');
   console.log('⑥ 엑셀');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlm]')]); await dl.saveAs('/tmp/awd_month.xlsx');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-exp]').then(() => p.click('[data-xlm]'))]); await dl.saveAs('/tmp/awd_month.xlsx');
   const o = JSON.parse(execFileSync('python3', ['-c', "import openpyxl,json,sys\nwb=openpyxl.load_workbook(sys.argv[1])\nprint(json.dumps([[c.value for c in r][:8] for r in wb['시상 명단'].iter_rows()],default=str))", '/tmp/awd_month.xlsx'], { stdio: ['pipe', 'pipe', 'ignore'] }).toString());
   const f = JSON.stringify(o);
   ok(/캐치업 VOC 차감 — 그 유닛은 시상 재원/.test(f) && /-1,"나래","위생 · 청결 VOC"/.test(f) && /교육생 20 \/ 캐치업 VOC 차감 1/.test(f), '「시상 명단」 시트에 차감 줄 · 예산 나눔');

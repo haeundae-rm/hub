@@ -296,7 +296,7 @@ async function saveJ(data, log) {
 // ↩ 확정 취소 (11/26 결정): 시간 제한 없음 · 경고창 · 기록. 이름 · 출근 카드 · 이 확정으로 넣은 '미정비' 메모를 지움 (연박 · 공실 · 재실 초안은 그대로)
 async function unconfirm() {
   const d = await H.S.get('jbr/' + A.date); if (!d || !d.asg) { A.err = '확정된 배정이 없어요'; draw(); return; }
-  if (!confirm('정말 확정을 취소하시겠습니까?\n\n' + untilText(A.date) + '\n취소하면 모든 배정이 초기화됩니다. (연박 · 공실 · 재실 초안은 그대로)')) return;
+  if (!(await UI.ask('정말 확정을 취소하시겠습니까?\n\n' + untilText(A.date) + '\n취소하면 모든 배정이 초기화됩니다. (연박 · 공실 · 재실 초안은 그대로)'))) return;
   const carry = new Set((d.asg.carryRooms || []).map(String)), r = {}, ch = {};
   Object.keys(d.r).forEach(k => { const b = d.r[k], a = b.slice(); a[1] = ''; a[4] = b[4];
     if (carry.has(k)) a[3] = String(b[3] || '').replace(/^미정비( · )?/, '');
@@ -313,7 +313,7 @@ async function noShow(name) {
   const mine = Object.keys(d.r).filter(k => own(k).includes(name)).sort((a, b) => a - b);
   const others = (d.cards || []).map(c => c.n).filter(n => n !== name);
   if (!mine.length || !others.length) { A.err = name + ' 님 방이 없거나 받을 분이 없어요'; draw(); return; }
-  if (!confirm(name + ' 님 노쇼 처리\n\n' + mine.length + '실(' + mine.join(' ') + ')을 남은 ' + others.length + '분께 나눌까요?\n유닛이 적은 분 먼저, 같은 층 · 가까운 층에 방이 있는 분을 앞으로 해서 나눠요. 다른 분 배정은 그대로예요.')) return;
+  if (!(await UI.ask(name + ' 님 노쇼 처리\n\n' + mine.length + '실(' + mine.join(' ') + ')을 남은 ' + others.length + '분께 나눌까요?\n유닛이 적은 분 먼저, 같은 층 · 가까운 층에 방이 있는 분을 앞으로 해서 나눠요. 다른 분 배정은 그대로예요.'))) return;
   const U = k => (ROYAL.includes(k) ? 2 : /간단/.test(String(d.r[k][0])) ? 0.5 : 1);
   const load = {}, fl = {}; others.forEach(n => { load[n] = 0; fl[n] = []; });
   Object.keys(d.r).forEach(k => own(k).forEach(n => { if (n in load) { load[n] += U(k); fl[n].push(Math.floor(k / 100)); } }));
@@ -445,7 +445,7 @@ async function redoRun() {
   catch (e) { if (A) { A.busy = ''; A.err = String(e && e.message || e); draw(); } return; }
   A.busy = ''; run(true);
 }
-function run(again) {
+async function run(again) {
   if (!A.data || A.worker) return;
   const H0 = ho(); if (!Object.keys(H0).length) { A.err = '출근자를 골라 주세요.'; draw(); return; }
   // 단체: 상단 '단체 현황' 표의 호실 (입실 시간 → 시각 숫자). 표가 없는 예전 파일은 객실 위 단체 행에 칠한 색
@@ -455,7 +455,7 @@ function run(again) {
   const TH = new Set((A.data.themes || []).map(t => String(t.room)));
   // 미정비(이월) 확인 (11/15 하우스맨): 대상 유닛이 인계 유닛보다 많이 넘치면 먼저 물어봄
   const gap = gapInfo();
-  if (!again && A.src !== 'app' && gap && gap.over > 0 && !confirm('정비 대상 ' + gap.units + '유닛이 인계 ' + gap.ho + '유닛보다 ' + gap.over + '유닛 많아요 (한 분당 약 +' + gap.per + ').\n\n미정비(이월) 표시를 먼저 하셨나요?\n· 이월할 객실이 있으면 [취소] → 정비보고서 메모에 \'미정비\' 적고 다시 넣기\n· 넘치는 만큼 모두 배정하려면 [확인]')) return;
+  if (!again && A.src !== 'app' && gap && gap.over > 0 && !(await UI.ask('정비 대상 ' + gap.units + '유닛이 인계 ' + gap.ho + '유닛보다 ' + gap.over + '유닛 많아요 (한 분당 약 +' + gap.per + ').\n\n미정비(이월) 표시를 먼저 하셨나요?\n· 이월할 객실이 있으면 [취소] → 정비보고서 메모에 \'미정비\' 적고 다시 넣기\n· 넘치는 만큼 모두 배정하려면 [확인]'))) return;
   const rooms = A.data.rooms.map(x => { const g = G[String(x.room)] || (noTbl && ['', 'FFFFFFFF', 'THEME0'].indexOf(String(x.grp_fill || '').toUpperCase()) < 0 ? { n: '단체', h: 17 } : null);
     return { room: x.room, floor: x.floor, st: x.st, m1: A.bprio && A.bprio[String(x.room)] ? ((x.m1 || '') + ' 14시까지') : x.m1, m2: ((A.carry && A.carry.has(String(x.room))) || blk(x.room)) ? ((x.m2 || '') + ' 미정비') : x.m2, grp: g ? g.n : '', gh: g ? g.h : 0, theme: TH.has(String(x.room)) }; });
   // 신입 = 직원 명단 입사일이 배정 날짜 3개월 안 (11/14 사용자: 3개월 미만은 가급적 VIP 안 줌). 입사일 없는 분은 모름 → 정량 8 미만만 신입으로
@@ -593,8 +593,8 @@ async function confirmUpload() {
   const R = A.res;
   if (A.done) return;
   if (A.src === 'app') return confirmApp();
-  if (R.left.length && !confirm('미배정 객실이 ' + R.left.length + '실 있어요 (' + R.left.join(' ') + '). 그래도 올릴까요?')) return;
-  if (!confirm(H.md(A.date) + ' 배정을 앱에 올릴까요?\n\n· 정비보고서 엑셀(이름·출근 카드 채움)이 내려받아져요\n· 1~2분 안에 메이드 휴대폰에 들어가요\n· 정비 지원 더티 배분도 이 배정으로 불러와요\n· 같은 날 이미 올린 배정이 있으면 바뀌어요 (완료 기록은 그대로)')) return;
+  if (R.left.length && !(await UI.ask('미배정 객실이 ' + R.left.length + '실 있어요 (' + R.left.join(' ') + '). 그래도 올릴까요?'))) return;
+  if (!(await UI.ask(H.md(A.date) + ' 배정을 앱에 올릴까요?\n\n· 정비보고서 엑셀(이름·출근 카드 채움)이 내려받아져요\n· 1~2분 안에 메이드 휴대폰에 들어가요\n· 정비 지원 더티 배분도 이 배정으로 불러와요\n· 같은 날 이미 올린 배정이 있으면 바뀌어요 (완료 기록은 그대로)'))) return;
   try {
     const E = await import(new URL('../rm/app/engine.js?v=' + VER, import.meta.url).href);
     const ownerOf = {}; Object.keys(R.workers).forEach(n => R.workers[n].rooms.forEach(r => { (ownerOf[r] = ownerOf[r] || []).push(n); }));
@@ -618,11 +618,11 @@ async function confirmUpload() {
 // ✅ 확정 (앱 정비보고서): 배정 이름 · 미정비 · 출근 카드를 jbr/{날}에 저장 (+ 변경 기록) → 12/1부터는 메이드 휴대폰 · 더티 배분에도
 async function confirmApp() {
   const R = A.res, S = H.S, live = A.date >= LIVE_FROM;
-  if (R.left.length && !confirm('미배정 객실이 ' + R.left.length + '실 있어요 (' + R.left.join(' ') + '). 그래도 확정할까요?')) return;
+  if (R.left.length && !(await UI.ask('미배정 객실이 ' + R.left.length + '실 있어요 (' + R.left.join(' ') + '). 그래도 확정할까요?'))) return;
   // 12/5 (소장님): 보내기 전(초안)이면 다시 돌린 결과로 바꿔 넣을 수 있음 — 손으로 고친 칸은 엔진이 그대로 둔 채로 계산했음 (opts.fix)
   const redo = !!(A.asgd && !A.asgd.sentAt);
   if (A.asgd && !redo) { A.err = '이미 메이드 휴대폰에 보낸 날이에요 — 위 「↩ 확정 취소」를 먼저 눌러 주세요'; draw(); return; }
-  if (!redo && !confirm(H.md(A.date) + ' 배정을 정비보고서에 넣을까요?\n\n· 정비보고서(앱) 격자에 이름 · 미정비 · 출근 카드가 들어가요\n· 메이드 휴대폰엔 아직 안 가요 — 격자에서 엑셀처럼 고친 뒤 「📱 메이드 휴대폰 보내기」를 누르면 그때 가요')) return;
+  if (!redo && !(await UI.ask(H.md(A.date) + ' 배정을 정비보고서에 넣을까요?\n\n· 정비보고서(앱) 격자에 이름 · 미정비 · 출근 카드가 들어가요\n· 메이드 휴대폰엔 아직 안 가요 — 격자에서 엑셀처럼 고친 뒤 「📱 메이드 휴대폰 보내기」를 누르면 그때 가요'))) return;
   try {
     const ownerOf = {}; Object.keys(R.workers).forEach(n => R.workers[n].rooms.forEach(r => { (ownerOf[r] = ownerOf[r] || []).push(n); }));
     const cur = await S.get('jbr/' + A.date); if (!cur || !cur.r) throw new Error('정비보고서를 다시 읽지 못했어요');
@@ -1038,7 +1038,7 @@ function moveHtml() {
     '<button class="big-btn" data-as="mvok">옮기기</button><button class="big-btn sec" data-as="mvx">취소</button></div>';
 }
 
-function bkClick(a, v) {
+async function bkClick(a, v) {
   const B = A.bk; bkRead(); B.ok = ''; B.err = '';
   if (a === 'bkback') { A.view = ''; draw(); return; }
   if (a === 'bkparse') { const g = parseMsg(B.msg, H.ymd()); if (!g.length) { B.err = '객실 번호를 찾지 못했어요.'; draw(); return; } B.draft = g; B.day = g[0].from; draw(); const d = document.getElementById('bkdraft'); if (d) d.scrollIntoView({ block: 'start' }); return; }
@@ -1057,11 +1057,11 @@ function bkClick(a, v) {
   if (a === 'bkupd') { const b = A.blocks.find(x => x.id === v), e = (B.ed || {})[v] || {}; if (!b) return; const nb = Object.assign({}, b, e.from ? { from: e.from } : {}, e.to ? { to: e.to } : {}, 'prio' in e ? { prio: e.prio } : {});
     if (nb.to < nb.from) { B.err = '끝나는 날이 시작보다 빨라요.'; draw(); return; } delete B.ed[v];
     bkSave(A.blocks.map(x => (x.id === v ? nb : x)), nb.name + ' 날짜를 ' + md2(nb.from) + '~' + md2(nb.to) + '로 바꿨어요.'); return; }
-  if (a === 'bkdel') { const b = A.blocks.find(x => x.id === v); if (!b || !confirm(b.name + ' ' + b.rooms.length + '실 블럭을 해제할까요? (자동 배정에 다시 들어가요)')) return; bkSave(A.blocks.filter(x => x.id !== v), b.name + ' 블럭을 해제했어요.'); return; }
-  if (a === 'bkrm') { const [id, r] = v.split(':'); const b = A.blocks.find(x => x.id === id); if (!b || !confirm(r + '호만 먼저 해제할까요?')) return;
+  if (a === 'bkdel') { const b = A.blocks.find(x => x.id === v); if (!b || !(await UI.ask(b.name + ' ' + b.rooms.length + '실 블럭을 해제할까요? (자동 배정에 다시 들어가요)'))) return; bkSave(A.blocks.filter(x => x.id !== v), b.name + ' 블럭을 해제했어요.'); return; }
+  if (a === 'bkrm') { const [id, r] = v.split(':'); const b = A.blocks.find(x => x.id === id); if (!b || !(await UI.ask(r + '호만 먼저 해제할까요?'))) return;
     const nb = Object.assign({}, b, { rooms: b.rooms.filter(x => x !== r) }); bkSave(nb.rooms.length ? A.blocks.map(x => (x.id === id ? nb : x)) : A.blocks.filter(x => x.id !== id), r + '호를 ' + b.name + '에서 뺐어요.'); return; }
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   if (!A) return;
   const t = e.target.closest && e.target.closest('#asp [data-as]'); if (!t) return;
   const a = t.getAttribute('data-as'), v = t.getAttribute('data-v');
@@ -1075,7 +1075,7 @@ document.addEventListener('click', e => {
   if (a === 'cfsave') { cfgSave(); return; }
   if (a === 'cfqadd') { cfgRead(); A.cf.quota.push({ name: '', v: 8 }); draw(); return; }
   if (a === 'cfqdel') { cfgRead(); A.cf.quota.splice(Number(v), 1); draw(); return; }
-  if (a === 'cfdef') { if (!confirm('담당표·정량·로얄/2901 을 기본값(26.10~27.3 담당표)으로 되돌릴까요? 저장을 눌러야 바뀌어요.')) return;
+  if (a === 'cfdef') { if (!(await UI.ask('담당표·정량·로얄/2901 을 기본값(26.10~27.3 담당표)으로 되돌릴까요? 저장을 눌러야 바뀌어요.'))) return;
     A.cf = { aKey: Object.assign({}, DEF_CFG.aKey), bKey: Object.assign({}, DEF_CFG.bKey), royal: DEF_CFG.royalOk.join(', '), blue: DEF_CFG.pltBlue.join(', '), spec: (DEF_CFG.specOk || []).join(', '), quota: Object.keys(DEF_CFG.quota).map(n => ({ name: n, v: DEF_CFG.quota[n] })), err: '', saving: false }; draw(); return; }
   if (a === 'pick') { A.src = ''; pick(); return; }
   if (a === 'app') { pickApp(); return; }
@@ -1114,9 +1114,9 @@ document.addEventListener('click', e => {
   if (a === 'note') { openNote(); return; }
   if (a === 'fork') { const [b, ch] = String(v).split('|'); const k = ((A.res && A.res.stats.forks) || []).find(x => x.b === b); if (!k) return;
     if ((k.moved ? 'move' : 'keep') === ch) return;
-    if (A.edits && A.edits.length && !confirm('손으로 고친 ' + A.edits.length + '건은 다시 계산하면 사라져요. 계속할까요?')) return;
+    if (A.edits && A.edits.length && !(await UI.ask('손으로 고친 ' + A.edits.length + '건은 다시 계산하면 사라져요. 계속할까요?'))) return;
     A.bChoice = Object.assign({}, A.bChoice || {}, { [b]: ch }); A.forkLog = (A.forkLog || []).concat([{ b, ch, floors: k.floors }]); run(true); return; }
   if (a === 'send') { confirmUpload(); return; }
-  if (a === 'sendnow') { if (!confirm(H.md(A.date) + ' 배정을 메이드 휴대폰에 보낼까요?\n\n· 지금 정비보고서 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요')) return; sendJbr(H, A.date).then(() => close(), e => { A.err = '보내지 못했어요: ' + (e && e.message || e); draw(); }); return; }
+  if (a === 'sendnow') { if (!(await UI.ask(H.md(A.date) + ' 배정을 메이드 휴대폰에 보낼까요?\n\n· 지금 정비보고서 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; sendJbr(H, A.date).then(() => close(), e => { A.err = '보내지 못했어요: ' + (e && e.message || e); draw(); }); return; }
   if (a === 'xlsx') { downXlsx(); return; }
 });

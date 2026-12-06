@@ -56,7 +56,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-25': day
   console.log('④ 정비보고서 방 기록은 그대로');
   ok(await p.evaluate(() => Object.values(window.__seed['jbr/2026-11-26'].r).filter(x => x[1] === '교육생').length === 10), '교육생 방 10실 그대로');
   console.log('⑤ 월 전체 엑셀 「시상 명단」');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-xlm]')]); await dl.saveAs('/tmp/aw_month.xlsx');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-exp]').then(() => p.click('[data-xlm]'))]); await dl.saveAs('/tmp/aw_month.xlsx');
   const o = JSON.parse(execFileSync('python3', ['-c', "import openpyxl,json,sys\nwb=openpyxl.load_workbook(sys.argv[1])\nws=wb['시상 명단']\nprint(json.dumps({'s':wb.sheetnames,'r':[[c.value for c in r][:8] for r in ws.iter_rows(min_row=1,max_row=ws.max_row)]},default=str))", '/tmp/aw_month.xlsx'], { stdio: ['pipe', 'pipe', 'ignore'] }).toString());
   ok(o.s.includes('시상 명단'), '시트: ' + o.s.slice(0, 7).join(', '));
   const flat = JSON.stringify(o.r);

@@ -59,7 +59,7 @@ async function ctxOf(b, vp, seed, anon) {
       ok(/❗ 중요 4/.test(await p.textContent('#impTop')), '머리줄 숫자 4로');
       // 인쇄 미리 보기
       const pv = await p.evaluate(() => { const f = [...document.querySelectorAll('[data-prt]')][0]; return !!f; });
-      if (pv) { await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-prt]'); await sleep(800);
+      if (pv) { await p.evaluate(() => { window.print = () => {}; }); await p.click('[data-exp]').then(() => p.click('[data-prt]')); await sleep(800);
         const q = await p.$$eval('#pv .qo b.qimp', B => B.map(x => [x.textContent, getComputedStyle(x).color]));
         ok(q.length >= 4 && q.every(x => x[1] === 'rgb(198, 40, 40)') && q.some(x => /^❗손님 알레르기/.test(x[0])), '🖨 인쇄 칸도 붉은 굵은 ❗ ' + q.length + '곳');
         const el = await p.$('#pv .qo b.qimp'); if (el) { const bb = await el.evaluate(x => { const t = x.closest('table.qg'); const r = t.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: Math.min(r.height, 260) }; }); await p.evaluate(() => document.getElementById('pv').classList.add('cap')); }
