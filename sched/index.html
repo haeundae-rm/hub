@@ -36,7 +36,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR"
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .bar .sp{flex:1}
 select,input,button{font:inherit;color:inherit}
-select,input[type=number],input[type=text]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px}
+select,input[type=number],input[type=text]{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;min-height:44px}
 button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500}
 button:hover{border-color:var(--mut)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #3b6fd8;outline-offset:2px}
 button.pri{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
@@ -123,6 +123,7 @@ table.st{border-collapse:collapse;font-size:14px;width:100%;min-width:820px}
  .chip{white-space:normal}
  #pastBox span{min-width:0!important}
 }
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,select:focus,textarea:focus{outline:none;border-color:#1D3A6E;box-shadow:0 0 0 3px rgba(29,58,110,.18)}   /* 12/6 입력칸 통일: 누르면 파란 테두리 */
 </style>
 <link rel="stylesheet" href="../ui/base.css?v=2">
 </head>
