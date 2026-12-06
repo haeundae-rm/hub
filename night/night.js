@@ -52,7 +52,7 @@ function roleOf(u) {
 }
 const canEdit = () => role && (role.k === 'boss' || (role.k === 'hk' && !okCount(doc)));
 const okCount = d => (d && d.ok ? OKS.filter(k => d.ok[k]).length : 0);
-function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+function toast(t) { document.querySelectorAll('body>.toast').forEach(x => x.remove()); const el = document.createElement('div'), bad = !!(window.UI && UI.isBad(t)); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = t; document.body.appendChild(el); if (bad) el.onclick = () => el.remove(); else setTimeout(() => el.remove(), 2600); }   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 
 // ---------- 빈 보고서 (전날 것에서 이름·보관 위치·창고 정리·정비보조 명단·⑦ 특이사항을 이어받음)
 // 12/3 ⑦ 특이사항 이월: 지난 보고서 줄을 그대로(상태 포함) 넘김 — 「조치완료」 줄과 빈 줄만 뺌. c = 처음 쓴 근무일자(며칠째 남았는지 보이게)
@@ -384,11 +384,11 @@ document.addEventListener('input', e => {
   else { const m = document.querySelector('.bar .msg'); if (m) m.textContent = '저장하지 않은 내용이 있어요'; }
 });
 document.addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.getAttribute('data-f')) draw(); });
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return;
   if (t.hasAttribute('data-who')) { login.who = Number(t.getAttribute('data-who')); login.err = ''; draw(); return; }
   if (t.hasAttribute('data-login')) { doLogin(); return; }
-  if (t.hasAttribute('data-logout')) { if (dirty && !confirm('저장하지 않은 내용이 있어요. 그래도 로그아웃할까요?')) return; S.signOut(); return; }
+  if (t.hasAttribute('data-logout')) { if (dirty && !(await UI.ask('저장하지 않은 내용이 있어요. 그래도 로그아웃할까요?'))) return; S.signOut(); return; }
   if (t.hasAttribute('data-print')) { draw(); window.print(); return; }
   if (busy) return;
   if (t.hasAttribute('data-day')) { go(addDays(date, Number(t.getAttribute('data-day')))); return; }
@@ -439,7 +439,7 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
 
 // 주소 #2026-11-17 = 그 날 밤 보고서
 function hashDate() { const m = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash); return m && m[1] <= defDate() ? m[1] : defDate(); }
-function go(d) { if (dirty && !confirm('저장하지 않은 내용이 있어요. 다른 날로 갈까요? (휴대폰에는 남아 있어요)')) return; if (location.hash !== '#' + d) location.hash = d; else load(d); }
+async function go(d) { if (dirty && !(await UI.ask('저장하지 않은 내용이 있어요. 다른 날로 갈까요? (휴대폰에는 남아 있어요)'))) return; if (location.hash !== '#' + d) location.hash = d; else load(d); }
 window.addEventListener('hashchange', () => { if (role) load(hashDate()); });
 
 S.onUser(u => {

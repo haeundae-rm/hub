@@ -429,7 +429,7 @@ export function setupClosing(c) {
     if (!f.id && !f.simOk) {   // 거의 같은 글이 이미 있으면 한 번 물어봄
       const top = similarItems(st.items, f)[0];
       if (top && (top.ts >= 0.8 || (top.same && top.ts >= 0.5))) {
-        if (!confirm('비슷한 특이사항이 이미 있어요.\n\n' + spanLabel(top.it) + ' · ' + (top.it.name || '') + ' · ' + (top.it.type || '') + '\n' + (top.it.text || '') + '\n\n그래도 새로 넣을까요?')) return;
+        if (!(await UI.ask('비슷한 특이사항이 이미 있어요.\n\n' + spanLabel(top.it) + ' · ' + (top.it.name || '') + ' · ' + (top.it.type || '') + '\n' + (top.it.text || '') + '\n\n그래도 새로 넣을까요?'))) return;
         f.simOk = true;
       }
     }
@@ -580,7 +580,7 @@ export function setupClosing(c) {
   }
   function pdfOut() {
     const w = window.open('', '_blank');
-    if (!w) { alert('새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'); return; }
+    if (!w) { UI.say('새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'); return; }
     w.document.write(pdfHtml().replace('</body>', '<script>onload=function(){setTimeout(function(){print()},300)}<\/script></body>')); w.document.close();
   }
 
@@ -601,17 +601,17 @@ export function setupClosing(c) {
     else if (k === 'nextalso' && st.form) { st.form.kind = 'monthly'; st.form.end = ymAdd(st.form.start, 1); c.draw(); }   // 매월 반복 · 끝 = 다음 달 → 저장하면 다음 달 목록에도 나옴
     else if (k === 'moveym') {
       const M = st.ym, nx = ymAdd(M, 1), it = st.items.find(x => x.id === id); if (!it || it.start !== nx || locked()) return;
-      if (!confirm((it.name || '') + ' · ' + (it.type || '') + '\n' + (it.text || '') + '\n\n이 글을 ' + ymLabel(nx) + '에서 ' + ymLabel(M) + '로 옮길까요?')) return;
+      if (!(await UI.ask((it.name || '') + ' · ' + (it.type || '') + '\n' + (it.text || '') + '\n\n이 글을 ' + ymLabel(nx) + '에서 ' + ymLabel(M) + '로 옮길까요?'))) return;
       patchItem(id, x => { x.start = M; if (x.kind === 'monthly' && x.end && x.end < M) x.end = M; if (x.st && x.st[nx] && !(x.kind === 'monthly' || x.kind === 'times')) { x.st = Object.assign({}, x.st); x.st[M] = x.st[nx]; delete x.st[nx]; } x.moved = { from: nx, at: Date.now() }; }, ymLabel(M) + '로 옮겼어요.');
     }
     else if (k === 'save') saveForm();
     else if (k === 'cancel') { st.form = st.hrForm = null; c.draw(); }
-    else if (k === 'del' && st.form) { if (!confirm('이 특이사항을 지울까요? 지난달 기록에서도 빠져요.\n끝난 건은 지우지 말고 「완료」로 두는 게 좋아요.')) return; const fid = st.form.id; if (await patchItem(fid, x => { x.del = true; }, '지웠어요.')) st.form = null; c.draw(); }
+    else if (k === 'del' && st.form) { if (!(await UI.ask('이 특이사항을 지울까요? 지난달 기록에서도 빠져요.\n끝난 건은 지우지 말고 「완료」로 두는 게 좋아요.'))) return; const fid = st.form.id; if (await patchItem(fid, x => { x.del = true; }, '지웠어요.')) st.form = null; c.draw(); }
     else if (k === 'stop' && st.form) { const fid = st.form.id, ym = st.ym; if (await patchItem(fid, x => { x.end = ym; }, ymLabel(ym) + '까지만 나오게 했어요.')) st.form = null; c.draw(); }
     else if (k === 'tenadd' || k === 'tenskip') {
       const t = tenureDue(tenPeople(st.staff, st.lp), st.ym, st.tenDone).find(x => x.id === id); if (!t || t.added) return;
       const sm = t.ym < st.ym ? st.ym : t.ym;                                // 놓친 건은 이번 달에 넣음
-      if (k === 'tenskip' && !confirm(t.name + ' 근속 ' + t.n + '년 인상을 「안 함」으로 둘까요?\n(대상이 아닌 분 · 이미 처리한 분) 다시 안 보여요.')) return;
+      if (k === 'tenskip' && !(await UI.ask(t.name + ' 근속 ' + t.n + '년 인상을 「안 함」으로 둘까요?\n(대상이 아닌 분 · 이미 처리한 분) 다시 안 보여요.'))) return;
       if ((st.notes[sm] || {}).locked) { say(ymLabel(sm) + '은 마감됐어요.'); return; }
       const d = { name: t.name, staffId: t.staffId, dept: DEPTS.indexOf(t.dept) >= 0 ? t.dept : '기타', type: '임금인상',
         text: '근속 ' + t.n + '년 도래 (' + md(t.day) + ') ' + ymLabel(t.ym) + '부터 급여 인상 적용' + (t.ym < st.ym ? ' — ' + ymLabel(t.ym) + ' 누락분 지급 확인' : ''), ot: 0, days: 0, amount: 0,
@@ -624,10 +624,10 @@ export function setupClosing(c) {
     else if (k === 'hradd') { st.hrForm = { manual: true, idx: -1, name: '', dept: DEPTS[0], state: '재직', hired: st.ym + '-01', left: '', reason: '', memo: '', err: '' }; c.draw(); window.scrollTo(0, 0); }
     else if (k === 'doc' && st.hrForm) { const f = st.hrForm, v = t.getAttribute('data-v'); f.docs = Object.assign({ c: 0, a: 0, i: 0, b: 0 }, f.docs || {}); f.docs[v] = (f.docs[v] + 1) % 3; f.docsTouched = true; c.draw(); }
     else if (k === 'hrsave') saveHr();
-    else if (k === 'hrdel' && st.hrForm) { if (!confirm('이 분을 이 달 입퇴사 현황에서 뺄까요?')) return; const i = st.hrForm.idx; if (await saveNote(st.ym, nt => { nt.hrx = (nt.hrx || []).filter((_, j) => j !== i); }, '뺐어요.')) st.hrForm = null; c.draw(); }
-    else if (k === 'lockm') { if (!confirm(ymLabel(st.ym) + ' 결산을 마감할까요?\n내용이 고정되고, 처리 상태만 바꿀 수 있어요. (나중에 풀 수 있어요)')) return; saveNote(st.ym, nt => { nt.locked = true; nt.lockedAt = Date.now(); }, ymLabel(st.ym) + ' 마감했어요.'); }
-    else if (k === 'unlockm') { if (!confirm('마감을 풀까요?')) return; saveNote(st.ym, nt => { nt.locked = false; }, '마감을 풀었어요.'); }
-    else if (k === 'xlsx') { try { xlsxOut(); } catch (x) { alert('엑셀을 만들지 못했어요: ' + errTxt(x)); } }
+    else if (k === 'hrdel' && st.hrForm) { if (!(await UI.ask('이 분을 이 달 입퇴사 현황에서 뺄까요?'))) return; const i = st.hrForm.idx; if (await saveNote(st.ym, nt => { nt.hrx = (nt.hrx || []).filter((_, j) => j !== i); }, '뺐어요.')) st.hrForm = null; c.draw(); }
+    else if (k === 'lockm') { if (!(await UI.ask(ymLabel(st.ym) + ' 결산을 마감할까요?\n내용이 고정되고, 처리 상태만 바꿀 수 있어요. (나중에 풀 수 있어요)'))) return; saveNote(st.ym, nt => { nt.locked = true; nt.lockedAt = Date.now(); }, ymLabel(st.ym) + ' 마감했어요.'); }
+    else if (k === 'unlockm') { if (!(await UI.ask('마감을 풀까요?'))) return; saveNote(st.ym, nt => { nt.locked = false; }, '마감을 풀었어요.'); }
+    else if (k === 'xlsx') { try { xlsxOut(); } catch (x) { UI.say('엑셀을 만들지 못했어요: ' + errTxt(x)); } }
     else if (k === 'pdf') pdfOut();
   });
   document.addEventListener('change', e => {

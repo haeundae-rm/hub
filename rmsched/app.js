@@ -14,7 +14,7 @@ const f1 = v => v == null ? '' : (Math.round(v * 10) / 10).toFixed(1);
 const nv = v => isNum(v) ? v : '';
 const tv = v => v == null ? '' : String(v);   // 숫자 · 글자 모두 (미정비 이월)
 const today = () => { const t = new Date(Date.now() + 9 * 3600e3); return t.toISOString().slice(0, 10); };
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+const toast = m => { const t = $('toast'), bad = !!(window.UI && UI.isBad(m)); t.textContent = m; t.classList.add('on'); t.classList.toggle('bad', bad); clearTimeout(toast.h); if (bad) t.onclick = () => t.classList.remove('on', 'bad'); else toast.h = setTimeout(() => t.classList.remove('on'), 2600); };   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const clone = o => o == null ? null : JSON.parse(JSON.stringify(o));
 
 // ---------- 저장소: 아티팩트 db (없으면 이 브라우저에만)

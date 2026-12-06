@@ -180,7 +180,7 @@ function drawLogin() {
     '<button class="btn pri" data-login="1" style="margin-top:10px;width:100%"' + (login.busy ? ' disabled' : '') + '>' + (login.busy ? '확인 중…' : '들어가기') + '</button>' +
     '<p class="empty">허브에서 들어오면 같은 로그인으로 바로 열려요.</p></div>';
 }
-let tt = 0; function toast(m) { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2200); }
+let tt = 0; function toast(m) { const el = $('#toast'), bad = !!(window.UI && UI.isBad(m)); el.textContent = m; el.classList.add('on'); el.classList.toggle('bad', bad); clearTimeout(tt); if (bad) el.onclick = () => el.classList.remove('on', 'bad'); else tt = setTimeout(() => el.classList.remove('on'), 2200); }   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 
 // ---------- 누르기
 function parseKey(k) { const [d, sh, id] = k.split('|'); return { d, sh, id }; }
@@ -317,8 +317,8 @@ async function importXlsx0(file) {
     const nl = [];
     spc.forEach(s => { const p = nl.find(n => n.body === s.body && addDays(n.to, 1) === s.date); if (p) p.to = s.date; else nl.push({ id: 'x' + s.date, title: (s.body.split('\n').find(l => l.trim()) || '').replace(/[<>]/g, '').trim().slice(0, 40), from: s.date, to: s.date, body: s.body }); });
     const exist = out.filter(o => docs[o.date] && ((docs[o.date].day || []).some(x => x.src !== 'xl') || (docs[o.date].night || []).some(x => x.src !== 'xl')));
-    if (!confirm(M + '월 ' + out.length + '일 치 (인계 ' + out.reduce((a, o) => a + o.day.length + o.night.length, 0) + '줄 · 특이사항 ' + nl.length + '건)을 옮길까요?' +
-      (exist.length ? '\n\n※ 앱에 이미 적은 날 ' + exist.length + '일은 엑셀 내용을 앞에 붙이고 앱 내용은 그대로 둬요.' : ''))) { msg(''); return; }
+    if (!(await UI.ask(M + '월 ' + out.length + '일 치 (인계 ' + out.reduce((a, o) => a + o.day.length + o.night.length, 0) + '줄 · 특이사항 ' + nl.length + '건)을 옮길까요?' +
+      (exist.length ? '\n\n※ 앱에 이미 적은 날 ' + exist.length + '일은 엑셀 내용을 앞에 붙이고 앱 내용은 그대로 둬요.' : '')))) { msg(''); return; }
     let k = 0;
     for (const o of out) {
       const old = docs[o.date] || {};

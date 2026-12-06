@@ -25,8 +25,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .asof{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px}
 .asof input{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:5px 8px;color-scheme:dark}
 .tabs{display:flex;gap:4px;max-width:1100px;margin:10px auto 0;overflow-x:auto}
-.tabs button{border:0;background:transparent;color:rgba(255,255,255,.7);font-weight:700;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
-.tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:var(--gold)}
+.tabs button{border:0;background:transparent;color:rgba(255,255,255,.78);font-weight:700;padding:0 16px;min-height:40px;border-radius:999px;cursor:pointer;white-space:nowrap;font-family:inherit}   /* 12/6 탭 한 모양 (남색 띠 위라 흰 알약) */
+.tabs button[aria-pressed="true"]{color:var(--navy,#10233F);background:#fff}
 .tabs .cnt{display:inline-block;min-width:20px;margin-left:5px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font:700 12px/20px var(--f-num)}
 main{max-width:1100px;margin:0 auto;padding:16px 16px 60px;display:flex;flex-direction:column;gap:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -194,6 +194,7 @@ table.nt{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.3}
 <div id="dlg"></div>
 <div id="pv"></div>
 <div id="print"></div>
+<script src="../ui/dlg.js?v=1"></script>
 <script>
 var askDel = '';
 // 파트 (11/21): '' = 룸메이드 (원래 명단) · 'hk' = 하우스키핑. 현황 · 월 사용 입력 · 명단 · 대장 출력이 고른 파트만 보여 줌
@@ -213,7 +214,7 @@ function $(s){ return document.querySelector(s); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function n1(v){ v = Math.round(Number(v || 0) * 10) / 10; return String(v); }
 function dot(d){ return d ? d.replace(/-/g, '.') : ''; }
-function toast(m){ var o = $('.toast'); if (o) o.remove(); var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2600); }
+function toast(m){ var o = $('.toast'); if (o) o.remove(); var t = document.createElement('div'), bad = !!(window.UI && UI.isBad(m)); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); if (bad) t.onclick = function(){ t.remove(); }; else setTimeout(function(){ t.remove(); }, 2600); }   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 // 옛 google.script.run 자리 → Firebase (api.js). 모양은 그대로
 function run(fn, args, ok, fail){
   busy = true;
@@ -401,9 +402,9 @@ function keepHtml(){
     (LKerr ? '<p class="err" style="margin:0">확정본 목록을 못 읽었어요: '+esc(LKerr)+'</p>' : !LK ? '<p class="muted" style="margin:0">불러오는 중…</p>' : !L.length ? '<p class="muted" style="margin:0">아직 확정본이 없어요.</p>' :
       '<div class="tw"><table class="t"><thead><tr><th>달</th><th>기준일</th><th>대상</th><th>확정</th><th></th></tr></thead><tbody>'+L.map(function(r){ return '<tr><td><b>'+Number(r.ym.slice(0, 4))+'년 '+Number(r.ym.slice(5))+'월</b></td><td>'+dot(r.asOf)+'</td><td>'+(r.n || 0)+'명</td><td>'+esc(String(r.done || '').slice(5, 16).replace('T', ' ').replace('-', '/'))+' · '+esc(r.by || '')+((r.hist || []).length > 1 ? ' <small class="muted">('+r.hist.length+'번째)</small>' : '')+'</td><td><button class="btn" data-lkv="'+esc(r.id)+'">보기 · 인쇄</button></td></tr>'; }).join('')+'</tbody></table></div>')+'</div>';
 }
-function keepNow(y){
+async function keepNow(y){
   var m = D.asOf.slice(0, 7), mt = Number(m.slice(0, 4))+'년 '+Number(m.slice(5))+'월', has = (LK || []).some(function(r){ return r.id === 'ledger_'+(grp === 'hk' ? 'hk' : 'rm')+'_'+m; });
-  if (!confirm(mt+' '+GL()+' 연차관리대장을 확정본으로 앱에 보관할까요?\n\n· 기준일 '+dot(D.asOf)+' · '+y+'년 대장 그대로\n'+(has ? '· 이 달 확정본이 이미 있어요 → 새로 덮어써요 (몇 번째인지는 남아요)' : '· 나중에 「대장 출력」 탭 아래 「✅ 대장 확정본」에서 다시 볼 수 있어요'))) return;
+  if (!(await UI.ask(mt+' '+GL()+' 연차관리대장을 확정본으로 앱에 보관할까요?\n\n· 기준일 '+dot(D.asOf)+' · '+y+'년 대장 그대로\n'+(has ? '· 이 달 확정본이 이미 있어요 → 새로 덮어써요 (몇 번째인지는 남아요)' : '· 나중에 「대장 출력」 탭 아래 「✅ 대장 확정본」에서 다시 볼 수 있어요')))) return;
   var rows = ledgerRows(y).map(function(p){ var yr = 0; for (var i = 1; i <= 12; i++) yr += ((p.months[y+'-'+('0'+i).slice(-2)] || {}).used || 0); return { name: p.name, used: p.used, gen: p.gen, remain: p.remain, yr: yr }; });
   run('ledgerKeep', [tok, { g: grp === 'hk' ? 'hk' : 'rm', ym: m, y: y, asOf: D.asOf, html: ledgerHtml(y), rows: rows }], function(r){
     LK = (LK || []).filter(function(x){ return x.id !== r.id; }).concat([r]).sort(function(a, b){ return a.ym < b.ym ? 1 : -1; });
@@ -619,7 +620,7 @@ document.addEventListener('click', function(e){
       return { name: n, used: edits[n].used, unpaid: edits[n].unpaid, bused: n1(c.used || 0), bunpaid: n1(c.unpaid || 0) }; });
     t.disabled = true; t.textContent = '저장 중…';
     run('leaveSetMonth', [tok, ym, list, D.asOf], function(d){ edits = {}; set(d); var st = d.stale || [];
-      if (st.length) { alert('이 화면을 연 뒤에 다른 곳(정비보고서 근태현황 확정 등)에서 먼저 바뀐 칸이 있어 그 칸은 저장하지 않았어요.\n\n' + st.map(function(x){ return '· ' + x; }).join('\n') + '\n\n(지금 대장 값) 새 숫자를 보고 필요하면 다시 고쳐 주세요.'); }
+      if (st.length) { UI.say('이 화면을 연 뒤에 다른 곳(정비보고서 근태현황 확정 등)에서 먼저 바뀐 칸이 있어 그 칸은 저장하지 않았어요.\n\n' + st.map(function(x){ return '· ' + x; }).join('\n') + '\n\n(지금 대장 값) 새 숫자를 보고 필요하면 다시 고쳐 주세요.'); }
       toast((d.saved ? ym.replace('-', '년 ') + '월 · ' + d.saved + '건 저장했어요' : '바뀐 값이 없어요') + (st.length ? ' · ' + st.length + '칸은 이미 바뀌어 그대로' : '')); }, function(m){ toast(m); render(); });
   }
 });
@@ -630,11 +631,11 @@ function setEdit(name, k, v){
   if (!Object.keys(edits[name]).length) delete edits[name];
   render();
 }
-document.addEventListener('change', function(e){
+document.addEventListener('change', async function(e){
   if (e.target.id === 'f-grp' && dlg) { var keep = readForm(); dlg.p = Object.assign(dlg.p, keep); if (keep.grp === 'hk') dlg.p.pre = true; drawDlg(); return; }
   var t = e.target;
   if (t.id === 'asof') { load(); return; }
-  if (t.id === 'ym') { if (Object.keys(edits).length && !confirm('저장하지 않은 입력이 있어요. 버리고 달을 바꿀까요?')) { t.value = ym; return; } edits = {}; ym = t.value; render(); return; }
+  if (t.id === 'ym') { if (Object.keys(edits).length && !(await UI.ask('저장하지 않은 입력이 있어요. 버리고 달을 바꿀까요?'))) { t.value = ym; return; } edits = {}; ym = t.value; render(); return; }
   if (t.id === 'apm') { apM = t.value || apM; render(); return; }
   if (t.id === 'lk') { dlg.link = t.value; drawDlg(); return; }
   if (t.id === 'dd' && dlg && dlg.mode === 'dec') { var v0 = Number(t.value); if (!isNaN(v0)) dlg.days = v0; return; }

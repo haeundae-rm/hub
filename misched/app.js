@@ -16,7 +16,7 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const clone = o => o == null ? null : JSON.parse(JSON.stringify(o));
 const seoulNow = () => new Date(Date.now() + 9 * 3600e3);
 const todayYmd = () => seoulNow().toISOString().slice(0, 10);
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+const toast = m => { const t = $('toast'), bad = !!(window.UI && UI.isBad(m)); t.textContent = m; t.classList.add('on'); t.classList.toggle('bad', bad); clearTimeout(toast.h); if (bad) t.onclick = () => t.classList.remove('on', 'bad'); else toast.h = setTimeout(() => t.classList.remove('on'), 2600); };   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + ' ' + d.slice(11, 16); };
 const { PARTS, WD, nDays, wdOf, isHol } = C;
 
@@ -342,7 +342,7 @@ function personDlg(r) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
     if (b.dataset.c) { bsel = bsel.includes(b.dataset.c) ? bsel.filter(x => x !== b.dataset.c) : bsel.concat(b.dataset.c); $('pBase').innerHTML = chipsHtml(bsel, false); $('pBaseNow').textContent = baseWord(bsel); return; }
-    if (b.dataset.del) { if (!confirm(r.name + ' 님을 이 달 명단에서 뺄까요?')) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
+    if (b.dataset.del) { if (!(await UI.ask(r.name + ' 님을 이 달 명단에서 뺄까요?'))) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
     if (!b.dataset.ok) return;
     const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = bsel.join('+'), alba = !!($('pAlba') && $('pAlba').checked);
     if (!base && !P0.blank) { toast('할 수 있는 근무조를 하나 이상 골라 주세요'); return; }
@@ -401,7 +401,7 @@ function minDlg() {
 // 12/5 소장님: 편성은 앱으로만 (종이 사진 넣기 뺌). 유사시 종이는 허브 📊 결산 → 사우나 · 미화 근태현황 사진 판독으로
 
 // ---------- 누르기
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('button,td'); if (!t || !S.role || t.closest('#dlg')) return;
   const ds = t.dataset;
   if (ds.part) { S.part = ds.part; localStorage.setItem('misched_part', S.part); history.replaceState(null, '', '?p=' + S.part); load(); return; }
@@ -422,7 +422,7 @@ document.addEventListener('click', e => {
   // 12/5 소장님: 빈칸 시작 전에 만들어진 사우나 달은 글자가 채워져 있음 → 소장 · 부소장이 직접 비움 (이름 · 직무 · 근무조 · 최소 인원은 그대로, 편성 완료본도 지움)
   if (ds.wipe) {
     const nm = (+S.ym.slice(5, 7)) + '월', n = S.doc.rows.reduce((a, r) => a + r.v.filter(Boolean).length, 0);
-    if (!confirm(`${nm} ${P().t} 근무표의 날짜 칸 ${n}개를 모두 빈칸으로 만들까요?\n\n· 이름 · 직무는 그대로 남아요\n· 「편성 완료」된 것도 지워져, 근무표 보기에는 다시 「편성 중」으로 보여요\n· 바로 뒤라면 「되돌리기」로 살릴 수 있어요`)) return;
+    if (!(await UI.ask(`${nm} ${P().t} 근무표의 날짜 칸 ${n}개를 모두 빈칸으로 만들까요?\n\n· 이름 · 직무는 그대로 남아요\n· 「편성 완료」된 것도 지워져, 근무표 보기에는 다시 「편성 중」으로 보여요\n· 바로 뒤라면 「되돌리기」로 살릴 수 있어요`))) return;
     change(D => { D.rows.forEach(r => { r.v = r.v.map(() => ''); }); D.sent = null; D.pub = null; });
     S.chg = {}; toast(nm + ' 칸을 모두 비웠어요'); return;
   }
@@ -484,7 +484,7 @@ async function doLogin() {
   try { await DB.signInEmail(ROLES[login.who].email, pw); } catch (e) { login.err = /network|offline/i.test(String(e && (e.code || e.message))) ? '인터넷 연결을 확인해 주세요.' : '비밀번호가 맞지 않아요.'; login.busy = false; drawLogin(); }
   login.busy = false;
 }
-$('logout').onclick = async () => { if (!confirm('이 휴대폰에서 나갈까요? 다시 들어오려면 비밀번호가 필요해요.')) return; await DB.signOut(); };
+$('logout').onclick = async () => { if (!(await UI.ask('이 휴대폰에서 나갈까요? 다시 들어오려면 비밀번호가 필요해요.'))) return; await DB.signOut(); };
 // 12/5: 근무자 앱(cs/) 안에 겹쳐 열렸으면 ‹ = 겹친 화면 닫기
 if (window.parent !== window) document.querySelector('.back').addEventListener('click', e => { e.preventDefault(); try { parent.postMessage('cs-close', location.origin); } catch (er) { location.href = '../cs/'; } });
 function enter(role) {
