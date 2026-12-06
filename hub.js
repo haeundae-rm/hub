@@ -20,21 +20,21 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-23';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.06-23';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.06-23';
-import * as PIN from './pin.js?v=2026.12.06-23';
-import { setupClose } from './close.js?v=2026.12.06-23';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-23';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-23';
-import { setupHand } from './handatt.js?v=2026.12.06-23';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-23';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-23';
-import { setupMeal } from './meal.js?v=2026.12.06-23';
-import * as BD from './bday.js?v=2026.12.06-23';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-24';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.06-24';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.06-24';
+import * as PIN from './pin.js?v=2026.12.06-24';
+import { setupClose } from './close.js?v=2026.12.06-24';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-24';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-24';
+import { setupHand } from './handatt.js?v=2026.12.06-24';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-24';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-24';
+import { setupMeal } from './meal.js?v=2026.12.06-24';
+import * as BD from './bday.js?v=2026.12.06-24';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-23';
+const VER = '2026.12.06-24';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -147,10 +147,11 @@ async function load(force) {
   const [pr, la] = await Promise.all([safe(S.get('meta/prio_' + d)), safe(S.get('meta/late_' + d))]);   // 12/6 첫 화면 「오늘 일정」: 우선정비 · 늦은퇴실 시각 (정비보고서가 쓰는 문서, 읽기 2건)   // hs: 근무 스케줄 새 확정 알림 (11/22)
   // 🔑 플로어키 (2026-11-19): 켜져 있을 때만 오늘 배정 · 변경 · 키 줄 · 대조를 읽음 (꺼져 있으면 meta/keys 1건)
   const kc = await safe(S.get('meta/keys'));
-  let ks = null;
+  let ks = null, jd = null;
   if (kc && !kc.__err && K.enabled(kc, d)) {
-    const [pl, ch, kk, kx, tmz, kr, jd] = await Promise.all([safe(S.getQuery('days/' + d + '/plans', [])), safe(S.getQuery('days/' + d + '/changes', [])),
+    const [pl, ch, kk, kx, tmz, kr, jd0] = await Promise.all([safe(S.getQuery('days/' + d + '/plans', [])), safe(S.getQuery('days/' + d + '/changes', [])),
       safe(S.getQuery('days/' + d + '/keys', [])), safe(S.getQuery('days/' + d + '/keychk', [])), safe(S.get('meta/teams')), safe(S.getQuery('days/' + d + '/keyret', [])), safe(S.get('jbr/' + d))]);
+    jd = jd0;
     if (Array.isArray(kk)) {
       const P = {}; (Array.isArray(pl) ? pl : []).forEach(x => { P[x.id] = (x.data && x.data.rooms) || []; });
       const C = Array.isArray(ch) ? ch : [];
@@ -158,11 +159,13 @@ async function load(force) {
       ks = KS.dropSkipped(ks, KS.skipNames(jd), recs);   // 12/6: 노쇼 · 지금 배정 0개인 분은 키 서명 누락에서 뺌 (정비보고서 앱 jbr/{오늘} 1건 더 읽음)
     }
   }
+  // 12/6 소장님 「21층 44%」: 메이드 휴대폰 완료(recs)만 셌음 → 정비보고서에서 완료(✓) 표시한 방도 완료로 (정비보고서 jbr/{오늘} 1건)
+  if (!jd) jd = await safe(S.get('jbr/' + d));
   const ls = null, [lt, fb, fl] = await Promise.all([safe(S.getQuery('lost', [['date', '==', d]])), safe(S.get('meta/bday_fn')), safe(S.get('meta/lost_fn'))]);   // + 11/25 서버 함수 실행 기록 (문제일 때만 표시)   // 🧳 습득물: 오늘 접수 (11/25: 서버 처리 대기 수는 허브에 안 띄움 — 대장 '처리 대기' 탭에서)
   // 12/6 첫 화면 「정비 보조」 칸: 아침 배분 뒤 일 바꾸기(더티 ↔ 기타 업무) — 더티 배분이 있는 날만 근태 줄을 읽음
   const satt = sup && !sup.__err && Array.isArray(sup.plan) && sup.plan.length ? await safe(S.getQuery('sup/' + d + '/rows', [['tab', '==', '근태']])) : null;
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
-  view.st = { d, tm, up, rl, srl, cmp, sup, satt, day, recs, errs, base, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
+  view.st = { d, tm, up, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
   view.busy = false; view.at = Date.now(); draw();
 }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
@@ -250,10 +253,18 @@ function statusItems(v) {
   }
   return L;
 }
+// 완료된 방 = 메이드 휴대폰 완료 · 이상 보고(recs) + 정비보고서에서 완료 ✓ 표시한 방(jbr/{오늘} r[호실][4]) — 위 숫자 · 층별 진행이 같이 씀
+function doneRooms(v) {
+  const done = {};
+  (Array.isArray(v && v.recs) ? v.recs : []).forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') done[String(d.room)] = 1; });
+  const j = v && v.jd && !v.jd.__err && (!v.jd.date || v.jd.date === v.d) && v.jd.r && typeof v.jd.r === 'object' ? v.jd.r : null;
+  if (j) Object.keys(j).forEach(k => { if (j[k] && j[k][4] && String(j[k][4]) !== '0') done[String(k)] = 1; });
+  return done;
+}
 function progress(v) {
-  const r = Array.isArray(v.recs) ? v.recs : [], done = {}, issue = {};
+  const r = Array.isArray(v.recs) ? v.recs : [], done = doneRooms(v), issue = {};
   let last = 0;
-  r.forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') { done[d.room] = 1; if (d.status === '이상') issue[d.room] = 1; if (Number(d.at) > last) last = Number(d.at); } });
+  r.forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') { if (d.status === '이상') issue[d.room] = 1; if (Number(d.at) > last) last = Number(d.at); } });
   const u = v.up && !v.up.__err && v.up.date === v.d ? v.up : null;
   // 12/6 소장님: 위 「정비 완료 / 총 정비」와 아래 「층별 진행」 숫자가 달랐음 → 같은 셈(asgRooms)으로 통일
   //   ① 로얄 4실(3001·3002·3101·3102)은 2실로 셈 ② 완료는 오늘 배정된 방 안에서만 셈 (배정에서 빠진 방의 완료 기록은 안 셈)
@@ -1058,7 +1069,7 @@ function asgRooms(v) {
 function floorsOf(v) {
   const rooms = asgRooms(v);
   if (!rooms.length) return [];
-  const done = {}; (Array.isArray(v.recs) ? v.recs : []).forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') done[String(d.room)] = 1; });
+  const done = doneRooms(v);
   const F = {}; rooms.forEach(x => { const f = x.room.slice(0, -2) || '0'; F[f] = F[f] || { f: +f, n: 0, d: 0 }; F[f].n += x.w; if (done[x.room]) F[f].d += x.w; });
   return Object.values(F).sort((a, b) => b.f - a.f);
 }
