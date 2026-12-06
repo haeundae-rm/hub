@@ -18,7 +18,7 @@ const shiftYm = (ym, n) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 
 const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + ' ' + d.slice(11, 16); };
 const toast = m => { const t = $('toast'), bad = !!(window.UI && UI.isBad(m)); t.textContent = m; t.classList.add('on'); t.classList.toggle('bad', bad); clearTimeout(toast.h); if (bad) t.onclick = () => t.classList.remove('on', 'bad'); else toast.h = setTimeout(() => t.classList.remove('on'), 2600); };   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const ROLES = [
-  { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
+  { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', ro: true },   // 12/6 소장님: 하우스키퍼는 확정 휴무 보기만
   { label: '파트장', email: 'unieshaeundae+insp@gmail.com', uid: '4sVIUKcXtYg28Lm7Qw41UqI6hRX2' },
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', boss: 2 },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2', boss: 1 }
@@ -50,7 +50,7 @@ function check(ym, D) {
 const S = { role: null, ym: '', doc: null, tab: 'view', me: 0, saveT: 0 };
 { const t = today(); S.ym = +t.slice(8) >= 10 ? shiftYm(t.slice(0, 7), 1) : t.slice(0, 7); }   // 10일부터는 다음 달 신청
 const path = ym => 'misched/cashier_' + ym;
-const editing = () => S.tab === 'edit';
+const editing = () => S.tab === 'edit' && !(S.role && S.role.ro);
 const who = () => editing() && !S.role.boss ? '캐셔 ' + (S.doc ? S.doc.names[S.me] : '') : S.role.label;
 const names = () => (S.doc && S.doc.names) || ['캐셔 1', '캐셔 2'];
 
@@ -118,7 +118,7 @@ function draw() {
   const m = $('main'), f = $('foot');
   if (!S.role) { f.hidden = true; return; }
   const ymT = S.ym.slice(0, 4) + '년 ' + (+S.ym.slice(5, 7)) + '월';
-  let h = `<div class="tabs"><button data-tab="view" class="${!editing() ? 'on' : ''}">확정 휴무 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">신청 · 편집${S.role.boss ? '' : ' 🔒'}</button></div>`;
+  let h = S.role.ro ? '' : `<div class="tabs"><button data-tab="view" class="${!editing() ? 'on' : ''}">확정 휴무 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">신청 · 편집${S.role.boss ? '' : ' 🔒'}</button></div>`;
   h += `<div class="card"><p class="eyebrow" style="text-align:center">Monthly Day-off</p><div class="hero"><button class="ds-nav" data-mon="-1" aria-label="지난달">‹</button><div class="t"><b>${ymT}</b><span>사우나 캐셔 월간 휴무 신청 현황</span></div><button class="ds-nav" data-mon="1" aria-label="다음달">›</button></div>${S.loaded ? stepsHtml(S.doc.st) : ''}</div>`;
   if (!S.loaded) { m.innerHTML = h; f.hidden = true; return; }
   const D = S.doc;
@@ -170,6 +170,7 @@ function namesDlg() {
     closeDlg(); S.doc.names = [a, c]; save(); draw(); };
 }
 async function openEdit() {
+  if (S.role && S.role.ro) { S.tab = 'view'; draw(); return; }
   if (S.role.boss || PIN.passed('cashier')) { S.tab = 'edit'; draw(); return; }
   let has = false; try { has = await PIN.exists('cashier'); } catch (e) { toast('인터넷을 확인해 주세요'); return; }
   if (!has) { toast('소장님이 아직 캐셔 비밀번호를 정하지 않았어요'); return; }

@@ -10,11 +10,12 @@ const NAMES = ['강가을', '나봄', '도여름', '류하늘', '문새벽', '�
 // 11월(30일): 사람마다 주휴 요일 하나 · 가끔 연차
 const nov = i => Array.from({ length: 30 }, (_, d) => { const wd = new Date(Date.UTC(2026, 10, d + 1)).getUTCDay(); return wd === (i % 6) + 1 ? '주' : d === 10 + i ? '연' : BASES[i]; });
 const SEED = {
+  'misched_crew/crewuid': { code: '0000', at: 1 },
   'misched/pin': PINDOC,
   'misched/mihwa_2026-11': { part: 'mihwa', ym: '2026-11', min: 4, sent: { at: 1764000000000, by: '반장' }, rows: NAMES.map((n, i) => ({ id: 'm' + i, name: n, grp: GRP[i], base: BASES[i], v: nov(i) })) },
   'misched/sauna_2026-12': { part: 'sauna', ym: '2026-12', min: 5, sent: null, pub: null, rows: NAMES.slice(0, 5).map((n, i) => ({ id: 's' + i, name: n, grp: '', base: ['A', 'B', 'C'][i % 3], v: Array.from({ length: 31 }, (_, d) => (d + i) % 7 === 0 ? '/' : ['A', 'B', 'C'][i % 3]) })) }
 };
-const WHO = { cs: { uid: 'csuid', anon: false, email: 'unieshaeundae+cs@gmail.com' }, boss: { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }, hk: { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' } };
+const WHO = { cs: { uid: 'csuid', anon: false, email: 'unieshaeundae+cs@gmail.com' }, boss: { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'x+admin@x' }, hk: { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'x+hk@x' }, crew: { uid: 'crewuid', anon: true } };   // 12/6: 하우스키퍼 = 보기만 → 편성 시험은 근무자 앱(crew)으로
 async function page(b, vp, who, url, seed) {
   const ctx = await b.newContext(Object.assign({ locale: 'ko-KR', timezoneId: 'Asia/Seoul' }, vp));
   await ctx.addInitScript(([s, w]) => { window.__seed = s; if (w && !sessionStorage.getItem('fu')) sessionStorage.setItem('fu', JSON.stringify(w)); window.confirm = () => true; }, [seed || SEED, WHO[who] || null]);
@@ -64,10 +65,10 @@ const seed = () => Object.assign({}, SEED, { 'misched/sauna_2026-12': JSON.parse
   }
   // 하우스키퍼 계정(근무자)에는 비우기 버튼 없음
   const PH = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-  const h = await page(b, PH, 'hk', 'hub/misched/?p=sauna', seed());
+  const h = await page(b, PH, 'crew', 'hub/misched/?p=sauna', seed());
   await h.screenshot({ path: path.join(OUT, '4_휴대폰_보기.png') });
   await h.click('[data-tab="edit"]'); await sleep(400);
-  ok(!(await h.$('[data-wipe]')), '근무자(하우스키퍼 계정)에겐 비우기 버튼 없음');
+  ok(!(await h.$('[data-wipe]')), '근무자(근무자 앱)에겐 비우기 버튼 없음');
   ok(/^캐셔/.test((await h.innerText('.p .nm')).trim()), '휴대폰: 직무가 이름 왼쪽');
   const gb = await h.$$eval('.d.c-\\/', x => x.map(e => getComputedStyle(e).backgroundColor));
   ok(gb.length && gb.every(c => c === 'rgb(166, 166, 166)'), '휴무 칸 = 진한 회색 (하우스키퍼 근무표와 같은 색) ' + gb.length + '칸');

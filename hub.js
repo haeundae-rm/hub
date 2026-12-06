@@ -20,21 +20,21 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-22';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.06-22';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.06-22';
-import * as PIN from './pin.js?v=2026.12.06-22';
-import { setupClose } from './close.js?v=2026.12.06-22';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-22';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-22';
-import { setupHand } from './handatt.js?v=2026.12.06-22';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-22';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-22';
-import { setupMeal } from './meal.js?v=2026.12.06-22';
-import * as BD from './bday.js?v=2026.12.06-22';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-23';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.06-23';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.06-23';
+import * as PIN from './pin.js?v=2026.12.06-23';
+import { setupClose } from './close.js?v=2026.12.06-23';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-23';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-23';
+import { setupHand } from './handatt.js?v=2026.12.06-23';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-23';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-23';
+import { setupMeal } from './meal.js?v=2026.12.06-23';
+import * as BD from './bday.js?v=2026.12.06-23';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-22';
+const VER = '2026.12.06-23';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -255,10 +255,12 @@ function progress(v) {
   let last = 0;
   r.forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') { done[d.room] = 1; if (d.status === '이상') issue[d.room] = 1; if (Number(d.at) > last) last = Number(d.at); } });
   const u = v.up && !v.up.__err && v.up.date === v.d ? v.up : null;
-  let total = 0;
-  if (v.base && Array.isArray(v.base.rooms)) { const seen = {}; v.base.rooms.forEach(x => { if (x && x.name && !seen[x.room]) { seen[x.room] = 1; total += ROYAL[x.room] ? 2 : 1; } }); }
-  if (!total && u) total = Number(u.units || u.rooms || 0);
-  const doneU = Object.keys(done).reduce((s, k) => s + (ROYAL[k] ? 2 : 1), 0);
+  // 12/6 소장님: 위 「정비 완료 / 총 정비」와 아래 「층별 진행」 숫자가 달랐음 → 같은 셈(asgRooms)으로 통일
+  //   ① 로얄 4실(3001·3002·3101·3102)은 2실로 셈 ② 완료는 오늘 배정된 방 안에서만 셈 (배정에서 빠진 방의 완료 기록은 안 셈)
+  const A = asgRooms(v);
+  let total = A.reduce((t, x) => t + x.w, 0), doneU;
+  if (total) doneU = A.reduce((t, x) => t + (done[x.room] ? x.w : 0), 0);
+  else { if (u) total = Number(u.units || u.rooms || 0); doneU = Object.keys(done).reduce((s, k) => s + (ROYAL[k] ? 2 : 1), 0); }
   const maids = v.day && !v.day.__err && Array.isArray(v.day.maids) ? v.day.maids.length : (u ? u.maids : 0);
   return { total, doneU, pct: total ? Math.min(100, Math.round(doneU * 100 / total)) : 0, issue: Object.keys(issue).length, last, maids, err: v.recs && v.recs.__err };
 }
@@ -1047,11 +1049,17 @@ function schedHtml(v) {
   return h + '</div>';
 }
 // 층별 진행: 오늘 배정된 방(정비보고서 저장본) 중 완료 비율 — 누르면 정비보고서
+// 오늘 배정된 방 (정비보고서 저장본, 담당 있는 방 · 같은 방 한 번) — 로얄은 2실. 위 숫자와 층별 진행이 같이 씀
+function asgRooms(v) {
+  const rooms = v && v.base && Array.isArray(v.base.rooms) ? v.base.rooms : [], seen = {}, L = [];
+  rooms.forEach(x => { if (!x || !x.name) return; const r = String(x.room || ''); if (!r || seen[r]) return; seen[r] = 1; L.push({ room: r, w: ROYAL[r] ? 2 : 1 }); });
+  return L;
+}
 function floorsOf(v) {
-  const rooms = v && v.base && Array.isArray(v.base.rooms) ? v.base.rooms.filter(x => x && x.name) : [];
+  const rooms = asgRooms(v);
   if (!rooms.length) return [];
-  const done = {}; (Array.isArray(v.recs) ? v.recs : []).forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') done[d.room] = 1; });
-  const F = {}; rooms.forEach(x => { const r = String(x.room), f = r.slice(0, -2); if (!f) return; F[f] = F[f] || { f: +f, n: 0, d: 0, seen: {} }; if (F[f].seen[r]) return; F[f].seen[r] = 1; F[f].n++; if (done[r]) F[f].d++; });
+  const done = {}; (Array.isArray(v.recs) ? v.recs : []).forEach(x => { const d = x.data || {}; if (d.status === '완료' || d.status === '이상') done[String(d.room)] = 1; });
+  const F = {}; rooms.forEach(x => { const f = x.room.slice(0, -2) || '0'; F[f] = F[f] || { f: +f, n: 0, d: 0 }; F[f].n += x.w; if (done[x.room]) F[f].d += x.w; });
   return Object.values(F).sort((a, b) => b.f - a.f);
 }
 // 층 칩 (12/6 소장님 채택): 31층~4층 모든 층을 한 판에 · 진행률만큼 진한 초록 (배정 없는 층은 회색 「-」) · 누르면 정비보고서 그 층
@@ -1147,9 +1155,10 @@ function secHtml() {
   else if (sec === 'apps') h += linksHtml();
   else if (sec === 'meal') h += meal().secHtml();
   else if (sec === 'hk') h += hkSecHtml();
-  else if (sec === 'cs') h += '<div class="hm-grid">' + [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['sauna', '🧖', '사우나 스케줄', '빈칸에 근무자가 직접 · 누구나 편성'], ['cashier', '💳', '사우나 캐셔 휴무', '두 분 월간 휴무 신청 · 부소장 · 소장 중 한 분 확정'], ['crew', '📲', '근무자 앱 (계정 없이)', '공통 4자리로 들어가는 미화 · 사우나 앱 · 주소 /hub/cs/']].map(x =>
-      '<a class="hm-tile" href="' + (x[0] === 'crew' ? './cs/' : './misched/' + (x[0] === 'cashier' ? 'cashier.html' : '?p=' + x[0])) + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' +
-      '<div class="card"><p class="note" style="margin:0">근무자는 계정 없이 「📲 근무자 앱」에서 공통 4자리로 들어가요 (4자리는 스케줄 화면 「🔑 근무자 공통 4자리」에서 소장 · 부소장이 정함). 미화 편성은 반장 4자리, 사우나는 누구나.</p></div>';
+  else if (sec === 'cs') h += '<div class="hm-grid">' + (isHk() ? [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 보기'], ['sauna', '🧖', '사우나 스케줄', '한 달 근무표 보기'], ['cashier', '💳', '사우나 캐셔 휴무', '확정 휴무 보기']]   // 12/6 소장님: 하우스키퍼는 편성 없이 스케줄표 보기만
+      : [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['sauna', '🧖', '사우나 스케줄', '빈칸에 근무자가 직접 · 누구나 편성'], ['cashier', '💳', '사우나 캐셔 휴무', '두 분 월간 휴무 신청 · 부소장 · 소장 중 한 분 확정'], ['crew', '📲', '근무자 앱 (계정 없이)', '공통 4자리로 들어가는 미화 · 사우나 앱 · 주소 /hub/cs/']]).map(x =>
+      '<a class="hm-tile" href="' + (x[0] === 'crew' ? './cs/' : './misched/' + (x[0] === 'cashier' ? 'cashier.html' : '?p=' + x[0])) + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' + (isHk() ? '' :
+      '<div class="card"><p class="note" style="margin:0">근무자는 계정 없이 「📲 근무자 앱」에서 공통 4자리로 들어가요 (4자리는 스케줄 화면 「🔑 근무자 공통 4자리」에서 소장 · 부소장이 정함). 미화 편성은 반장 4자리, 사우나는 누구나.</p></div>');
   return h;
 }
 function draw() {

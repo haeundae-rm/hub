@@ -22,7 +22,7 @@ const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return (+d.s
 const { PARTS, WD, nDays, wdOf, isHol } = C;
 
 const ROLES = [   // 하우스키퍼 근무 스케줄 보기(sched/view)와 같은 계정 · 같은 순서
-  { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
+  { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', ro: true },   // 12/6 소장님: 하우스키퍼는 「편성」 없이 근무표 보기만
   { label: '파트장', email: 'unieshaeundae+insp@gmail.com', uid: '4sVIUKcXtYg28Lm7Qw41UqI6hRX2' },
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', boss: true },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2', boss: true }
@@ -40,7 +40,7 @@ if (!PARTS[S.part]) S.part = 'mihwa';
 const P = () => PARTS[S.part];
 const docPath = (part, ym) => 'misched/' + part + '_' + ym;
 const isWide = () => S.view === 'month';
-const editing = () => S.tab === 'edit';
+const editing = () => S.tab === 'edit' && !(S.role && S.role.ro);
 const by = () => editing() && !S.role.boss ? (P().open ? '근무자' : '반장') : S.role.label;   // 4자리로 들어온 편성 = 반장
 
 // ---------- 불러오기 · 저장
@@ -116,7 +116,7 @@ function draw() {
   $('ttl').innerHTML = esc(P().ic + ' ' + P().t + ' 스케줄') + '<small>' + (S.role ? esc(by()) + ' · ' : '') + (!editing() ? (P().open ? '적는 대로 바로 보여요' : '편성 완료된 근무표') : isWide() ? '한 달 표' : '칸을 눌러 고르세요') + '</small>';
   if (!S.role) { f.hidden = true; return; }
   let h = '<div class="seg">' + Object.keys(PARTS).map(k => `<button data-part="${k}" class="${k === S.part ? 'on' : ''}">${PARTS[k].ic} ${PARTS[k].t}</button>`).join('') + '</div>';
-  h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss || P().open ? '' : ' 🔒'}</button></div>`;
+  if (!S.role.ro) h += `<div class="seg tabs2"><button data-tab="view" class="${!editing() ? 'on' : ''}">📅 근무표 보기</button><button data-tab="edit" class="${editing() ? 'on' : ''}">✏️ 편성${S.role.boss || P().open ? '' : ' 🔒'}</button></div>`;
   const nm = (+S.ym.slice(5, 7)) + '월';
   h += `<div class="mbar"><button class="ds-nav" data-mon="-1" aria-label="지난달">‹</button><div class="t">${S.ym.slice(0, 4)}년 ${nm}<small>${P().t} 근무표</small></div><button class="ds-nav" data-mon="1" aria-label="다음달">›</button></div>`;
   if (!S.loaded) { m.innerHTML = h + '<div class="empty"><b>불러오는 중…</b></div>'; f.hidden = true; return; }
@@ -232,6 +232,7 @@ function liveViewHtml() {
   return h;
 }
 async function openEdit() {
+  if (S.role && S.role.ro) { S.tab = 'view'; draw(); return; }
   if (S.role.boss || P().open || PIN.passed('cs')) { S.tab = 'edit'; draw(); return; }
   let has = false; try { has = await PIN.exists('cs'); } catch (e) { toast('인터넷을 확인해 주세요'); return; }
   if (!has) { toast('소장님이 아직 반장 비밀번호를 정하지 않았어요'); return; }
