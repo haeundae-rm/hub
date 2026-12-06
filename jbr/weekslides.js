@@ -138,6 +138,8 @@ export function deck(D) {
   // 도면 (정비 지원 객실 활동판) — 제목 없는 그림 장처럼 카드 하나에 꽉 차게
   const acts = (D.acts || []).filter(a => !(doc.actOff || []).includes(a.id) && !(doc.boardOff || []).includes(a.id));
   acts.forEach(a => {
+    const png = D.board && D.board(a.id);
+    if (png && png.indexOf('data:') === 0) { add('<div class="pc2 bdimg" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><img src="' + png + '" alt=""></div>'); return; }   // 정비 지원 앱 출력 16:9 그림 그대로
     const fl = {}; (D.rooms || []).forEach(r => { const f = Math.floor(+r / 100); (fl[f] = fl[f] || []).push(String(r)); });
     const fs = Object.keys(fl).map(Number).sort((x, y) => y - x), off = new Set(a.off), p = a.target ? a.proc / a.target * 100 : 0, maxN = Math.max(1, ...fs.map(f => fl[f].length));
     const nb = a.M ? Object.values(a.M).filter(s => s === '이상').length : 0;
@@ -232,7 +234,7 @@ export const CSS = `
 .sl .card{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:8px;overflow:hidden}
 .sl .zf{display:flex;align-items:center;justify-content:center}.sl .zin{width:1180px;flex:none}
 .sl .pc2{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:${I(0.08)}px}
-.sl .pc2 img{width:100%;height:100%;display:block;object-fit:fill}
+.sl .pc2 img{width:100%;height:100%;display:block;object-fit:fill}.sl .pc2.bdimg img{object-fit:contain}
 .sl .pc2 .tg{position:absolute;left:${I(0.08) + 8}px;top:${I(0.08) + 8}px;font:700 14px inherit;color:#fff;padding:3px 10px;border-radius:99px;font-style:normal;background:#0B2A4A}.sl .pc2 .tg.rd{background:#9B3B3B}.sl .pc2 .tg.ok{background:#1E7A55}
 .sl .bd{display:flex;flex-direction:column;padding:12px 16px 10px}
 .sl .bd .bh{display:grid;grid-template-columns:1fr auto;align-items:end;margin-bottom:8px}.sl .bd .bh small{grid-column:1/-1;font-size:11px;color:#6B7A8C}
