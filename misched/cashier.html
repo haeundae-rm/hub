@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 /* 💳 사우나 캐셔 월간 휴무 신청 (2026-12-05 소장님 「세련되게 고급화」) — 엑셀 '사우나 캐셔 월간 휴무 신청 현황'을 옮김
    VOICE: 호텔 프런트 데스크의 근무 대장 — 조용하고 단정하게
@@ -17,7 +17,7 @@
    LAYOUT: 머리 → 결재 단계 → 누구 휴무를 넣을지 → 달력(주마다 주 1회 점검) → 점검 · 합계 → 숙지 사항 */
 :root{--bg:#F7F4EE;--card:#fff;--ink:#14213A;--mut:#6B7385;--line:#E7E1D6;--navy:#0E1F38;--navy2:#1B3358;--gold:#C8A96A;--gold2:#A88748;--goldsoft:#F6EFE1;
   --p0:#1F7A78;--p0s:#E1F1EF;--p1:#B0476A;--p1s:#F8E5EC;--warn:#B4472F;--ok:#2E7D4F;
-  --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:"Noto Serif KR","Noto Sans KR",serif;color-scheme:light}
+  --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}html,body{margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16.5px/1.5 var(--sans);-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -116,6 +116,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 button.ds-nav.ds-nav{box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid #E0E5EC;border-radius:12px;background:#fff;color:#1D3A6E;font-family:inherit;font-size:24px;font-weight:500;line-height:1;display:inline-grid;place-items:center;cursor:pointer;box-shadow:none;text-shadow:none}
 button.ds-nav.ds-nav:hover:not(:disabled){background:#F2F5FA;border-color:#C9D2DE}
 button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
+/* 숫자 글꼴 하나로 (12/6 디자인 작은 부품 5): 본문 글꼴 + 숫자 폭 같게 (표 · 시각 · 수량 줄이 맞음) */
+body{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>

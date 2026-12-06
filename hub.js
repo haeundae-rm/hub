@@ -20,20 +20,20 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.06-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import { setupNotice } from './notice.js?v=2026.12.06-13';
-import * as PIN from './pin.js?v=2026.12.06-13';
-import { setupClose } from './close.js?v=2026.12.06-13';
-import { setupSupAtt } from './supatt.js?v=2026.12.06-13';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.06-13';
-import { setupHand } from './handatt.js?v=2026.12.06-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.06-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.06-13';
-import { setupMeal } from './meal.js?v=2026.12.06-13';
-import * as BD from './bday.js?v=2026.12.06-13';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.06-14';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import { setupNotice } from './notice.js?v=2026.12.06-14';
+import * as PIN from './pin.js?v=2026.12.06-14';
+import { setupClose } from './close.js?v=2026.12.06-14';
+import { setupSupAtt } from './supatt.js?v=2026.12.06-14';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.06-14';
+import { setupHand } from './handatt.js?v=2026.12.06-14';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.06-14';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.06-14';
+import { setupMeal } from './meal.js?v=2026.12.06-14';
+import * as BD from './bday.js?v=2026.12.06-14';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.06-13';
+const VER = '2026.12.06-14';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -954,8 +954,17 @@ const IC = {
   bell: '<path d="M4 18h16M6 18a6 6 0 0112 0M12 9V7M10 6h4"/>', drop: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>', bag: '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5h6v2M9 11v5M15 11v5"/>',
   box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', site: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
-  sum: '<path d="M5 20V10M10 20V5M15 20v-7M20 20V8M3 20h18"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'
+  sum: '<path d="M5 20V10M10 20V5M15 20v-7M20 20V8M3 20h18"/>',
+  mega: '<path d="M4 10v4h3l7 4V6L7 10H4zM17 9a4 4 0 010 6"/>', moon: '<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
+  pen: '<path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 013 3L8 18l-4 2zM13.5 6.5l4 4"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/>',
+  trend: '<path d="M3 17l6-6 4 4 7-8M15 7h5v5"/>', folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+  bowl: '<path d="M3 12h18a9 9 0 01-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>', card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  bed: '<path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'
 };
+// 12/6 디자인 작은 부품 5: 안쪽 화면 제목 · 메뉴 칸의 이모지 → 같은 선 아이콘 한 벌 (모르는 이모지는 그대로)
+const EM_IC = { '📣': 'mega', '📝': 'doc', '📋': 'list', '🌙': 'moon', '✏️': 'pen', '🗓️': 'cal', '📅': 'cal', '📑': 'doc', '📈': 'trend', '🗂️': 'folder', '🧖': 'drop', '🧹': 'clean', '💳': 'card', '📲': 'site',
+  '🔍': 'check', '👥': 'people', '📱': 'site', '📊': 'sum', '🍚': 'bowl', '🛎️': 'bell', '🧽': 'drop', '🔗': 'link', '📦': 'box', '🔑': 'key', '🧳': 'bag', '🛏': 'bed', '🧾': 'receipt' };
+const lineIcons = h => h.split('<span class="ic">' + BROOM + '</span>').join('<span class="ic ln">' + icSvg('clean') + '</span>').split('<span class="hm-ic">' + BROOM + '</span>').join('<span class="hm-ic ln">' + icSvg('clean') + '</span>').replace(/<span class="(ic|hm-ic)">([^<]{1,8})<\/span>/g, (m, c, e) => EM_IC[e.trim()] ? '<span class="' + c + ' ln">' + icSvg(EM_IC[e.trim()]) + '</span>' : m);
 const icSvg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[k] || IC.doc) + '</svg>';
 const tms = x => typeof x === 'number' ? x : x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : Number(x) || 0;
 const hmMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
@@ -1091,7 +1100,7 @@ window.addEventListener('resize', () => fitHome());
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
   const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
-  let h = '<div class="hm-sec">' + (CI ? '<button class="hm-back" data-cback="1" aria-label="결산 목록으로">‹</button><b>' + CI.ic + ' ' + esc(CI.t) + '</b>' : '<button class="hm-back" data-home="1" aria-label="첫 화면으로">‹</button><b>' + S0.ic + ' ' + esc(S0.t) + '</b>') +
+  let h = '<div class="hm-sec">' + (CI ? '<button class="hm-back" data-cback="1" aria-label="결산 목록으로">‹</button><b><span class="hm-ic">' + CI.ic + '</span>' + esc(CI.t) + '</b>' : '<button class="hm-back" data-home="1" aria-label="첫 화면으로">‹</button><b><span class="hm-ic">' + S0.ic + '</span>' + esc(S0.t) + '</b>') +
     (sec === 'work' || sec === 'people' ? '<button class="ref" data-ref="1">' + (view.busy || ex.busy ? '읽는 중…' : '↻ 새로 고침') + '</button>' : '') + '</div>';
   if (S0.tabs) h += '<div class="hm-tabs" role="tablist">' + S0.tabs.map(t => '<button role="tab" data-tab="' + t[0] + '" aria-pressed="' + (route.tab === t[0]) + '">' + esc(t[1]) + (t[0] === 'up' && up && !up.sent ? ' •' : '') + '</button>').join('') + '</div>';
   if (sec === 'work') {
@@ -1123,7 +1132,7 @@ function draw() {
   head();
   if (user === null) { $('#main').innerHTML = '<div class="card"><p class="note" style="margin:0">여는 중…</p></div>'; fitHome(); return; }
   if (!admin) { $('#main').innerHTML = loginHtml(); fitHome(); return; }
-  $('#main').innerHTML = (route.sec ? secHtml() : homeHtml()) +
+  $("#main").innerHTML = (route.sec ? lineIcons(secHtml()) : homeHtml()) +
     '<div class="foot">객실 통합 관리 시스템 ' + VER + ' · <button data-logout="1">로그아웃</button></div>';
   fitHome();
 }
