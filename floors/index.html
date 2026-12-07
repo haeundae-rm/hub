@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .xt td.ln{font-weight:500;font-size:14px;word-break:keep-all}
 .xt .hit{background:var(--hit);border-radius:4px;padding:0 3px}
 .xt td input{width:100%;min-height:36px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:16px;text-align:center}
-.xn{margin:12px 2px 0;font-size:14px}.xn p{margin:3px 0;color:var(--red);font-weight:700}
+.xn{margin:12px 2px 0;font-size:14px}.xn p{margin:3px 0;color:var(--red);font-weight:700;padding-left:1.15em;text-indent:-1.15em}
 .rt{border-collapse:collapse;margin:8px auto 0;width:min(100%,560px);text-align:center;background:var(--cell)}
 .rt td{border:1px solid var(--grid);padding:8px;font-weight:700;font-size:15px}
 .plt{color:#00a0e0}
@@ -189,7 +189,7 @@ function tableHTML(ed,hl){
   <label>그중 PLT 가능 인원 (파란색 표시 · 쉼표로 구분)</label><input id="e_plt" value="${esc(plt.join(', '))}">
   <label>린넨당번</label><input id="e_duty" value="${esc(data.linenDuty||'')}"></div>`:'';
   return `<table class="xt"><thead><tr><th rowspan="2">층</th><th colspan="2">담 당</th><th rowspan="2">린넨실 사용자</th></tr><tr><th>성명 (A키)</th><th>성명 (B키)</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="xn">${dv('notes').map(n=>`<p>※ ${esc(n)}</p>`).join('')}</div>
+  <div class="xn">${dv('notes').map(n=>`<p>※ ${esc(n).replace(/\s+\(/,'<br>(')}</p>`).join('')}</div>
   <table class="rt">${rt}</table>
   <div class="lgd">■ (파란색표기 PLT만 가능)</div>
   <div class="duty"><span></span><span>린넨당번 : ${esc(data.linenDuty)}</span></div>${ed2}`;
