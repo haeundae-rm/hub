@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>룸메이드 층별 담당 현황</title>
+<meta name="theme-color" content="#0F2A5C">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* hub/floors/ (2026-12-07) — 룸메이드 층별 담당 현황. claude.ai 시제품에서 옮김. Firestore floors/current (규칙 v39: 읽기 관리자·하우스키퍼·파트장·등록 휴대폰 / 쓰기 isBoss)
+   VOICE: 객실팀 현장 게시판, 또렷하고 실무적
+   IDEA: 층별 키 배정판 — 31층에서 4층으로 내려가는 건물 단면
+   PICTURE: 층 번호 기둥 + A/B키 칩이 놓인 배정표 자체
+   COLOUR and TYPE: 연하늘 바탕, 남색 제목, 파랑 강조, 빨강 경고 / Noto Sans KR
+   LAYOUT: 헤더 → 내 층 찾기 → 배정표 → 고정객실·규칙 */
+:root{color-scheme:light dark;--bg:light-dark(#E3F0FA,#0c1a33);--card:light-dark(#fff,#13254a);--ink:light-dark(#0F2A5C,#e6eefb);--sub:light-dark(#5b6b85,#9fb0cc);--blue:light-dark(#1F5FD0,#6ea0ff);--soft:light-dark(#eaf2fd,#1a3263);--line:light-dark(#d5e2f3,#24406f);--red:light-dark(#d62839,#ff6b78);--pink:light-dark(#fdecef,#3a1a26);--hit:light-dark(#fff3b0,#5a4a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 48px}
+.card{background:var(--card);border-radius:16px;box-shadow:0 2px 10px #0f2a5c14}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);font-weight:700;padding:0 16px;cursor:pointer}
+button.pri{background:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:30;background:#0F2A5C;color:#fff;padding:10px max(3vw,14px);display:flex;align-items:center;gap:12px}
+.top a.back{color:#fff;text-decoration:none;font-size:26px;line-height:1;padding:0 4px}
+.top h1{margin:0;font-size:17px;font-weight:800;flex:1}.top h1 small{display:block;font-size:12px;font-weight:500;opacity:.75}
+.top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);min-height:36px;padding:0 12px;font-weight:500}
+.login{max-width:440px;margin:40px auto;padding:20px}.login h3{margin:0 0 12px}.login .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.login .seg button{flex:1}.login .seg button.on{background:var(--blue);color:#fff}
+.login input{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:10px;font-size:16px;background:var(--bg)}.login .err{color:var(--red);font-weight:700;margin:0 0 8px}
+</style></head><body>
+<header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>층별 담당 현황<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
+<div id="loginBox" class="card login" hidden></div>
+<div class="wrap" id="appBox" hidden>
+<style>
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.hd b{font-size:22px;font-weight:900}.hd small{font-size:13px;color:var(--sub);margin-left:6px;font-weight:500}
+.hd .r{font-size:13px;color:var(--sub)}
+.ttl{text-align:center;margin:26px 0 6px}.ttl h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.1;font-weight:900}
+.ttl p{margin:8px 0 0;color:var(--sub)}.ttl .per{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:var(--card);color:var(--red);font-weight:700}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 14px}
+.bar input{flex:1 1 220px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.role{font-size:13px;color:var(--sub);width:100%}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:0 0 10px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+</style>
+<header class="hd"><div><b>객실팀</b><small>HOUSEKEEPING</small></div><div class="r">룸메이드 공지 | <span id="today"></span></div></header>
+<div class="ttl"><h1>룸메이드 층별 담당 현황</h1><p>층별 담당(A키·B키)과 린넨실 사용자</p><span class="per">적용기간 : <span id="period">26.10.01 ~ 27.03.30</span></span></div>
+<div class="bar">
+<input id="q" type="search" placeholder="이름을 입력하면 내 담당층이 표시됩니다 (예: 김화동)" autocomplete="off">
+<button id="shareBtn" class="pri">카톡 공유용 이미지 복사</button>
+<span id="adm" hidden><button id="edit">수정하기</button> <button id="save" class="pri" hidden>저장</button> <button id="cancel" hidden>취소</button></span>
+<div class="role" id="role">불러오는 중…</div>
+</div>
+<div id="found" class="card" hidden style="padding:14px 18px;margin-bottom:14px;font-weight:700"></div>
+<div class="lg"><span><i style="background:var(--fxn)"></i>고정층 담당 (31·30·24·23·18·4층, 이동 없음)</span><span><i style="background:var(--gy)"></i>B키 미배정 · 타 용도</span><span><i style="background:var(--gr)"></i>린넨 배분 층 · 약품 창고</span><span><i style="background:var(--hit)"></i>검색한 이름</span></div>
+
+<style>
+:root{--pk:light-dark(#ff8fb1,#8a2a4a);--pkt:light-dark(#990033,#ffd0dc);--fxn:light-dark(#c9d9f5,#2a4a85);--gy:light-dark(#cfd3da,#3a4357);--gyt:light-dark(#990033,#ffb3c4);--gr:light-dark(#e7fdb5,#3c5420);--grt:light-dark(#002060,#e6f5c8);--grid:light-dark(#9fb3d1,#3a5585);--cell:light-dark(#fff,#13254a)}
+.tb{padding:clamp(10px,2vw,18px)}
+.xt{width:100%;border-collapse:collapse;text-align:center;background:var(--cell)}
+.xt th{background:var(--blue);color:#fff;font-size:14px;padding:8px 6px;border:1px solid var(--grid)}
+.xt thead tr:nth-child(2) th{background:var(--soft);color:var(--ink);font-size:13px}
+.xt td{border:1px solid var(--grid);padding:6px;font-weight:700;height:40px}
+.xt td.fl{width:70px;font-size:17px;font-weight:900;color:var(--blue)}
+.xt td.pk{background:var(--pk);color:var(--pkt)}
+.xt td.fx{background:var(--fxn)}
+.xt td.gy{background:var(--gy);color:var(--gyt)}
+.xt td.gr{background:var(--gr);color:var(--grt)}
+.xt td.ln{font-weight:500;font-size:14px}
+.xt .hit{background:var(--hit);border-radius:4px;padding:0 3px}
+.xt td input{width:100%;min-height:36px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:16px;text-align:center}
+.xn{margin:12px 2px 0;font-size:14px}.xn p{margin:3px 0;color:var(--red);font-weight:700}
+.rt{border-collapse:collapse;margin:8px auto 0;width:min(100%,560px);text-align:center;background:var(--cell)}
+.rt td{border:1px solid var(--grid);padding:8px;font-weight:700;font-size:15px}
+.plt{color:#00a0e0}
+.lgd{width:min(100%,560px);margin:6px auto 0;text-align:right;font-size:13px;color:#00a0e0}
+.duty{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border:1px solid var(--grid)}
+.duty span{padding:8px;font-weight:700;text-align:center}.duty span:first-child{background:var(--gr)}.duty span:last-child{background:var(--gy);color:var(--ink)}
+.nb{color:var(--sub);font-size:13px}
+@media(max-width:600px){.xt td,.xt th{padding:4px 2px;font-size:12px}.xt td.fl{width:40px;font-size:14px}.xt td.ln{font-size:12px}}
+</style>
+<div class="card tb"><div id="tbw"></div></div>
+
+<style>
+.chk{margin-top:16px;padding:16px 18px}.chk h2,.sec h2{margin:0 0 10px;font-size:18px}
+.chk ul{margin:0;padding-left:18px}.chk li{margin:3px 0}.chk em{font-style:normal;color:var(--red);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:16px}
+.sec{padding:0;overflow:hidden}.sec .h{display:flex;align-items:stretch}.sec .h span{background:var(--blue);color:#fff;font-weight:900;padding:10px 14px}.sec .h h2{margin:0;background:var(--soft);flex:1;padding:10px 14px;font-size:17px}
+.sec .bd{padding:14px 16px;font-size:15px}.sec .bd p{margin:4px 0}.sec .bd .w{color:var(--red);font-weight:700}.notice p{margin:3px 0}.notice mark{background:#ffff00;color:#0F2A5C;padding:2px 4px}
+.rm{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+textarea{width:100%;min-height:120px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px}
+.ft{margin-top:24px;border-top:2px solid var(--ink);padding-top:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--sub)}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700}
+</style>
+<div class="grid">
+<section class="card sec" style="grid-column:1/-1"><div class="h"><span>01</span><h2>층 변경 관련 공지사항</h2></div><div class="bd notice">
+<p><b>1. 층 담당 (정) - 3개층 Down</b></p>
+<p><mark><b>&nbsp;&nbsp;&nbsp;층 담당 (부) - 3개층 Up &nbsp;&nbsp;= 일부 미적용</b></mark></p>
+<p class="w">※ 고정층이 있을 경우 건너뛰어서 4개층 이동</p>
+<p class="w">※ 해당 기준은 어떠한 경우에도 변경 불가</p>
+<p style="margin-top:12px"><b>2. 린넨실 배정 기준</b></p>
+<p>&nbsp;- 해당층 (정),(부)를 우선으로 구성</p><p>&nbsp;- 각층 거주자는 3명을 넘지 않도록 함</p>
+<p class="w">※ 인간관계는 민감한 부분이므로 강제성 No.</p>
+<p class="w">&nbsp;&nbsp;&nbsp;단, 타층 (정),(부)를 밀어내는 방향으로 변경은 불가,</p>
+<p class="w">&nbsp;&nbsp;&nbsp;4명 이상 거주 상황 발생시 해당층 메이드의 동의 하에 판단</p>
+<p style="margin-top:12px"><b>3. 린넨 배분장소는 상시 9층 고정</b></p>
+<p>&nbsp;- 9층에는 별도의 벽체 보강시공 有</p><p class="w">&nbsp;&nbsp;※ 세탁카트로 인한 벽체 훼손 방지 목적</p><p>&nbsp;- 이에, 직영에서 변경 불가 지침</p>
+<p style="margin-top:12px"><b>4. 1) 린넨실 정리정돈</b></p><p><b>&nbsp;&nbsp;&nbsp;&nbsp;2) 객실 위생 상태</b></p><p><b>&nbsp;&nbsp;&nbsp;&nbsp;3) 이불솜류 베드메이킹</b></p>
+<p>&nbsp;&nbsp;&nbsp;(관리상태가 심각할 경우)</p><p>&nbsp;&nbsp;&nbsp;&nbsp;- 현장 실사 후 관리자 판단하에</p><p>&nbsp;&nbsp;&nbsp;&nbsp;- 전 담당자에게 정비 요청 할수 있음</p>
+</div></section>
+<section class="card sec" style="grid-column:1/-1"><div class="h"><span>02</span><h2>고정층 · 키 배정 기준</h2></div><div class="bd">
+<p>· 고정층 <b>31 · 30 · 24 · 23 · 18 · 4층</b> — 룸메이드 이동 없음</p>
+<p>· 27~31층은 객실 수가 적어 <b>B키 미배정</b></p>
+<p>· 층 이동은 6개월 단위로 시행</p></div></section>
+</div>
+<div class="ft"><span>☎ 문의 사항 · 객실팀 사무실 051-749-5210 · 051-749-5211</span><span>카카오톡 ‘룸메이드 오더방’에서도 문의하실 수 있습니다.</span></div>
+<div class="nb" id="upd" style="margin-top:8px"></div>
+<div id="chk" class="card chk" hidden></div>
+<div id="staffEd" class="card chk" hidden><h2>메이드 명단 (쉼표로 구분)</h2><textarea id="staff"></textarea></div>
+</div>
+<div id="msg" class="msg" hidden></div>
+<style>
+.ov[hidden]{display:none}.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov .bx{background:var(--card);border-radius:16px;max-width:720px;width:100%;max-height:92vh;overflow:auto;padding:16px}
+.ov img{width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin:10px 0}
+.ov .bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#shot{position:fixed;left:-99999px;top:0;width:1080px;background:#E3F0FA;color:#0F2A5C;font-family:"Noto Sans KR",sans-serif;padding:40px 44px}
+#shot *{box-sizing:border-box}
+#shot{color-scheme:light;--pk:#ff8fb1;--pkt:#990033;--fxn:#c9d9f5;--gy:#cfd3da;--gyt:#990033;--gr:#e7fdb5;--grt:#002060;--grid:#9fb3d1;--cell:#fff;--blue:#1F5FD0;--soft:#eaf2fd;--ink:#0F2A5C;--red:#d62839;--line:#d5e2f3;--sub:#5b6b85;--hit:#fff3b0}
+#shot .xt td{height:44px;font-size:17px}#shot .xt td.ln{font-size:15px}#shot .xt th{font-size:15px}
+</style>
+<div id="ov" class="ov" hidden><div class="bx"><b id="ovT">이미지 만드는 중…</b><p class="nb" id="ovP" style="margin:6px 0 0"></p><img id="ovI" alt="카톡 공유용 층별 담당 현황 이미지" hidden><div class="bt"><button id="ovS" hidden>이미지 저장</button><button id="ovC" class="pri">닫기</button></div></div></div>
+<div id="shot" aria-hidden="true"></div>
+
+<script type="module">
+import * as DB from '../../rm/app/store.js';
+{
+const SEED={"period": "26.10.01 ~ 27.03.30", "fixed": [31, 30, 24, 23, 18, 4], "noB": [31, 30, 29, 28, 27], "rows": [{"f": 31, "a": "이분남", "b": "", "linen": [], "use": ""}, {"f": 30, "a": "김화동", "b": "", "linen": [], "use": ""}, {"f": 29, "a": "한지수", "b": "", "linen": [], "use": ""}, {"f": 28, "a": "전영신", "b": "", "linen": [], "use": ""}, {"f": 27, "a": "유상미", "b": "", "linen": [], "use": ""}, {"f": 26, "a": "임나경", "b": "이서연", "linen": ["임나경", "이서연", "전영신"], "use": ""}, {"f": 25, "a": "곽미혜", "b": "박효정", "linen": ["곽미혜", "김화동", "김윤경"], "use": ""}, {"f": 24, "a": "노애영", "b": "임남주", "linen": ["노애영", "임남주", "이하늘"], "use": ""}, {"f": 23, "a": "박소연", "b": "정미감", "linen": ["박소연", "정미감"], "use": ""}, {"f": 22, "a": "박순자", "b": "이지우", "linen": ["박순자", "이지우", "이분남"], "use": ""}, {"f": 21, "a": "이혜진", "b": "자야", "linen": ["이혜진", "한지수", "자야"], "use": ""}, {"f": 20, "a": "허슬기", "b": "엔주", "linen": ["허슬기", "엔주", "박예린"], "use": ""}, {"f": 19, "a": "이은경", "b": "김화경", "linen": ["이은경", "박선영", "김화경"], "use": ""}, {"f": 18, "a": "강태금", "b": "하랑", "linen": ["강태금", "하랑", "박효정"], "use": ""}, {"f": 17, "a": "김윤경", "b": "김화경", "linen": [], "use": "남부지사"}, {"f": 16, "a": "문국희", "b": "박예린", "linen": [], "use": "유니에스 사무실"}, {"f": 15, "a": "박선영", "b": "이하늘", "linen": [], "use": "창고"}, {"f": 14, "a": "오선녀", "b": "김태윤", "linen": [], "use": "창고"}, {"f": 13, "a": "김송심", "b": "이영희", "linen": ["김송심", "문국희", "유상미", "이영희"], "use": ""}, {"f": 12, "a": "양윤복", "b": "김나라", "linen": ["양윤복", "김나라", "신은화"], "use": ""}, {"f": 11, "a": "박창숙", "b": "이호라", "linen": ["박창숙", "이호라", "김태윤"], "use": ""}, {"f": 10, "a": "이미애", "b": "성락욱", "linen": ["이미애", "최태자", "성락욱"], "use": ""}, {"f": 9, "a": "최태자", "b": "성락욱", "linen": [], "use": "린넨 배분 층"}, {"f": 8, "a": "이경희", "b": "신은화", "linen": ["이경희", "오선녀", "김시형"], "use": ""}, {"f": 7, "a": "김시형", "b": "정미감", "linen": [], "use": "약품 창고"}, {"f": 6, "a": "조유경", "b": "이혜영", "linen": ["조유경", "김태성", "박미라", "이혜영"], "use": ""}, {"f": 5, "a": "김태성", "b": "박미라", "linen": [], "use": "아워홈"}, {"f": 4, "a": "이분남", "b": "", "linen": [], "use": "사우나"}], "staff": ["이분남", "김화동", "박순자", "강태금", "최태자", "양윤복", "오선녀", "곽미혜", "박소연", "노애영", "김송심", "전영신", "임남주", "정미감", "이은경", "이경희", "이미애", "임나경", "김태성", "조유경", "김명희", "유상미", "김시형", "김현지", "성락욱", "이혜진", "문국희", "김윤경", "허슬기", "박창숙", "한지수", "박선영", "김화경", "박효정", "장은미", "김은수", "하랑", "엔주", "이서연", "이지우", "이호라", "자야", "이하늘", "김나라", "나나경", "박예린"], "rooms": [["3101", "3102"], ["3001", "3002"], ["2901 (PLT)"]], "floor31": "이분남, 김화동, 박순자, 강태금, 최태자, 양윤복, 오선녀, 곽미혜, 김송심, 전영신", "linenDuty": "이분남, 박순자", "updated": "", "pink": [31,30,29,28,27,17,16,15,14,5,4], "plt": ["양윤복","오선녀","곽미혜"]};
+const SPECIAL=['남부지사','유니에스 사무실','창고','린넨 배분 층','약품 창고','아워홈','사우나'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=JSON.parse(JSON.stringify(SEED)),editing=false,isAdmin=false,saving=false,who='';
+const d=new Date(),wk='일월화수목금토';
+$('today').textContent=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()} (${wk[d.getDay()]})`;
+function toast(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,2600)}
+const q=()=>$('q').value.trim();
+const hit=n=>q()&&n&&n.includes(q());
+
+const GREEN=['린넨 배분 층','약품 창고'];
+function tableHTML(ed,hl){
+  const fx=data.fixed||[],nb=data.noB||[],pk=data.pink||SEED.pink;
+  const nm=n=>n?(hl&&hit(n)?`<span class="hit">${esc(n)}</span>`:esc(n)):'';
+  const rows=(data.rows||[]).map((r,i)=>{
+    const fixed=fx.includes(r.f),noB=nb.includes(r.f),bEmpty=noB||(!r.b&&fixed&&!ed);
+    const fl=`<td class="fl${pk.includes(r.f)?' pk':''}" data-l="층">${esc(r.f)}</td>`;
+    const lnTxt=r.use?(GREEN.includes(r.use)&&r.use==='린넨 배분 층'?'(린넨 배분 층)':r.use):(r.linen||[]);
+    const lnCls=r.use?(GREEN.includes(r.use)?'gr':'gy'):(noB&&!(r.linen||[]).length?'gy':'');
+    if(ed){
+      const lv=r.use?r.use:(r.linen||[]).join(', ');
+      return `<tr>${fl}<td class="${fixed?'fx':''}"><input data-i="${i}" data-k="a" value="${esc(r.a)}"></td><td class="${noB?'gy':fixed?'fx':''}">${noB?'':`<input data-i="${i}" data-k="b" value="${esc(r.b)}">`}</td><td class="${lnCls}"><input data-i="${i}" data-k="l" value="${esc(lv)}" placeholder="이름을 쉼표로 구분"></td></tr>`;
+    }
+    const ln=Array.isArray(lnTxt)?lnTxt.map(nm).join(', '):esc(lnTxt);
+    return `<tr>${fl}<td class="${fixed?'fx':''}">${nm(r.a)}</td><td class="${bEmpty?'gy':fixed?'fx':''}">${noB?'':nm(r.b)}</td><td class="ln ${lnCls}">${ln}</td></tr>`;
+  }).join('');
+  const plt=data.plt||SEED.plt;
+  const g=(data.floor31||'').split(/,\s*/).filter(Boolean).map(n=>`<span class="${plt.includes(n)?'plt':''}">${esc(n)}</span>`);
+  const grp=[g.slice(0,4),g.slice(4,8),g.slice(8)].map(a=>a.join(', ')).join('<br>');
+  return `<table class="xt"><thead><tr><th rowspan="2">층</th><th colspan="2">담 당</th><th rowspan="2">린넨실 사용자</th></tr><tr><th>성명 (A키)</th><th>성명 (B키)</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="xn"><p>※ 린넨 배분장소는 9층 동일하게 적용 (린넨 배분장소는 변경 불가, 9층 고정)</p><p>※ 린넨실 관리는 실제 사용자가 관리 책임</p><p>※ 정비자 고정</p></div>
+  <table class="rt"><tr><td>3101</td><td>3102</td><td rowspan="3" style="font-size:14px;line-height:1.7">${grp}</td></tr><tr><td>3001</td><td>3002</td></tr><tr><td colspan="2" class="plt">2901 ( PLT )</td></tr></table>
+  <div class="lgd">■ (파란색표기 PLT만 가능)</div>
+  <div class="duty"><span></span><span>린넨당번 : ${esc(data.linenDuty)}</span></div>`;
+}
+function render(){
+  const fx=data.fixed||[],nb=data.noB||[];
+  $('period').textContent=data.period||'';
+  $('tbw').innerHTML=tableHTML(editing,true);
+  $('staffEd').hidden=!editing;if(editing)$('staff').value=(data.staff||[]).join(', ');
+  // 내 층 찾기
+  const f=$('found');
+  if(q()&&!editing){
+    const a=[],b=[],l=[];
+    (data.rows||[]).forEach(r=>{if(hit(r.a))a.push(r.f+'F');if(hit(r.b))b.push(r.f+'F');if((r.linen||[]).some(hit))l.push(r.f+'F')});
+    f.hidden=false;
+    f.textContent=(a.length||b.length||l.length)?`‘${q()}’  ·  A키 ${a.join(', ')||'-'}  ·  B키 ${b.join(', ')||'-'}  ·  린넨실 ${l.join(', ')||'-'}`:`‘${q()}’ 님은 현재 배정된 층이 없습니다.`;
+  } else f.hidden=true;
+  checks();
+}
+function checks(){
+  const c=$('chk');
+  if(!isAdmin){c.hidden=true;return}
+  const staff=data.staff||[],rows=data.rows||[];
+  const fl=rows.flatMap(r=>[r.a,r.b]).filter(Boolean),ln=rows.flatMap(r=>r.linen||[]);
+  const cnt={};rows.forEach(r=>[r.a,r.b].forEach(n=>{if(n)(cnt[n]=cnt[n]||[]).push(r.f+'F')}));
+  const dup=Object.entries(cnt).filter(([,v])=>v.length>1).map(([n,v])=>`${n} (${v.join('·')})`);
+  const li=(t,arr)=>`<li>${t}: ${arr.length?'<em>'+arr.map(esc).join(', ')+'</em>':'없음'}</li>`;
+  c.hidden=false;
+  c.innerHTML='<h2>관리자 점검 (관리자에게만 표시)</h2><ul>'+li('층 미배정',staff.filter(n=>!fl.includes(n)))+li('린넨실 미배정',staff.filter(n=>!ln.includes(n)))+li('메이드 명단에 없는 담당자',[...new Set(fl)].filter(n=>!staff.includes(n)))+li('2개 층 이상 배정',dup)+'</ul>';
+}
+$('q').addEventListener('input',render);
+function setEdit(on){editing=on;$('edit').hidden=on;$('save').hidden=!on;$('cancel').hidden=!on;render()}
+$('edit').onclick=()=>setEdit(true);
+$('cancel').onclick=()=>{setEdit(false);toast('수정을 취소했습니다')};
+$('save').onclick=async()=>{
+  if(saving)return;
+  const nd=JSON.parse(JSON.stringify(data));
+  document.querySelectorAll('#tbw input').forEach(el=>{
+    const r=nd.rows[+el.dataset.i],v=el.value.trim();
+    if(el.dataset.k==='a')r.a=v;else if(el.dataset.k==='b')r.b=v;
+    else{const s=v.replace(/[()]/g,'');if(SPECIAL.includes(s)){r.use=s;r.linen=[]}else{r.use='';r.linen=v.split(/[,\s]+/).filter(Boolean)}}
+  });
+  nd.staff=$('staff').value.split(/[,\s]+/).filter(Boolean);
+  nd.updated=new Date().toLocaleString('ko-KR');
+    saving=true;$('save').textContent='저장 중…';
+  nd.by=who;nd.at=DB.SERVER_TIME;
+  try{await DB.set('floors/current',nd);data=nd;setEdit(false);toast('저장했습니다')}
+  catch(e){toast('저장하지 못했습니다 — 관리자 권한을 확인해 주세요')}
+  finally{saving=false;$('save').textContent='저장'}
+};
+
+// ===== 카톡 공유 이미지 =====
+const NOTICE=document.querySelector('.notice').innerHTML;
+function buildShot(){
+  const fx=data.fixed||[],nb=data.noB||[];
+  const C={navy:'#0F2A5C',blue:'#1F5FD0',red:'#d62839',soft:'#eaf2fd',line:'#d5e2f3',pink:'#fdecef',sub:'#5b6b85'};
+  const row=r=>{const fixed=fx.includes(r.f),noB=nb.includes(r.f);
+    const ln=r.use?`<span style="background:${C.soft};color:${C.sub};padding:2px 8px;border-radius:6px">${esc(r.use)}</span>`:esc((r.linen||[]).join(', '));
+    return `<tr><td style="width:86px;height:46px;text-align:center;font-weight:900;font-size:19px;color:${fixed?C.red:C.blue};background:${fixed?C.pink:'#fff'};border-top:1px solid ${C.line};padding:7px 4px">${esc(r.f)}F${fixed?`<span style="font-size:11px;margin-left:3px">고정</span>`:''}</td>
+    <td style="border-top:1px solid ${C.line};padding:7px 8px;font-weight:700;font-size:16px">${esc(r.a)}</td>
+    <td style="border-top:1px solid ${C.line};padding:7px 8px;font-weight:700;font-size:16px;color:${noB?C.sub:C.navy}">${noB?'<span style="font-size:12px;font-weight:500">미배정</span>':esc(r.b)||'-'}</td>
+    <td style="border-top:1px solid ${C.line};padding:7px 8px;font-size:13px">${ln}</td></tr>`};
+  const tbl=rs=>`<table style="width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden"><thead><tr>${['층','A키','B키','린넨실 사용자'].map(h=>`<th style="background:${C.blue};color:#fff;font-size:14px;padding:9px 8px;text-align:left">${h}</th>`).join('')}</tr></thead><tbody>${rs.map(row).join('')}</tbody></table>`;
+  const rows=data.rows||[],h=Math.ceil(rows.length/2);
+  const d=new Date();
+  $('shot').innerHTML=`
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid ${C.navy};padding-bottom:10px"><div><b style="font-size:24px;font-weight:900">객실팀</b><span style="font-size:14px;color:${C.sub};margin-left:6px">HOUSEKEEPING</span></div><div style="font-size:14px;color:${C.sub}">룸메이드 공지 | ${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()} (${wk[d.getDay()]})</div></div>
+  <div style="text-align:center;margin:24px 0 20px"><div style="font-size:44px;font-weight:900;line-height:1.1">룸메이드 층별 담당 현황</div><div style="letter-spacing:.3em;color:${C.blue};font-size:13px;margin-top:8px;font-weight:700">ROOM MAID FLOOR ASSIGNMENT</div><div style="display:inline-block;margin-top:12px;background:#fff;color:${C.red};font-weight:700;padding:6px 18px;border-radius:999px;font-size:17px">적용기간 : ${esc(data.period)}</div></div>
+  <div class="shotT" style="background:#fff;border-radius:14px;padding:16px;margin-bottom:18px">${tableHTML(false,false)}</div>
+  <div style="background:#fff;border-radius:14px;overflow:hidden"><div style="display:flex"><span style="background:${C.blue};color:#fff;font-weight:900;padding:10px 16px">●</span><div style="background:${C.soft};flex:1;padding:10px 16px;font-weight:900;font-size:18px">층 변경 관련 공지사항</div></div>
+  <div class="sn" style="padding:16px 22px;font-size:16px;line-height:1.6">${NOTICE}</div></div>
+  <div style="margin-top:22px;border-top:2px solid ${C.navy};padding-top:10px;display:flex;justify-content:space-between;font-size:13px;color:${C.sub}"><span>☎ 문의 사항 · 객실팀 사무실 051-749-5210 · 051-749-5211</span><span>카카오톡 ‘룸메이드 오더방’에서도 문의하실 수 있습니다.</span></div>`;
+  $('shot').querySelectorAll('.sn p').forEach(p=>{p.style.margin=p.style.marginTop?'12px 0 2px':'2px 0';if(p.classList.contains('w')){p.style.color=C.red;p.style.fontWeight='700'}});
+  $('shot').querySelectorAll('.sn mark').forEach(m=>{m.style.background='#ffff00';m.style.color=C.navy});
+}
+function loadLib(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function makeBlob(){await loadLib();await document.fonts.ready;buildShot();const cv=await html2canvas($('shot'),{scale:2,backgroundColor:'#E3F0FA',useCORS:true});return await new Promise(r=>cv.toBlob(r,'image/png'))}
+let lastBlob=null;
+$('shareBtn').onclick=async()=>{
+  const ov=$('ov');ov.hidden=false;$('ovT').textContent='이미지 만드는 중…';$('ovP').textContent='';$('ovI').hidden=true;$('ovS').hidden=true;
+  const p=makeBlob();
+  let copied=false;
+  try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);copied=true}}catch(e){}
+  try{lastBlob=await p}catch(e){$('ovT').textContent='이미지를 만들지 못했습니다. 다시 시도해 주세요.';return}
+  $('ovI').src=URL.createObjectURL(lastBlob);$('ovI').hidden=false;
+  $('ovS').hidden=false;
+  $('ovT').textContent=copied?'✅ 이미지가 복사되었습니다':'이미지가 준비되었습니다';
+  $('ovP').textContent=copied?'카카오톡 대화창에 붙여넣기(Ctrl+V) 하시면 됩니다.':'아래 이미지를 마우스 오른쪽 클릭 → "이미지 복사" (휴대폰은 길게 눌러 복사·저장) 하시거나, 이미지 저장 버튼을 눌러 주세요.';
+};
+$('ovC').onclick=()=>{$('ov').hidden=true};
+$('ovS').onclick=()=>{if(!lastBlob)return;
+  const per=(data.period||'').replace(/[^0-9.~]/g,'').replace('~','-');
+  const a=document.createElement('a');a.href=URL.createObjectURL(lastBlob);a.download=`룸메이드 층별 담당 현황 ${per}.png`;document.body.appendChild(a);a.click();a.remove();toast('저장했습니다')};
+// ---------- 로그인 (허브와 같은 계정) · 룸메이드는 정비 레포트 앱을 쓰는 휴대폰(등록 휴대폰)에서 열면 바로 보임
+const ROLES=[
+  {label:'소장',email:'unieshaeundae+admin@gmail.com',uid:'iw2orXgIgPgTbLUQa0b41XJ9Dvd2',boss:true},
+  {label:'부소장',email:'unieshaeundae+sub@gmail.com',uid:'Fz4T5ZzIxShOdVkNpF9gzMmOLED2',boss:true},
+  {label:'하우스키퍼',email:'unieshaeundae+hk@gmail.com',uid:'nBL2QYezEmRNRmBRMXN6LNPJO2s2'}
+];
+const login={who:0,err:'',busy:false};
+const roleOf=u=>(!u||u.anon)?null:ROLES.filter(r=>r.uid===u.uid||r.email===u.email)[0]||null;
+function drawLogin(){
+  $('appBox').hidden=true;$('loginBox').hidden=false;$('logout').hidden=true;
+  $('loginBox').innerHTML='<h3>로그인</h3><div class="seg" role="group">'+ROLES.map((r,i)=>`<button data-who="${i}" class="${login.who===i?'on':''}">${r.label}</button>`).join('')+'</div>'+
+    '<input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">'+(login.err?`<p class="err">${esc(login.err)}</p>`:'')+
+    `<button class="pri" id="doLogin" style="width:100%" ${login.busy?'disabled':''}>${login.busy?'확인 중…':'들어가기'}</button>`+
+    '<p class="nb" style="margin:10px 0 0">허브(객실 통합 관리)와 같은 비밀번호예요. 수정은 소장 · 부소장만, 하우스키퍼는 보기만 할 수 있어요. 룸메이드는 정비 레포트 앱을 쓰는 휴대폰에서 열면 바로 보여요.</p>';
+}
+$('loginBox').addEventListener('click',e=>{const w=e.target.closest('[data-who]');if(w){login.who=+w.dataset.who;drawLogin()}if(e.target.id==='doLogin')doLogin()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')doLogin()});
+async function doLogin(){
+  const pw=($('pw')||{}).value||'';if(!pw){login.err='비밀번호를 적어 주세요.';drawLogin();return}
+  login.busy=true;login.err='';drawLogin();
+  try{await DB.signInEmail(ROLES[login.who].email,pw)}catch(e){login.err=/network|offline/i.test(String(e&&(e.code||e.message)))?'인터넷 연결을 확인해 주세요.':'비밀번호가 맞지 않아요.'}
+  login.busy=false;if(login.err)drawLogin();
+}
+$('logout').onclick=async()=>{await DB.signOut();location.reload()};
+let unsub=null;
+function openApp(role){
+  isAdmin=!!(role&&role.boss);who=role?role.label:'룸메이드';
+  $('loginBox').hidden=true;$('appBox').hidden=false;$('logout').hidden=!role;
+  $('adm').hidden=!isAdmin;
+  $('role').textContent=isAdmin?`${who} — 수정하기를 눌러 층 담당 · 린넨실 · 명단을 바꿀 수 있습니다.`:'보기 전용 — 수정은 소장 · 부소장만 가능합니다.';
+  render();
+  if(unsub)return;
+  const t=setTimeout(()=>{$('upd').textContent='※ 최신 데이터를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'},10000);
+  unsub=DB.listenDoc('floors/current',(d,m)=>{
+    if(!m.fromCache)clearTimeout(t);
+    if(d&&!editing)data=JSON.parse(JSON.stringify(d));
+    $('upd').textContent=d?(data.updated?`최종 수정: ${data.updated}${data.by?' · '+data.by:''}`:''):(isAdmin?'※ 아직 저장된 표가 없어 엑셀(26년12월) 기준 표를 보여주고 있습니다. 수정하기 → 저장을 한 번 누르면 모두에게 공유됩니다.':'');
+    if(!editing)render();
+  },e=>{clearTimeout(t);if(!role){unsub=null;login.err='';drawLogin();return}$('upd').textContent='※ 표를 읽을 권한이 없거나 연결이 끊겼습니다.'});
+}
+DB.onUser(u=>{
+  const role=roleOf(u);
+  if(role){openApp(role);return}
+  if(u&&u.anon){openApp(null);return}   // 정비 레포트 앱 휴대폰(익명 + 등록) → 보기 전용. 권한 없으면 로그인 화면
+  if(u&&!u.anon)login.err='지금 로그인된 계정은 이 화면을 쓸 수 없어요.';
+  drawLogin();
+});
+}
+</script></body></html>
