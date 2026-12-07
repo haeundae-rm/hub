@@ -766,7 +766,7 @@ function offImgDlg() {
     <ul class="lbl" style="margin:0 0 6px;padding-left:18px;line-height:1.7">
       <li>${esc(C.weekTitle(S.w))} (${md(S.w.mon)} ~ ${md(addDays(S.w.mon, 6))}) 표에 넣어요 — 다른 주면 먼저 그 주차를 여세요</li>
       <li>올라온 순서대로 신청순을 매기고, <b>9시 이전</b>에 올린 분은 뒤 번호로 보내요</li>
-      <li>빈 칸만 '신청'으로 칠해요 (이미 휴 · 사유 · 독립 · 교육인 칸은 그대로)</li></ul>
+      <li>빈 칸만 '신청'으로 칠해요 — <b>사유가 적힌 신청은 '사유'</b>로 칠하고 메모에도 적어요 (이미 휴 · 독립 · 교육인 칸은 그대로)</li></ul>
     <p id="offSt" class="lbl" style="margin:8px 0 0"></p>
     <div class="acts"><button data-a="x">닫기</button><button class="pri" data-a="go">읽고 적용</button></div>`);
   m.querySelector('#offF').onchange = ev => { const n = ev.target.files.length; m.querySelector('#offN').textContent = n ? '사진 ' + n + '장 골랐어요' + (n > 10 ? ' (앞 10장만 읽어요)' : '') : '아직 고른 사진이 없어요'; };
@@ -789,7 +789,7 @@ function offResult(res) {
   const m = dlg(`<h3>휴무 신청 ${res.done.length}건 적용했어요</h3>
     ${res.done.length ? `<div class="scroll" style="max-height:46vh"><table class="sum"><tr><th>신청순</th><th class="rh">이름</th><th>시각</th><th>요일</th><th>비고</th></tr>
     ${res.done.map(x => `<tr><td class="calc">${x.ord == null ? '' : x.ord}</td><td class="rh">${esc(x.who)}</td><td style="${x.early ? 'color:#B45309;font-weight:700' : ''}">${esc(x.time || '-')}${x.early ? ' · 9시 전' : ''}</td>
-      <td style="font-weight:700">${x.cancel ? '취소 ' : ''}${dd(x.days)}</td><td style="text-align:left;font-size:13px">${[x.kept.length ? dd(x.kept) + ' 이미 다른 표시라 그대로' : '', x.reason ? '사유: ' + esc(x.reason) + ' (메모에 적음)' : ''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>` : ''}
+      <td style="font-weight:700">${x.cancel ? '취소 ' : x.tag === '사유' ? '사유 ' : ''}${dd(x.days)}</td><td style="text-align:left;font-size:13px">${[x.kept.length ? dd(x.kept) + ' 이미 다른 표시라 그대로' : '', x.reason ? '사유: ' + esc(x.reason) + ' (사유로 칠하고 메모에 적음)' : ''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>` : ''}
     ${res.skip.length ? `<p style="margin:12px 0 4px;color:var(--red);font-weight:700">못 넣은 것 ${res.skip.length}건 — 직접 확인해 주세요</p><ul style="margin:0;padding-left:18px;line-height:1.7">${res.skip.map(x => `<li><b>${esc(x.who)}</b> · ${esc(x.why)}${x.text ? ' — "' + esc(x.text) + '"' : ''}</li>`).join('')}</ul>` : ''}
     <p class="lbl" style="margin:10px 0 0">AI 가 읽은 결과라 틀릴 수 있어요. 표에서 한 번 확인해 주세요.</p>
     <div class="acts"><button data-a="undo">되돌리기</button><button class="pri" data-a="ok">확인</button></div>`);

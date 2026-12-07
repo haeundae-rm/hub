@@ -285,6 +285,7 @@
     return c.length === 1 ? c[0] : null;
   }
   // 적용: 처음 나온 순서대로 신청순 (9시 이전 메시지만 있는 사람은 뒤로), 빈 칸 · 캔슬 칸만 '신청'으로 (휴 · 사유 · 독립 · 교육은 그대로)
+  //   12/7: 사유가 적힌 신청은 '사유'로 칠함 (빈 칸 · 캔슬 · 신청 칸 → 사유), 취소 메시지는 신청 · 사유 칸을 비움
   function applyOff(w, items) {
     const out = { done: [], skip: [] }, seen = {}, order = [];
     const end = addDays(w.mon, 6);
@@ -295,16 +296,15 @@
       const time = /^\d{1,2}:\d\d$/.test(String(it.time || '')) ? String(it.time).padStart(5, '0') : '';
       if (!r) { out.skip.push({ who: it.raw || it.name || '?', why: '명단에서 이름을 못 찾음', text: it.text || '' }); return; }
       if (!inWk.length) { out.skip.push({ who: r.name, why: dates.length ? '이번 주 날짜가 아님 (' + dates.map(md).join(', ') + ')' : '날짜를 못 읽음', text: it.text || '' }); return; }
-      const ch = [], kept = [];
+      const ch = [], kept = [], rs = String(it.reason || '').trim(), tag = rs ? '사유' : '신청';
       inWk.forEach(d => {
         const s0 = r.st[d] || '';
-        if (it.cancel) { if (s0 === '신청') { r.st[d] = ''; ch.push(d); } else kept.push(d); return; }
-        if (s0 === '' || s0 === '캔슬') { r.st[d] = '신청'; ch.push(d); } else if (s0 !== '신청') kept.push(d); else ch.push(d);
+        if (it.cancel) { if (s0 === '신청' || s0 === '사유') { r.st[d] = ''; ch.push(d); } else kept.push(d); return; }
+        if (s0 === '' || s0 === '캔슬' || (tag === '사유' && s0 === '신청')) { r.st[d] = tag; ch.push(d); } else if (s0 !== tag) kept.push(d); else ch.push(d);
       });
-      const rs = String(it.reason || '').trim();
       if (rs && !it.cancel) { const note = inWk.map(d => md(addDays(w.mon, d))).join(',') + ' ' + rs; if (!(r.memo || '').includes(rs)) r.memo = (r.memo ? r.memo + ' / ' : '') + note; }
       if (!it.cancel && !seen[r.id]) { seen[r.id] = 1; order.push({ r, early: !!time && time < '09:00' }); }
-      out.done.push({ id: r.id, who: r.name, raw: it.raw || '', time, early: !!time && time < '09:00', cancel: !!it.cancel, days: ch, kept, reason: rs });
+      out.done.push({ id: r.id, who: r.name, raw: it.raw || '', time, early: !!time && time < '09:00', cancel: !!it.cancel, days: ch, kept, reason: rs, tag: it.cancel ? '' : tag });
     });
     // 신청순: 9시 이전은 뒤로, 이미 번호가 있는 사람은 그대로
     let n = Math.max(0, ...w.rows.map(r => isNum(r.ord) ? r.ord : 0));
