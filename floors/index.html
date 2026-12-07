@@ -228,7 +228,7 @@ $('cancel').onclick=()=>{setEdit(false);toast('수정을 취소했습니다')};
 $('save').onclick=async()=>{
   if(saving)return;
   const nd=JSON.parse(JSON.stringify(data));
-  document.querySelectorAll('#tbw input').forEach(el=>{
+  document.querySelectorAll('#tbw input[data-i]').forEach(el=>{
     const r=nd.rows[+el.dataset.i],v=el.value.trim();
     if(el.dataset.k==='a')r.a=v;else if(el.dataset.k==='b')r.b=v;
     else{const s=v.replace(/[()]/g,'');if(SPECIAL.includes(s)){r.use=s;r.linen=[]}else{r.use='';r.linen=v.split(/[,\s]+/).filter(Boolean)}}
