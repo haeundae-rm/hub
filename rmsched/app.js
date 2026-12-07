@@ -289,7 +289,7 @@ function weekHtml() {
     ${iss.name.length ? `<div><b>이름 중복 ${iss.name.length}</b> ${iss.name.map(x => esc(x.name)).join(', ')}</div>` : ''}
     ${iss.over.length ? `<div><b>만근 초과 ${iss.over.length}</b> ${iss.over.map(x => esc(x.name)).join(', ')} <span class="lbl">(합계 &gt; 월 만근 ${w.fullDays}일)</span></div>` : ''}</div>`;
   const B = [['edit', '칸 편집'], ['신청', '신청'], ['사유', '사유'], ['휴', '휴'], ['독립', '독립'], ['교육', '교육'], ['캔슬', '캔슬'], ['clear', '비우기']];
-  const nextOrd = Math.max(0, ...w.rows.map(r => isNum(r.ord) ? r.ord : 0)) + 1;
+  const nextOrd = C.nextOrd(w);
   h += weekSubHtml();
   h += `<div class="tools"><span class="lbl">칸을 누르면</span><div class="seg" id="brush">${B.map(([k, l]) => `<button data-b="${k}" class="${S.brush === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button id="ordBtn" class="${S.ordMode ? 'pri' : ''}">${S.ordMode ? '신청순 매기는 중 · 다음 ' + nextOrd + '번 (끝내기)' : '신청순 매기기'}</button>
@@ -297,7 +297,7 @@ function weekHtml() {
     <button id="addRow">＋ 직원 추가</button>${phBtn()}<span class="sp"></span>
     <label class="lbl">월 만근 <input type="number" id="fullDays" value="${w.fullDays}" style="width:64px"></label>
     <label class="lbl">총 객실 <input type="number" id="rooms" value="${w.rooms}" style="width:78px"></label></div>`;
-  if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 뒤로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
+  if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 이름 정보에서 '9시 이전 신청'을 체크하면 늘 맨 뒤 번호로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
   h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${P ? COLP.grid : COLW.grid}px">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
   DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''}" title="${hd ? esc(hd.name) : ''}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}</th>`; });
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
@@ -533,7 +533,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'phView') { try { localStorage.setItem('rmsched_phview', S.ph ? 'full' : ''); } catch (e) {} closePop(); drawBar(); draw(); return; }
     if (b.dataset.b) { S.brush = b.dataset.b; S.ordMode = false; draw(); return; }
     if (b.id === 'ordBtn') { S.ordMode = !S.ordMode; draw(); return; }
-    if (b.id === 'ordClear') { ask('신청순 번호를 모두 지울까요?', '모두 지우기').then(ok => ok && change(w => w.rows.forEach(r => { r.ord = null; }))); return; }
+    if (b.id === 'ordClear') { ask('신청순 번호를 모두 지울까요?', '모두 지우기').then(ok => ok && change(w => w.rows.forEach(r => { r.ord = null; r.early = false; }))); return; }
     if (b.id === 'addRow') { rowDlg(null); return; }
     if (b.id === 'offImg') { offImgDlg(); return; }
     if (b.id === 'workImg') { workImgDlg(); return; }
@@ -583,7 +583,7 @@ $('view').addEventListener('click', e => {
   const tr = td.closest('tr[data-r]'); if (!tr) return;
   const r = S.w.rows.find(x => x.id === tr.dataset.r); if (!r) return;
   if (td.dataset.nm || td.classList.contains('ord')) {
-    if (S.ordMode) { change(w => { const x = w.rows.find(y => y.id === r.id); x.ord = isNum(x.ord) ? null : Math.max(0, ...w.rows.map(y => isNum(y.ord) ? y.ord : 0)) + 1; }); return; }
+    if (S.ordMode) { change(w => { const x = w.rows.find(y => y.id === r.id); if (isNum(x.ord)) { x.ord = null; x.early = false; C.ordAdd(w, []); } else C.ordAdd(w, [{ r: x, early: false }]); }); return; }
     rowDlg(r); return;
   }
   if (td.dataset.memo) { rowDlg(r, 'memo'); return; }
@@ -688,7 +688,7 @@ function rowDlg(r, focus, afterId) {
     <label for="rN">직원성명</label><input type="text" id="rN" value="${esc(r.name)}">
     <label for="rG">그룹</label><select id="rG">${C.GROUPS.map(g => `<option value="${g}" ${r.group === g ? 'selected' : ''}>${g || '없음'}</option>`).join('')}</select>
     <label for="rJ">입사일</label><input type="date" id="rJ" value="${esc(r.joined)}">
-    <label for="rO">신청순</label><input type="number" id="rO" value="${nv(r.ord)}">
+    <label for="rO">신청순</label><div><input type="number" id="rO" value="${nv(r.ord)}"><label class="lbl" style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="rE" ${r.early ? 'checked' : ''}> 9시 이전 신청 (늘 맨 뒤 번호)</label></div>
     <label for="rP">지난주 누적</label><input type="number" id="rP" value="${nv(r.prev)}">
     <label for="rU">유닛 (7일 모두)</label><input type="number" id="rU" placeholder="바꿀 때만 입력" value="${isNew ? 8 : ''}">
     <label for="rM">특이사항 메모</label><textarea id="rM" style="min-height:80px">${esc(r.memo)}</textarea>
@@ -703,7 +703,7 @@ function rowDlg(r, focus, afterId) {
     if (a === 'ins') { closeDlg(); rowDlg(null, null, r.id); return; }
     if (a === 'del') { closeDlg(); if (await ask(`${r.name}을(를) 이 주차 표에서 뺄까요? (되돌리기로 다시 살릴 수 있어요)`, '빼기')) change(w => { w.rows = w.rows.filter(x => x.id !== r.id); }); return; }
     const name = m.querySelector('#rN').value.trim(); if (!name) { toast('이름을 적어 주세요'); return; }
-    const vals = { name, group: m.querySelector('#rG').value, joined: m.querySelector('#rJ').value, ord: num(m.querySelector('#rO').value), prev: num(m.querySelector('#rP').value), memo: m.querySelector('#rM').value.trim() };
+    const vals = { name, group: m.querySelector('#rG').value, joined: m.querySelector('#rJ').value, ord: num(m.querySelector('#rO').value), early: m.querySelector('#rE').checked, prev: num(m.querySelector('#rP').value), memo: m.querySelector('#rM').value.trim() };
     const u = num(m.querySelector('#rU').value);
     const addRos = isNew && m.querySelector('#rRos').checked, pos = isNew ? m.querySelector('#rPos').value : '';
     closeDlg();
@@ -715,7 +715,7 @@ function rowDlg(r, focus, afterId) {
         else if (pos && pos !== 'auto') { const i = w.rows.findIndex(x => x.id === pos); at = i < 0 ? w.rows.length : i + 1; }
         else { const f = row.group === '고정' ? -1 : w.rows.findIndex(x => x.group === '고정'); at = f < 0 ? w.rows.length : f; }   // 12/7: 새 인원은 늘 명단 맨 끝 (고정 근무자 앞)
         w.rows.splice(at, 0, row);
-      } else { const x = w.rows.find(y => y.id === r.id); if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); }
+      } else { const x = w.rows.find(y => y.id === r.id), e0 = !!x.early; if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); if (vals.early && !e0) x.ord = null; if (vals.early && !isNum(x.ord)) C.ordAdd(w, [{ r: x, early: true }]); else if (vals.early !== e0) C.ordAdd(w, []); }
     });
     if (addRos && !S.cfg.roster.some(b => b.name === name)) {   // 기본 명단도 이번 주 표와 같은 자리에 (바로 앞 사람 다음)
       const k = S.w.rows.findIndex(x => x.name === name), prevName = k > 0 ? S.w.rows[k - 1].name : null, j = prevName ? S.cfg.roster.findIndex(b => b.name === prevName) : -1;
@@ -765,7 +765,7 @@ function offImgDlg() {
     <label style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="pri" style="background:var(--navy);color:#fff;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer">사진 고르기</span><span id="offN" class="lbl">아직 고른 사진이 없어요</span><input type="file" id="offF" accept="image/*" multiple hidden></label>
     <ul class="lbl" style="margin:0 0 6px;padding-left:18px;line-height:1.7">
       <li>${esc(C.weekTitle(S.w))} (${md(S.w.mon)} ~ ${md(addDays(S.w.mon, 6))}) 표에 넣어요 — 다른 주면 먼저 그 주차를 여세요</li>
-      <li>올라온 순서대로 신청순을 매기고, <b>9시 이전</b>에 올린 분은 뒤 번호로 보내요</li>
+      <li>올라온 순서대로 신청순을 매기고, <b>9시 이전</b>에 올린 분은 맨 마지막 번호로 보내요 (나중에 사진을 더 넣어도 늘 맨 뒤)</li>
       <li>빈 칸만 '신청'으로 칠해요 — <b>사유가 적힌 신청은 '사유'</b>로 칠하고 메모에도 적어요 (이미 휴 · 독립 · 교육인 칸은 그대로)</li></ul>
     <p id="offSt" class="lbl" style="margin:8px 0 0"></p>
     <div class="acts"><button data-a="x">닫기</button><button class="pri" data-a="go">읽고 적용</button></div>`);
