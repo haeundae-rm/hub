@@ -2,6 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>룸메이드 층별 담당 현황</title>
 <meta name="theme-color" content="#0F2A5C">
+<meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
@@ -13,12 +14,12 @@
    PICTURE: 층 번호 기둥 + A/B키 칩이 놓인 배정표 자체
    COLOUR and TYPE: 연하늘 바탕, 남색 제목, 파랑 강조, 빨강 경고 / Noto Sans KR
    LAYOUT: 헤더 → 내 층 찾기 → 배정표 → 고정객실·규칙 */
-:root{color-scheme:light dark;--bg:light-dark(#E3F0FA,#0c1a33);--card:light-dark(#fff,#13254a);--ink:light-dark(#0F2A5C,#e6eefb);--sub:light-dark(#5b6b85,#9fb0cc);--blue:light-dark(#1F5FD0,#6ea0ff);--soft:light-dark(#eaf2fd,#1a3263);--line:light-dark(#d5e2f3,#24406f);--red:light-dark(#d62839,#ff6b78);--pink:light-dark(#fdecef,#3a1a26);--hit:light-dark(#fff3b0,#5a4a10)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fff,#fff);--card:light-dark(#fff,#13254a);--ink:light-dark(#0F2A5C,#e6eefb);--sub:light-dark(#5b6b85,#9fb0cc);--blue:light-dark(#1F5FD0,#6ea0ff);--soft:light-dark(#eaf2fd,#1a3263);--line:light-dark(#d5e2f3,#24406f);--red:light-dark(#d62839,#ff6b78);--pink:light-dark(#fdecef,#3a1a26);--hit:light-dark(#fff3b0,#5a4a10)}
+:root,:root[data-theme]{color-scheme:only light}html,body{background:#fff!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 48px}
-.card{background:var(--card);border-radius:16px;box-shadow:0 2px 10px #0f2a5c14}
+.card{background:var(--card);border-radius:16px;border:1px solid #d5e2f3;box-shadow:0 2px 10px #0f2a5c0f}
 button,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;border-radius:10px;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);font-weight:700;padding:0 16px;cursor:pointer}
 button.pri{background:var(--blue);color:#fff}
@@ -40,7 +41,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .hd b{font-size:22px;font-weight:900}.hd small{font-size:13px;color:var(--sub);margin-left:6px;font-weight:500}
 .hd .r{font-size:13px;color:var(--sub)}
 .ttl{text-align:center;margin:26px 0 6px}.ttl h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.1;font-weight:900}
-.ttl p{margin:8px 0 0;color:var(--sub)}.ttl .per{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:var(--card);color:var(--red);font-weight:700}
+.ttl p{margin:8px 0 0;color:var(--sub)}.ttl .per{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:#fdecef;color:var(--red);font-weight:700}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 14px}
 .bar input{flex:1 1 220px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
 .role{font-size:13px;color:var(--sub);width:100%}
@@ -128,7 +129,7 @@ textarea{width:100%;min-height:120px;border:1.5px solid var(--line);border-radiu
 .ov .bx{background:var(--card);border-radius:16px;max-width:720px;width:100%;max-height:92vh;overflow:auto;padding:16px}
 .ov img{width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin:10px 0}
 .ov .bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-#shot{position:fixed;left:-99999px;top:0;width:1080px;background:#E3F0FA;color:#0F2A5C;font-family:"Noto Sans KR",sans-serif;padding:40px 44px}
+#shot{position:fixed;left:-99999px;top:0;width:1080px;background:#fff;color:#0F2A5C;font-family:"Noto Sans KR",sans-serif;padding:40px 44px}
 #shot *{box-sizing:border-box}
 #shot{color-scheme:light;--pk:#ff8fb1;--pkt:#990033;--fxn:#c9d9f5;--gy:#cfd3da;--gyt:#990033;--gr:#e7fdb5;--grt:#002060;--grid:#9fb3d1;--cell:#fff;--blue:#1F5FD0;--soft:#eaf2fd;--ink:#0F2A5C;--red:#d62839;--line:#d5e2f3;--sub:#5b6b85;--hit:#fff3b0}
 #shot .xt td{height:44px;font-size:17px}#shot .xt td.ln{font-size:15px}#shot .xt th{font-size:15px}
@@ -239,16 +240,16 @@ function buildShot(){
   const d=new Date();
   $('shot').innerHTML=`
   <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid ${C.navy};padding-bottom:10px"><div><b style="font-size:24px;font-weight:900">객실팀</b><span style="font-size:14px;color:${C.sub};margin-left:6px">HOUSEKEEPING</span></div><div style="font-size:14px;color:${C.sub}">룸메이드 공지 | ${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()} (${wk[d.getDay()]})</div></div>
-  <div style="text-align:center;margin:24px 0 20px"><div style="font-size:44px;font-weight:900;line-height:1.1">룸메이드 층별 담당 현황</div><div style="letter-spacing:.3em;color:${C.blue};font-size:13px;margin-top:8px;font-weight:700">ROOM MAID FLOOR ASSIGNMENT</div><div style="display:inline-block;margin-top:12px;background:#fff;color:${C.red};font-weight:700;padding:6px 18px;border-radius:999px;font-size:17px">적용기간 : ${esc(data.period)}</div></div>
-  <div class="shotT" style="background:#fff;border-radius:14px;padding:16px;margin-bottom:18px">${tableHTML(false,false)}</div>
-  <div style="background:#fff;border-radius:14px;overflow:hidden"><div style="display:flex"><span style="background:${C.blue};color:#fff;font-weight:900;padding:10px 16px">●</span><div style="background:${C.soft};flex:1;padding:10px 16px;font-weight:900;font-size:18px">층 변경 관련 공지사항</div></div>
+  <div style="text-align:center;margin:24px 0 20px"><div style="font-size:44px;font-weight:900;line-height:1.1">룸메이드 층별 담당 현황</div><div style="letter-spacing:.3em;color:${C.blue};font-size:13px;margin-top:8px;font-weight:700">ROOM MAID FLOOR ASSIGNMENT</div><div style="display:inline-block;margin-top:12px;background:#fdecef;color:${C.red};font-weight:700;padding:6px 18px;border-radius:999px;font-size:17px">적용기간 : ${esc(data.period)}</div></div>
+  <div class="shotT" style="background:#fff;border:1px solid #d5e2f3;border-radius:14px;padding:16px;margin-bottom:18px">${tableHTML(false,false)}</div>
+  <div style="background:#fff;border:1px solid #d5e2f3;border-radius:14px;overflow:hidden"><div style="display:flex"><span style="background:${C.blue};color:#fff;font-weight:900;padding:10px 16px">●</span><div style="background:${C.soft};flex:1;padding:10px 16px;font-weight:900;font-size:18px">층 변경 관련 공지사항</div></div>
   <div class="sn" style="padding:16px 22px;font-size:16px;line-height:1.6">${NOTICE}</div></div>
   <div style="margin-top:22px;border-top:2px solid ${C.navy};padding-top:10px;display:flex;justify-content:space-between;font-size:13px;color:${C.sub}"><span>☎ 문의 사항 · 객실팀 사무실 051-749-5210 · 051-749-5211</span><span>카카오톡 ‘룸메이드 오더방’에서도 문의하실 수 있습니다.</span></div>`;
   $('shot').querySelectorAll('.sn p').forEach(p=>{p.style.margin=p.style.marginTop?'12px 0 2px':'2px 0';if(p.classList.contains('w')){p.style.color=C.red;p.style.fontWeight='700'}});
   $('shot').querySelectorAll('.sn mark').forEach(m=>{m.style.background='#ffff00';m.style.color=C.navy});
 }
 function loadLib(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-async function makeBlob(){await loadLib();await document.fonts.ready;buildShot();const cv=await html2canvas($('shot'),{scale:2,backgroundColor:'#E3F0FA',useCORS:true});return await new Promise(r=>cv.toBlob(r,'image/png'))}
+async function makeBlob(){await loadLib();await document.fonts.ready;buildShot();const cv=await html2canvas($('shot'),{scale:2,backgroundColor:'#ffffff',useCORS:true});return await new Promise(r=>cv.toBlob(r,'image/png'))}
 let lastBlob=null;
 $('shareBtn').onclick=async()=>{
   const ov=$('ov');ov.hidden=false;$('ovT').textContent='이미지 만드는 중…';$('ovP').textContent='';$('ovI').hidden=true;$('ovS').hidden=true;
