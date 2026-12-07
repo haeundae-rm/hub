@@ -130,7 +130,7 @@
 
   // ---------- 새 주차 (사용방법 '새 주차 시작 순서' + 정한 규칙)
   //  · 기준일 +7일, 신청순 · 캔슬 · 신청휴무 등 지움 (고정 그룹은 기본휴무 그대로)
-  //  · 유닛은 기본유닛으로, 지난주 누적 = 지난 합계, 메모에 '퇴사' + 7일 모두 휴무인 직원은 뺌
+  //  · 명단 · 유닛은 지난 주차 그대로 (6유닛 이하 = 독립), 지난주 누적 = 지난 합계, 메모에 '퇴사' + 7일 모두 휴무인 직원은 뺌
   //  · 예약 · 체크아웃 · 유숙 · 재실 · 이월 · 정비보조 출근 · 작업객실은 비움 (다음 월 예약 · 체크아웃은 이번 주 월요일로)
   function newWeekFrom(prev, cfg, opt = {}) {
     cfg = cfg || {};
@@ -141,7 +141,9 @@
       if (r.name && /퇴사/.test(r.memo || '') && r.st.every(s => OFF.includes(s))) { removed.push(r.name); return; }
       const b = roster[r.name];
       const st = b && Array.isArray(b.off) ? b.off.map(s => s || '') : (r.group === '고정' ? r.st.map(s => s === '신청' ? '신청' : '') : r.st.map(s => s === '독립' ? '독립' : ''));
-      const u = b && Array.isArray(b.base) ? b.base.map(num) : r.u.slice();
+      // 12/7: 유닛은 지난 주차 그대로 (빈 칸만 기본유닛으로) · 6유닛 이하인 날은 늘 '독립' (휴무 칸은 그대로)
+      const u = r.u.map((v, d) => isNum(v) ? v : (b && Array.isArray(b.base) ? num(b.base[d]) : null));
+      for (let d = 0; d < 7; d++) if (!st[d] && isNum(u[d]) && u[d] > 0 && u[d] <= 6) st[d] = '독립';
       w.rows.push(newRow({ name: r.name, group: b && b.group != null ? b.group : r.group, joined: r.joined, ord: null, st, u,
         prev: r.name ? (opt.resetCum || mon.slice(8) === '01' ? 0 : rowCalc(prev, r).total) : null, memo: r.memo }));   // 월요일이 1일이면 0부터
     });

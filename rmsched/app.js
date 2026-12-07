@@ -508,7 +508,7 @@ function setHtml() {
     <label class="lbl">월 만근일수 <input type="number" data-cfg="fullDays" value="${nv(c.fullDays)}" style="width:70px"></label>
     <label class="lbl">총 객실수 <input type="number" data-cfg="rooms" value="${nv(c.rooms)}" style="width:80px"></label>
     <span class="sp"></span>${S.w ? '<button id="syncRos">이번 주 명단으로 맞추기</button>' : ''}</div>
-    <p class="lbl" style="margin:0">새 주차: 기준일 +7일 · 신청순 · 캔슬 · 신청휴무 지움 · <b>아래 기본유닛과 기본휴무</b>로 다시 채움 · 지난주 누적 = 지난 합계 (매월 1일부터 새로) · 메모에 '퇴사'가 있고 7일 모두 휴무면 명단에서 뺌</p></div>`;
+    <p class="lbl" style="margin:0">새 주차: 기준일 +7일 · 신청순 · 캔슬 · 신청휴무 지움 · <b>명단 · 유닛은 지난 주차 그대로</b>(6유닛 이하 = 독립, 빈 칸만 기본유닛) · 휴무는 <b>아래 기본휴무</b>로 다시 채움 · 지난주 누적 = 지난 합계 (매월 1일부터 새로) · 메모에 '퇴사'가 있고 7일 모두 휴무면 명단에서 뺌</p></div>`;
   h += `<div class="card"><h3>룸메이드 기본유닛 · 기본휴무 <small>${c.roster.length}명 · 위 칸은 유닛, 아래 칸은 그 요일 기본 상태</small></h3><div class="scroll noin vis"><table class="ros g"><thead><tr><th class="nm">직원성명</th><th>그룹</th>${DAYS.map(d => `<th>${d}</th>`).join('')}<th></th></tr></thead><tbody>
     ${c.roster.map((b, i) => `<tr class="${b.group === '고정' ? 'fx' : ''}"><td class="nm" style="cursor:default"><input type="text" data-ros="${i}" data-f="name" value="${esc(b.name)}"></td>
       <td><select data-ros="${i}" data-f="group">${C.GROUPS.map(g => `<option ${b.group === g ? 'selected' : ''} value="${g}">${g || '-'}</option>`).join('')}</select></td>
@@ -565,7 +565,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'impX2') { $('fileIn').click(); return; }
     if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
     // 명단 · 기본값
-    if (b.id === 'rosAdd') { S.cfg.roster.push({ name: '', group: '', base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); return; }
+    if (b.id === 'rosAdd') { const f = S.cfg.roster.findIndex(x => x.group === '고정'); S.cfg.roster.splice(f < 0 ? S.cfg.roster.length : f, 0, { name: '', group: '', base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); return; }
     if (b.dataset.rosins != null) { const i = +b.dataset.rosins, g = S.cfg.roster[i].group; S.cfg.roster.splice(i + 1, 0, { name: '', group: g, base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); setTimeout(() => { const el = document.querySelector(`input[data-ros="${i + 1}"][data-f="name"]`); if (el) el.focus(); }); return; }
     if (b.dataset.rosdel != null) { const i = +b.dataset.rosdel; ask(`${S.cfg.roster[i].name || '이 줄'}을(를) 기본 명단에서 뺄까요? (이번 주 표는 그대로예요)`, '빼기').then(ok => { if (ok) { S.cfg.roster.splice(i, 1); saveC(); draw(); } }); return; }
     if (b.id === 'hlAdd') { S.cfg.helpers.push({ name: '', can: '' }); saveC(); draw(); return; }
@@ -692,7 +692,7 @@ function rowDlg(r, focus, afterId) {
     <label for="rP">지난주 누적</label><input type="number" id="rP" value="${nv(r.prev)}">
     <label for="rU">유닛 (7일 모두)</label><input type="number" id="rU" placeholder="바꿀 때만 입력" value="${isNew ? 8 : ''}">
     <label for="rM">특이사항 메모</label><textarea id="rM" style="min-height:80px">${esc(r.memo)}</textarea>
-    ${isNew ? `<label for="rPos">넣을 위치</label><select id="rPos"><option value="auto">같은 그룹 맨 끝 (자동)</option><option value="top">맨 위</option>${S.w.rows.filter(x => x.name).map(x => `<option value="${x.id}" ${afterId === x.id ? 'selected' : ''}>${esc(x.name)} 다음</option>`).join('')}<option value="end">맨 아래</option></select>` : ''}</div>
+    ${isNew ? `<label for="rPos">넣을 위치</label><select id="rPos"><option value="auto">명단 맨 끝 · 고정 근무 앞 (자동)</option><option value="top">맨 위</option>${S.w.rows.filter(x => x.name).map(x => `<option value="${x.id}" ${afterId === x.id ? 'selected' : ''}>${esc(x.name)} 다음</option>`).join('')}<option value="end">맨 아래</option></select>` : ''}</div>
     ${isNew ? '<label class="lbl"><input type="checkbox" id="rRos" checked> 기본 명단에도 추가 (다음 주차부터 계속)</label>' : ''}
     <div class="acts">${isNew ? '' : '<button data-a="up">▲ 위로</button><button data-a="down">▼ 아래로</button><button data-a="ins">＋ 이 아래에 추가</button><button data-a="del" class="dan">이 주차에서 빼기</button>'}<span style="flex:1"></span><button data-a="x">취소</button><button class="pri" data-a="ok">저장</button></div>`);
   if (focus === 'memo') m.querySelector('#rM').focus();
@@ -713,7 +713,7 @@ function rowDlg(r, focus, afterId) {
         let at;   // 넣을 위치: 자동(같은 그룹 끝) · 맨 위 · 맨 아래 · ○○ 다음
         if (pos === 'top') at = 0; else if (pos === 'end') at = w.rows.length;
         else if (pos && pos !== 'auto') { const i = w.rows.findIndex(x => x.id === pos); at = i < 0 ? w.rows.length : i + 1; }
-        else { let g = -1; w.rows.forEach((x, i) => { if (x.group === row.group) g = i; }); if (g < 0 && row.group !== '고정') g = w.rows.findIndex(x => x.group === '고정') - 1; at = g < 0 ? w.rows.length : g + 1; }
+        else { const f = row.group === '고정' ? -1 : w.rows.findIndex(x => x.group === '고정'); at = f < 0 ? w.rows.length : f; }   // 12/7: 새 인원은 늘 명단 맨 끝 (고정 근무자 앞)
         w.rows.splice(at, 0, row);
       } else { const x = w.rows.find(y => y.id === r.id); if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); }
     });
@@ -1034,7 +1034,7 @@ function newWeekDlg() {
     const base = last === S.w.mon ? S.w : await Store.getWeek(last);
     const pre = C.newWeekFrom(base, S.cfg), nw = pre.week;
     const m = dlg(`<h3>새 주차 만들기</h3><p><b>${esc(C.weekTitle(nw))}</b> · ${md(nw.mon)} ~ ${md(addDays(nw.mon, 6))} (${esc(C.weekTitle(base))} 다음 주)</p>
-      <ul style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>유닛은 기본유닛, 고정 그룹은 기본휴무로 다시 채워요</li><li>신청순 · 신청휴무 · 사유 · 휴 · 캔슬을 지워요</li><li>${nw.mon.slice(8) === '01' ? '월요일이 1일이라 누적을 0부터 새로 세요' : `지난주 누적 = ${esc(C.weekTitle(base))} 합계`}</li>
+      <ul style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>명단 · 유닛은 지난 주차 그대로 가져와요 (6유닛 이하인 날은 <b>독립</b>으로 표시)</li><li>기본휴무(고정 그룹 등)는 다시 채워요</li><li>신청순 · 신청휴무 · 사유 · 휴 · 캔슬을 지워요</li><li>${nw.mon.slice(8) === '01' ? '월요일이 1일이라 누적을 0부터 새로 세요' : `지난주 누적 = ${esc(C.weekTitle(base))} 합계`}</li>
       <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 출근 · 작업객실을 비워요 (다음 월 예약 · 체크아웃은 월요일로)</li>
       ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}</ul>
       <div class="f" style="grid-template-columns:110px minmax(0,1fr)"><label for="nwNo">주차 번호</label><input type="number" id="nwNo" value="${nw.no}"></div>
