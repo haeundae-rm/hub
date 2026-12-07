@@ -284,6 +284,17 @@
     const c = R.filter(x => k(nm).includes(k(x.name)) || (k(nm).length >= 2 && k(x.name).endsWith(k(nm).slice(-2))));
     return c.length === 1 ? c[0] : null;
   }
+  // 신청순 매기기 (12/7 소장님: 9시 이전 신청자는 맨 마지막 번호)
+  //   r.early = 9시 이전 신청자 → 새 번호는 늘 그분들 앞에 끼우고, 9시 이전 신청자는 한 칸씩 뒤로 밀림
+  //   list: [{ r, early }] — 번호가 이미 있는 사람은 건드리지 않음. list 를 비워 부르면 9시 이전 신청자만 맨 뒤로 다시 정리
+  function ordAdd(w, list) {
+    const has = w.rows.filter(r => isNum(r.ord));
+    let n = Math.max(0, ...has.filter(r => !r.early).map(r => r.ord));
+    const late = has.filter(r => r.early).sort((a, b) => a.ord - b.ord);
+    (list || []).forEach(x => { if (isNum(x.r.ord)) return; if (x.early) { x.r.early = true; late.push(x.r); } else x.r.ord = ++n; });
+    late.forEach(r => { r.ord = ++n; });
+  }
+  const nextOrd = w => Math.max(0, ...w.rows.filter(r => isNum(r.ord) && !r.early).map(r => r.ord)) + 1;
   // 적용: 처음 나온 순서대로 신청순 (9시 이전 메시지만 있는 사람은 뒤로), 빈 칸 · 캔슬 칸만 '신청'으로 (휴 · 사유 · 독립 · 교육은 그대로)
   //   12/7: 사유가 적힌 신청은 '사유'로 칠함 (빈 칸 · 캔슬 · 신청 칸 → 사유), 취소 메시지는 신청 · 사유 칸을 비움
   function applyOff(w, items) {
@@ -306,9 +317,8 @@
       if (!it.cancel && !seen[r.id]) { seen[r.id] = 1; order.push({ r, early: !!time && time < '09:00' }); }
       out.done.push({ id: r.id, who: r.name, raw: it.raw || '', time, early: !!time && time < '09:00', cancel: !!it.cancel, days: ch, kept, reason: rs, tag: it.cancel ? '' : tag });
     });
-    // 신청순: 9시 이전은 뒤로, 이미 번호가 있는 사람은 그대로
-    let n = Math.max(0, ...w.rows.map(r => isNum(r.ord) ? r.ord : 0));
-    order.filter(x => !x.early).concat(order.filter(x => x.early)).forEach(x => { if (!isNum(x.r.ord)) x.r.ord = ++n; });
+    // 신청순: 9시 이전은 맨 뒤 (사진을 나눠 넣어도 9시 이전 신청자는 늘 마지막), 이미 번호가 있는 사람은 그대로
+    ordAdd(w, order);
     out.done.forEach(d => { const r = w.rows.find(x => x.id === d.id); d.ord = r && isNum(r.ord) ? r.ord : null; });
     return out;
   }
@@ -384,6 +394,6 @@
     return { year: y, days, rows: names.map(name => ({ name, v: {} })) };
   }
 
-  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);
