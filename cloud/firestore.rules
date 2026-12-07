@@ -36,7 +36,8 @@ rules_version = '2';
 //   v36 2026-12-05: v35 근무자 4자리 규칙의 경로 글자 고침 ($(database) → $(db), 이 파일의 이름과 맞춤) — v35 로는 근무자 입장이 늘 거절됐음
 //   v37 2026-12-05: 🧳 습득물 lost 에 「📞 사전 연락 필요」 칸(call) 허용 — 12/5 분류 기능이 call 을 저장하는데 v27 목록에 없어 허브 수기 입력 · 메이드 접수가 모두 거절됐음. 그 밖은 v36 과 한 글자도 같음
 //   v38 2026-12-06: 📊 주간회의 보고 wk/{보고일 YYYY-MM-DD} · wk_img/{id}(사진 한 장) 추가 (맨 아래 블록) — 소장 · 부소장 · 봇(isBoss)만 읽고 씀. 그 밖은 v37 과 한 글자도 같음,
-//   v39 2026-12-07: 🛏 룸메이드 층별 담당 현황 floors/current 추가 (맨 아래 블록) — 읽기는 관리자(하우스키퍼 포함) · 파트장 · 등록 휴대폰(메이드), 쓰기는 소장 · 부소장 · 봇(isBoss). 그 밖은 v38 과 한 글자도 같음
+//   v39 2026-12-07: 🛏 룸메이드 층별 담당 현황 floors/current 추가 (맨 아래 블록) — 읽기는 관리자(하우스키퍼 포함) · 파트장 · 등록 휴대폰(메이드), 쓰기는 소장 · 부소장 · 봇(isBoss). 그 밖은 v38 과 한 글자도 같음,
+//   v40 2026-12-07: 🛏 층별 담당 현황 floors/current 에 관리자가 고치는 칸 4개 허용 — ※ 안내문(notes) · 정비자 고정 객실(fixRooms) · 층 변경 공지(notice) · 고정층 기준(notice2). 그 밖은 v39 와 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -751,7 +752,7 @@ service cloud.firestore {
     match /floors/{id} {
       allow read: if isAdmin() || isInsp() || hasDev();
       allow write: if isBoss() && id == 'current'
-        && request.resource.data.keys().hasOnly(['period', 'fixed', 'noB', 'pink', 'plt', 'rows', 'staff', 'rooms', 'floor31', 'linenDuty', 'updated', 'by', 'at']);
+        && request.resource.data.keys().hasOnly(['period', 'fixed', 'noB', 'pink', 'plt', 'rows', 'staff', 'rooms', 'floor31', 'linenDuty', 'updated', 'by', 'at', 'notes', 'fixRooms', 'notice', 'notice2']);
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
   }
