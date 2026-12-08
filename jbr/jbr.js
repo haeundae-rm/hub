@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.06-24';
+const VER = '2026.12.09-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -250,8 +250,10 @@ function ktIn(x) {
   const A = (L, f) => (L || []).map(a => Array.isArray(a) ? a : f(a || {}));
   return Object.assign({}, x, { kt: { mk: A(k.mk, a => [a.n, a.d, a.v]), gb: A(k.gb, a => [a.n, a.g]), io: A(k.io, a => [a.n, a.h || '', a.q || '']) } });
 }
+// 12/9 (12/6 아침 사고): 합치기(merge)로 빈 r {} 를 쓰면 저장소가 r 통째를 빈 것으로 바꿈 → 격자 전체가 흰 칸(공실). 빈 r 은 아예 안 씀
+function noEmptyR(op, data) { if (op === 'merge' && data && data.r && typeof data.r === 'object' && !Array.isArray(data.r) && !Object.keys(data.r).length) { data = Object.assign({}, data); delete data.r; } return data; }
 function save(ds, op, data, log) {
-  repLater(ds);
+  repLater(ds); data = noEmptyR(op, data);
   const path = 'jbr/' + ds;
   // 12/1: 저장소가 값 자체를 거절하면(바로 오류) 지금까지는 알림 없이 사라졌음 → 「❌ 저장 실패」로 보이게
   if (S.batch) return track(Promise.resolve().then(() => S.batch([{ op, path, data }, { op: 'add', path: path + '/log', data: logOf(log) }])));
@@ -310,7 +312,9 @@ const SV = {
     const win = L.filter(x => Number(x.at) >= T), big = win.filter(x => ['new', 'take', 'restore', 'back', 'on', 'off'].indexOf(x.k) >= 0);
     if (big.length) { UI.say('이 시각 뒤에 보고서가 통째로 바뀐 기록이 있어 되돌릴 수 없어요 (' + big.map(x => hm(x.at) + ' ' + x.k).join(', ') + ').\n🛟 복구를 써 주세요.'); return false; }
     const want = {};
-    win.forEach(x => { const c = x.ch || {}; Object.keys(c).forEach(k => { if (!(k in want) && Array.isArray(c[k] && c[k].b)) want[k] = clip(c[k].b); }); });
+    // 12/9: 자동 배정 넣기 · 다시 넣기 · 확정 취소 · 노쇼 기록엔 그 직전 격자 전체(snap)가 있음 → 그 기록 「이 전으로」 = 격자 통째로 그때로
+    win.forEach(x => { const c = x.ch || {}; Object.keys(c).forEach(k => { if (!(k in want) && Array.isArray(c[k] && c[k].b)) want[k] = clip(c[k].b); });
+      const sn = x.snap && typeof x.snap === 'object' ? x.snap : null; if (sn) Object.keys(sn).forEach(k => { if (!(k in want) && Array.isArray(sn[k])) want[k] = clip(sn[k]); }); });
     const cur = d.r || {}, ch = {};
     Object.keys(want).forEach(k => { const b = clip(cur[k] || []); if (JSON.stringify(b) !== JSON.stringify(want[k])) ch[k] = { b, a: want[k] }; });
     const gw = win.some(x => x.k === 'groups'), gPrev = L.filter(x => Number(x.at) < T && x.k === 'groups').pop();
@@ -338,10 +342,10 @@ const SV = {
       const fmt = c => Object.keys(c).sort().map(k => { const b = c[k].b || [], a = c[k].a || [];
         const d = FLD.map((f, i) => (String(b[i] || '') === String(a[i] || '') ? '' : i >= 4 ? f + (a[i] ? ' ✓' : ' 풀림') : f + ' 「' + esc(b[i] || '') + '」→「' + esc(a[i] || '') + '」')).filter(Boolean);
         return '<b>' + k + '</b> ' + d.join(', '); }).join('<br>');
-      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : '') + fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
+      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : '') + fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'reassign' ? '🔁 자동 배정 다시 넣음 · 바뀐 방 ' + (x.n || 0) + '실' + (x.snap ? ' <small style="color:#6B7A90">(⏪ = 넣기 직전 격자 통째로)</small>' : '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
       const rw = !!(docOf(ds) && docOf(ds).src === 'app' && role);   // 하우스키퍼도 (현장에서 바로 되돌리게 · 확인 창 있음)
       const t = x => { const d = seoul(Number(x.at || 0)); return hm(x.at) + ':' + ('0' + d.getUTCSeconds()).slice(-2); };
-      box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td><td style="padding:5px 4px;vertical-align:top;white-space:nowrap">' + (x.ch && Object.keys(x.ch).length && rw ? '<button data-jrw="' + Number(x.at) + '" title="이 기록 바로 전 상태로 되돌리기">⏪ 이 전으로</button>' : '') + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');
+      box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td><td style="padding:5px 4px;vertical-align:top;white-space:nowrap">' + (((x.ch && Object.keys(x.ch).length) || x.snap) && rw ? '<button data-jrw="' + Number(x.at) + '" title="이 기록 바로 전 상태로 되돌리기">⏪ 이 전으로</button>' : '') + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');
     } catch (e) { box('<p style="color:#B23A48">기록을 읽지 못했어요: ' + esc(e && e.message || e) + '</p>'); }
   }
 };

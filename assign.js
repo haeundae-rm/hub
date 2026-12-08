@@ -79,6 +79,8 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const GRP_SHORT = opts.grpShort != null ? opts.grpShort : 24, GRP_RATIO = 0.2;
   //   신입(입사 3개월 미만 = opts.vipNo, 정량 8 미만 신입 포함)은 VIP 가급적 안 줌 — VIP 1실마다 VIP_NEW 벌점 (11/14 사용자)
   const VIP_NO = new Set([...(opts.vipNo || []), ...STAGE, ...Object.keys(opts.trainees || {})]), VIP_NEW = opts.vipNew != null ? opts.vipNew : 120;
+  // 12/9 (소장님): 1405 = 총지배인 객실 → 신입(VIP 빼는 분과 같음: 3개월 미만 · 정량 8 미만 · 교육생)에겐 안 줌. 손으로 고친 칸은 그대로
+  const GM_ROOMS = (opts.gmRooms || ['1405']).map(String), gmNo = (n, r) => GM_ROOMS.includes(String(r)) && VIP_NO.has(n) && !PINQ.has(String(r));
   const KEEP_PRI = opts.keepPri != null ? opts.keepPri : 10;
   const KEY_SPEC = opts.keySpec != null ? opts.keySpec : 200;
   const ROY_MAX = opts.royMax != null ? opts.royMax : 2, ROY3_PEN = opts.roy3Pen != null ? opts.roy3Pen : 400, ROY_NOK = opts.royNok != null ? opts.royNok : 300;
@@ -128,7 +130,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const rqGrpMax = n => { const u = HO[n]; const q = RQ_GRPS.find(q => (q.uMin == null || u >= Number(q.uMin)) && (q.uMax == null || u <= Number(q.uMax))); return q ? Number(q.max) : null; };
   function can(n, x) {
     if (!W[n] || rem(n) < x.w - 1e-9) return false;
-    if (noHit(n, x) || !rqFloorOk(n, x.floor)) return false;
+    if (noHit(n, x) || !rqFloorOk(n, x.floor) || gmNo(n, x.room)) return false;
     if (ROYAL.includes(x.room) && !PINQ.has(x.room) && (!royElig(n) || royalN(n) >= ROY_CAP)) return false;
     { const k = rqSplitN(n, x.floor); if (k != null && !PINQ.has(x.room) && onF(n, x.floor) >= k) return false; }
     if (RQ_FL[n] && RQ_FL[n].max) { const f = floors(n); if (!f.has(x.floor) && f.size >= rqMaxF(n)) return false; }
@@ -347,7 +349,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const pc = (a, b) => { const set = new Set([a, b]); if (MATE[a]) set.add(MATE[a]); if (MATE[b]) set.add(MATE[b]); let c = 0; set.forEach(n => { c += costOf(n); }); return c; };
   const PIN = new Set(T.filter(x => x.floor >= 30 && W[A_KEY[x.floor]] && owner[x.room] === A_KEY[x.floor]).map(x => x.room));
   const movable = r => r !== '2901' && TX[r] && !PIN.has(r) && !PINQ.has(r);
-  const okRoyal = (n, r) => !ROYAL.includes(r) || royElig(n);
+  const okRoyal = (n, r) => (!ROYAL.includes(r) || royElig(n)) && !gmNo(n, r);
   function mv(r, a, b) { const x = TX[r]; W[a].rooms.splice(W[a].rooms.indexOf(r), 1); W[a].load -= x.w; W[b].rooms.push(r); W[b].load += x.w; owner[r] = b; }
   let improved = true, iter = 0;
   const names = Object.keys(W);
