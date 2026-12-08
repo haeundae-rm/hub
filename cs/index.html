@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10233F">
 <title>미화 · 사우나 근무표</title>
 <meta name="description" content="미화 · 사우나 근무표 — 내 근무 확인, 사우나 근무 적기, 캐셔 휴무 (근무자용)">
@@ -39,6 +39,8 @@ main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
 .ios{background:#E6F5F3;border:1px solid #9FD8D2;border-radius:14px;padding:12px 14px;color:#0F4C5C;font-size:15px;line-height:1.6;margin:4px 0 12px}
 /* 12/5: 근무자 앱 범위를 cs/ 로 좁힘(허브 아이콘이 이 앱으로 열리던 문제) → 미화 · 사우나 화면은 이 안에 겹쳐 띄움 */
 .fr{position:fixed;inset:0;z-index:50;background:#F4F6F9}.fr iframe{border:0;width:100%;height:100%;display:block}
+/* 12/8 반장님 삼성폰: 홈 화면 앱에서 위 상태바 · 아래 버튼줄(|||○<)이 근무표 머리줄 · 「편성 완료」 버튼을 가림 → 겹쳐 띄운 근무표를 그 둘 사이에 둠 */
+@media (display-mode:standalone){header{padding-top:calc(18px + max(env(safe-area-inset-top), 28px))}.fr{background:#F4F6F9;border-top:solid #10233F;border-top-width:max(env(safe-area-inset-top), 28px);padding-bottom:max(env(safe-area-inset-bottom), 48px)}main{padding-bottom:calc(40px + max(env(safe-area-inset-bottom), 48px))}}
 .ver{color:#9CA3AF;font-size:12px;text-align:center;margin-top:20px}
 </style>
 <style id="crewCss"></style>
