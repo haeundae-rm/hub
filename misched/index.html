@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>미화 · 사우나 스케줄</title>
 <meta name="theme-color" content="#10233F">
 <meta name="robots" content="noindex">
@@ -19,7 +19,9 @@
 body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--f);-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--gold)}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--gold)}
+/* 12/8 반장님 삼성폰(홈 화면 앱): 위 상태바 · 아래 버튼줄(|||○<)이 머리줄 · 「편성 완료」 버튼을 가림 → 허브 첫 화면과 같은 여백 */
+@media (display-mode:standalone){html:not(.inframe) .top{padding-top:calc(10px + max(env(safe-area-inset-top), 28px))}html:not(.inframe) .foot{padding-bottom:calc(10px + max(env(safe-area-inset-bottom), 48px))}html:not(.inframe) main{padding-bottom:220px}html:not(.inframe) body.wide main{padding-bottom:40px}}
 .top a.back{color:#fff;text-decoration:none;font-size:28px;line-height:1;padding:0 6px}
 .top h1{margin:0;font-size:19px;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top h1 small{display:block;font-size:13px;font-weight:500;opacity:.8}
 .top .sv{font-size:13px;opacity:.85;white-space:nowrap}
@@ -147,6 +149,7 @@ body.wide main{padding-bottom:40px}
   #prImg img{display:block;width:100%;height:auto;max-height:190mm;object-fit:contain}}
 input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):focus,select:focus,textarea:focus{outline:none;border-color:#1D3A6E;box-shadow:0 0 0 3px rgba(29,58,110,.18)}   /* 12/6 입력칸 통일: 누르면 파란 테두리 */
 </style>
+<script>try{if(window.top!==window)document.documentElement.classList.add('inframe')}catch(e){document.documentElement.classList.add('inframe')}</script>
 <link rel="stylesheet" href="../ui/base.css?v=2">
 </head>
 <body>
