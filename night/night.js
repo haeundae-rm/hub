@@ -216,7 +216,7 @@ function formHtml() {
     return '<div' + (o ? ' class="on"' : '') + '><b>' + k + '</b>' + (o ? '<span>' + w + '</span><br><small>' + hmOf(o.at) + '</small>' : '<small class="note">' + (done ? '승인됨' : '-') + '</small>') +
       (mine && !o && !done ? '<button data-ok="' + k + '">' + w + '</button>' : '') +
       (o && role.label === k && role.k !== 'hk' ? '<button data-unok="' + k + '" style="background:var(--tile);color:var(--ink)">풀기</button>' : '') + '</div>';
-  }).join('') + '</div>' + (!doc || doc.state !== '제출' ? '<p class="note">제출된 뒤에 승인할 수 있어요.</p>' : '<p class="note">소장 · 부소장 중 한 분만 승인하면 「승인됨」이에요.</p>') + '</div>';
+  }).join('') + '</div>' + (!doc || doc.state !== '제출' ? '<p class="note">제출된 뒤에 승인할 수 있어요.</p>' : '') + '</div>';
   // 기본
   h += '<div class="card"><div class="g2"><label class="f"><span>작성자(메인)</span>' + inp('main', f.main, { list: 'nl' }) + '</label><label class="f"><span>작성자(서브)</span>' + inp('sub', f.sub, { list: 'nl' }) + '</label>' +
     '<label class="f"><span>R/M 출근' + (rmAuto != null ? ' <small>(배정 ' + rmAuto + '명)</small>' : '') + '</span>' + inp('rm', f.rm, { n: 1 }) + '</label><label class="f"><span>정비보조</span><input class="t n" value="' + s.supT + '" readonly></label></div>' +
@@ -376,7 +376,7 @@ function sheetHtml() {
   const ap = approvals(doc), mine = doc.ok && doc.ok[role.label], w = role.k === 'insp' ? '확인' : '승인';
   const can = doc.state === '제출' && OKS.indexOf(role.label) >= 0 && !mine && (role.k === 'insp' || !ap.length);
   const pt = doc.ok && doc.ok['파트장'];
-  let line = ap.length ? '<b class="ok">✓ 승인됨</b><span>' + esc(apText(doc)) + '</span>' : doc.state === '제출' ? '<b>승인 대기</b><span>소장 · 부소장 중 한 분만 승인하면 돼요</span>' : '<b>작성 중</b><span>제출된 뒤에 승인할 수 있어요</span>';
+  let line = ap.length ? '<b class="ok">✓ 승인됨</b><span>' + esc(apText(doc)) + '</span>' : doc.state === '제출' ? '<b>승인 대기</b>' : '<b>작성 중</b><span>제출된 뒤에 승인할 수 있어요</span>';
   if (pt) line += '<span>파트장 확인 ' + esc(hmOf(pt.at)) + '</span>';
   return '<div class="card apv"><div class="t">' + line + '<small>' + (doc.subAt ? '제출 ' + esc(hmOf(doc.subAt)) + ' · ' : '') + '작성 ' + esc([form.main, form.sub].filter(Boolean).join(' · ') || '-') + '</small></div>' +
     (can ? '<button class="big" data-ok="' + role.label + '">' + w + '</button>' : '') +
