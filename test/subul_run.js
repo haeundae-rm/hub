@@ -138,7 +138,7 @@ async function page(browser, opt = {}) {
   await p.click('#attTabs button:has-text("총괄")');
   ok((await cellTxt('H18')) === '48' && (await cellTxt('I18')) === '3,336,000', '총괄: 출고 합계 48 · 3,336,000');
   await p.click('#attDocs button[data-d="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
-  ok(await cellTxt('X17') === '417' && await cellTxt('X15') === '370', 'TV 요약 417대 · 65_LG 370');
+  ok(await cellTxt('X21') === '417' && await cellTxt('X19') === '370', 'TV 요약 417대 · 65_LG 370');
   await p.click('#attTabs button:has-text("냉장고")');
   const tdfr = p.locator('#attWrap td.e', { hasText: '하이얼 대' }).first(); await tdfr.click();
   await p.click('#dlgB .attopt button[data-o="대우 대"]'); await p.click('#attMk'); await p.click('#dlgA button:has-text("적용")');
