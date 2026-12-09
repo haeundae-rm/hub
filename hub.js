@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.09-12';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.09-12';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.09-12';
-import * as PIN from './pin.js?v=2026.12.09-12';
-import { setupClose } from './close.js?v=2026.12.09-12';
-import { setupSupAtt } from './supatt.js?v=2026.12.09-12';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.09-12';
-import { setupHand } from './handatt.js?v=2026.12.09-12';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.09-12';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.09-12';
-import { setupMeal } from './meal.js?v=2026.12.09-12';
-import * as BD from './bday.js?v=2026.12.09-12';
-import { noDirty } from './dirtynone.js?v=2026.12.09-12';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.09-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.09-13';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.09-13';
+import * as PIN from './pin.js?v=2026.12.09-13';
+import { setupClose } from './close.js?v=2026.12.09-13';
+import { setupSupAtt } from './supatt.js?v=2026.12.09-13';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.09-13';
+import { setupHand } from './handatt.js?v=2026.12.09-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.09-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.09-13';
+import { setupMeal } from './meal.js?v=2026.12.09-13';
+import * as BD from './bday.js?v=2026.12.09-13';
+import { noDirty } from './dirtynone.js?v=2026.12.09-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.09-12';
+const VER = '2026.12.09-13';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1265,6 +1265,15 @@ document.addEventListener('click', e => {
       }
       const w = window.open(jw.href, 'jbr_window', 'popup,left=0,top=0,width=' + (screen.availWidth || 1600) + ',height=' + (screen.availHeight || 900));
       if (w) { try { w.focus(); } catch (er) {} } else location.href = jw.href;
+      return;
+    } }
+  // 🧳📝 습득물 · 하우스키핑 인수인계 (12/9 소장님): 정비보고서처럼 노트북 · PC 는 따로 창 (오더테이커가 늘 띄워 두는 화면). 휴대폰 · 태블릿 · 창이 막히면 그냥 이동
+  { const a = e.target.closest && e.target.closest('a[href]');
+    const m = a && !a.target && !(e.ctrlKey || e.metaKey || e.shiftKey) && !(window.matchMedia && matchMedia('(pointer:coarse)').matches) && /\/hub\/(lost|hkho)\/$/.exec(new URL(a.href, location.href).pathname);
+    if (m) {
+      e.preventDefault();
+      const w = window.open(a.href, m[1] + '_window', 'popup,left=0,top=0,width=' + (screen.availWidth || 1600) + ',height=' + (screen.availHeight || 900));
+      if (w) { try { w.focus(); } catch (er) {} } else location.href = a.href;
       return;
     } }
   if (e.target.closest && e.target.closest('[data-hkleave]')) { import('./hkleave.js?v=' + VER).then(m => m.open()).catch(err => { console.warn(err); UI.say('연차 현황을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); }); return; }

@@ -389,3 +389,9 @@ S.onUser(u => {
 });
 document.addEventListener('visibilitychange', () => { if (role && !ed && !imp && document.visibilityState === 'visible' && Date.now() - loadedAt > 120000) load(true); });   // 2분 넘게 지나 다시 볼 때만 (읽기 아끼기)
 window.__lost = { ver: VER };
+// 🪟 따로 창 (12/9): 허브에서 노트북으로 열었으면 「‹ 처음으로」 대신 「✕ 창 닫기」 — 정비보고서 창과 같음
+if (window.name === 'lost_window') {
+  const b = document.querySelector('.top a.back');
+  if (b) { b.innerHTML = '✕ 창 닫기'; b.classList.add('wclose'); b.title = '허브는 원래 창에 그대로 있어요'; b.addEventListener('click', e => { e.preventDefault(); if (ed && !confirm('적던 내용이 있어요. 창을 닫을까요?')) return; try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (er) {} window.close(); }); }
+  document.title = '🧳 습득물 관리대장';
+}
