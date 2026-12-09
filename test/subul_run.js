@@ -70,6 +70,23 @@ async function page(browser, opt = {}) {
   await p.click('#tabs button[data-k="sum"]');
   ok(await p.locator('#checks tr').count() === 8, '검수 7줄');
 
+  console.log('4-1) 자료 백업 받기 → 빈 저장소에서 불러오기');
+  const [bk] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click('#bkSave')]);
+  await bk.saveAs('/tmp/subul_backup.json');
+  const bj = JSON.parse(fs.readFileSync('/tmp/subul_backup.json', 'utf8'));
+  ok(bj.app === 'subul' && bj.book && bj.book.sheets.length === 5, '백업 파일 형식 (시트 5개)');
+  {
+    const q = await page(browser, { init: `window.__DB = {};` });
+    await q.p.waitForSelector('#sheetwrap tr[data-id]', { timeout: 15000 });
+    await q.p.click('#tabs button[data-k="sum"]');
+    await q.p.setInputFiles('#bkIn', '/tmp/subul_backup.json');
+    await q.p.click('#dlgA button:has-text("불러오기")'); await q.p.waitForTimeout(1600);
+    await q.p.click('#tabs button[data-k="s1"]');
+    ok((await q.p.locator('#sheetwrap tr', { hasText: '소모품TOTAL' }).innerText()).includes('33,584,852'), '불러온 뒤 TOTAL 33,584,852 (헤어캡 입고 포함)');
+    ok(await q.p.evaluate(() => !!(window.__DB['subul/s1'] && window.__DB['subul/meta'])), '불러온 자료 저장됨');
+    ok(!q.errs.length, '백업 화면 오류 없음' + (q.errs.length ? ': ' + q.errs.join(' | ') : ''));
+    await q.ctx.close();
+  }
   console.log('5) 엑셀 받기');
   if (fs.existsSync(EXCELJS)) {
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('#dl')]);

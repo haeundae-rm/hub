@@ -104,6 +104,10 @@ h2{font-size:20px;margin:24px 0 8px}
   <h2>전산(전자구매) 입고 합계 대조</h2>
   <p class="muted">구매 입고 반영 탭에서 반영한 금액이 자동으로 쌓입니다. 직접 고쳐 적어도 됩니다.</p>
   <div class="scroll"><table class="checks num erp stack" id="erp"></table></div>
+  <h2>자료 백업</h2>
+  <p class="muted">지금 입력한 수불서 전체를 파일 하나로 받거나, 받아 둔 파일을 다시 불러옵니다. Claude 앱과 허브 설치 앱 사이에 자료를 옮길 때도 이 파일을 씁니다.</p>
+  <div class="tool"><button class="btn" id="bkSave">백업 파일 받기</button><button class="btn" id="bkLoad">백업 파일 불러오기</button><input type="file" id="bkIn" accept=".json,application/json" hidden></div>
+  <div class="stat" id="bkStat" aria-live="polite"></div>
 </section>
 
 <style>
@@ -558,6 +562,35 @@ function renderLog() {
   const L = book.log || [];
   $('#log').innerHTML = L.length ? '<tr><th>시각</th><th>창고</th><th>자재명</th><th class="r">수량</th><th class="r">단가</th></tr>' + L.slice().reverse().map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.wh)}</td><td>${esc(x.name)}</td><td class="r">${fmt(x.qty)}</td><td class="r">${fmt(x.price)}</td></tr>`).join('') : '<tr><td class="muted">아직 반영한 입고가 없습니다.</td></tr>';
 }
+
+/* ---------- 자료 백업 (Claude 앱 ↔ 허브 앱 공용 형식: {app:'subul', v:1, book}) ---------- */
+$('#bkSave').addEventListener('click', async () => {
+  try {
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const name = `수불서 백업 ${book.month} (${d.getMonth() + 1}월${d.getDate()}일 ${pad(d.getHours())}시${pad(d.getMinutes())}분).json`;
+    const text = JSON.stringify({ app: 'subul', v: 1, savedAt: d.toISOString(), month: book.month, book: JSON.parse(snapshot()) });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    $('#bkStat').textContent = '백업 파일을 받았어요.';
+  } catch (e) { if (!e || e.code !== 'declined') $('#bkStat').textContent = '백업 파일을 받지 못했어요. 다시 눌러 주세요.'; }
+});
+$('#bkLoad').onclick = () => $('#bkIn').click();
+$('#bkIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (x) { $('#bkStat').textContent = '수불서 백업 파일이 아니에요.'; return; }
+  const b = data && data.app === 'subul' && data.book;
+  const okKeys = b && Array.isArray(b.sheets) && ['s1', 's2', 's3', 's4', 's5'].every(k => b.sheets.some(s => s.key === k && Array.isArray(s.sections))) && /^\d{4}-\d{2}$/.test(String(b.month));
+  if (!okKeys) { $('#bkStat').textContent = '수불서 백업 파일이 아니에요.'; return; }
+  const [y, m] = b.month.split('-');
+  dialog('백업 불러오기', `<p>${esc(y)}년 ${+m}월 ${b.open ? '작성 중' : '마감본'} 자료(${esc(String(data.savedAt || '').slice(0, 10))} 백업)로 <b>지금 화면의 수불서 전체를 바꿉니다.</b></p><p class="muted">바꾼 뒤에도 ‘되돌리기’로 취소할 수 있어요.</p>`,
+    [['취소', ''], ['불러오기', 'pri', () => {
+      pushUndo();
+      book = { sheets: b.sheets, month: b.month, open: !!b.open, nextId: b.nextId || 100000, erp: Object.assign({}, b.erp || {}), log: Array.isArray(b.log) ? b.log : [], flags: Array.isArray(b.flags) ? b.flags : [] };
+      book.sheets.forEach(s => dirty.add(s.key)); markDirty(); S.compute(book); show(cur);
+      $('#bkStat').textContent = '백업 파일을 불러왔어요.';
+    }]]);
+});
 
 /* ---------- 확인필요 ---------- */
 function renderFlags() {
