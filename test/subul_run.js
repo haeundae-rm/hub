@@ -62,6 +62,9 @@ async function page(browser, opt = {}) {
   ok(meta && meta.month === '2026-11' && meta.by === '부소장' && Object.keys(meta).every(k => ['month', 'open', 'nextId', 'erp', 'log', 'flags', 'by', 'at'].includes(k)), 'meta 칸이 규칙 목록 안 (v41)');
   const s1 = await p.evaluate(() => window.__DB['subul/s1']);
   ok(s1 && typeof s1.json === 'string' && s1.json.length < 1000000 && Object.keys(s1).every(k => ['json', 'by', 'at'].includes(k)), '시트 문서 칸 · 크기 규칙 안');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
+  ok((await totalText()).includes('33,582,852'), '수불서도 Ctrl+Z 로 되돌리기 (TOTAL 33,582,852)');
+  await cell.click(); await p.keyboard.type('10'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(1800);
 
   console.log('3) 다시 열면 저장된 것으로');
   const saved = await p.evaluate(() => JSON.stringify(window.__DB));
@@ -158,6 +161,9 @@ async function page(browser, opt = {}) {
   await p.click('#attWrap td[data-a="I24"]'); await p.keyboard.type('2'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   await p.waitForTimeout(1500);
   ok(await cellTxt('I35') === '11' && await cellTxt('L33') === '72', '출고 2 넣으면 합계 11 · 재고 72');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+  ok(await cellTxt('I35') === '9', 'Ctrl+Z 로 되돌리기 (합계 11 → 9)');
+  await p.click('#attWrap td[data-a="I24"]'); await p.keyboard.type('2'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
   const sv = await p.evaluate(() => window.__DB['subul/att_amen']);
   ok(sv && Object.keys(sv).every(k => ['json', 'by', 'at'].includes(k)) && JSON.parse(sv.json).v['11월'].I24 === 2, 'subul/att_amen 저장 (json · by · at 만 — 규칙 v43)');
   await p.click('#attTabs button:has-text("총괄")');

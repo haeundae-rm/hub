@@ -79,7 +79,7 @@ main{padding:0}
 .place .seg button small{display:none}.place.big .seg button small{display:block;font-size:14px;font-weight:500;color:var(--sub)}
 </style>
 <div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i>🛏</i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨</small></button><button id="pSauna" aria-pressed="false"><i>♨️</i>사우나<small>소모품 · 저장품</small></button></span></div>
-<div class="bar"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><span id="who"></span> · <span id="save">저장 대기</span></div></div>
+<div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><span id="who"></span> · <span id="save">저장 대기</span></div></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
 <div id="roomBox" hidden>
 <style>
@@ -225,7 +225,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 </style>
   <p class="muted">파란 테두리 칸을 눌러 고치세요. 합계·재고·금액은 자동으로 계산되고 바로 저장됩니다.</p>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept=".xlsx" hidden><button class="btn" id="attUndo" disabled>되돌리기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept=".xlsx" hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
   <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
@@ -643,6 +643,14 @@ $('#attRoll').onclick = () => {
       attPush(bk); AT.rollover(bk); attDirty(); attRender();
     }]]);
 };
+// Ctrl+Z (맥은 ⌘+Z): 엑셀처럼 되돌리기 — 칸에 입력하는 중이면 그 칸 안의 글자만 되돌림 (브라우저 기본)
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  if ($('#dlg').open) return;
+  const btn = $('#v-att').classList.contains('on') ? $('#attUndo') : (area === 'subul' ? $('#undo') : null);
+  if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+});
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
   const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.reset(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
