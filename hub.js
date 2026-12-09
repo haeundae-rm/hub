@@ -583,13 +583,19 @@ function rmCardHtml() {
 let NT = null;
 function fieldHtml() {
   if (!NT) NT = setupNotice({ S, esc, ymd, addDays, md, draw: () => draw(), who: () => (admin ? admin.label : '') });
-  return uniesCardHtml() + (isHk() ? '' : weekCardHtml()) + NT.html() + fieldRmHtml();
+  return uniesCardHtml() + clockCardHtml() + (isHk() ? '' : weekCardHtml()) + NT.html() + fieldRmHtml();
 }
 // 📝 유니에스 일일업무보고 (12/4 소장님): 오후 4시 이후 보고 한 장 — 정비보고서 화면을 ?view=unies 로 (jbr/unies.js). 노트북도 이 창 그대로 (정비보고서 따로 창을 덮지 않게)
 function uniesCardHtml() {
   return '<div class="card"><h2>📝 유니에스 일일업무보고 <small>오후 4시 이후</small></h2>' +
     '<p class="note" style="margin:0 0 12px">정비수 · 룸메이드 출근 · 인당은 정비보고서에서, 하우스키퍼 출근은 근무 스케줄에서 저절로 채워져요. ✏ 수정으로 고친 값은 그대로 남아요.</p>' +
     '<a class="big-btn" href="./jbr/?view=unies" style="display:flex;align-items:center;justify-content:center;text-decoration:none">보고서 열기</a></div>';
+}
+// 🕘 룸메이드 출퇴근 이력 (12/9 소장님): 정비 레포트 [출근하기] · [퇴근] 기록을 따로 확인 (근태현황 구조는 그대로) — hub/clock/
+function clockCardHtml() {
+  return '<div class="card"><h2>🕘 룸메이드 출퇴근 이력 <small>정비 레포트 출근 · 퇴근</small></h2>' +
+    '<p class="note" style="margin:0 0 12px">날짜별 · 사람별 출근 · 퇴근 시각과 고친 기록을 보고, 엑셀 · PDF로 받아요. 켜기 · 시작 날짜도 여기서 정해요.</p>' +
+    '<a class="big-btn" href="./clock/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">출퇴근 이력 보기</a></div>';
 }
 // 📊 주간회의 보고 (12/6 소장님): 목요일 작성 · 금요일 TV 발표 — 정비보고서 화면을 ?view=week 로 (jbr/week.js). 숫자 자동 · 업무 이월 · PDF
 function weekCardHtml() {
