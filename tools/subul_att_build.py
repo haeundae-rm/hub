@@ -26,6 +26,7 @@ class Doc:
         sh = Sheet(s, name, **k); s.sheets.append(sh); return sh
     def dump(s):
         d = {'id': s.id, 'title': s.title, 'file': s.file, 'styles': s.styles, 'flags': s.flags, 'sheets': [x.out() for x in s.sheets]}
+        if getattr(s, 'roll', None): d['roll'] = s.roll
         json.dump(d, open(f'{OUT}/{s.id}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
         return d
 
@@ -486,6 +487,101 @@ def linen():
             s.box(18, r, 29, r, None, e='t', ha='center', va='middle', bd=T, sz=9, w=1)
     return d.dump()
 
+# ============================ 사우나 6. 소모품 세부결산 ============================
+def sauna_so():
+    items = json.load(open(os.path.join(os.path.dirname(__file__), 'subul_att_src', 'sauna_so.json')))
+    d = Doc('sso', '사우나 소모품 세부결산', '사우나 소모품.xlsx')
+    s = d.sheet('소모품', orient='portrait')
+    for c, w in zip(range(1, 13), [5, 22, 9, 7, 10, 7, 10, 7, 10, 7, 10, 16]): s.width(c, w)
+    s.box(1, 1, 11, 1, '26년 11월 소모품 세부결산 (단가변동 물품 익월 제외 예정)', b=1, sz=12, ha='center', va='middle'); s.h[1] = 24
+    hd = dict(b=1, sz=9, ha='center', va='middle', bd=T)
+    s.box(1, 2, 1, 3, 'NO', **hd); s.box(2, 2, 2, 3, '품목', **hd); s.box(3, 2, 3, 3, '단가', **hd)
+    for i, t in enumerate(['전월이월', '당월입고', '당월출고', '당월재고']):
+        s.box(4 + i * 2, 2, 5 + i * 2, 2, t, **hd); s.put(4 + i * 2, 3, '수량', **hd); s.put(5 + i * 2, 3, '금액', **hd)
+    s.h[2] = s.h[3] = 15
+    roll_copy = []; roll_clear = []
+    for k, x in enumerate(items):
+        r = 4 + k; s.h[r] = 26 if 25 <= x['no'] <= 30 else 16
+        base = dict(bd=T, sz=8, va='middle')
+        s.put(1, r, x['no'], b=1, ha='center', **base)
+        s.put(2, r, x['nm'], e='t', b=1, ha='center', **base)
+        pr = x['pr']; pr = int(pr) if pr == int(pr) else pr
+        s.put(3, r, pr, e='n', ha='right', nf='#,##0.0' if isinstance(pr, float) else NFN, **base)
+        for j, key in enumerate(['q0', 'q1', 'q2']):
+            q = x[key]; q = int(q) if q is not None else None
+            s.put(4 + j * 2, r, q, e='n', ha='center', nf=NF0, **base)
+            s.put(5 + j * 2, r, f'={A(4 + j * 2, r)}*C{r}', ha='right', nf=NF0, **base)
+        s.put(10, r, f'=D{r}+F{r}-H{r}', ha='center', nf=NF0, **base)
+        s.put(11, r, f'=J{r}*C{r}', ha='right', nf=NF0, **base)
+        s.put(12, r, x['note'] or None, e='t', sz=8, va='middle')
+        roll_copy.append(['소모품', f'J{r}', f'D{r}']); roll_clear += [['소모품', f'F{r}', None], ['소모품', f'H{r}', None]]
+    r = 4 + len(items); s.h[r] = 24; last = r - 1
+    s.box(1, r, 3, r, '합  계', b=1, sz=13, ha='center', va='middle', bd=T)
+    for c in range(4, 12): s.put(c, r, f'=SUM({A(c, 4)}:{A(c, last)})', b=1, sz=10 if c % 2 == 0 else 11, ha='right' if c % 2 else 'center', va='middle', bd=T, nf=NF0)
+    s.put(12, r, 4986660, e='n', b=1, sz=11, ha='right', va='middle', nf=NF0)
+    s.outline(1, 2, 11, r, 'medium'); s.hline(3, 1, 11, 'medium'); s.hline(last, 1, 11, 'medium')
+    d.roll = {'title': ['소모품', 'A1'], 'memo': [['소모품', f'K{r}', f'L{r}']], 'copy': roll_copy, 'clear': roll_clear}
+    return d.dump()
+
+# ============================ 사우나 7. 저장품(소모성) 세부결산 ============================
+TOWEL = 1570   # 원본 금액 5,204,550 ÷ 3,315장
+def sauna_st():
+    d = Doc('sst', '사우나 저장품 세부결산', '사우나 저장품.xlsx')
+    s = d.sheet('저장품', orient='landscape')
+    for c, w in zip(range(1, 10), [5, 20, 12, 12, 12, 18, 14, 18, 11]): s.width(c, w)
+    s.box(1, 1, 8, 1, '26년 11월 저장품(소모성) 세부 결산', b=1, sz=13, ha='center', va='middle'); s.h[1] = 24
+    hd = dict(b=1, sz=10, ha='center', va='middle', bd=T)
+    rc, rl = [], []
+    def heads(r, names):
+        s.box(1, r, 1, r + 1, 'NO', **hd); s.box(2, r, 2, r + 1, '품명', **hd)
+        for i, n in enumerate(names):
+            c = 3 + i
+            if n in ('금액', '비고'): s.box(c, r, c, r + 1, n, **{**hd, 'b': 0})
+            else: s.put(c, r, n, **hd); s.put(c, r + 1, '수량', **hd)
+        s.h[r] = s.h[r + 1] = 15
+    # 표 1
+    heads(2, ['전월이월', '당월입고', '당월출고', '파손으로 인한 불용처리', '재고수량'])
+    s.box(8, 2, 8, 3, '비고', **hd)
+    t1 = [('드라이기', None), ('목욕의자', 3), ('도끼빗', 2), ('신사빗', 3), ('롤빗', 2), ('모래시계', 2), ('빨래바구니', 4), ('바구니', 5)]
+    for i, (n, q) in enumerate(t1):
+        r = 4 + i; s.h[r] = 14; base = dict(bd=T, sz=9, va='middle')
+        s.put(1, r, i + 1, b=1, ha='center', **base); s.put(2, r, n, e='t', b=1, ha='center', **base)
+        s.put(3, r, q, e='n', ha='right', nf=NF0, **base); s.put(4, r, None, e='n', ha='right', nf=NF0, **base)
+        s.put(5, r, 0, e='n', ha='right', nf=NF0, **base); s.put(6, r, None, e='n', ha='right', nf=NF0, **base)
+        s.put(7, r, f'=C{r}+D{r}-E{r}-F{r}', ha='right', nf=NF0, **base); s.put(8, r, None, e='t', **base)
+        rc.append(['저장품', f'G{r}', f'C{r}']); rl += [['저장품', f'D{r}', None], ['저장품', f'E{r}', 0], ['저장품', f'F{r}', None]]
+    s.outline(1, 2, 8, 11, 'medium')
+    s.box(9, 4, 9, 11, '창고내\n실재고\n기준으로\n출고', b=1, sz=9, ha='center', va='middle', w=1)
+    s.put(8, 12, '[단위:EA]', sz=9, ha='right')
+    # 표 2 · 3
+    def towel(r0, title, names, note, vals, memo_note):
+        s.box(1, r0, 8, r0, title, b=1, sz=12, ha='center', va='middle', bd=T); s.h[r0] = 20
+        heads(r0 + 1, names + ['금액', '비고'])
+        for i, (n, v) in enumerate(zip(['페이스(면)타올', '사우나 도크매트(小)', '사우나 도크매트(大)'], vals)):
+            r = r0 + 3 + i; s.h[r] = 20; base = dict(bd=T, sz=10, va='middle')
+            s.put(1, r, i + 1, b=1, ha='center', **base); s.put(2, r, n, e='t', b=1, ha='center', **base)
+            for j in range(3): s.put(3 + j, r, v[j], e='n', b=(r0 > 15), ha='right', nf=NF0, **base)
+            s.put(6, r, f'=C{r}+D{r}-E{r}', b=(r0 > 15), ha='right', nf=NF0, **base)
+            s.put(7, r, f'=F{r}*{TOWEL}' if i == 0 else 0, e=None if i == 0 else 'n', b=(r0 > 15), ha='right', nf=NF0, **base)
+            rc.append(['저장품', f'F{r}', f'C{r}']); rl.extend([['저장품', f'D{r}', 0 if v[1] == 0 else None], ['저장품', f'E{r}', 0 if v[2] == 0 else None]])
+        s.box(8, r0 + 3, 8, r0 + 5, memo_note, e='t', b=(r0 > 15), sz=10, ha='center', va='middle', bd=T, w=1)
+        r = r0 + 6; s.h[r] = 16
+        s.box(1, r, 2, r, '합계', b=1, sz=10, ha='center', va='middle', bd=T)
+        for c in range(3, 7): s.put(c, r, f'=SUM({A(c, r0 + 3)}:{A(c, r0 + 5)})', b=1, sz=10, ha='right', va='middle', bd=T, nf=NF0)
+        s.put(7, r, None, bd=T); s.put(8, r, None, bd=T)
+        s.outline(1, r0, 8, r, 'medium'); s.hline(r0 + 2, 1, 8, 'medium'); s.hline(r - 1, 1, 8, 'medium')
+        return r
+    towel(13, '사우나 타올 관리 (창고 재고 기준)', ['전월이월', '당월입고', '당월출고', '재고수량'], None,
+          [(0, 0, 0), (0, None, None), (0, None, None)], '창고 실 적재 기준')
+    end = towel(21, '사우나 타올 관리 (실 운영수량 기준)', ['전월이월', '입고 (분출)', '출고 (폐기)', '현운영수량'], None,
+          [(2580, 1050, 315), (5, None, None), (9, None, None)], '사우나 재고\n캐쳐스 세탁\n전체 포함한\n운영수량')
+    s.box(3, end + 1, 6, end + 1, '※ 분출 항목은 객실 타올 제공', b=1, sz=9, ha='center', va='middle')
+    for rr in (end + 1, end + 2):
+        for c in (1, 2, 7, 8): s.put(c, rr, None, f='#F7F7F7')
+    d.flags.append({'sheet': '저장품', 'cell': 'G24', 'msg': '페이스타올 금액 = 수량 × 1,570원 (원본 금액 5,204,550 ÷ 3,315장으로 계산한 단가)'})
+    d.roll = {'title': ['저장품', 'A1'], 'memo': [], 'copy': rc, 'clear': rl}
+    return d.dump()
+
 if __name__ == '__main__':
-    for f in (amenity, buy, water, tvfr, linen):
+    for f in (amenity, buy, water, tvfr, linen, sauna_so, sauna_st):
         d = f(); print(d['id'], [ (s['name'], len(s['cells'])) for s in d['sheets']][:3], len(d['styles']), os.path.getsize(f"{OUT}/{d['id']}.json"))
