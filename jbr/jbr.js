@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.09-4';
+const VER = '2026.12.09-6';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -449,4 +449,5 @@ let monReload = false;
 const rlSafe = () => !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) && !document.querySelector('input:focus,textarea:focus,select:focus');
 window.addEventListener('jbr-newday', e => { const o = e.detail.old; TODAY = e.detail.t; if (o.slice(0, 7) !== TODAY.slice(0, 7)) monReload = true; if (docs.length) push(); });
 setInterval(() => { if (monReload && rlSafe()) location.reload(); }, 20e3);
-if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) });
+// 12/9: 겹창(🚧 기간 작업 · 🧩 자동 배정 · 📱 보내기 · 📦 미정비 고르기)이 열려 있으면 새로 고치지 않음 — 겹창 안 클릭은 이 창의 「만짐」으로 안 잡혀 2분 뒤 '쉬는 중'으로 보고 창을 닫아 버렸음
+if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !document.getElementById('asgx') && !document.getElementById('cpbar') && !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) });

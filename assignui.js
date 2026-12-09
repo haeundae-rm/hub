@@ -6,9 +6,9 @@
 import { DEF_CFG, compare } from './assign.js?v=2026.12.09-4';
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.09-4';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
-import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
+import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.12.09-6';
 
-const VER = '2026.12.09-4';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.09-6';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -1052,7 +1052,7 @@ function moveHtml() {
 async function bkClick(a, v) {
   const B = A.bk; bkRead(); B.ok = ''; B.err = '';
   if (a === 'bkback') { A.view = ''; draw(); return; }
-  if (a === 'bkparse') { const g = parseMsg(B.msg, H.ymd()); if (!g.length) { B.err = '객실 번호를 찾지 못했어요.'; draw(); return; } B.draft = g; B.day = g[0].from; draw(); const d = document.getElementById('bkdraft'); if (d) d.scrollIntoView({ block: 'start' }); return; }
+  if (a === 'bkparse') { let g; try { g = parseMsg(B.msg, H.ymd()); } catch (e) { B.err = '메시지를 다 읽지 못했어요 — 도면에서 방을 골라 넣어 주세요 (' + (e && e.message || e) + ')'; try { H.logErr && H.logErr('bkparse', e); } catch (e2) {} draw(); return; } if (!g.length) { B.err = '객실 번호를 찾지 못했어요.'; draw(); return; } B.draft = g; B.day = g[0].from; draw(); const d = document.getElementById('bkdraft'); if (d) d.scrollIntoView({ block: 'start' }); return; }
   if (a === 'bkdr') { const [i, r] = v.split(':'); const g = B.draft[+i]; g.rooms = g.rooms.filter(x => x !== r); draw(); return; }
   if (a === 'bkcancel') { B.draft = null; draw(); return; }
   if (a === 'bksave') { const gs = (B.draft || []).filter(g => g.rooms.length);
