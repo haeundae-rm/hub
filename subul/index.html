@@ -71,10 +71,31 @@ main{padding:0}
 <div class="wrap" id="appBox" hidden>
 <header class="hd"><div><b>객실팀</b><small>HOUSEKEEPING</small></div><div class="r">수불 마감 | <span id="today"></span></div></header>
 <div class="ttl"><h1>객실/사우나 수불서</h1><p>월 마감 입출고 · 검수 · 엑셀</p><span class="per" id="month">불러오는 중</span></div>
-<div class="place"><span class="seg" role="group" aria-label="수불서 고르기"><button id="pRoom" aria-pressed="true">객실</button><button id="pSauna" aria-pressed="false">사우나</button></span></div>
+<style>
+.place.big .seg{display:grid;grid-template-columns:1fr 1fr;gap:14px;border:0;overflow:visible;width:min(100%,640px)}
+.place.big .seg button{min-height:150px;border-radius:20px;border:1.5px solid #d5e2f3;background:#fff;color:var(--ink);font-size:30px;font-weight:900;box-shadow:0 2px 12px #0f2a5c14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.place.big .seg button:hover{border-color:#0F2A5C}
+.place .seg button i{display:none;font-style:normal}.place.big .seg button i{display:block;font-size:44px}
+.place .seg button small{display:none}.place.big .seg button small{display:block;font-size:14px;font-weight:500;color:var(--sub)}
+</style>
+<div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i>🛏</i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨</small></button><button id="pSauna" aria-pressed="false"><i>♨️</i>사우나<small>사우나 수불서</small></button></span></div>
 <div class="bar"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><span id="who"></span> · <span id="save">저장 대기</span></div></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
-<div id="roomBox">
+<div id="roomBox" hidden>
+<style>
+.menu{display:grid;gap:10px;margin:6px 0 16px}
+.menu.big{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));max-width:980px;margin:8px auto 24px}
+.menu.big button{min-height:96px;border-radius:16px;border:1.5px solid #d5e2f3;background:#fff;color:var(--ink);font-weight:900;font-size:20px;cursor:pointer;box-shadow:0 2px 10px #0f2a5c0f;text-align:left;padding:16px 18px;display:flex;gap:14px;align-items:center}
+.menu.big button i{font-style:normal;font-size:30px}
+.menu.big button small{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:4px}
+.menu.big button:hover{border-color:#0F2A5C}
+.menu.small{display:flex;flex-wrap:wrap;gap:6px}
+.menu.small button{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:800;cursor:pointer;display:flex;gap:6px;align-items:center}
+.menu.small button i{font-style:normal}.menu.small button small{display:none}
+.menu.small button[aria-pressed=true]{background:#0F2A5C;border-color:#0F2A5C;color:#fff}
+.menu.small button.home{border-style:dashed}
+</style>
+<nav class="menu big" id="menu" aria-label="객실 서류 고르기"></nav>
 <nav class="tabs scroll" id="tabs" role="tablist"></nav>
 
 <main>
@@ -202,8 +223,8 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .attopt button[aria-pressed=true]{outline:3px solid #0F2A5C}
 .zoom{display:inline-flex;gap:4px;align-items:center}
 </style>
-  <p class="muted">수불서와 같이 내는 서류 5가지입니다. 서류를 고른 뒤 파란 테두리 칸을 눌러 고치세요. 합계·재고·금액은 자동으로 계산되고 바로 저장됩니다.</p>
-  <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기"></div>
+  <p class="muted">파란 테두리 칸을 눌러 고치세요. 합계·재고·금액은 자동으로 계산되고 바로 저장됩니다.</p>
+  <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
   <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept=".xlsx" hidden><button class="btn" id="attUndo" disabled>되돌리기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
@@ -241,7 +262,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = x => (x === null || x === undefined || x === '') ? '' : Math.round(x).toLocaleString('en-US');
 const S = window.Subul;
 let book = null, db = null, cur = 's1', undoStack = [], dirty = new Set(), saving = false, saveTimer = null, buyLines = [], photos = [];
-const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['att','첨부 서류'],['flag','확인필요']];
+const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['flag','확인필요']];
 const sheetOf = k => book.sheets.find(s => s.key === k);
 const monthLabel = m => { const [y, mo] = m.split('-'); return `${y}년 ${+mo}월 ${book && book.open ? '작성 중' : '마감본'}`; };
 const updMonth = () => { $('#month').textContent = monthLabel(book.month); };
@@ -288,13 +309,43 @@ async function load() {
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === cur}">${t}${k === 'flag' && book.flags.length ? `<span class="badge">${book.flags.length}</span>` : ''}</button>`).join('');
 }
+/* ---------- 첫 화면 메뉴: 수불서 · 첨부 서류 5가지 ---------- */
+const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염']];
+let area = 'home', lastTab = 's1';
+function renderMenu() {
+  const m = $('#menu'); m.className = 'menu ' + (area === 'home' ? 'big' : 'small');
+  m.innerHTML = (area === 'home' ? '' : '<button class="home" data-m="home"><i>☰</i>객실 목록</button>') +
+    MENU.map(([k, ic, t, sub]) => `<button data-m="${k}" aria-pressed="${k === area}"><i>${ic}</i><span>${t}<small>${sub}</small></span></button>`).join('');
+  const sub = area === 'subul';
+  $('#tabs').hidden = !sub; document.querySelector('.bar').hidden = !sub;
+}
+function go(k) {
+  if (k === 'home') {
+    pickPlace('room'); area = 'home'; renderMenu();
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+    if (location.hash !== '#room') history.replaceState(null, '', '#room');
+    return;
+  }
+  if (k === 'subul') { show(lastTab); return; }
+  if (ATT_DOCS.some(d => d[0] === k)) { show('att-' + k); return; }
+  show(k);
+}
+$('#menu').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) go(b.dataset.m); });
 function show(k) {
+  if (k === 'att') k = 'att-' + (att.id || 'amen');
+  if (k.startsWith('att-')) {
+    const id = k.slice(4); pickPlace('room'); area = ATT_DOCS.some(d => d[0] === id) ? id : 'amen'; renderMenu(); updMonth();
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+    $('#v-att').classList.add('on'); attOpen(area);
+    if (location.hash.slice(1) !== 'att-' + area) history.replaceState(null, '', '#att-' + area);
+    return;
+  }
+  pickPlace('room'); area = 'subul'; lastTab = k; renderMenu();
   cur = k; renderTabs(); updMonth();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   if (k === 'sum') { $('#v-sum').classList.add('on'); renderSum(); }
   else if (k === 'buy') { $('#v-buy').classList.add('on'); renderLines(); renderLog(); }
   else if (k === 'flag') { $('#v-flag').classList.add('on'); renderFlags(); }
-  else if (k === 'att') { $('#v-att').classList.add('on'); attOpen(); }
   else { $('#v-sheet').classList.add('on'); renderSheet(); }
   if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
 }
@@ -777,8 +828,19 @@ async function doLogin() {
 }
 $('#logout').onclick = async () => { await flushNow(); await DB.signOut(); location.reload(); };
 addEventListener('beforeunload', e => { if (dirty.size || saving) { e.preventDefault(); e.returnValue = ''; } });
-const pickPlace = k => { $('#pRoom').setAttribute('aria-pressed', k === 'room'); $('#pSauna').setAttribute('aria-pressed', k === 'sauna'); $('#roomBox').hidden = k !== 'room'; $('#saunaBox').hidden = k !== 'sauna'; ['undo', 'dl', 'roll'].forEach(id => $('#' + id).hidden = k !== 'room'); };
-$('#pRoom').onclick = () => pickPlace('room'); $('#pSauna').onclick = () => pickPlace('sauna');
+// 첫 화면: 객실 · 사우나 큰 버튼 → 객실을 누르면 서류 6가지 메뉴
+function pickPlace(k) {
+  $('#place').classList.toggle('big', !k);
+  $('#pRoom').setAttribute('aria-pressed', k === 'room'); $('#pSauna').setAttribute('aria-pressed', k === 'sauna');
+  $('#roomBox').hidden = k !== 'room'; $('#saunaBox').hidden = k !== 'sauna';
+  if (k !== 'room') document.querySelector('.bar').hidden = true;
+}
+function goPlace(k) {
+  if (!k) { pickPlace(null); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
+  if (k === 'room') { go('home'); return; }
+  pickPlace('sauna'); if (location.hash !== '#sauna') history.replaceState(null, '', '#sauna');
+}
+$('#pRoom').onclick = () => goPlace('room'); $('#pSauna').onclick = () => goPlace('sauna');
 { const d = new Date(); $('#today').textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})`; }
 let started = false;
 async function start() {
@@ -786,8 +848,11 @@ async function start() {
   $('#month').textContent = '불러오는 중';
   await load();
   S.compute(book);
-  const h = location.hash.slice(1); show(TABS.some(t => t[0] === h) ? h : 's1');
-  addEventListener('hashchange', () => { const k = location.hash.slice(1); if (TABS.some(t => t[0] === k) && k !== cur) show(k); });
+  const ok = h => TABS.some(t => t[0] === h) || h === 'att' || /^att-(amen|buy|water|tvfr|linen)$/.test(h);
+  const route = h => { if (ok(h)) show(h); else if (h === 'room') go('home'); else if (h === 'sauna') goPlace('sauna'); else goPlace(null); };
+  updMonth();
+  route(decodeURIComponent(location.hash.slice(1)));
+  addEventListener('hashchange', () => route(decodeURIComponent(location.hash.slice(1))));
 }
 DB.onUser(u => {
   const role = roleOf(u);
