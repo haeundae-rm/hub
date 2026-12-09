@@ -3,12 +3,12 @@
 // 여기서: ① 날짜별 · 사람별 출퇴근 시각 ② 누르면 그날 기록 전부(처음 · 고친 기록) ③ (소장 · 부소장) 고치기 · 본인 나중 입력 확인 — 줄을 더 쌓음, 지우지 않음
 //         ④ 엑셀 · A4 인쇄(PDF) ⑤ (소장 · 부소장) 켜기 · 시작 날짜 · 출근 전 레포트 잠금 · 승인 휴대폰만 · 정해진 퇴근 시각
 // 룸메이드 📅 근태현황(정비보고서 결산)은 그대로 — 급여는 근태현황으로 (12/9 소장님). 출퇴근 시각은 확인용 · 엄격하게 안 봄 (지각 · 조퇴 표시 없음)
-// 쓰는 사람: 소장 · 부소장 (고치기 · 설정) · 하우스키퍼 공용 계정 (보기만) — 규칙 v41
+// 쓰는 사람: 소장 · 부소장 (고치기 · 설정) · 하우스키퍼 공용 계정 (보기만) — 규칙 v42
 import * as S from '../../rm/app/store.js';
 import * as C from '../../rm/app/clock.js?v=2026.12.09-7';
 import * as XW from '../xlsxw.js?v=2026.12.09-5';
 
-const VER = '2026.12.09-6';
+const VER = '2026.12.09-8';
 const ROLES = [
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { k: 'boss', label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' },
@@ -24,7 +24,7 @@ const ymK = m => m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월';
 const addMonth = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const daysOf = m => { const out = [], last = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(), t = ymd(); for (let i = 1; i <= last; i++) { const d = m + '-' + ('0' + i).slice(-2); if (d <= t) out.push(d); } return out; };
 function toast(t) { document.querySelectorAll('body>.toast').forEach(x => x.remove()); const el = document.createElement('div'), bad = !!(window.UI && UI.isBad(t)); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = t; document.body.appendChild(el); if (bad) el.onclick = () => el.remove(); else setTimeout(() => el.remove(), 2600); }
-const errOf = e => /permission/i.test(String(e && (e.code || e.message))) ? '권한이 없어요 (규칙 v41 게시 전이면 아직 안 돼요).' : String(e && (e.code || e.message) || e);
+const errOf = e => /permission/i.test(String(e && (e.code || e.message))) ? '권한이 없어요 (규칙 v42 게시 전이면 아직 안 돼요).' : String(e && (e.code || e.message) || e);
 const FLAGC = { '퇴근 없음': 'bad', '출근 없음': 'bad', '본인 나중 입력': 'wait', '관리자 고침': '', '미승인 휴대폰': 'wait' };
 
 let user = null, role = null, login = { who: 0, err: '', busy: false };
