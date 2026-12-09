@@ -31,7 +31,7 @@ async function page(browser, opt = {}) {
     r.fulfill({ status: 200, contentType: T[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
   if (opt.init) await p.addInitScript(opt.init);
-  await p.goto('http://t.local/hub/subul/' + (opt.hash || ''));
+  await p.goto('http://t.local/hub/subul/' + (opt.hash ?? '#s1'));
   return { p, ctx, errs };
 }
 
@@ -49,7 +49,7 @@ async function page(browser, opt = {}) {
 
   ok((await p.textContent('.top h1')).includes('객실/사우나 수불서') && (await p.textContent('.ttl h1')) === '객실/사우나 수불서', '허브 모양 머리 · 이름 「객실/사우나 수불서」');
   await p.click('#pSauna'); ok(await p.locator('#saunaBox').isVisible() && await p.locator('#roomBox').isHidden(), '사우나 고르면 준비 중 안내');
-  await p.click('#pRoom'); ok(await p.locator('#roomBox').isVisible(), '객실로 돌아옴');
+  await p.click('#pRoom'); ok(await p.locator('#roomBox').isVisible() && await p.locator('#menu.big').count() === 1, '객실로 돌아옴 (메뉴)'); await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   await p.screenshot({ path: '/tmp/subul_desktop.png' });
   console.log('2) 입고 입력 → 금액 · TOTAL 다시 계산 · 저장');
   const cell = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="2"]');
@@ -121,11 +121,27 @@ async function page(browser, opt = {}) {
   ok(hc && hc.v[2] === 5, '카드에서 입고 5 저장');
   await p.screenshot({ path: '/tmp/subul_mobile.png' });
 
+  console.log('7-0) 첫 화면: 객실 · 사우나 → 객실 메뉴 6가지');
+  await p.context().close();
+  ({ p, errs: e5 } = await page(browser, { hash: '' }));
+  await p.waitForSelector('#pRoom', { timeout: 15000 });
+  await p.waitForFunction(() => document.querySelector('#month').textContent.includes('11월'));
+  ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
+  await p.click('#pRoom');
+  ok(await p.locator('#menu.big button[data-m]').count() === 6 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨');
+  await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
+  ok((await p.locator('#attWrap').innerText()).includes('생수 일일 재고관리 기록부'), '생수 누르면 생수 기록부');
+  await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
+  ok(await p.locator('#tabs').isVisible() && await p.locator('.bar').isVisible(), '수불서 누르면 시트 탭 · 엑셀 받기');
+  await p.click('#pSauna');
+  ok(await p.locator('#saunaBox').isVisible() && await p.locator('#roomBox').isHidden(), '사우나 → 준비 중');
+  await p.screenshot({ path: '/tmp/subul_home.png' });
+
   console.log('7-1) 첨부 서류 — 고치기 · 계산 · 저장 · 엑셀 받기/올리기');
   await p.context().close();
   ({ p, errs: e4 } = await page(browser, { hash: '#att' }));
-  await p.waitForSelector('#attDocs button', { timeout: 15000 });
-  ok(await p.locator('#attDocs button').count() === 5, '서류 버튼 5개');
+  await p.waitForSelector('#menu button', { timeout: 15000 });
+  ok(await p.locator('#menu button[data-m]').count() === 7, '객실 메뉴: 목록 + 수불서 · 서류 5가지');
   await p.waitForSelector('#attWrap table.att', { timeout: 15000 });
   ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '11월', '어메니티: 마감 달(11월) 시트가 먼저');
   const cellTxt = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
@@ -137,7 +153,7 @@ async function page(browser, opt = {}) {
   ok(sv && Object.keys(sv).every(k => ['json', 'by', 'at'].includes(k)) && JSON.parse(sv.json).v['11월'].I24 === 2, 'subul/att_amen 저장 (json · by · at 만 — 규칙 v43)');
   await p.click('#attTabs button:has-text("총괄")');
   ok((await cellTxt('H18')) === '48' && (await cellTxt('I18')) === '3,336,000', '총괄: 출고 합계 48 · 3,336,000');
-  await p.click('#attDocs button[data-d="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
+  await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
   ok(await cellTxt('X21') === '417' && await cellTxt('X19') === '370', 'TV 요약 417대 · 65_LG 370');
   await p.click('#attTabs button:has-text("냉장고")');
   const tdfr = p.locator('#attWrap td.e', { hasText: '하이얼 대' }).first(); await tdfr.click();
@@ -146,7 +162,7 @@ async function page(browser, opt = {}) {
   const fr = JSON.parse((await p.evaluate(() => window.__DB['subul/att_tvfr'])).json);
   ok(Object.values(fr.v['냉장고 현황'] || {}).includes('대우 대') && Object.values(fr.m['냉장고 현황'] || {}).includes(true), '냉장고: 기종 고르기 + 교체완료 표시 저장');
   if (fs.existsSync(EXCELJS)) {
-    await p.click('#attDocs button[data-d="linen"]'); await p.waitForSelector('#attTabs button:has-text("통합")');
+    await p.click('#menu button[data-m="linen"]'); await p.waitForSelector('#attTabs button:has-text("통합")');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
     const f = '/tmp/subul_att_linen.xlsx'; await dl.saveAs(f);
     ok(fs.statSync(f).size > 30000, '폐기 린넨 엑셀 받기 ' + fs.statSync(f).size + 'B');
@@ -167,10 +183,10 @@ async function page(browser, opt = {}) {
   ok((await p.textContent('#loginBox')).includes('소장 · 부소장만'), '로그인 화면 + 안내');
   ok(await p.locator('#appBox').isHidden(), '수불서 화면 안 보임');
 
-  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || [])];
+  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || []), ...(e5 || [])];
   ok(!allErr.length, '화면 오류 없음' + (allErr.length ? ': ' + allErr.join(' | ') : ''));
   await browser.close();
   console.log(`결과: ${pass} 통과 / ${fail} 실패`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
-var e2, e3, e4;
+var e2, e3, e4, e5;
