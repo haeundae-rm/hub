@@ -1,5 +1,5 @@
 // 🟢 정비 들어감 표시 (2026-12-09) — node test/cin_run.js (가명)
-//   옛 엑셀: 메이드 카드에 아무 글자나 치면 「IN」 → 앱: 카드 오른쪽 위 점을 누르면 초록 점 + 카드 왼쪽 초록 띠. jbr/{날}.cin = {이름: 'HH:MM' | ''}
+//   옛 엑셀: 메이드 카드에 아무 글자나 치면 「IN」 → 앱: 카드 오른쪽 위 점을 누르면 초록 점 + 옅은 초록 바탕(시안 C). jbr/{날}.cin = {이름: 'HH:MM' | ''}
 //   VARIANTS=1 이면 시안 4가지 사진도 (A 점만 · B 점+왼쪽 띠 · C 점+옅은 초록 바탕 · D 점+초록 테두리)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');

@@ -86,13 +86,13 @@ main{padding:10px max(2vw,12px) 40px}
 .card .u{font:700 13px Inter,sans-serif;color:var(--navy)}
 .card.off{background:#7F8A96;color:#fff;border-color:#7F8A96}.card.off .u{color:#fff}
 .card.quit{background:var(--bad);color:#fff;border-color:var(--bad)}
-/* 🟢 12/9 정비 들어감 (옛 엑셀 「IN」): 카드 오른쪽 위 작은 점 — 평소 옅은 빈 원, 누르면 초록 점 + 카드 왼쪽 초록 띠. 누르는 자리는 점보다 넓게 (휴대폰) */
+/* 🟢 12/9 정비 들어감 (옛 엑셀 「IN」): 카드 오른쪽 위 작은 점 — 평소 옅은 빈 원, 누르면 초록 점 + 카드 옅은 초록 바탕(시안 C). 누르는 자리는 점보다 넓게 (휴대폰) */
 .card.cfl{position:relative}.card.cfl .flr{padding-right:12px}
 .card .cin{position:absolute;top:0;right:0;width:24px;height:22px;cursor:pointer}
 .card .cin::after{content:'';position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;border:1.5px solid #CDD3DA;background:#fff;transition:all .15s}
 .card .cin:hover::after{border-color:#1E9E5A}
 .card.in .cin::after{background:#1E9E5A;border-color:#1E9E5A;box-shadow:0 0 0 3px #1E9E5A26}
-.card.in{box-shadow:inset 3px 0 0 #1E9E5A}
+.card.in{background:#EFF8F2;border-color:#BFE3CC}.card.in .flr{border-color:#CFE9D8}   /* 12/9 소장님 시안 C: 옅은 초록 바탕 */
 .card.focus{outline:3px solid var(--org)}
 .card.pre{border-style:dashed;background:#F7F8FA;color:#4B5563}.card.pre .u{color:#6B7280}.card.presum{border:1px solid #CBD5E1;background:#EEF2F7;color:#334155;font-size:12.5px}.card.presum b{color:var(--ink)}.card.presum .gup{color:#1C4E80}.card.presum .gdn{color:var(--bad)}.card.presum .gok{color:#1E7F4D}   /* 📣 HK 전파 출근 예정 (초안) */
 .card .hd{font:800 11px Inter,sans-serif;border-radius:6px;padding:0 5px;line-height:17px}.card .hd.up{background:#FDE3E5;color:#B3261E}.card .hd.dn{background:#DCEBFB;color:#1E5FA8}
