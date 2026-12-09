@@ -219,6 +219,7 @@ table.att td.e:hover,table.att td[data-a]:hover{box-shadow:inset 0 0 0 2px #0b4f
 table.att td[data-a]{cursor:pointer}
 table.att td.ov{background-image:linear-gradient(225deg,#ff8a00 0 7px,transparent 7px)!important}
 table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2px solid #0b4f8a;padding:0 2px;background:#fff}
+@media (pointer:coarse){table.att td input{font-size:16px}}
 .attflags{margin:8px 0;padding:8px 12px;border-radius:8px;background:#fff8e1;color:#5a4a10;font-size:13px}
 .attopt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
 .attopt button{min-height:44px;border-radius:8px;border:1.5px solid var(--line);font-weight:800;cursor:pointer}
@@ -597,7 +598,12 @@ function attRender() {
 }
 $('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) attOpen(b.dataset.d); });
 $('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { att.sheet[att.id] = b.dataset.s; attRender(); } });
-let attRz = null; addEventListener('resize', () => { clearTimeout(attRz); attRz = setTimeout(() => { if ($('#v-att').classList.contains('on') && att.id) attRender(); }, 200); });
+// 화면 폭이 바뀔 때만 표 크기 다시 맞춤 — 휴대폰은 글자판이 올라올 때 높이만 바뀌는데, 그때 다시 그리면 입력 칸이 사라져 고칠 수 없었음
+let attRz = null, attW = innerWidth;
+addEventListener('resize', () => {
+  if (innerWidth === attW) return; attW = innerWidth;
+  clearTimeout(attRz); attRz = setTimeout(() => { if ($('#v-att').classList.contains('on') && att.id && !$('#attWrap input')) attRender(); }, 200);
+});
 $('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 $('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 function attCell(td) { const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]]; return [bk, s, td.dataset.a, s.cells[td.dataset.a]]; }
