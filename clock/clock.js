@@ -8,7 +8,7 @@ import * as S from '../../rm/app/store.js';
 import * as C from '../../rm/app/clock.js?v=2026.12.09-8';
 import * as XW from '../xlsxw.js?v=2026.12.09-5';
 
-const VER = '2026.12.09-11';
+const VER = '2026.12.09-12';
 const ROLES = [
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { k: 'boss', label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' },

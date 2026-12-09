@@ -4,7 +4,7 @@
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
 import { DEF_CFG, compare } from './assign.js?v=2026.12.09-4';
-import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-11';   // 🕘 출근 명단 (12/9)
+import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.09-4';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
