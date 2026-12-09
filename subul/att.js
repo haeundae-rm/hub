@@ -207,10 +207,11 @@
   // 같은 이름 시트(없으면 같은 순서)의 같은 칸에서 고칠 수 있는 칸 값만 가져옴
   async function importXlsx(ExcelJS, bk, buf) {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
-    const names = wb.worksheets.map(w => w.name); let changed = 0, sheets = 0; const miss = [];
+    const partial = !!wb.getWorksheet('_사진읽기');   // Claude 「수불서 사진 읽기」 파일: 값 있는 칸만
+    const names = wb.worksheets.map(w => w.name).filter(n => n !== '_사진읽기'); let changed = 0, sheets = 0; const miss = [];
     bk.tpl.sheets.forEach((s, i) => {
       const ws = wb.getWorksheet(s.name) || (names.length === bk.tpl.sheets.length ? wb.worksheets[i] : null);
-      if (!ws) { miss.push(s.name); return; }
+      if (!ws) { if (!partial) miss.push(s.name); return; }
       sheets++;
       for (const [a, cell] of Object.entries(s.cells)) {
         if (!cell.e) continue;
@@ -218,10 +219,11 @@
         if (v && typeof v === 'object') v = 'result' in v ? v.result : v.richText ? v.richText.map(t => t.text).join('') : v.text ?? null;
         if (v instanceof Date) v = v.toISOString().slice(0, 10);
         if (v === undefined || v === '') v = null;
+        if (partial && v === null) continue;
         if (cell.e === 'n' && typeof v === 'string') { const n = Number(v.replace(/,/g, '')); v = v.trim() === '' || v.trim() === '-' ? null : (isNaN(n) ? v : n); }
         const before = bk.raw(s.name, a);
         if ((before ?? null) !== (v ?? null)) { setVal(bk, s.name, a, v); changed++; }
-        if (cell.mk) {
+        if (cell.mk && !partial) {
           const b = ws.getCell(a).border; const red = b && b.top && b.top.color && /FF0000$/i.test(b.top.color.argb || '');
           if (!!red !== isMarked(bk, s.name, a, cell)) { (bk.marks[s.name] = bk.marks[s.name] || {})[a] = !!red; changed++; }
         }
