@@ -541,7 +541,7 @@ $('#find').addEventListener('input', e => {
 /* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
 const AT = window.SubulAtt;
 const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산']];
-const att = { id: null, sheet: {}, bk: {}, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom') || 1; } catch (e) { return 1; } })() };
+const att = { id: null, sheet: {}, bk: {}, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
 function attDefaultSheet(t) {
   const m = book && book.month ? +book.month.split('-')[1] + '월' : null;
   return t.sheets.some(s => s.name === m) ? m : t.sheets[0].name;
@@ -586,12 +586,18 @@ function attRender() {
   const fl = (t.flags || []).filter(f => f.sheet === cur);
   $('#attFlags').hidden = !fl.length; $('#attFlags').innerHTML = fl.map(f => '⚠ ' + esc(f.msg)).join('<br>');
   const wrap = $('#attWrap'), sl = wrap.scrollLeft;
-  wrap.innerHTML = AT.renderSheet(bk, cur, { zoom: att.zoom }); wrap.scrollLeft = sl;
+  wrap.innerHTML = AT.renderSheet(bk, cur, { zoom: 1 });
+  // 표를 가운데 두고 화면 폭에 맞춰 키움 (넓은 화면은 최대 1.8배, 좁은 화면은 원래 크기로 가로 밀기) × －/＋
+  const tb = wrap.querySelector('table'); tb.style.margin = '0 auto';
+  const fit = Math.min(1.8, Math.max(1, (wrap.clientWidth - 24) / tb.offsetWidth));
+  tb.style.zoom = Math.round(fit * att.zoom * 100) / 100;
+  wrap.scrollLeft = sl;
 }
 $('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) attOpen(b.dataset.d); });
 $('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { att.sheet[att.id] = b.dataset.s; attRender(); } });
-$('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom', att.zoom); } catch (e) {} attRender(); };
-$('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom', att.zoom); } catch (e) {} attRender(); };
+let attRz = null; addEventListener('resize', () => { clearTimeout(attRz); attRz = setTimeout(() => { if ($('#v-att').classList.contains('on') && att.id) attRender(); }, 200); });
+$('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
+$('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 function attCell(td) { const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]]; return [bk, s, td.dataset.a, s.cells[td.dataset.a]]; }
 function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); }
 $('#attWrap').addEventListener('click', e => {
