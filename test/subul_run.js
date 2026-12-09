@@ -212,6 +212,54 @@ async function page(browser, opt = {}) {
   await p.keyboard.press('Control+a'); await p.keyboard.type('1234'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   ok(await fc.innerText() === '1234', '휴대폰에서 계산 칸(재고량)도 고침');
 
+  console.log('7-3) 📷 사진 읽기 (Claude API 흉내) — 서류 · 수불서 · 구매 입고');
+  await p.context().close();
+  ({ p, errs: e7 } = await page(browser, { hash: '#att-water' }));
+  let apiCalls = [];
+  const reply = { now: null };
+  await p.route('https://api.anthropic.com/**', async r => {
+    const body = JSON.parse(r.request().postData()); apiCalls.push({ h: r.request().headers(), body });
+    await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '```json\n' + JSON.stringify(reply.now) + '\n```' }] }) });
+  });
+  await p.waitForSelector('#attWrap table.att'); await p.click('#attTabs button:has-text("11월")');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  fs.writeFileSync('/tmp/subul_photo.png', png);
+  reply.now = { changes: [{ a: 'C6', v: 650 }, { a: 'D6', v: 999 }, { a: 'H6', v: '사진 메모' }, { a: 'C7', v: 300 }], notes: ['D6: 사진 2950, 앱 3100'] };
+  await p.setInputFiles('#attIn', '/tmp/subul_photo.png');
+  await p.waitForSelector('#vk'); await p.fill('#vk', 'sk-ant-test-abcdefghijklmnopqrstuvwxyz'); await p.click('#dlgA button:has-text("저장")');
+  await p.waitForSelector('#dlgB input[data-pv]', { timeout: 15000 });
+  const pv = await p.textContent('#dlgB');
+  ok(pv.includes('2칸') && pv.includes('사진 2950'), '미리보기: 바뀐 입력 칸 2개 (계산 칸 D6 · 같은 값 C7 빼고) + 메모 ⚠');
+  const cfg = await p.evaluate(() => window.__DB['subul/cfg']);
+  ok(cfg && Object.keys(cfg).every(k => ['key', 'by', 'at'].includes(k)) && cfg.key.startsWith('sk-ant-'), 'API 키 저장 subul/cfg (key · by · at — 규칙 v45)');
+  const h = apiCalls[0].h; const bd = apiCalls[0].body;
+  ok(h['x-api-key'].startsWith('sk-ant-') && h['anthropic-version'] && h['anthropic-dangerous-direct-browser-access'] === 'true' && bd.messages[0].content[0].type === 'image' && bd.messages[0].content[0].source.media_type === 'image/jpeg' && bd.messages[0].content[1].text.includes('C6*='), 'Claude API 요청 (사진 JPEG + 시트 칸 목록)');
+  await p.click('#dlgA button:has-text("반영")'); await p.waitForTimeout(1400);
+  ok(await p.locator('#attWrap td[data-a="C6"]').innerText() === '650' && await p.locator('#attWrap td[data-a="H6"]').innerText() === '사진 메모', '반영: 출고 650 · 비고');
+  const wsv = JSON.parse((await p.evaluate(() => window.__DB['subul/att_water'])).json);
+  ok(wsv.v['11월'].C6 === 650, '사진 값 저장됨');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+  ok(await p.locator('#attWrap td[data-a="C6"]').innerText() === '500', 'Ctrl+Z 로 사진 반영 취소');
+  // 수불서 소모품 시트
+  await p.click('#menu button[data-m="subul"]'); await p.click('#tabs button:has-text("소모품")'); await p.waitForSelector('#sheetwrap tr[data-id]');
+  const hid = await p.evaluate(() => { const tr = [...document.querySelectorAll('#sheetwrap tr[data-id]')].find(t => t.textContent.includes('헤어캡')); return +tr.dataset.id; });
+  reply.now = { changes: [{ id: hid, k: 4, v: 5 }, { id: hid, k: 7, v: 1 }], notes: [] };
+  await p.setInputFiles('#shPhotoIn', '/tmp/subul_photo.png');
+  await p.waitForSelector('#dlgB input[data-pv]', { timeout: 15000 });
+  ok((await p.textContent('#dlgB')).includes('헤어캡 · 출고수량'), '수불서: 헤어캡 출고수량만 (계산 칸 재고금액은 뺌)');
+  await p.click('#dlgA button:has-text("반영")'); await p.waitForTimeout(600);
+  ok((await p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="4"]').innerText()) === '5', '수불서 헤어캡 출고 5 반영');
+  // 구매 입고
+  await p.click('#tabs button:has-text("구매 입고 반영")');
+  reply.now = { lines: [{ wh: '소모품', name: '헤어캡', spec: '', unit: 'EA', qty: 100, price: 200, amount: 20000 }, { wh: '저장품', name: '빨래건조대', qty: 2, price: 15500, amount: 31000 }], notes: [] };
+  await p.setInputFiles('#photoIn', '/tmp/subul_photo.png'); await p.waitForSelector('#lines tr:nth-child(3)', { timeout: 15000 });
+  ok((await p.textContent('#lines')).includes('헤어캡') && (await p.textContent('#lines')).includes('사진') && (await p.textContent('#readStat')).includes('2줄'), '구매 입고: 사진에서 2줄 → 확인표');
+  reply.now = null; await p.unroute('https://api.anthropic.com/**');
+  await p.route('https://api.anthropic.com/**', r => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":{"message":"invalid x-api-key"}}' }));
+  await p.click('#menu button[data-m="amen"]'); await p.waitForSelector('#attWrap table.att');
+  await p.setInputFiles('#attIn', '/tmp/subul_photo.png'); await p.waitForTimeout(1500);
+  ok((await p.textContent('body')).includes('API 키가 맞지 않아요'), '키가 틀리면 안내');
+
   console.log('8) 하우스키퍼 계정은 못 들어감');
   await p.context().close();
   ({ p } = await page(browser, { init: `window.__USER = { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', email: 'unieshaeundae+hk@gmail.com', anon: false };` }));
@@ -219,10 +267,10 @@ async function page(browser, opt = {}) {
   ok((await p.textContent('#loginBox')).includes('소장 · 부소장만'), '로그인 화면 + 안내');
   ok(await p.locator('#appBox').isHidden(), '수불서 화면 안 보임');
 
-  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || []), ...(e5 || []), ...(e6 || [])];
+  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || []), ...(e5 || []), ...(e6 || []), ...(e7 || [])];
   ok(!allErr.length, '화면 오류 없음' + (allErr.length ? ': ' + allErr.join(' | ') : ''));
   await browser.close();
   console.log(`결과: ${pass} 통과 / ${fail} 실패`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
-var e2, e3, e4, e5, e6;
+var e2, e3, e4, e5, e6, e7;

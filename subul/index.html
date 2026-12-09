@@ -163,7 +163,7 @@ table.sh td.gap{border:0;height:10px}
 </style>
 <section class="view" id="v-sheet">
   <div class="tool">
-    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기">
+    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden>
     <span class="seg" role="group" aria-label="보기 방식"><button id="vTable" aria-pressed="false">표</button><button id="vCard" aria-pressed="false">카드</button></span>
     <label id="onlyMoveL"><input type="checkbox" id="onlyMove"> 수량 있는 품목만</label>
     <label><input type="radio" name="mode" value="out" checked> 출고수량 직접 입력</label>
@@ -185,10 +185,10 @@ table.sh td.gap{border:0;height:10px}
 .stat{margin:10px 0;font-size:14px}
 </style>
 <section class="view" id="v-buy">
-  <p class="muted">전자구매시스템 ‘업장입고현황’에서 받은 엑셀 파일을 올리세요. 줄마다 맞는 품목을 확인한 뒤 반영하면 입고 수량이 들어갑니다. 저장품은 실재고·전산재고 두 시트에 같이 들어갑니다.</p>
+  <p class="muted">전자구매시스템 ‘업장입고현황’에서 받은 엑셀 파일(또는 그 화면 · 거래명세서 사진)을 올리세요. 줄마다 맞는 품목을 확인한 뒤 반영하면 입고 수량이 들어갑니다. 저장품은 실재고·전산재고 두 시트에 같이 들어갑니다.</p>
   <div class="drop" id="drop">
     <div class="tool" style="justify-content:center">
-      <button class="btn pri" id="addXlsx">전산 엑셀 파일 추가</button>
+      <button class="btn pri" id="addXlsx">전산 엑셀 파일 추가</button><button class="btn" id="addPhoto">📷 사진 추가</button><input type="file" id="photoIn" accept="image/*" multiple hidden>
       <input type="file" id="xlsxIn" accept=".xlsx,.xls,.csv" hidden>
     </div>
     <div class="muted">여기로 파일을 끌어다 놓아도 됩니다.</div>
@@ -228,7 +228,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 </style>
   <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept=".xlsx" hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
   <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
@@ -256,7 +256,8 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.09-1"></script>
-<script src="att.js?v=2026.12.09-17"></script>
+<script src="att.js?v=2026.12.09-19"></script>
+<script src="vision.js?v=2026.12.09-19"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
 {
@@ -532,6 +533,46 @@ function editCell(td) {
   inp.addEventListener('blur', () => commit(false));
 }
 $('#sheetwrap').addEventListener('click', e => { const td = e.target.closest('td.e'); if (td) editCell(td); });
+$('#shPhoto').onclick = () => $('#shPhotoIn').click();
+$('#shPhotoIn').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const sh = sheetOf(cur); const mode = document.querySelector('input[name=mode]:checked').value;
+  const lines = [];
+  sh.sections.forEach(sec => sec.rows.forEach((row, i) => {
+    if (row.kind !== 'item') return;
+    const ed = k => [0, 1, 2, 4].includes(k) || !S.isCalc(row, k);
+    const vals = S.VLAB.map((lab, k) => `${lab}${ed(k) ? '*' : '~'}=${row.c[k] ?? ''}`).join(' ');
+    lines.push(`id=${row.id} | ${S.itemName(sec, i)} | ${row.unit || ''} | 단가*=${row.price ?? ''} | ${vals}`);
+  }));
+  const prompt = `너는 한국 호텔 객실팀 수불서(월 마감 입출고 표)를 읽는 도우미야. 사진은 수불서 「${sh.title || cur}」 시트(또는 그 일부)를 찍거나 캡처한 거야. 손글씨일 수도 있어.
+아래는 앱에 지금 들어 있는 같은 시트의 품목 줄이야. 형식: id | 품목 | 단위 | 단가 | 열이름[표시]=값. 표시: * = 입력 칸, ~ = 자동 계산 칸. 열 순서: 전월이월(수량·금액) 당월입고(수량·금액) 당월출고(수량·금액) 당월재고(수량·금액).
+[품목]
+${lines.join('\n')}
+[할 일]
+사진에서 읽은 값이 앱 값과 다른 * 입력 칸을 찾아. 품목은 품목명 · 단가로 맞춰.
+- k 는 열 번호: 0 전월수량, 1 전월금액, 2 입고수량, 3 입고금액, 4 출고수량, 5 출고금액, 6 재고수량, 7 재고금액, "p" 단가. * 표시가 있는 칸만.
+- ~ 계산 칸 값이 사진과 다르면 changes 에 넣지 말고 notes 에 "품목: 사진 X, 앱 Y" 처럼.
+- 숫자는 쉼표 없이. 사진에서 '-' 또는 빈칸이면 v 는 null (앱에 값이 있을 때만).
+- 확실히 읽히는 것만. 이 시트가 아니면 changes 는 비우고 notes 에 이유.
+JSON 하나로만 답해: {"changes":[{"id":123,"k":4,"v":3}],"notes":["..."]}`;
+  const res = await photoAsk(files, prompt); if (!res) return;
+  const list = [];
+  for (const ch of res.changes || []) {
+    const f = S.findRow(sh, +ch.id); if (!f || f.row.kind !== 'item') continue;
+    const row = f.row; const k = ch.k === 'p' ? 'p' : +ch.k;
+    if (k !== 'p' && !([0, 1, 2, 4].includes(k) || !S.isCalc(row, k))) continue;
+    const v = vNum(ch.v); if (typeof v === 'string') continue;
+    const old = k === 'p' ? row.price : row.v[k];
+    if ((old ?? null) === (v ?? null)) continue;
+    const sec = sh.sections.find(x => x.rows.includes(row)); const nm = sec ? S.itemName(sec, sec.rows.indexOf(row)) : '';
+    list.push({ id: row.id, k, v, where: `${nm} · ${k === 'p' ? '단가' : S.VLAB[k]}`, old: old ?? '', now: v ?? '(비움)' });
+  }
+  photoPreview(`사진 읽기 — 수불서 ${sh.title || ''}`, list, res.notes, sel => {
+    if (!sel.length) return; pushUndo();
+    for (const x of sel) { const row = S.findRow(sh, x.id).row; if (x.k === 'p') { if (x.v !== null) row.price = x.v; } else row.v[x.k] = x.v; }
+    markDirty(cur); renderSheet(); banner(`${sel.length}칸을 사진 값으로 바꿨습니다.`);
+  });
+};
 $('#find').addEventListener('input', e => {
   if (view === 'card') { renderCards(); return; }
   const q = e.target.value.trim(); document.querySelectorAll('#sheetwrap tr.hit').forEach(t => t.classList.remove('hit'));
@@ -552,7 +593,7 @@ function attDefaultSheet(t) {
 async function attLoad(id) {
   if (att.bk[id]) return att.bk[id];
   $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.09-13`)).json();
+  const t = await (await fetch(`att/${id}.json?v=2026.12.09-19`)).json();
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
@@ -634,6 +675,59 @@ $('#attWrap').addEventListener('click', e => {
   inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true, true); } else if (ev.key === 'Escape') fin(false); });
   inp.addEventListener('blur', () => fin(true));
 });
+// 시트를 글로 (사진 읽기에 같이 보냄): 칸주소 표시=값 — * 입력 칸, ~ 계산 칸
+function attSheetText(bk, s) {
+  const hid = new Set();
+  for (const m of s.merges) { const [a, b] = m.split(':'); const [c1, r1] = AT.split(a), [c2, r2] = AT.split(b); for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (r !== r1 || c !== c1) hid.add(AT.addr(c, r)); }
+  const out = [];
+  for (let r = 1; r <= s.rows; r++) {
+    const parts = [];
+    for (let c = 1; c <= s.cols; c++) {
+      const a = AT.addr(c, r); const cell = s.cells[a]; if (!cell || hid.has(a)) continue;
+      const isF = typeof cell.v === 'string' && cell.v[0] === '=';
+      const v = bk.get(s.name, a);
+      if (!cell.e && (v === null || v === undefined || v === '')) continue;
+      parts.push(`${a}${cell.e ? '*' : isF ? '~' : ''}=${v === null || v === undefined || v === '' ? '' : typeof v === 'number' ? Math.round(v * 100) / 100 : JSON.stringify(String(v))}`);
+    }
+    if (parts.length) out.push(parts.join(' '));
+  }
+  return out.join('\n');
+}
+function attRowLabel(bk, s, a) {
+  const [c, r] = AT.split(a); const bits = [];
+  for (let k = 1; k < c && bits.length < 2; k++) { const v = bk.get(s.name, AT.addr(k, r)); if (typeof v === 'string' && v && !/^=/.test(v)) bits.push(v); else if (k <= 2 && typeof v === 'number') bits.push(String(v)); }
+  return bits.join(' ');
+}
+async function attPhoto(files) {
+  const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]];
+  const prompt = `너는 한국 호텔 객실팀의 업무 서류를 읽는 도우미야. 사진은 「${bk.tpl.title}」 서류의 「${s.label}」 시트(또는 그 일부)를 찍거나 캡처한 거야. 손글씨일 수도 있어.
+아래는 앱에 지금 들어 있는 같은 시트의 칸 목록이야. 한 줄이 시트의 한 행이고, 형식은 칸주소[표시]=값 이야. 표시: * = 입력 칸, ~ = 자동 계산 칸, 표시 없음 = 제목 · 이름 · 날짜 칸.
+[시트]
+${attSheetText(bk, s)}
+[할 일]
+사진에서 읽은 값이 앱의 값과 다른 칸을 찾아.
+- * 입력 칸과 표시 없는 칸만 changes 에 넣어. ~ 계산 칸은 넣지 말고, 사진의 값이 앱 계산과 다르면 notes 에 "칸주소: 사진 X, 앱 Y" 처럼 적어.
+- 같은 행 · 열 위치를 머리글(날짜, 품목명 등)로 맞춰서 칸주소를 정해.
+- 숫자는 쉼표 없이 숫자로. 사진에서 '-' 이거나 비어 있는데 앱에 값이 있으면 v 는 null.
+- 사진에서 확실히 읽히는 칸만 넣고, 흐리거나 가려진 칸은 넣지 말고 notes 에 적어.
+- 사진이 이 시트가 아니면(다른 달 · 다른 서류) changes 는 비우고 notes 에 이유를 적어.
+JSON 하나로만 답해: {"changes":[{"a":"C5","v":700}],"notes":["..."]}`;
+  const res = await photoAsk(files, prompt); if (!res) return;
+  const list = [];
+  for (const ch of res.changes || []) {
+    const a = String(ch.a || '').toUpperCase(); const cell = s.cells[a]; if (!cell) continue;
+    const isF = typeof cell.v === 'string' && cell.v[0] === '='; if (isF) continue;
+    const v = cell.e === 't' ? (ch.v === null ? null : String(ch.v)) : vNum(ch.v);
+    const old = bk.raw(s.name, a);
+    if ((old ?? null) === (v ?? null)) continue;
+    list.push({ a, v, where: `${a} ${attRowLabel(bk, s, a)}`.trim(), old: old ?? '', now: v ?? '(비움)' });
+  }
+  photoPreview(`사진 읽기 — ${bk.tpl.title} · ${s.label}`, list, res.notes, sel => {
+    if (!sel.length) return; attPush(bk);
+    for (const x of sel) AT.setVal(bk, s.name, x.a, x.v);
+    attDirty(); attRender(); banner(`${sel.length}칸을 사진 값으로 바꿨습니다.`);
+  });
+}
 function attPick(bk, s, a, cell) {
   const cur = bk.raw(s.name, a) ?? ''; const opts = (s.opts && s.opts[cell.o]) || [];
   const mk = cell.mk ? AT.isMarked(bk, s.name, a, cell) : null;
@@ -681,7 +775,10 @@ $('#attDl').onclick = async () => {
 };
 $('#attUp').onclick = () => $('#attIn').click();
 $('#attIn').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fs_ = [...e.target.files]; e.target.value = ''; if (!fs_.length) return;
+  const imgs = fs_.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name));
+  if (imgs.length) { attPhoto(imgs); return; }
+  const f = fs_[0];
   const bk = att.bk[att.id];
   try {
     if (!window.ExcelJS) await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
@@ -704,6 +801,51 @@ function dialog(title, bodyHtml, actions) {
   const d = $('#dlg'); $('#dlgT').textContent = title; $('#dlgB').innerHTML = bodyHtml;
   $('#dlgA').innerHTML = ''; actions.forEach(([t, cls, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = async () => { if (fn && await fn() === false) return; d.close(); }; $('#dlgA').appendChild(b); });
   d.showModal();
+}
+
+/* ---------- 📷 사진 읽기 (Claude API · vision.js) — 키는 subul/cfg (규칙 v45) ---------- */
+let vKey = null;
+async function visionKey(force) {
+  if (vKey && !force) return vKey;
+  if (!force) { try { const d = await DB.get('subul/cfg'); if (d && d.key) { vKey = d.key; return vKey; } } catch (e) {} }
+  return new Promise(res => {
+    dialog('사진 읽기 설정 (처음 한 번)', `<p>사진 속 숫자를 읽는 데 <b>Claude API 키</b>가 필요해요. 한 번 넣으면 소장 · 부소장 계정에서 같이 씁니다.</p>
+      <ol class="muted" style="padding-left:18px;line-height:1.7"><li><b>console.anthropic.com</b> 에 가입 · 로그인</li><li>Billing 에서 크레딧 충전 (사진 1장에 보통 수십 원)</li><li>API Keys → Create Key → <b>sk-ant-</b> 로 시작하는 키 복사</li><li>아래 칸에 붙여넣기</li></ol>
+      <input id="vk" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" style="width:100%;min-height:44px;font-size:16px">
+      <p class="muted">키는 이 앱의 저장소에 소장 · 부소장만 볼 수 있게 저장돼요. 사진은 Anthropic 으로만 보내져 숫자를 읽는 데만 쓰이고, AI 학습에 쓰이지 않습니다.</p>`,
+      [['취소', '', () => res(null)], ['저장', 'pri', async () => {
+        const k = $('#vk').value.trim();
+        if (!/^sk-ant-[\w-]{20,}$/.test(k)) { banner('키는 sk-ant- 로 시작하는 긴 글자예요. 다시 확인해 주세요.'); res(null); return; }
+        try { await DB.set('subul/cfg', { key: k, by: who, at: DB.SERVER_TIME }); } catch (e) { banner('키를 저장하지 못했어요. (규칙 확인 필요)'); }
+        vKey = k; res(k);
+      }]]);
+  });
+}
+function busy(on, msg) {
+  let b = $('#busyBox');
+  if (!b) { b = document.createElement('div'); b.id = 'busyBox'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#0f2a5c66'; b.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 26px;max-width:320px;text-align:center;font-weight:800;box-shadow:0 8px 30px #0004"><div class="spin" style="width:34px;height:34px;margin:0 auto 12px;border:4px solid #d5e2f3;border-top-color:#1F5FD0;border-radius:50%;animation:spin 1s linear infinite"></div><div id="busyMsg"></div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'; document.body.appendChild(b); }
+  b.hidden = !on; if (msg) $('#busyMsg').textContent = msg;
+}
+async function photoAsk(files, prompt, maxTokens) {
+  const key = await visionKey(); if (!key) return null;
+  busy(true, `사진 ${files.length}장을 읽는 중… (보통 20~60초)`);
+  try { return await SubulVision.ask(key, prompt, files, maxTokens); }
+  catch (e) {
+    if (e.status === 401) { vKey = null; try { await DB.set('subul/cfg', { key: '', by: who, at: DB.SERVER_TIME }); } catch (x) {} }
+    banner(e.message || '사진을 읽지 못했어요. 인터넷 연결을 확인해 주세요.'); return null;
+  } finally { busy(false); }
+}
+const vNum = v => (v === null || v === undefined || v === '' ? null : typeof v === 'number' ? v : (n => (isNaN(n) ? v : n))(Number(String(v).replace(/,/g, ''))));
+// 읽은 결과 미리보기 → 고른 것만 반영
+function photoPreview(title, list, notes, apply) {
+  const keep = list.map(() => true);
+  const rows = list.map((x, i) => `<tr><td><input type="checkbox" data-pv="${i}" checked aria-label="반영"></td><td>${esc(x.where)}</td><td class="r">${esc(x.old)}</td><td class="r"><b>${esc(x.now)}</b></td></tr>`).join('');
+  dialog(title, `${list.length ? `<p>사진에서 읽은 값 중 지금과 다른 <b>${list.length}칸</b>입니다. 맞는 것만 체크된 채로 두고 ‘반영’을 누르세요.</p><div class="scroll" style="max-height:46vh"><table class="checks num"><tr><th>반영</th><th>칸</th><th class="r">지금</th><th class="r">사진</th></tr>${rows}</table></div>` : '<p>사진의 값이 지금 값과 모두 같거나, 바꿀 칸을 찾지 못했어요.</p>'}
+    ${notes && notes.length ? `<div class="attflags" style="margin-top:10px">${notes.map(n => '⚠ ' + esc(n)).join('<br>')}</div>` : ''}
+    <p class="muted" style="margin-top:8px">반영 후에도 ‘되돌리기’(Ctrl+Z)로 취소할 수 있어요. <a href="#" id="vkReset">사진 읽기 키 바꾸기</a></p>`,
+    list.length ? [['취소', ''], ['반영', 'pri', () => { apply(list.filter((x, i) => keep[i])); }]] : [['닫기', 'pri']]);
+  $('#dlgB').addEventListener('change', e => { const i = e.target.dataset.pv; if (i !== undefined) keep[+i] = e.target.checked; });
+  const rk = $('#vkReset'); if (rk) rk.onclick = ev => { ev.preventDefault(); $('#dlg').close(); visionKey(true); };
 }
 
 /* ---------- 엑셀 받기 ---------- */
@@ -751,6 +893,20 @@ async function readXlsx(file) {
     addLines(lines); $('#readStat').textContent = `${lines.length}줄을 읽었습니다.`;
   } catch (e) { $('#readStat').textContent = '엑셀에서 ‘자재명’, ‘입고수량’ 머리글을 찾지 못했습니다. 업장입고현황에서 받은 파일인지 확인해 주세요.'; }
 }
+$('#addPhoto').onclick = () => $('#photoIn').click();
+$('#photoIn').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const prompt = `너는 한국 호텔 객실팀의 구매 입고 자료를 읽는 도우미야. 사진은 전자구매시스템 '업장입고현황' 화면, 거래명세서, 납품서 같은 입고 자료야.
+사진에 있는 입고 품목 줄을 모두 읽어서 아래 JSON 하나로만 답해.
+{"lines":[{"wh":"소모품","name":"자재명","spec":"규격","unit":"구매단위","qty":10,"price":1200,"amount":12000}],"notes":["..."]}
+- wh: 창고명이 '저장품'이면 "저장품", 그 밖(소모품 등)이거나 없으면 "소모품".
+- 숫자는 쉼표 없이 숫자로. 모르면 0. 합계 · 소계 줄은 넣지 마.
+- 흐려서 확실하지 않은 줄은 넣고 notes 에 그 자재명과 이유를 적어.`;
+  const res = await photoAsk(files, prompt); if (!res) return;
+  const lines = (res.lines || []).filter(l => l && l.name).map(l => ({ wh: String(l.wh || '').includes('저장') ? '저장품' : '소모품', name: String(l.name), spec: String(l.spec || ''), unit: String(l.unit || ''), qty: +vNum(l.qty) || 0, price: +vNum(l.price) || 0, amount: +vNum(l.amount) || 0, src: '사진' }));
+  if (lines.length) addLines(lines);
+  $('#readStat').textContent = `사진에서 ${lines.length}줄을 읽었습니다. 아래 표에서 수량 · 단가 · 넣을 품목을 꼭 확인하세요.` + (res.notes && res.notes.length ? ' ⚠ ' + res.notes.join(' / ') : '');
+};
 function bestPick(sh, ln) {
   const c = S.candidates(sh, ln.name, ln.price); const top = c[0];
   return { cands: c, pick: top && top.pm && top.s >= 0.3 ? String(top.id) : (top ? 'new:' + top.id : 'new:') };
