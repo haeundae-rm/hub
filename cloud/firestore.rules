@@ -41,6 +41,7 @@ rules_version = '2';
 //   v41 2026-12-09: 📦 객실 수불서 subul/{meta | s1~s5} 추가 (맨 아래 블록) — 소장 · 부소장 · 봇(isBoss)만 읽고 씀 (구매 금액 · 재고 금액). 그 밖은 v40 과 한 글자도 같음
 //   v42 2026-12-09: 🕘 룸메이드 출퇴근 days/{날짜}/clock 추가 (맨 아래 블록) — 쌓기만 (고치기 · 지우기 없음). 메이드는 본인(과 짝) 이름 · by '본인', 승인 휴대폰 여부(apv)는 규칙이 확인. 관리자 고침은 소장 · 부소장 · 봇(isBoss). 그 밖은 v41 과 한 글자도 같음
 //   v43 2026-12-09: 📎 수불서 첨부 서류 subul/att_{amen|buy|water|tvfr|linen} 추가 (맨 아래 subul 블록) — 소장 · 부소장 · 봇만, json · by · at 칸만. 그 밖은 v42 와 한 글자도 같음
+//   v44 2026-12-09: ♨️ 사우나 수불서 subul/att_sso (소모품) · att_sst (저장품) 추가 (subul 블록 att_ 목록에 2개 더함). 그 밖은 v43 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -759,14 +760,14 @@ service cloud.firestore {
     }
     // ---------- 📦 객실 수불서 (v41, 2026-12-09, 허브 hub/subul/ · 부소장 Claude 제작 — claude.ai 시제품에서 옮김)
     //   subul/meta = 마감 달 · 작성 중 여부 · 전산 입고 합계 · 입고 반영 기록 · 확인필요 목록 / subul/s1~s5 = 시트 하나씩 (소모품 · 저장품 실재고 · 저장품관리 실재고 · 저장품 전산재고 · 저장품관리 전산재고, JSON 글자)
-    //   subul/att_* = 수불서와 같이 내는 첨부 서류 5가지 (v43) — 틀은 앱 파일(hub/subul/att/*.json), 여기엔 고친 값만 JSON 글자로
+    //   subul/att_* = 수불서와 같이 내는 첨부 서류 5가지 (v43) · 사우나 소모품 · 저장품 sso · sst (v44) — 틀은 앱 파일(hub/subul/att/*.json), 여기엔 고친 값만 JSON 글자로
     match /subul/{d} {
       allow read: if isBoss();
       allow write: if isBoss() && (
         (d == 'meta' && request.resource.data.keys().hasOnly(['month', 'open', 'nextId', 'erp', 'log', 'flags', 'by', 'at']))
         || (d.matches('^s[1-5]$') && request.resource.data.keys().hasOnly(['json', 'by', 'at'])
             && request.resource.data.json is string && request.resource.data.json.size() < 1000000)
-        || (d.matches('^att_(amen|buy|water|tvfr|linen)$') && request.resource.data.keys().hasOnly(['json', 'by', 'at'])
+        || (d.matches('^att_(amen|buy|water|tvfr|linen|sso|sst)$') && request.resource.data.keys().hasOnly(['json', 'by', 'at'])
             && request.resource.data.json is string && request.resource.data.json.size() < 1000000));
     }
     // ---------- 🕘 룸메이드 출퇴근 (v42, 2026-12-09, 정비 레포트 출근 · 퇴근 · 허브 hub/clock/ 출퇴근 이력)

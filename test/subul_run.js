@@ -48,7 +48,7 @@ async function page(browser, opt = {}) {
   ok((await totalText()).includes('33,582,852'), '소모품 TOTAL 당월재고 33,582,852');
 
   ok((await p.textContent('.top h1')).includes('객실/사우나 수불서') && (await p.textContent('.ttl h1')) === '객실/사우나 수불서', '허브 모양 머리 · 이름 「객실/사우나 수불서」');
-  await p.click('#pSauna'); ok(await p.locator('#saunaBox').isVisible() && await p.locator('#roomBox').isHidden(), '사우나 고르면 준비 중 안내');
+  await p.click('#pSauna'); ok(await p.locator('#menu button[data-m="sso"]').isVisible() && await p.locator('#tabs').isHidden(), '사우나 고르면 소모품 · 저장품 메뉴');
   await p.click('#pRoom'); ok(await p.locator('#roomBox').isVisible() && await p.locator('#menu.big').count() === 1, '객실로 돌아옴 (메뉴)'); await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   await p.screenshot({ path: '/tmp/subul_desktop.png' });
   console.log('2) 입고 입력 → 금액 · TOTAL 다시 계산 · 저장');
@@ -134,7 +134,16 @@ async function page(browser, opt = {}) {
   await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   ok(await p.locator('#tabs').isVisible() && await p.locator('.bar').isVisible(), '수불서 누르면 시트 탭 · 엑셀 받기');
   await p.click('#pSauna');
-  ok(await p.locator('#saunaBox').isVisible() && await p.locator('#roomBox').isHidden(), '사우나 → 준비 중');
+  ok(await p.locator('#menu.big button[data-m]').count() === 2, '사우나 → 소모품 · 저장품');
+  await p.click('#menu button[data-m="sso"]'); await p.waitForSelector('#attWrap table.att');
+  const sc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
+  ok(await sc('E52') === '4,986,660' && await sc('K52') === '3,848,130' && await sc('J52') === '1,370', '사우나 소모품 합계 = PDF (전월 4,986,660 · 재고 3,848,130)');
+  await p.click('#attRoll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(1400);
+  ok((await sc('A1')).startsWith('26년 12월') && await sc('E52') === '3,848,130' && await sc('L52') === '3,848,130' && await sc('F52') === '-' && await sc('H52') === '-', '사우나 소모품 월 마감 이월: 12월 · 재고→전월 · 메모 3,848,130 · 입출고 비움');
+  const sso = await p.evaluate(() => window.__DB['subul/att_sso']);
+  ok(sso && JSON.parse(sso.json).v['소모품'].D4 === 1, 'subul/att_sso 저장');
+  await p.click('#menu button[data-m="sst"]'); await p.waitForSelector('#attWrap td[data-a="G24"]');
+  ok(await sc('G24') === '5,204,550' && await sc('F27') === '3,329', '사우나 저장품: 타올 5,204,550 · 운영수량 3,329');
   await p.screenshot({ path: '/tmp/subul_home.png' });
 
   console.log('7-1) 첨부 서류 — 고치기 · 계산 · 저장 · 엑셀 받기/올리기');

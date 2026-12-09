@@ -231,6 +231,26 @@
   }
   function setVal(bk, sheet, a, v) { (bk.vals[sheet] = bk.vals[sheet] || {})[a] = v; bk.reset(); }
 
+  // 월 마감 이월 (틀의 roll): 합계 금액을 메모로 · 당월재고 → 전월이월 · 입고/출고 비우기 · 제목의 'YY년 M월' 다음 달로
+  function rollover(bk) {
+    const R = bk.tpl.roll; if (!R) return null; bk.reset();
+    const num = v => (typeof v === 'number' ? v : null);
+    const memo = (R.memo || []).map(([s, f, t]) => [s, t, num(bk.get(s, f))]);
+    const copy = (R.copy || []).map(([s, f, t]) => [s, t, num(bk.get(s, f))]);
+    let title = null;
+    if (R.title) {
+      const [ts, ta] = R.title; const t = String(bk.raw(ts, ta) ?? '');
+      title = t.replace(/(\d+)년 (\d+)월/, (m, y, mo) => { y = +y; mo = +mo + 1; if (mo > 12) { mo = 1; y++; } return `${y}년 ${mo}월`; });
+      setVal(bk, ts, ta, title);
+    }
+    for (const [s, a, v] of memo) setVal(bk, s, a, v);
+    for (const [s, a, v] of copy) setVal(bk, s, a, v === 0 ? null : v);
+    for (const [s, a, v] of R.clear || []) setVal(bk, s, a, v);
+    bk.reset();
+    return { title };
+  }
+  function monthOf(bk) { const R = bk.tpl.roll; if (!R || !R.title) return null; const m = /(\d+)년 (\d+)월/.exec(String(bk.raw(R.title[0], R.title[1]) ?? '')); return m ? `${m[1]}년 ${m[2]}월` : null; }
+
   // 저장용: 틀과 다른 값만
   function diff(bk) {
     const out = {};
@@ -241,5 +261,5 @@
     return out;
   }
 
-  window.SubulAtt = { Book: (t, v, m) => new Book(t, v, m).bind(), renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked };
+  window.SubulAtt = { Book: (t, v, m) => new Book(t, v, m).bind(), renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf };
 })();
