@@ -121,6 +121,45 @@ async function page(browser, opt = {}) {
   ok(hc && hc.v[2] === 5, '카드에서 입고 5 저장');
   await p.screenshot({ path: '/tmp/subul_mobile.png' });
 
+  console.log('7-1) 첨부 서류 — 고치기 · 계산 · 저장 · 엑셀 받기/올리기');
+  await p.context().close();
+  ({ p, errs: e4 } = await page(browser, { hash: '#att' }));
+  await p.waitForSelector('#attDocs button', { timeout: 15000 });
+  ok(await p.locator('#attDocs button').count() === 5, '서류 버튼 5개');
+  await p.waitForSelector('#attWrap table.att', { timeout: 15000 });
+  ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '11월', '어메니티: 마감 달(11월) 시트가 먼저');
+  const cellTxt = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
+  ok(await cellTxt('L33') === '74' && await cellTxt('I35') === '9', '11월 30일 재고 74 · 샴푸 출고 합계 9 (PDF 와 같음)');
+  await p.click('#attWrap td[data-a="I24"]'); await p.keyboard.type('2'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  await p.waitForTimeout(1500);
+  ok(await cellTxt('I35') === '11' && await cellTxt('L33') === '72', '출고 2 넣으면 합계 11 · 재고 72');
+  const sv = await p.evaluate(() => window.__DB['subul/att_amen']);
+  ok(sv && Object.keys(sv).every(k => ['json', 'by', 'at'].includes(k)) && JSON.parse(sv.json).v['11월'].I24 === 2, 'subul/att_amen 저장 (json · by · at 만 — 규칙 v43)');
+  await p.click('#attTabs button:has-text("총괄")');
+  ok((await cellTxt('H18')) === '48' && (await cellTxt('I18')) === '3,336,000', '총괄: 출고 합계 48 · 3,336,000');
+  await p.click('#attDocs button[data-d="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
+  ok(await cellTxt('X17') === '417' && await cellTxt('X15') === '370', 'TV 요약 417대 · 65_LG 370');
+  await p.click('#attTabs button:has-text("냉장고")');
+  const tdfr = p.locator('#attWrap td.e', { hasText: '하이얼 대' }).first(); await tdfr.click();
+  await p.click('#dlgB .attopt button[data-o="대우 대"]'); await p.click('#attMk'); await p.click('#dlgA button:has-text("적용")');
+  await p.waitForTimeout(1300);
+  const fr = JSON.parse((await p.evaluate(() => window.__DB['subul/att_tvfr'])).json);
+  ok(Object.values(fr.v['냉장고 현황'] || {}).includes('대우 대') && Object.values(fr.m['냉장고 현황'] || {}).includes(true), '냉장고: 기종 고르기 + 교체완료 표시 저장');
+  if (fs.existsSync(EXCELJS)) {
+    await p.click('#attDocs button[data-d="linen"]'); await p.waitForSelector('#attTabs button:has-text("통합")');
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
+    const f = '/tmp/subul_att_linen.xlsx'; await dl.saveAs(f);
+    ok(fs.statSync(f).size > 30000, '폐기 린넨 엑셀 받기 ' + fs.statSync(f).size + 'B');
+    // 받은 파일의 11월 1일 스프레드 훼손 칸을 7 로 고쳐서 다시 올림
+    const ExcelJS = require(path.dirname(EXCELJS) + '/../');
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f); wb.getWorksheet('11월').getCell('B5').value = 7; await wb.xlsx.writeFile('/tmp/subul_att_linen2.xlsx');
+    await p.setInputFiles('#attIn', '/tmp/subul_att_linen2.xlsx'); await p.waitForSelector('#dlg[open]');
+    ok((await p.textContent('#dlgB')).includes('1칸'), '엑셀 올리기: 1칸 바뀜');
+    await p.click('#dlgA button'); await p.click('#attTabs button:has-text("11월")');
+    ok(await cellTxt('B37') === '20', '11월 스프레드 훼손 합계 13 → 20');
+  } else ok(true, '(ExcelJS 없음 — 엑셀 시험 건너뜀)');
+  await p.screenshot({ path: '/tmp/subul_att.png', fullPage: false });
+
   console.log('8) 하우스키퍼 계정은 못 들어감');
   await p.context().close();
   ({ p } = await page(browser, { init: `window.__USER = { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', email: 'unieshaeundae+hk@gmail.com', anon: false };` }));
@@ -128,10 +167,10 @@ async function page(browser, opt = {}) {
   ok((await p.textContent('#loginBox')).includes('소장 · 부소장만'), '로그인 화면 + 안내');
   ok(await p.locator('#appBox').isHidden(), '수불서 화면 안 보임');
 
-  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : [])];
+  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || [])];
   ok(!allErr.length, '화면 오류 없음' + (allErr.length ? ': ' + allErr.join(' | ') : ''));
   await browser.close();
   console.log(`결과: ${pass} 통과 / ${fail} 실패`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
-var e2, e3;
+var e2, e3, e4;
