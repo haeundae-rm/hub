@@ -198,6 +198,20 @@ async function page(browser, opt = {}) {
   } else ok(true, '(ExcelJS 없음 — 엑셀 시험 건너뜀)');
   await p.screenshot({ path: '/tmp/subul_att.png', fullPage: false });
 
+  console.log('7-2) 휴대폰: 눌러서 고치는 중 글자판이 올라와도(화면 높이 줄어듦) 입력 유지');
+  await p.context().close();
+  ({ p, errs: e6 } = await page(browser, { vp: { width: 390, height: 844 }, touch: true, hash: '#att-water' }));
+  await p.waitForSelector('#attWrap table.att');
+  await p.locator('#attTabs button:has-text("11월")').tap();
+  const wc = p.locator('#attWrap td[data-a="C6"]'); await wc.scrollIntoViewIfNeeded(); await wc.tap(); await p.waitForTimeout(100);
+  await p.setViewportSize({ width: 390, height: 480 }); await p.waitForTimeout(500);
+  ok(await p.locator('#attWrap td input').count() === 1, '글자판이 올라와도 입력 칸 그대로');
+  await p.keyboard.press('Control+a'); await p.keyboard.type('555'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  ok(await p.locator('#attWrap td[data-a="C6"]').innerText() === '555', '휴대폰에서 생수 출고 555 로 고침');
+  const fc = p.locator('#attWrap td[data-a="D6"]'); await fc.tap(); await p.waitForTimeout(100); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+  await p.keyboard.press('Control+a'); await p.keyboard.type('1234'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  ok(await fc.innerText() === '1234', '휴대폰에서 계산 칸(재고량)도 고침');
+
   console.log('8) 하우스키퍼 계정은 못 들어감');
   await p.context().close();
   ({ p } = await page(browser, { init: `window.__USER = { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', email: 'unieshaeundae+hk@gmail.com', anon: false };` }));
@@ -205,10 +219,10 @@ async function page(browser, opt = {}) {
   ok((await p.textContent('#loginBox')).includes('소장 · 부소장만'), '로그인 화면 + 안내');
   ok(await p.locator('#appBox').isHidden(), '수불서 화면 안 보임');
 
-  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || []), ...(e5 || [])];
+  const allErr = [...errs, ...(typeof e2 !== 'undefined' ? e2 : []), ...(typeof e3 !== 'undefined' ? e3 : []), ...(e4 || []), ...(e5 || []), ...(e6 || [])];
   ok(!allErr.length, '화면 오류 없음' + (allErr.length ? ': ' + allErr.join(' | ') : ''));
   await browser.close();
   console.log(`결과: ${pass} 통과 / ${fail} 실패`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
-var e2, e3, e4, e5;
+var e2, e3, e4, e5, e6;
