@@ -3,12 +3,12 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.05-4';
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.05-4';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.09-1';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.09-1';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.12.05-4';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.09-1';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -288,7 +288,12 @@ function untilText(ds) {
   const m = Math.round((Date.parse(ds + 'T08:30:00+09:00') - Date.now()) / 60000);
   return m > 0 ? '업무 시작 ' + (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60) + '분 전입니다 (08:30 배포).' : '⛔ 이미 배포됨 — 메이드 휴대폰에 이 배정이 올라가 있을 수 있어요.';
 }
+// 12/9 (12/6 아침 사고): 바뀐 방이 0개일 때 r: {} 를 합치기(merge)로 쓰면 저장소가 r 통째를 빈 것으로 바꿔 격자 전체가 흰 칸이 됨 → 빈 r 은 안 씀
+export function noEmptyR(data) { if (data && data.r && typeof data.r === 'object' && !Array.isArray(data.r) && !Object.keys(data.r).length) { data = Object.assign({}, data); delete data.r; } return data; }
+// 변경 기록에 넣을 직전 격자 전체 (⏪ 「이 전으로」가 통째로 되돌릴 수 있게) — 방마다 [상태, 정비자, 메모1, 메모2, 완료, 노랑]
+export function snapOf(r) { const o = {}; Object.keys(r || {}).forEach(k => { const b = r[k]; if (Array.isArray(b)) o[k] = b.slice(0, 6).map((v, i) => (i < 4 ? String(v == null ? '' : v).slice(0, 200) : v ? 1 : 0)); }); return o; }
 async function saveJ(data, log) {
+  data = noEmptyR(data);
   const S = H.S, path = 'jbr/' + A.date; log = Object.assign({ at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: (H.admin() && H.admin().label) || '' }, log);
   if (S.batch) return S.batch([{ op: 'merge', path, data }, { op: 'add', path: path + '/log', data: log }]);
   await S.merge(path, data); return S.add(path + '/log', log).done;
@@ -301,7 +306,7 @@ async function unconfirm() {
   Object.keys(d.r).forEach(k => { const b = d.r[k], a = b.slice(); a[1] = ''; a[4] = b[4];
     if (carry.has(k)) a[3] = String(b[3] || '').replace(/^미정비( · )?/, '');
     if (JSON.stringify(a) !== JSON.stringify(b)) { r[k] = a; ch[k] = { b, a }; } });
-  try { await saveJ({ r, cards: [], asg: null, at: H.S.SERVER_TIME }, { k: 'unassign', n: Object.keys(ch).length, ch, why: untilText(A.date) });
+  try { await saveJ({ r, cards: [], asg: null, at: H.S.SERVER_TIME }, { k: 'unassign', n: Object.keys(ch).length, ch, snap: snapOf(d.r), why: untilText(A.date) });
     A.asgd = null; A.res = null; A.saved = '↩ ' + H.md(A.date) + ' 확정을 취소했어요 — 배정 ' + Object.keys(ch).length + '실을 지웠어요. 다시 자동 배정을 돌려 확정해 주세요.' + (A.date >= LIVE_FROM && d.asg.sentAt ? ' (메이드 휴대폰은 다시 넣고 「📱 보내기」를 해야 바뀌어요)' : '');
     await pickApp(); A.saved = A.saved || ''; }
   catch (e) { A.err = '확정을 취소하지 못했어요: ' + (e && e.message || e); draw(); }
@@ -327,7 +332,7 @@ async function noShow(name) {
   const ov = Object.assign({}, d.asg.ov || {}); Object.keys(got).forEach(n => { ov[n] = (ov[n] || 0) + got[n].reduce((s, k) => s + U(k), 0); }); delete ov[name];
   const cards = (d.cards || []).filter(c => c.n !== name).map(c => Object.assign({ n: c.n, u: load[c.n] != null ? load[c.n] : c.u, in: !!c.in }, c.h != null ? { h: c.h } : {}));
   try {
-    await saveJ({ r, cards, asg: Object.assign({}, d.asg, { ov, noshow: (d.asg.noshow || []).concat([name]) }), at: H.S.SERVER_TIME }, { k: 'noshow', who: name, n: Object.keys(ch).length, ch, got: Object.keys(got).map(n => n + ' ' + got[n].join('·')).join(' / ') });
+    await saveJ({ r, cards, asg: Object.assign({}, d.asg, { ov, noshow: (d.asg.noshow || []).concat([name]) }), at: H.S.SERVER_TIME }, { k: 'noshow', who: name, n: Object.keys(ch).length, ch, snap: snapOf(d.r), got: Object.keys(got).map(n => n + ' ' + got[n].join('·')).join(' / ') });
     const nd = await H.S.get('jbr/' + A.date);
     const resend = A.date >= LIVE_FROM && !!(d.asg && d.asg.sentAt);
     if (resend) await uploadDoc(nd, '노쇼 처리 · ' + name);
@@ -617,6 +622,11 @@ async function confirmUpload() {
 
 // ✅ 확정 (앱 정비보고서): 배정 이름 · 미정비 · 출근 카드를 jbr/{날}에 저장 (+ 변경 기록) → 12/1부터는 메이드 휴대폰 · 더티 배분에도
 async function confirmApp() {
+  // 12/9: 12/6 「다시 넣기」가 같은 초에 두 번 들어갔음 → 넣는 중엔 다시 안 받음
+  if (A.putting) return; A.putting = true;
+  try { return await confirmApp0(); } finally { if (A) A.putting = false; }
+}
+async function confirmApp0() {
   const R = A.res, S = H.S, live = A.date >= LIVE_FROM;
   if (R.left.length && !(await UI.ask('미배정 객실이 ' + R.left.length + '실 있어요 (' + R.left.join(' ') + '). 그래도 확정할까요?'))) return;
   // 12/5 (소장님): 보내기 전(초안)이면 다시 돌린 결과로 바꿔 넣을 수 있음 — 손으로 고친 칸은 엔진이 그대로 둔 채로 계산했음 (opts.fix)
@@ -638,7 +648,8 @@ async function confirmApp() {
     const ov = {}; order.forEach(n => { const base = A.hk0 && A.hk0[n] != null ? A.hk0[n] : null; if (base != null && Math.abs(R.workers[n].load - base) > 1e-9) ov[n] = Math.round((R.workers[n].load - base) * 10) / 10; });
     const data = { date: A.date, r, cards, src: 'app', at: S.SERVER_TIME, by: (H.admin() && H.admin().label) || '', asg: { at: S.SERVER_TIME, by: (H.admin() && H.admin().label) || '', edits: (A.edits || []).length, carry: [...(A.carry || [])].length, carryRooms: [...new Set(Object.keys(r).filter(k => /미정비/.test(r[k][3] || '') && !/미정비/.test(cur.r[k][3] || '')).concat(redo && cur.asg ? (cur.asg.carryRooms || []).map(String) : []))], live, ov, noshow: redo && cur.asg ? (cur.asg.noshow || []) : [], sentAt: null,
       put: Object.fromEntries(Object.keys(ownerOf).filter(k => !(R.stats && (R.stats.fixed || []).includes(k))).map(k => [k, ownerOf[k].join(', ')])), runs: redo && cur.asg ? (Number(cur.asg.runs) || 1) + 1 : 1 } };   // put = 엔진이 넣은 이름 (정비보고서가 옅게 보임 · 다시 돌릴 때 사람이 고친 칸 찾기)
-    const log = { at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: data.by, k: redo ? 'reassign' : 'assign', n: Object.keys(ch).length, ch, cards: cards.map(c => c.n + ' ' + c.u).join(', ') };
+    const log = { at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: data.by, k: redo ? 'reassign' : 'assign', n: Object.keys(ch).length, ch, snap: snapOf(cur.r), cards: cards.map(c => c.n + ' ' + c.u).join(', ') };
+    if (!Object.keys(r).length) delete data.r;   // 12/9: 바뀐 방 0개 = r 은 그대로 둠 (빈 r 을 쓰면 격자 전체가 지워짐 — 12/6 사고)
     // 다시 넣기: 저장 = 합치기(merge)라 지난 put 의 방 번호가 남음 → asg 를 먼저 비우고 새로 씀 (한 묶음)
     const pre = redo ? [{ op: 'merge', path: 'jbr/' + A.date, data: { asg: null } }] : [];
     if (S.batch) await S.batch(pre.concat([{ op: 'merge', path: 'jbr/' + A.date, data }, { op: 'add', path: 'jbr/' + A.date + '/log', data: log }]));

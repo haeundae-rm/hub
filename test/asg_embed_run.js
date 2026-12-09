@@ -160,6 +160,32 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
     ok(d1.r[hk][1] === who1 && !(hk in d1.asg.put) && d1.asg.runs === 2, '다시 넣어도 ' + hk + ' = 고친 분 그대로 · put 에서 빠짐 · 2번째');
     ok(!d1.asg.sentAt && /다시 넣었어요/.test(await f2.locator('#asp').innerText()), '다시 넣기 = 아직 안 보냄 · 「🔁 다시 넣었어요」');
     await p.click('#asgx [data-asgx]'); await sleep(300); }
+  console.log('③-2 (12/6 사고) 바뀐 방 0개로 다시 넣기 → 격자 그대로 · 지워져도 ⏪ 「이 전으로」로 통째 복구');
+  { const before = await doc(p, 'jbr/' + T1), nB = Object.keys(before.r).length, namedB = Object.keys(before.r).filter(k => before.r[k][1]).length;
+    await p.click('#tabs [data-asgo="asg"]'); const f3 = p.frameLocator('#asgx iframe');
+    await f3.locator('#asp [data-as="date"][data-v="' + T1 + '"]').click({ timeout: 10000 }); await f3.locator('#asp [data-as="app"]').click(); await sleep(700);
+    await f3.locator('#asp [data-as="run"]').click(); await f3.locator('#asp [data-as="send"]').waitFor({ timeout: 120000 });
+    // 같은 결과 → 바뀐 방 0개. 두 번 빠르게 눌러도 (12/6 같은 초에 2번) 한 번만
+    await f3.locator('#asp [data-as="send"]').evaluate(b => { b.click(); b.click(); }); await sleep(1500);
+    const after = await doc(p, 'jbr/' + T1), L = await p.evaluate(T1 => Object.keys(window.__seed).filter(k => k.startsWith('jbr/' + T1 + '/log/')).map(k => window.__seed[k]), T1);
+    // 시험 시계가 10:00 에 멈춰 있어 기록 시각이 다 같음 → 쓴 순서대로 1분씩 벌림 (되돌리기는 시각으로 찾음)
+    await p.evaluate(T1 => { let i = 0; Object.keys(window.__seed).filter(k => k.startsWith('jbr/' + T1 + '/log/')).forEach(k => { window.__seed[k].at = Date.now() - 3600e3 + (i++) * 60000; }); }, T1);
+    const L2 = await p.evaluate(T1 => Object.keys(window.__seed).filter(k => k.startsWith('jbr/' + T1 + '/log/')).map(k => window.__seed[k]), T1); L.length = 0; L.push(...L2);
+    const re = L.filter(x => x.k === 'reassign'), last = re.slice().sort((a, b) => a.at - b.at).pop(); console.log('   기록: ' + L.map(x => x.k + '(' + (x.n || 0) + ')').join(' '));
+    ok(Object.keys(after.r).length === nB && Object.keys(after.r).filter(k => after.r[k][1]).length === namedB, '바뀐 방 ' + (last ? last.n : '?') + '개로 다시 넣어도 격자 그대로 (방 ' + Object.keys(after.r).length + '/' + nB + ' · 이름 ' + namedB + '실)');
+    ok(re.length === 1 + 1 && last && last.snap && Object.keys(last.snap).length === nB, '두 번 눌러도 다시 넣기 기록 1건 더 · 기록에 직전 격자 전체(' + (last && last.snap ? Object.keys(last.snap).length : 0) + '실) [다시 넣기 ' + re.length + '건]');
+    await p.click('#asgx [data-asgx]'); await sleep(300);
+    // 옛 사고처럼 r 이 통째로 비었다고 치고 → 📜 변경 기록에서 그 「다시 넣기」 줄 ⏪
+    await p.evaluate(async T1 => { const S = await import('../../rm/app/store.js'); await S.merge('jbr/' + T1, { r: {} }); }, T1);
+    ok(Object.keys((await doc(p, 'jbr/' + T1)).r).length === 0, '(시험) 격자 전체가 지워진 상태 만듦');
+    await p.evaluate(() => { sessionStorage.setItem('__seedKeep', JSON.stringify(window.__seed)); }); await p.reload(); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(300); await p.locator('#days button', { hasText: (+T1.slice(8)) + '일' }).first().click().catch(() => {}); await sleep(300);
+    await p.evaluate(d => window.JBR.sv.showLog(d), T1); await p.waitForSelector('[data-jrw="' + last.at + '"]', { timeout: 5000 });
+    await p.screenshot({ path: SHOT + '/wipe_1_기록_다시넣기단추_' + (process.env.W || 1500) + '.png' });
+    await p.click('[data-jrw="' + last.at + '"]'); await sleep(1200);
+    const back = await doc(p, 'jbr/' + T1); if (!Object.keys(back.r).length) console.log('   (기록 창) ' + (await p.innerText('#jlogm').catch(() => '')).slice(0, 600) + ' | ' + (await p.innerText('body')).slice(-300));
+    ok(Object.keys(back.r).length === nB && ROOMS.every(k => JSON.stringify(back.r[k]) === JSON.stringify(before.r[k])), '⏪ 이 전으로 → 방 ' + Object.keys(back.r).length + '실 모두 그 전 그대로 (상태 · 이름 · 메모)');
+    await p.evaluate(() => { const m = document.getElementById('jlogm'); if (m) m.remove(); }); await sleep(200);
+    await p.screenshot({ path: SHOT + '/wipe_2_복구뒤_' + (process.env.W || 1500) + '.png' }); }
   console.log('④ 그냥 닫기(✕) → 자동으로 정비보고서로');
   await p.click('#tabs [data-asgo="asg"]'); await p.frameLocator('#asgx iframe').locator('#asp [data-as="close"]').click({ timeout: 10000 }); await sleep(600);
   ok(await p.locator('#asgx').count() === 0, '자동 배정 ✕ → 겹창도 닫힘');

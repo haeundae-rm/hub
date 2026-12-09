@@ -16,7 +16,8 @@ const noNest = (v, inArr) => { if (Array.isArray(v)) { if (inArr) throw Object.a
 const val0 = v => (v === SERVER_TIME ? Date.now() : v instanceof Date ? v.getTime() : Array.isArray(v) ? v.map(val0) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val0(x)])) : v);
 const val = v => { noNest(v, false); return val0(v); };
 // Firestore merge 처럼 안쪽 칸(map)까지 합침 (배열은 통째로 바꿈)
-const deep = (a, b) => { const o = isObj(a) ? Object.assign({}, a) : {}; Object.keys(b).forEach(k => { o[k] = isObj(b[k]) && isObj(o[k]) ? deep(o[k], b[k]) : b[k]; }); return o; };
+//   단 빈 map {} 은 진짜 Firestore 처럼 그 칸을 통째로 빈 것으로 바꿈 (12/6 사고: r: {} 를 합치기로 써서 격자 전체가 지워짐)
+const deep = (a, b) => { const o = isObj(a) ? Object.assign({}, a) : {}; Object.keys(b).forEach(k => { o[k] = isObj(b[k]) && isObj(o[k]) && Object.keys(b[k]).length ? deep(o[k], b[k]) : b[k]; }); return o; };
 export function onUser(cb) { cbs.push(cb); setTimeout(() => cb(user), 0); return () => {}; }
 export async function signInEmail(e, pw) { if (pw !== 'pw') throw Object.assign(new Error('x'), { code: 'auth/wrong-password' }); user = { uid: e.includes('+hk') ? 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' : e.includes('+insp') ? '4sVIUKcXtYg28Lm7Qw41UqI6hRX2' : e.includes('sub') ? 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' : 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: e }; sessionStorage.setItem('fu', JSON.stringify(user)); cbs.forEach(c => c(user)); }
 export async function signOut() { user = null; sessionStorage.removeItem('fu'); cbs.forEach(c => c(null)); }
