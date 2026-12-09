@@ -6,7 +6,7 @@
 // 규칙(v15): 하우스키퍼는 확인이 하나라도 붙기 전까지만 고침. 확인은 자기 이름 칸만. 파트장 계정은 읽기 + 파트장 확인만
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.12.09-4';
+const VER = '2026.12.09-5';
 // 하우스키퍼 공용 계정 UID — 계정을 만든 뒤 채움 (비어 있으면 이메일로 알아봄)
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const ROLES = [
