@@ -243,6 +243,10 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
   <div class="attflags" id="attFlags" hidden></div>
   <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
 </section>
+<section class="view" id="v-inv">
+  <p class="muted" id="invHelp"></p>
+  <iframe id="invFrame" title="사우나 재고조사 결산" style="width:100%;min-height:600px;border:0;display:block"></iframe>
+</section>
 
 <section class="view" id="v-flag">
   <p class="muted">원본 PDF 숫자가 계산과 맞지 않아 원본 숫자를 그대로 둔 칸입니다. 월 마감 이월을 하면 모두 계산식으로 바뀝니다.</p>
@@ -324,8 +328,24 @@ function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === cur}">${t}${k === 'flag' && book.flags.length ? `<span class="badge">${book.flags.length}</span>` : ''}</button>`).join('');
 }
 /* ---------- 첫 화면 메뉴: 수불서 · 첨부 서류 5가지 ---------- */
-const MENU_SAUNA = [['sso', '🧴', '소모품', '사우나 소모품 세부결산'], ['sst', '📦', '저장품', '저장품 · 사우나 타올 관리']];
+const MENU_SAUNA = [['sso', '🧴', '소모품', '사우나 소모품 세부결산'], ['sst', '📦', '저장품', '저장품 · 사우나 타올 관리'], ['settle', '📊', '사우나 결산', '재고조사 → 출고 자동 계산'], ['sbuy', '🛒', '사우나 구매신청서', 'A4 인쇄 · PDF · 엑셀']];
 const SAUNA_IDS = MENU_SAUNA.map(m => m[0]);
+/* ---------- 📊 사우나 결산 · 🛒 사우나 구매신청서 — 재고조사 앱(haeundae-rm.github.io/inventory)에서 옮겨 옴 (2026-12-10)
+   재고조사 앱의 화면을 그대로 끼워 넣음 (?embed=settle|buy). 같은 주소(github.io)·같은 로그인이라 따로 로그인 안 함. 자료는 재고조사 앱 그대로 (inv_rounds · inv_counts · inv_buy) */
+const INV = { settle: ['settle', '조사한 사우나 재고로 당월출고를 자동 계산해요. 회차(월)는 위에서 고르고, 엑셀은 세부결산 양식으로 받아요.'], sbuy: ['buy', '현재 재고는 이번 재고조사 숫자가 자동으로 들어가요. 구매수량을 적고, 물건이 들어오면 ‘입고 완료’ → 다음 달 결산의 당월입고로 들어가요.'] };
+function invOpen(k) {
+  area = k; pickPlace('sauna'); renderMenu(); updMonth();
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  $('#v-inv').classList.add('on'); $('#invHelp').textContent = INV[k][1];
+  const f = $('#invFrame'), src = '../../inventory/?embed=' + INV[k][0];
+  if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; f.style.height = '600px'; }
+  if (location.hash.slice(1) !== 'inv-' + k) history.replaceState(null, '', '#inv-' + k);
+}
+// 끼운 화면이 자기 높이를 알려 줌 → 안쪽 스크롤 없이 페이지 하나로
+addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || typeof e.data.invH !== 'number') return;
+  $('#invFrame').style.height = Math.max(400, Math.ceil(e.data.invH) + 8) + 'px';
+});
 let place = null;
 const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염']];
 let area = 'home', lastTab = 's1';
@@ -345,6 +365,7 @@ function go(k) {
   }
   if (k === 'subul') { show(lastTab); return; }
   if (ATT_DOCS.some(d => d[0] === k)) { show('att-' + k); return; }
+  if (INV[k]) { invOpen(k); return; }
   show(k);
 }
 $('#menu').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) go(b.dataset.m); });
@@ -1058,7 +1079,7 @@ async function start() {
   await load();
   S.compute(book);
   const ok = h => TABS.some(t => t[0] === h) || h === 'att' || /^att-(amen|buy|water|tvfr|linen|sso|sst)$/.test(h);
-  const route = h => { if (ok(h)) show(h); else if (h === 'room') go('home'); else if (h === 'sauna') goPlace('sauna'); else goPlace(null); };
+  const route = h => { if (/^inv-(settle|sbuy)$/.test(h)) invOpen(h.slice(4)); else if (ok(h)) show(h); else if (h === 'room') go('home'); else if (h === 'sauna') goPlace('sauna'); else goPlace(null); };
   updMonth();
   route(decodeURIComponent(location.hash.slice(1)));
   addEventListener('hashchange', () => route(decodeURIComponent(location.hash.slice(1))));
