@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>객실 수불서</title>
+<title>객실/사우나 수불서</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b3b66">
 <link rel="manifest" href="manifest.json">
@@ -15,72 +15,66 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-/* 객실 수불서 (2026-12-09) — claude.ai 시제품에서 옮김 (hub/subul/, 소장 · 부소장 전용, Firestore subul/*, 규칙 v41 isBoss)
-   VOICE: 사무실 마감 장부 — 차분하고 정확하게, 숫자가 주인공
-   IDEA: 엑셀 장부를 그대로 옮긴 종이 시트 + 그 위에 붙인 작업 도구 띠
-   PICTURE: 첫 화면 = 원본과 같은 색·병합의 수불 시트 자체
-   COLOUR/TYPE: 흰 종이, 프러시안 블루 작업 띠, 카민 경고 / Noto Sans KR, 숫자 tabular
-   LAYOUT: 상단 작업 띠 → 탭 → 시트(가로 스크롤) */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--sub:light-dark(#5a6270,#9aa3b2);--line:light-dark(#d9dde3,#2a2f38);--band:#0b3b66;--acc:light-dark(#0b4f8a,#6fb0ff);--warn:light-dark(#c1121f,#ff6b74);--ok:light-dark(#1d7a46,#5fd39a);--card:light-dark(#f6f7f9,#171b22)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 객실/사우나 수불서 (2026-12-09) — claude.ai 시제품에서 옮김 (hub/subul/, 소장 · 부소장 전용, Firestore subul/*, 규칙 v41 isBoss)
+   허브 앱 모양 그대로: 남색 윗막대(‹ 허브로) · 객실팀 HOUSEKEEPING 머리 · 가운데 큰 제목 · 파란 버튼 · 둥근 탭
+   숫자 표는 원본 엑셀과 같은 색 · 굵기 · 칸 병합 */
+:root{color-scheme:only light;--bg:#fff;--ink:#0F2A5C;--sub:#5b6b85;--line:#d5e2f3;--band:#0F2A5C;--acc:#1F5FD0;--warn:#d62839;--ok:#1d7a46;--card:#eaf2fd;--soft:#eaf2fd}
+:root,:root[data-theme]{color-scheme:only light}html,body{background:#fff!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit}
-.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer;white-space:nowrap}
-.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn:disabled{opacity:.45;cursor:default}
 .num{font-variant-numeric:tabular-nums}.muted{color:var(--sub);font-size:14px}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{background:var(--band);color:#fff;padding:14px max(4vw,16px)}
-.top .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;max-width:1400px;margin:0 auto}
-.top h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:900;letter-spacing:-.5px}
-.top .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:#cfe0f2}
-.chip{background:#fff;color:var(--band);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
-.top .acts{display:flex;gap:8px;flex-wrap:wrap}
-.top .btn{background:transparent;color:#fff;border-color:#5f86ad}.top .btn.pri{background:#fff;color:var(--band);border-color:#fff}
-.banner{display:none;background:#fff3cd;color:#5c4400;padding:8px max(4vw,16px);font-size:14px}
-.banner.on{display:block}
-@media(max-width:600px){.top{padding:10px 12px}.top h1{font-size:22px}.top .meta{font-size:12px;gap:6px}.chip{font-size:12px;padding:2px 9px}
-.top .acts{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.top .btn{padding:0 6px;font-size:14px;min-height:40px}}
+.top{position:sticky;top:0;z-index:30;background:#0F2A5C;color:#fff;padding:10px max(3vw,14px);display:flex;align-items:center;gap:12px}
+.top a.back{color:#fff;text-decoration:none;font-size:26px;line-height:1;padding:0 4px}
+.top h1{margin:0;font-size:17px;font-weight:800;flex:1}.top h1 small{display:block;font-size:12px;font-weight:500;opacity:.75}
+.top button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:10px;min-height:36px;padding:0 12px;font-weight:500;cursor:pointer}
+.banner{display:none;background:#fff3b0;color:#5a4a10;padding:8px max(3vw,14px);font-size:14px;font-weight:700}.banner.on{display:block}
 </style>
-<header class="top">
-  <div class="row">
-    <div>
-      <h1>객실 수불서</h1>
-      <div class="meta"><span class="chip" id="month">불러오는 중</span><span id="save">저장 대기</span><span id="who"></span></div>
-    </div>
-    <div class="acts">
-      <button class="btn" id="undo" disabled>되돌리기</button>
-      <button class="btn" id="logout" hidden>나가기</button>
-      <button class="btn" id="dl">엑셀 받기</button>
-      <button class="btn pri" id="roll">월 마감 이월</button>
-    </div>
-  </div>
-</header>
+<header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
 
 <style>
-.tabs{display:flex;gap:4px;padding:8px max(4vw,16px) 0;border-bottom:1px solid var(--line);max-width:100%}
-.tabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--sub);font-weight:700;cursor:pointer;white-space:nowrap}
-.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.tabs{display:flex;gap:4px;padding:4px;margin:0 0 14px;background:var(--soft);border-radius:999px;max-width:100%}
+.tabs button{flex:none;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--sub);font-weight:700;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);background:#fff;box-shadow:0 1px 4px rgba(16,35,63,.16)}
 .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--warn);color:#fff;font-size:12px;line-height:20px}
-main{padding:16px max(4vw,16px) 60px;max-width:1400px;margin:0 auto}
-@media(max-width:600px){main{padding:12px 10px 80px}.tabs{padding:4px 6px 0}.tabs button{padding:0 10px;font-size:14px}h2{font-size:18px}}
+.wrap{max-width:1400px;margin:0 auto;padding:clamp(18px,3vw,30px) max(3vw,14px) 60px}
+main{padding:0}
+@media(max-width:600px){.wrap{padding:14px 10px 80px}.tabs button{padding:0 12px;font-size:14px}h2{font-size:18px}}
 .view{display:none}.view.on{display:block}
 </style>
 <style>
-.login{max-width:420px;margin:40px auto;padding:0 16px}.login h2{margin:0 0 12px}
-.login .seg{margin:0 0 12px}.login input{display:block;width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--bg);color:var(--ink);margin-bottom:12px}
-.login .err{color:var(--warn);font-weight:700;margin:0 0 10px}
+.login{max-width:440px;margin:40px auto;padding:20px;background:#fff;border-radius:16px;border:1px solid #d5e2f3;box-shadow:0 2px 10px #0f2a5c0f}.login h3{margin:0 0 12px}
+.login .lseg{display:flex;gap:6px;margin-bottom:10px}.login .lseg button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-weight:700;cursor:pointer}.login .lseg button.on{background:var(--acc);color:#fff}
+.login input{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:10px;font-size:16px;background:#fff;color:var(--ink)}
+.login .err{color:var(--warn);font-weight:700;margin:0 0 8px}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.hd b{font-size:22px;font-weight:900}.hd small{font-size:13px;color:var(--sub);margin-left:6px;font-weight:500}.hd .r{font-size:13px;color:var(--sub)}
+.ttl{text-align:center;margin:22px 0 4px}.ttl h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.1;font-weight:900}.ttl p{margin:6px 0 0;color:var(--sub);font-size:14px}
+.ttl .per{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:#fdecef;color:var(--warn);font-weight:700;font-size:15px}
+.place{display:flex;justify-content:center;margin:14px 0 6px}.place .seg button{min-width:96px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0 16px}.bar .st{font-size:13px;color:var(--sub);width:100%;text-align:center}
+.empty2{text-align:center;padding:44px 20px;color:var(--sub)}.empty2 b{display:block;font-size:20px;color:var(--ink);margin-bottom:6px}
+@media(max-width:600px){.bar{display:grid;grid-template-columns:repeat(3,1fr)}.bar .btn{padding:0 6px;font-size:14px}}
 </style>
 <section class="login" id="loginBox" hidden></section>
-<div id="appBox" hidden>
+<div class="wrap" id="appBox" hidden>
+<header class="hd"><div><b>객실팀</b><small>HOUSEKEEPING</small></div><div class="r">수불 마감 | <span id="today"></span></div></header>
+<div class="ttl"><h1>객실/사우나 수불서</h1><p>월 마감 입출고 · 검수 · 엑셀</p><span class="per" id="month">불러오는 중</span></div>
+<div class="place"><span class="seg" role="group" aria-label="수불서 고르기"><button id="pRoom" aria-pressed="true">객실</button><button id="pSauna" aria-pressed="false">사우나</button></span></div>
+<div class="bar"><button class="btn" id="undo" disabled>되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><span id="who"></span> · <span id="save">저장 대기</span></div></div>
+<div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
+<div id="roomBox">
 <nav class="tabs scroll" id="tabs" role="tablist"></nav>
 
 <main>
@@ -191,6 +185,7 @@ table.sh td.gap{border:0;height:10px}
   <div class="scroll"><table class="checks" id="flags"></table></div>
 </section>
 </main>
+</div>
 </div>
 
 <style>
@@ -607,7 +602,7 @@ const login = { who: 1, err: '', busy: false };
 const roleOf = u => (!u || u.anon) ? null : ROLES.filter(r => r.uid === u.uid || r.email === u.email)[0] || null;
 function drawLogin() {
   $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#logout').hidden = true;
-  $('#loginBox').innerHTML = '<h2>로그인</h2><div class="seg" role="group" aria-label="계정">' + ROLES.map((r, i) => `<button data-who="${i}" aria-pressed="${login.who === i}">${r.label}</button>`).join('') + '</div>' +
+  $('#loginBox').innerHTML = '<h3>객실/사우나 수불서 로그인</h3><div class="lseg" role="group" aria-label="계정">' + ROLES.map((r, i) => `<button data-who="${i}" class="${login.who === i ? 'on' : ''}" aria-pressed="${login.who === i}">${r.label}</button>`).join('') + '</div>' +
     '<input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">' + (login.err ? `<p class="err">${esc(login.err)}</p>` : '') +
     `<button class="btn pri" id="doLogin" style="width:100%" ${login.busy ? 'disabled' : ''}>${login.busy ? '확인 중…' : '들어가기'}</button>` +
     '<p class="muted" style="margin-top:10px">허브(객실 통합 관리)와 같은 비밀번호예요. 소장 · 부소장만 들어올 수 있어요. 이 기기에서 한 번 들어가면 다음부터는 바로 열려요.</p>';
@@ -622,6 +617,9 @@ async function doLogin() {
 }
 $('#logout').onclick = async () => { await flushNow(); await DB.signOut(); location.reload(); };
 addEventListener('beforeunload', e => { if (dirty.size || saving) { e.preventDefault(); e.returnValue = ''; } });
+const pickPlace = k => { $('#pRoom').setAttribute('aria-pressed', k === 'room'); $('#pSauna').setAttribute('aria-pressed', k === 'sauna'); $('#roomBox').hidden = k !== 'room'; $('#saunaBox').hidden = k !== 'sauna'; ['undo', 'dl', 'roll'].forEach(id => $('#' + id).hidden = k !== 'room'); };
+$('#pRoom').onclick = () => pickPlace('room'); $('#pSauna').onclick = () => pickPlace('sauna');
+{ const d = new Date(); $('#today').textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})`; }
 let started = false;
 async function start() {
   if (started) return; started = true;

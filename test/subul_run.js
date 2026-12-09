@@ -47,6 +47,10 @@ async function page(browser, opt = {}) {
   const totalText = async () => p.locator('#sheetwrap tr', { hasText: '소모품TOTAL' }).innerText();
   ok((await totalText()).includes('33,582,852'), '소모품 TOTAL 당월재고 33,582,852');
 
+  ok((await p.textContent('.top h1')).includes('객실/사우나 수불서') && (await p.textContent('.ttl h1')) === '객실/사우나 수불서', '허브 모양 머리 · 이름 「객실/사우나 수불서」');
+  await p.click('#pSauna'); ok(await p.locator('#saunaBox').isVisible() && await p.locator('#roomBox').isHidden(), '사우나 고르면 준비 중 안내');
+  await p.click('#pRoom'); ok(await p.locator('#roomBox').isVisible(), '객실로 돌아옴');
+  await p.screenshot({ path: '/tmp/subul_desktop.png' });
   console.log('2) 입고 입력 → 금액 · TOTAL 다시 계산 · 저장');
   const cell = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="2"]');
   await cell.click(); await p.keyboard.type('10'); await p.keyboard.press('Enter');
