@@ -37,10 +37,10 @@ async function page(browser, opt = {}) {
 
 (async () => {
   const browser = await chromium.launch();
-  console.log('1) 부소장 로그인 → 처음 자료(10월 마감)');
+  console.log('1) 부소장 로그인 → 처음 자료(11월 마감)');
   let { p, errs } = await page(browser);
   await p.waitForSelector('#sheetwrap tr[data-id]', { timeout: 15000 });
-  ok((await p.textContent('#month')).includes('10월 마감본'), '달 표시: ' + await p.textContent('#month'));
+  ok((await p.textContent('#month')).includes('11월 마감본'), '달 표시: ' + await p.textContent('#month'));
   ok(await p.locator('#sheetwrap tr[data-id]').count() > 100, '소모품 표 줄 ' + await p.locator('#sheetwrap tr[data-id]').count());
   const tot = async () => p.evaluate(() => { const S = window.Subul; return null; });
   // 소모품 TOTAL 행
@@ -59,7 +59,7 @@ async function page(browser, opt = {}) {
   const db = await p.evaluate(() => Object.keys(window.__DB));
   ok(db.includes('subul/s1') && db.includes('subul/meta'), '저장: ' + db.join(', '));
   const meta = await p.evaluate(() => window.__DB['subul/meta']);
-  ok(meta && meta.month === '2026-10' && meta.by === '부소장' && Object.keys(meta).every(k => ['month', 'open', 'nextId', 'erp', 'log', 'flags', 'by', 'at'].includes(k)), 'meta 칸이 규칙 목록 안 (v41)');
+  ok(meta && meta.month === '2026-11' && meta.by === '부소장' && Object.keys(meta).every(k => ['month', 'open', 'nextId', 'erp', 'log', 'flags', 'by', 'at'].includes(k)), 'meta 칸이 규칙 목록 안 (v41)');
   const s1 = await p.evaluate(() => window.__DB['subul/s1']);
   ok(s1 && typeof s1.json === 'string' && s1.json.length < 1000000 && Object.keys(s1).every(k => ['json', 'by', 'at'].includes(k)), '시트 문서 칸 · 크기 규칙 안');
 
@@ -95,12 +95,12 @@ async function page(browser, opt = {}) {
   if (fs.existsSync(EXCELJS)) {
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('#dl')]);
     const f = '/tmp/subul_test.xlsx'; await dl.saveAs(f);
-    ok(/^(2026년 10월 객실 수불마감서\.xlsx|download)$/.test(dl.suggestedFilename()) && fs.statSync(f).size > 50000, '파일 ' + fs.statSync(f).size + 'B (Playwright 는 한글 blob 이름을 download 로 보여 줌 — 실제 크롬은 2026년 10월 객실 수불마감서.xlsx)');
+    ok(/^(2026년 11월 객실 수불마감서\.xlsx|download)$/.test(dl.suggestedFilename()) && fs.statSync(f).size > 50000, '파일 ' + fs.statSync(f).size + 'B (Playwright 는 한글 blob 이름을 download 로 보여 줌 — 실제 크롬은 2026년 11월 객실 수불마감서.xlsx)');
   } else console.log('  (ExcelJS 없음 — 건너뜀)');
 
   console.log('6) 월 마감 이월');
   await p.click('#roll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(1600);
-  ok((await p.textContent('#month')).includes('11월 작성 중'), '달: ' + await p.textContent('#month'));
+  ok((await p.textContent('#month')).includes('12월 작성 중'), '달: ' + await p.textContent('#month'));
   await p.click('#tabs button[data-k="s1"]');
   const tr = await p.locator('#sheetwrap tr', { hasText: '소모품TOTAL' }).innerText();
   ok(tr.includes('33,584,852'), '전월이월 = 지난달 당월재고');
