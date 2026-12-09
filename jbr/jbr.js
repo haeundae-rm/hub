@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.09-1';
+const VER = '2026.12.09-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -82,7 +82,8 @@ export function toP(list, sched) {
       r: rooms.map(r => { const x = d.r[r]; return x ? [x[0] || '', x[1] || '', x[2] || '', x[3] || '', x[4] ? '1' : '', x[5] ? 1 : 0] : null; }),
       cards: (d.cards || []).map(c => [c.n, c.u, c.in ? 1 : 0, undefined, c.h == null || c.h === '' ? (hkU(sched, d.date)[c.n] != null ? hkU(sched, d.date)[c.n] : null) : c.h]),   // [4] 인계 유닛: 자동 배정 넣기 때 저장한 값 → 없으면 그날 HK 전파(룸메이드 스케줄) 유닛 (11/28 박순자 9 사례 — 엑셀 카드 칸보다 HK 인계가 기준)
       groups: (d.groups || []).map(g => [g.name, g.time, String(g.rooms || '').split(',').filter(Boolean)]),
-      xl: d.xl || {}, at: d.at || 0, file: d.file || '', src: d.src || '', asg: d.asg || null
+      xl: d.xl || {}, at: d.at || 0, file: d.file || '', src: d.src || '', asg: d.asg || null,
+      cin: d.cin || {}   // 12/9 정비 들어감 표시 {이름: 'HH:MM' | ''} — 카드 배열과 따로 (배정 · 노쇼가 카드를 다시 써도 안 지워짐)
     };
     if (d.roster && d.roster.length) M.roster = d.roster;
   }
@@ -288,6 +289,11 @@ const SV = {
     const r = {}; Object.keys(ch).forEach(k => { r[k] = clip(ch[k].a); ch[k] = { b: clip(ch[k].b), a: r[k] }; });
     save(ds, 'merge', { date: ds, r, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'room', n: Object.keys(ch).length, ch });
   },
+  // 🟢 정비 들어감 (12/9 소장님 · 옛 엑셀 카드 「IN」): 메이드 카드 오른쪽 위 점을 누르면 켜고 끄기. 값 = 켠 시각 'HH:MM', 끄면 ''
+  cin(ds, n, on) {
+    const t = on ? hm(Date.now()) : '';
+    save(ds, 'merge', { date: ds, cin: { [n]: t }, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'cin', who: n, on: !!on });
+  },
   groups(ds, gs) {
     const g = gs.map(x => ({ name: x.name || '', time: x.time || '', rooms: (x.rooms || []).join(',') }));
     save(ds, 'merge', { date: ds, groups: g, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'groups', g });
@@ -342,7 +348,7 @@ const SV = {
       const fmt = c => Object.keys(c).sort().map(k => { const b = c[k].b || [], a = c[k].a || [];
         const d = FLD.map((f, i) => (String(b[i] || '') === String(a[i] || '') ? '' : i >= 4 ? f + (a[i] ? ' ✓' : ' 풀림') : f + ' 「' + esc(b[i] || '') + '」→「' + esc(a[i] || '') + '」')).filter(Boolean);
         return '<b>' + k + '</b> ' + d.join(', '); }).join('<br>');
-      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : '') + fmt(x.ch || {}) : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'reassign' ? '🔁 자동 배정 다시 넣음 · 바뀐 방 ' + (x.n || 0) + '실' + (x.snap ? ' <small style="color:#6B7A90">(⏪ = 넣기 직전 격자 통째로)</small>' : '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
+      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : '') + fmt(x.ch || {}) : x.k === 'cin' ? (x.on ? '● 정비 들어감 ' : '○ 들어감 표시 끔 ') + esc(x.who || '') : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'reassign' ? '🔁 자동 배정 다시 넣음 · 바뀐 방 ' + (x.n || 0) + '실' + (x.snap ? ' <small style="color:#6B7A90">(⏪ = 넣기 직전 격자 통째로)</small>' : '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
       const rw = !!(docOf(ds) && docOf(ds).src === 'app' && role);   // 하우스키퍼도 (현장에서 바로 되돌리게 · 확인 창 있음)
       const t = x => { const d = seoul(Number(x.at || 0)); return hm(x.at) + ':' + ('0' + d.getUTCSeconds()).slice(-2); };
       box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td><td style="padding:5px 4px;vertical-align:top;white-space:nowrap">' + (((x.ch && Object.keys(x.ch).length) || x.snap) && rw ? '<button data-jrw="' + Number(x.at) + '" title="이 기록 바로 전 상태로 되돌리기">⏪ 이 전으로</button>' : '') + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');

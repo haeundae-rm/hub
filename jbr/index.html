@@ -86,7 +86,13 @@ main{padding:10px max(2vw,12px) 40px}
 .card .u{font:700 13px Inter,sans-serif;color:var(--navy)}
 .card.off{background:#7F8A96;color:#fff;border-color:#7F8A96}.card.off .u{color:#fff}
 .card.quit{background:var(--bad);color:#fff;border-color:var(--bad)}
-.card.in{background:#E3F6EA;border-color:#9ED4B4}
+/* 🟢 12/9 정비 들어감 (옛 엑셀 「IN」): 카드 오른쪽 위 작은 점 — 평소 옅은 빈 원, 누르면 초록 점 + 카드 왼쪽 초록 띠. 누르는 자리는 점보다 넓게 (휴대폰) */
+.card.cfl{position:relative}.card.cfl .flr{padding-right:12px}
+.card .cin{position:absolute;top:0;right:0;width:24px;height:22px;cursor:pointer}
+.card .cin::after{content:'';position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;border:1.5px solid #CDD3DA;background:#fff;transition:all .15s}
+.card .cin:hover::after{border-color:#1E9E5A}
+.card.in .cin::after{background:#1E9E5A;border-color:#1E9E5A;box-shadow:0 0 0 3px #1E9E5A26}
+.card.in{box-shadow:inset 3px 0 0 #1E9E5A}
 .card.focus{outline:3px solid var(--org)}
 .card.pre{border-style:dashed;background:#F7F8FA;color:#4B5563}.card.pre .u{color:#6B7280}.card.presum{border:1px solid #CBD5E1;background:#EEF2F7;color:#334155;font-size:12.5px}.card.presum b{color:var(--ink)}.card.presum .gup{color:#1C4E80}.card.presum .gdn{color:var(--bad)}.card.presum .gok{color:#1E7F4D}   /* 📣 HK 전파 출근 예정 (초안) */
 .card .hd{font:800 11px Inter,sans-serif;border-radius:6px;padding:0 5px;line-height:17px}.card .hd.up{background:#FDE3E5;color:#B3261E}.card .hd.dn{background:#DCEBFB;color:#1E5FA8}
@@ -94,7 +100,7 @@ main{padding:10px max(2vw,12px) 40px}
 .cards .card.cfl{flex-direction:column;align-items:stretch;gap:1px;min-width:86px;padding:5px 10px 6px;text-align:left}   /* 🏢 담당층 두 줄 명찰 (11/29 시안 B · 소장님: 엑셀처럼 층이 이름 앞 = 윗줄) */
 .card.cfl .r1{display:flex;gap:6px;align-items:center}.card.cfl .r1 .u{margin-left:auto}
 .card.cfl .flr{font:600 10.5px Inter,'Noto Sans KR',sans-serif;color:#8A93A0;letter-spacing:.4px;border-bottom:1px solid #ECE8DF;padding-bottom:2px;white-space:nowrap}.card.cfl .flr b{color:var(--org);font-weight:800}.card.cfl .flr .no{color:#B4BAC2}.card.cfl .flr .bk{font:800 9px Inter,'Noto Sans KR',sans-serif;color:#1C4E80;background:#EAF1FA;border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}
-.card.off .flr,.card.quit .flr{color:#F3F4F6;border-color:#ffffff55}.card.off .flr b,.card.quit .flr b{color:#FFD7B0}.card.off .flr .no,.card.quit .flr .no{color:#E5E7EB}.card.in .flr{border-color:#BFE3CC}
+.card.off .flr,.card.quit .flr{color:#F3F4F6;border-color:#ffffff55}.card.off .flr b,.card.quit .flr b{color:#FFD7B0}.card.off .flr .no,.card.quit .flr .no{color:#E5E7EB}
 .card.off .hd,.card.quit .hd{display:none}.cards.odiff .card:not(.df){display:none}
 .pvl{flex-basis:100%;font:700 12.5px 'Noto Sans KR',sans-serif;padding:4px 2px 0;color:var(--mute)}.pvl span{margin-right:4px}.pvl .up{color:#B3261E}.pvl .dn{color:#1E5FA8}.pvl .ok{color:#1E7F4D}
 .dsum{border:1px dashed #9AA3B2;background:transparent;border-radius:10px;padding:5px 10px;font-size:12.5px;color:var(--mute);min-height:34px;cursor:pointer}.dsum.on{border-style:solid;border-color:var(--org);color:var(--ink)}.dsum .up{color:#B3261E}.dsum .dn{color:#1E5FA8}
@@ -118,7 +124,6 @@ main{padding:10px max(2vw,12px) 40px}
 .kpp .imp{border:1px dashed #CDB9E6;background:#FBF8FF;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#4B2C7A;margin-bottom:8px}.kpp .imp label{display:inline-block;border:1px solid #7E57C2;background:#fff;border-radius:8px;padding:3px 10px;font-weight:800;cursor:pointer;margin-left:6px}
 .kpp .lnk{border:0;background:none;color:#6B5A86;text-decoration:underline;font:inherit;font-size:11.5px;cursor:pointer;padding:0}
 .ctip{display:inline-block;margin:-6px 0 12px;font-size:13px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--org);border-radius:0;padding:6px 10px}.ctip .up{color:#B3261E}.ctip .dn{color:#1E5FA8}
-.card i{font-style:normal;font-size:11px;background:var(--ok);color:#fff;border-radius:5px;padding:0 4px}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,25vw,400px);gap:12px;align-items:start}
 .left{min-width:0}
 .gridbox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden;user-select:none}
@@ -900,7 +905,7 @@ function dayData(ds) {
   if (!ED[ds]) {
     const d = P.days[ds];
     ED[ds] = { rooms: d.r.map(x => x ? { st: x[0], nm: x[1], m1: x[2], m2: x[3], done: !!x[4], yl: !!x[5] } : null),
-      cards: d.cards.map(c => ({ n: c[0], u: c[1], in: !!c[2], no: c[3], h: c[4] })), groups: d.groups.map(g => ({ name: g[0], time: g[1], rooms: g[2] })), xl: d.xl, edited: false };
+      cards: d.cards.map(c => { const ci = d.cin || {}, has = Object.prototype.hasOwnProperty.call(ci, c[0]); return { n: c[0], u: c[1], in: has ? !!ci[c[0]] : !!c[2], it: has ? ci[c[0]] || '' : '', no: c[3], h: c[4] }; }), groups: d.groups.map(g => ({ name: g[0], time: g[1], rooms: g[2] })), xl: d.xl, edited: false };
   }
   return ED[ds];
 }
@@ -1188,7 +1193,7 @@ function drawGrid() {
   if (d.cards.length) h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
     const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : k.in ? 'in' : '';
     const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n), mp = mProg[k.n];
-    return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em>' + (k.in ? '<i>IN</i>' : '') + '</span>' + (mp && mp.a ? '<span class="mb" title="완료 ' + mp.f + ' / 배정 ' + mp.a + '실"><i style="width:' + Math.round(mp.f / mp.a * 100) + '%"></i></span>' : '') + '</button>';
+    return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em></span>' + (st === 'off' || st === 'quit' ? '' : '<span class="cin" data-cin="' + i + '" role="switch" aria-checked="' + !!k.in + '" title="' + (k.in ? '정비 들어감' + (k.it ? ' ' + k.it : '') + ' — 누르면 끄기' : '누르면 「정비 들어감」 표시') + '"></span>') + (mp && mp.a ? '<span class="mb" title="완료 ' + mp.f + ' / 배정 ' + mp.a + '실"><i style="width:' + Math.round(mp.f / mp.a * 100) + '%"></i></span>' : '') + '</button>';
   }).join('') + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + kpBtn() + arrBtn() + '</div>';
   if (kpOpen) h += kpHtml();
   if (focus) { const k = d.cards.find(x => x.n === focus); if (k) { const ho = handOf(k), u = c.per[k.n] || 0, fl = [...new Set(d.rooms.map((x, i) => x && x.nm && people(P.rooms[i], x).includes(k.n) ? Math.floor(+P.rooms[i] / 100) : 0).filter(Boolean))].sort((a, b) => b - a);
@@ -1908,7 +1913,7 @@ window.addEventListener('resize', () => document.documentElement.style.setProper
 
 // ---------- 이벤트
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button,[data-i],[data-gk],[data-impgo]'); if (!t) return;   // 11/30: 단체 줄(div)은 button 이 아니라 눌러도 안 열렸음
+  const t = e.target.closest('[data-cin],button,[data-i],[data-gk],[data-impgo]'); if (!t) return;   // 11/30: 단체 줄(div)은 button 이 아니라 눌러도 안 열렸음
   if (t.dataset.cp) { const k = t.dataset.cp; if (!CP) return;
     if (k === 'eng') Object.keys(CP.quota).forEach(ty => { for (const r of CP.order[ty] || []) { if (cpLeft(ty) <= 0) break; CP.sel.add(String(r)); } });
     if (k === 'clr') CP.sel.clear();
@@ -1985,6 +1990,10 @@ document.addEventListener('click', async e => {
   if (t.dataset.kpt) { kpKind = t.dataset.kpt; localStorage.setItem('jbr_kpk', kpKind); draw(); return; }
   if (t.dataset.kpw) { kpAll = !kpAll; draw(); return; }
   if (t.dataset.kpn != null) { focus = focus === t.dataset.kpn ? '' : t.dataset.kpn; draw(); return; }
+  if (t.dataset.cin != null) {   // 🟢 12/9 정비 들어감 (옛 엑셀 카드 「IN」) — 카드 오른쪽 위 점. 카드 누르기(그 메이드 방 보기)와 따로
+    const k = R().cards[+t.dataset.cin]; if (!k) return;
+    if (!live(day)) { toast('앱이 원본인 날만 표시할 수 있어요'); return; }
+    k.in = !k.in; k.it = k.in ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16) : ''; window.JBR.sv.cin(day, k.n, k.in); draw(); return; }
   if (t.dataset.card != null) { const k = R().cards[+t.dataset.card]; focus = focus === k.n ? '' : k.n; draw(); return; }
   const idx = [...sel];
   if (t.dataset.ask) { closeAsk(t.dataset.ask === 'yes'); return; }
@@ -2524,7 +2533,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.09-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.09-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2641,8 +2650,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.09-1"></script>
+<script src="kplt.js?v=2026.12.09-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.09-1"></script>
+<script type="module" src="jbr.js?v=2026.12.09-2"></script>
 </body>
 </html>
