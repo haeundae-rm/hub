@@ -173,12 +173,28 @@ const memoOf = r => [r.m1, r.m2].filter(x => x).map(String).join(' ');
 // ❗ 중요 메모 (12/5 소장님): 정비보고서 메모를 「*」로 시작하면 메이드 휴대폰 안내 줄 맨 앞에 「❗내용」 (붉은 굵은 글씨)
 const IMP = /^\s*[*＊]\s*/u;
 const impOf = r => [r.m1, r.m2].flatMap(x => String(x || '').split('\n')).filter(l => IMP.test(l)).map(l => l.replace(IMP, '').replace(/\s*·\s*/gu, ', ').trim()).filter(Boolean);
+// 🏷 주의 내용 (12/9 소장님 「주의라는 칩을 언급한 내용으로」): 정비보고서 단추 메모 → 메이드 휴대폰에 내용 칩
+//   악취(담배) → 「악취 담배」 · 시설(샤워기·비데) → 「시설 샤워기·비데」 · 회수(다리미) → 「회수 다리미」 (전엔 회수는 아무것도 안 떴음)
+//   단추 없이 직접 쓴 주의 글(고장 · 누수 등) → 「주의 에어컨 고장」. 끝난 일(악취해제 · 탈취완료 · 시설작업완료)은 빼고, 「*」 중요 메모 줄은 ❗로 이미 나가니 뺌
+//   꼬리표 「주의」는 그대로 남김 (예전 휴대폰 화면용) — 새 화면은 내용 칩이 있으면 「주의」 칩을 숨김
+const CARE_BTN = /^(악취|시설|회수)\s*(?:\((.*)\)\s*$|(.*)$)/u, CARE_DONE = /^(악취\s*(해제|탈취\s*완료)|시설\s*작업\s*완료)\s*$/u;
+const careOf = r => {
+  const out = [];
+  for (const line of [r.m1, r.m2].flatMap(x => String(x || '').split('\n'))) {
+    if (IMP.test(line)) continue;
+    const l = line.replace(/\s+/gu, ' ').trim(); if (!l || CARE_DONE.test(l)) continue;
+    const m = CARE_BTN.exec(l);
+    if (m) { const body = String(m[2] != null ? m[2] : m[3] || '').split(/\s*[·,]\s*/u).map(t => t.trim()).filter(Boolean).join('·'); out.push(m[1] + (body ? ' ' + body : '')); continue; }
+    if (CAUTION.test(l.replace(DONE_WORDS, ''))) out.push('주의 ' + l.replace(/\s*·\s*/gu, ', ').slice(0, 20));
+  }
+  return [...new Set(out)];
+};
 const setupKind = m => (/(?<!린넨)회수|해제|off/iu.test(m) ? '학단 회수' : /복구|인덕션\s*on/iu.test(m) ? '학단 복구' : '학단');
 const setupItems = m => ITEMS.filter(([, rx]) => rx.test(m)).map(([k]) => k).join('·');
 
 function makeRows(d, day) {
-  const GROUP = {}, GTIME = {}, MEMO = {}, IMPM = {};
-  for (const r of d.rooms) { MEMO[String(r.room)] = memoOf(r); IMPM[String(r.room)] = impOf(r); }
+  const GROUP = {}, GTIME = {}, MEMO = {}, IMPM = {}, CARE = {};
+  for (const r of d.rooms) { MEMO[String(r.room)] = memoOf(r); IMPM[String(r.room)] = impOf(r); CARE[String(r.room)] = careOf(r); }
   for (const g of d.groups) for (const x of g.rooms) { GROUP[x] = g.name; GTIME[x] = g.time || ''; }
   const THEME = new Set(d.themes.map(t => t.room));
   const key0 = t => ORDER.indexOf(t.split(':')[0]);
@@ -216,7 +232,7 @@ function makeRows(d, day) {
     if (!due && (tags.includes('VIP') || THEME.has(room))) due = '14:00';
     if (due) tags.push(due === '14:00' ? '14시까지' : '마감');
     if (SETUP.test(memo)) tags.push(setupKind(memo));
-    if (CAUTION.test(memo.replace(DONE_WORDS, ''))) tags.push('주의');   // 11/28: 악취해제 · 악취탈취완료 · 시설작업완료 = 끝난 일 → 주의 아님
+    if (CAUTION.test(memo.replace(DONE_WORDS, '')) || CARE[room].length) tags.push('주의');   // 12/9: 회수도 (내용 칩은 안내 줄로)   // 11/28: 악취해제 · 악취탈취완료 · 시설작업완료 = 끝난 일 → 주의 아님
     tags = [...new Set(tags)].sort((a, b) => key0(a) - key0(b));
     let shown = memo.replace(TYPE_CODE, '');
     if (tags.includes('학단 회수') || tags.includes('학단 복구')) shown = shown.replace(SETUP_WORDS, ' ');
@@ -225,7 +241,7 @@ function makeRows(d, day) {
     return { tags, due, after, shown };
   }
   function noteFor(tags, due, after, room) {
-    const n = (IMPM[room] || []).map(t => '❗' + t), grp = tags.some(t => t.startsWith('단체'));
+    const n = (IMPM[room] || []).map(t => '❗' + t).concat(CARE[room] || []), grp = tags.some(t => t.startsWith('단체'));
     const hm = t => t.slice(0, 2).replace(/^0+/, '') + '시' + (t.endsWith(':00') ? '' : ' ' + t.slice(3) + '분');
     if (due && after) n.push(hm(after) + '~' + hm(due) + ' 사이 정비');
     else if (due) n.push(due.slice(0, 2).replace(/^0+/, '') + '시' + (due.endsWith(':00') ? '' : ' ' + due.slice(3) + '분') + '까지 우선 정비');
