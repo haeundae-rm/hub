@@ -24,9 +24,12 @@ export function deck(D) {
   const header = (k, title, sub) => (k ? kicker(k) : '') + T(0.5, 0.60, 12.333, 0.55, esc(title), 'font-size:' + P(22) + 'px;font-weight:700;color:' + C.NAVY + ';align-items:center;white-space:nowrap') +
     (sub ? T(0.5, 1.13, 12.333, 0.24, esc(sub), 'font-size:' + P(11) + 'px;color:' + C.MUTE + ';align-items:center') : '');
   const S = [];
-  const add = (h, dark) => S.push({ h, dark });
+  let KEY = '', LAB = '';   // 🔀 페이지 순서 (12/10 소장님): 장마다 이름표(k) · 보이는 이름(lab) — doc.order 대로 다시 늘어놓음
+  const add = (h, dark, k, lab) => S.push({ h, dark, k: k || KEY, lab: lab || LAB });
+  const tag = (k, lab) => { KEY = k; LAB = lab; };
 
   // 1 표지
+  tag('cover', '표지');
   const deco1 = '<i class="ov" style="' + box(8.6, -2.6, 8, 8, 'border-radius:50%;background:rgba(20,92,114,.22)') + '"></i><i class="ov" style="' + box(10.6, 3.6, 5.4, 5.4, 'border-radius:50%;background:rgba(184,137,74,.15)') + '"></i>';
   const brand = T(0.5, 0.75, 9, 0.32, 'UNIES  ·  HANWHA RESORT HAEUNDAE', 'font-size:' + P(13) + 'px;font-weight:700;color:' + C.GOLD + ';letter-spacing:' + P(3) + 'px;align-items:center;white-space:pre');
   add(deco1 + brand +
@@ -40,6 +43,7 @@ export function deck(D) {
 
   // 2 정비 실적
   {
+    tag('perf', '정비 실적');
     const ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null;
     const card = (x, v, l, acc) => '<i class="ov" style="' + box(x, 1.55, 3.95, 1.15, 'border-radius:' + I(0.07) + 'px;background:' + C.TINT + ';border:1px solid ' + C.BORDER + ';box-sizing:border-box') + '"></i>' +
       T(x + 0.12, 1.65, 3.71, 0.59, esc(v), 'font-size:' + P(34) + 'px;font-weight:700;color:' + (acc || C.NAVY) + ';align-items:flex-end;line-height:1') +
@@ -97,6 +101,7 @@ export function deck(D) {
   }
   const cell = (g, plain) => !g ? '' : linesOf(g.items, plain).map(([c, t]) => '<div class="' + c + '"><i>' + { m: '✓', s: '–', d: '◆', p: '–' }[c] + '</i>' + esc(t) + '</div>').join('');
   function cmpSlide(kick, title, heads, parts, plain) {
+    tag('cmp.' + parts.map(x => x[0]).join(''), title);
     const all = []; parts.forEach(([k, lab]) => { const R = rowsOf(k, plain); R.forEach((r, i) => all.push({ k, lab, r, first: i === 0, n: R.length })); });
     if (!all.length) return;
     const colW = [0.50, 0.80, 5.115, 0.80, 5.115];
@@ -110,9 +115,14 @@ export function deck(D) {
   // 사진 장
   // 파트별로 그 파트 표 뒤에 (12/4 PPT 순서: 하우스 표 → 하우스 사진 · 도면 → 룸메이드 표 → 룸메이드 사진 → 미화 · 사우나 표 → 그 사진)
   const partOf = s => /^ROOM/.test(s.kick || '') ? 'rm' : /^FACILITY/.test(s.kick || '') ? 'fac' : 'hk';
-  const photos = part => (doc.photos || []).filter(s => (s.items || []).length && partOf(s) === part).forEach(s => {
-    const has = !!(s.title || '').trim(), cap = s.items.some(p => p.cap);
-    const y0 = has ? 1.35 : 0.3, H = (has ? 7.05 - 1.35 : 6.75) - (cap ? 0.3 : 0), Wd = 12.33, pad = 0.08, gap = 0.4;
+  // 12/10 소장님: 사진 · 내용 페이지 — 「내용」(s.body)을 적으면 사진 오른쪽(사진 없으면 한 장 가득)에 글 상자. 사진 없이 제목 · 내용만 있어도 한 장
+  const pgOn = s => (s.items || []).length || (s.title || '').trim() || (s.body || '').trim();
+  const photos = part => (doc.photos || []).filter(s => pgOn(s) && partOf(s) === part).forEach(s => {
+    tag('ph.' + s.id, '사진 · ' + ((s.title || '').trim() || '제목 없음'));
+    s = Object.assign({}, s, { items: s.items || [] });
+    const has = !!(s.title || '').trim(), cap = s.items.some(p => p.cap), body = (s.body || '').trim(), n0p = !s.items.length;
+    const BW = body ? (n0p ? 12.33 : 4.1) : 0, BG = body && !n0p ? 0.3 : 0;
+    const y0 = has ? 1.35 : 0.3, H = (has ? 7.05 - 1.35 : 6.75) - (cap ? 0.3 : 0), Wd = 12.33 - BW - BG, pad = 0.08, gap = 0.4;
     const R = s.items.map(p => (p.w || 4) / (p.h || 3));
     const rowH = (ix, maxH) => { const sr = ix.reduce((a, i) => a + R[i], 0); return Math.min(maxH, (Wd - gap * (ix.length - 1) - pad * 2 * ix.length) / sr + pad * 2); };
     const area = (ix, h) => ix.reduce((a, i) => a + (h - 2 * pad) * (h - 2 * pad) * R[i], 0);
@@ -120,7 +130,11 @@ export function deck(D) {
     let best = [[all, rowH(all, H)]], bestA = area(all, best[0][1]);
     if (s.items.length >= 3) { const c = Math.ceil(s.items.length / 2), A = all.slice(0, c), B = all.slice(c), hr = (H - gap - (cap ? 0.3 : 0)) / 2, hA = rowH(A, hr), hB = rowH(B, hr), a2 = area(A, hA) + area(B, hB); if (a2 > bestA) { best = [[A, hA], [B, hB]]; bestA = a2; } }
     const totH = best.reduce((a, r) => a + r[1], 0) + gap * (best.length - 1) + (best.length > 1 && cap ? 0.3 : 0);
-    let y = has ? y0 : y0 + (H - totH) / 2, h = has ? header(s.kick || '', s.title || '') : '';
+    let y = has && !body ? y0 : y0 + Math.max(0, H - totH) / 2, h = has ? header(s.kick || '', s.title || '') : '';   // 내용 상자가 옆에 있으면 사진을 가운데 높이로
+    if (body) { const bx = 0.5 + Wd + BG, by = y0, bh = (has ? 7.02 : 7.05) - y0;
+      h += '<i class="ov" style="' + box(bx, by, BW, bh, 'border-radius:' + I(0.07) + 'px;background:' + C.TINT + ';border:1px solid ' + C.BORDER + ';border-left:' + I(0.05) + 'px solid ' + C.GOLD + ';box-sizing:border-box') + '"></i>' +
+        '<div class="t pbody" style="' + box(bx + 0.25, by + 0.2, BW - 0.45, bh - 0.4, 'font-size:' + P(n0p ? 15 : 13) + 'px;color:' + C.TXT + ';line-height:1.6') + '"><div class="tx">' + body.split('\n').map(l => l.trim()).filter(Boolean).map(l => /^[-·•*]\s*/.test(l) ? '<div class="bl"><i>·</i>' + esc(l.replace(/^[-·•*]\s*/, '')) + '</div>' : '<div>' + esc(l) + '</div>').join('') + '</div></div>';
+      if (n0p) { add(h); return; } }
     best.forEach(([ix, rh]) => {
       const ws = ix.map(i => (rh - pad * 2) * R[i] + pad * 2), tw = ws.reduce((a, b) => a + b, 0) + gap * (ix.length - 1);
       let x = 0.5 + (Wd - tw) / 2;
@@ -138,6 +152,7 @@ export function deck(D) {
   // 도면 (정비 지원 객실 활동판) — 제목 없는 그림 장처럼 카드 하나에 꽉 차게
   const acts = (D.acts || []).filter(a => !(doc.actOff || []).includes(a.id) && !(doc.boardOff || []).includes(a.id));
   acts.forEach(a => {
+    tag('bd.' + a.id, '도면 · ' + (a.name || a.id));
     const png = D.board && D.board(a.id);
     if (png && png.indexOf('data:') === 0) { add('<div class="pc2 bdimg" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><img src="' + png + '" alt=""></div>'); return; }   // 정비 지원 앱 출력 16:9 그림 그대로
     const fl = {}; (D.rooms || []).forEach(r => { const f = Math.floor(+r / 100); (fl[f] = fl[f] || []).push(String(r)); });
@@ -154,7 +169,7 @@ export function deck(D) {
   });
   // Shift Log · 스마트오더 — 카드 하나에 꽉 차게 (안쪽은 다른 프로젝트 보고서 모양 그대로, 크기만 맞춤)
   photos('hk');
-  ['sl', 'so'].forEach(k => { const x = D.shift(k); if (x) add('<div class="card zf" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><div class="zin">' + x + '</div></div>'); });
+  ['sl', 'so'].forEach(k => { const x = D.shift(k); tag(k, k === 'sl' ? 'Shift Log' : '스마트오더'); if (x) add('<div class="card zf" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><div class="zin">' + x + '</div></div>'); });
 
   cmpSlide('ROOM MAID', '룸메이드 주요 추진 업무', ['파트', '주제', '금주 내용 (전주 금 ~ 금주 목)', '주제', '차주 내용'], [['rm', 'RM']]);
   photos('rm');
@@ -163,6 +178,7 @@ export function deck(D) {
 
   // 핵심 요약 (gen2 addSummarySlide 그대로, 12/6 소장님 뒤쪽)
   {
+    tag('sum', '이번 주 핵심 요약');
     const sl = doc.sl, so = doc.so, ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null;
     const K = [[f1(W.avgN) + '실', '일 평균 정비 실적' + (ch == null ? '' : ' (전주 대비 ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%)')], [f2(W.per) + '실', '인당 평균 정비 수'], [n0(D.tot) + '명', '룸메이드 총원'],
       sl ? [n0(sl.total) + '건', 'Shift Log 접수 (일 평균 ' + f1(sl.total / (sl.days.length || 1)) + '건)', C.TEAL] : so ? [n0(so.total) + '건', '스마트오더 접수 (일 평균 ' + f1(so.total / (so.days.length || 1)) + '건)', C.TEAL] : [f1(W.avgSup) + '명', '정비보조 일 평균 출근', C.TEAL]];
@@ -187,13 +203,27 @@ export function deck(D) {
   }
 
   // 마무리
+  tag('end', '감사합니다 (마무리)');
   add('<i class="ov" style="' + box(-3.4, 4.4, 7.4, 7.4, 'border-radius:50%;background:rgba(20,92,114,.20)') + '"></i><i class="ov" style="' + box(9.8, -2.8, 6, 6, 'border-radius:50%;background:rgba(184,137,74,.14)') + '"></i>' + brand +
     T(0, 3.05, 13.333, 1.1, '감사합니다', 'font-size:' + P(48) + 'px;font-weight:700;color:#fff;justify-content:center;align-items:center') +
     T(0, 4.15, 13.333, 0.4, '한화리조트 해운대 객실 관리  ·  주간 회의 보고', 'font-size:' + P(15) + 'px;color:' + C.OND + ';justify-content:center;align-items:center;white-space:pre'), 1);
 
-  const N = S.length;
-  return S.map((s, i) => '<section class="sl' + (s.dark ? ' dark' : '') + '">' + s.h +
+  const O = order(S, (doc.sum || {}).order);
+  if (D.list) return O.map(s => ({ k: s.k, lab: s.lab }));   // 준비 화면 「페이지 순서」 목록용
+  const N = O.length;
+  return O.map((s, i) => '<section class="sl' + (s.dark ? ' dark' : '') + '" data-k="' + esc(s.k) + '" data-lab="' + esc(s.lab) + '">' + s.h +
     T(0.5, 7.14, 7, 0.3, esc(FOOT), 'font-size:' + P(9) + 'px;color:' + C.MUTE2 + ';align-items:center') + T(13.333 - 0.5 - 2, 7.14, 2, 0.3, (i + 1) + ' / ' + N, 'font-size:' + P(9) + 'px;color:' + C.MUTE2 + ';align-items:center;justify-content:flex-end') + '</section>').join('');
+}
+
+// 🔀 페이지 순서 (12/10 소장님): ord = 소장님이 정한 이름표 순서. 그 뒤 새로 생긴 장(새 사진 페이지 · 새 활동 등)은 원래 앞 장 바로 뒤에, 없어진 장은 건너뜀
+export function order(S, ord) {
+  if (!Array.isArray(ord) || !ord.length) return S;
+  const by = new Map(S.map(s => [s.k, s])), out = [], seen = new Set();
+  ord.forEach(k => { if (by.has(k) && !seen.has(k)) { out.push(by.get(k)); seen.add(k); } });
+  S.forEach((s, i) => { if (seen.has(s.k)) return; let j = -1;
+    for (let q = i - 1; q >= 0 && j < 0; q--) j = out.indexOf(S[q]);
+    out.splice(j + 1, 0, s); seen.add(s.k); });
+  return out;
 }
 
 // 화면에 놓인 뒤 맞추기: 업무 표는 한 장에 들어갈 때까지 글자를 0.5pt씩 줄임 · Shift Log 카드는 안쪽을 카드에 꽉 차게 키우거나 줄임
@@ -233,6 +263,7 @@ export const CSS = `
 .sl table.cmp .s{font-size:var(--fs);color:#6B7A8C;margin-left:35px}.sl table.cmp .p{font-size:var(--fs);color:#6B7A8C}
 .sl .card{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:8px;overflow:hidden}
 .sl .zf{display:flex;align-items:center;justify-content:center}.sl .zin{width:1180px;flex:none}
+.sl .pbody .bl{display:flex;gap:8px}.sl .pbody .bl i{font-style:normal;color:#B8894A;font-weight:700}.sl .pbody .tx>div+div{margin-top:4px}
 .sl .pc2{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:${I(0.08)}px}
 .sl .pc2 img{width:100%;height:100%;display:block;object-fit:fill}.sl .pc2.bdimg img{object-fit:contain}
 .sl .pc2 .tg{position:absolute;left:${I(0.08) + 8}px;top:${I(0.08) + 8}px;font:700 14px inherit;color:#fff;padding:3px 10px;border-radius:99px;font-style:normal;background:#0B2A4A}.sl .pc2 .tg.rd{background:#9B3B3B}.sl .pc2 .tg.ok{background:#1E7A55}

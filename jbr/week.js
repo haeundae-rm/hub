@@ -10,6 +10,8 @@
 import * as S from '../../rm/app/store.js';
 let SL = null;   // 📊 슬라이드 모양 (weekslides.js — 기존 PPT 수치 그대로, 12/6)
 import('./weekslides.js' + new URL(import.meta.url).search).then(m => { SL = m; const st = document.createElement('style'); st.textContent = m.CSS; document.head.appendChild(st); if (window.WEEK) window.WEEK.redraw(); }).catch(e => console.warn(e));
+let SM = null;   // ✨ 핵심 요약 「요약하기」 (12/10, weeksum.js)
+import('./weeksum.js' + new URL(import.meta.url).search).then(m => { SM = m; }).catch(e => console.warn(e));
 let CK = null;   // ✍ 글 점검 · Claude 검수용 글 (12/6, weekcheck.js) — 이 파일과 같은 ?v= 로 불러서 새 버전이 바로 들어가게
 import('./weekcheck.js' + new URL(import.meta.url).search).then(m => { CK = m; }).catch(e => console.warn(e));
 
@@ -134,7 +136,7 @@ function init(p) {
     cur[k] = (base[k] || []).map(x => Object.assign(clone(x), { id: x.src && p ? uid() : (x.id || uid()), src: x.id || '', st: '', memo: '' }));
     next[k] = cur[k].filter(x => x.fix).map(x => fromPrev(x, F));
   });
-  return { F, cur, next, note: '', sum: { good: [], risk: [], next: [], seed: 3 }, sl: null, so: null, photos: [], actOff: [], boardOff: [] };
+  return { F, cur, next, note: '', sum: Object.assign({ good: [], risk: [], next: [], seed: 3 }, p && p.sum && Array.isArray(p.sum.order) ? { order: p.sum.order.slice() } : {}), sl: null, so: null, photos: [], actOff: [], boardOff: [] };
 }
 function touch() { dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 1200); tagSave(); }
 async function save() {
@@ -358,6 +360,7 @@ function redraw() {
     '<div id="wkPrint" class="wk-print"></div>' + (present != null ? presentHtml() : '');
   const sc2 = document.getElementById('wkBody'); if (sc2) sc2.scrollTop = y;
   if (keep) { const x = el.querySelector('[data-f="' + keep.f + '"]'); if (x) { x.focus(); try { x.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+  if (tab === 'view') ordBars(); else ordFlash = '';
   fitDeck(); tagSave();
 }
 function bar() {
@@ -406,17 +409,22 @@ function prep() {
         (r ? ' <button class="wb2 sec" data-w="xlOff" data-k="' + k + '">빼기</button>' : '') +
         (k === 'sl' && r ? unmatched(r) : '') + '</div>'; }).join('') + '</div></section>';
   // ⑤ 사진
-  h += '<section class="wk-card"><h2><i>5</i>사진 <small>한 장에 사진 1~4장 · 원본 비율 그대로 · 전/후는 빨강 · 초록 표시</small></h2>' +
-    (doc.photos || []).map((s, si) => '<div class="wk-ph"><div class="row"><select data-w="phPart" data-i="' + si + '">' + ['HOUSEKEEPING', 'ROOM MAID', 'FACILITY · 미화', 'FACILITY · 사우나', 'FACILITY · 조경'].map(o => '<option' + (s.kick === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
+  // 12/10 소장님: 사진 · 내용 「페이지」를 「＋ 페이지 추가하기」로 계속 더 넣기 · 페이지마다 내용 글 칸
+  const NP = (doc.photos || []).length;
+  h += '<section class="wk-card"><h2><i>5</i>사진 · 내용 페이지 <small>페이지 하나 = 보고서 한 장 · 사진 1~4장(원본 비율) · 내용은 사진 오른쪽에 · 전/후는 빨강 · 초록 표시</small></h2>' +
+    (doc.photos || []).map((s, si) => '<div class="wk-ph"><div class="pgn">페이지 ' + (si + 1) + ' <small>/ ' + NP + '</small></div><div class="row"><select data-w="phPart" data-i="' + si + '">' + ['HOUSEKEEPING', 'ROOM MAID', 'FACILITY · 미화', 'FACILITY · 사우나', 'FACILITY · 조경'].map(o => '<option' + (s.kick === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
       '<input class="wk-in" data-f="ph.' + si + '.title" value="' + esc(s.title) + '" placeholder="제목 예) 지하층 고객 엘리베이터 홀 전기마루 세척 (완료)">' +
-      '<button class="wb2 sec" data-w="phUp" data-i="' + si + '">↑</button><button class="wb2 sec" data-w="phDel" data-i="' + si + '">장 빼기</button></div>' +
+      '<button class="wb2 sec" data-w="phUp" data-i="' + si + '"' + (si ? '' : ' disabled') + ' title="위로">▲</button><button class="wb2 sec" data-w="phDn" data-i="' + si + '"' + (si < NP - 1 ? '' : ' disabled') + ' title="아래로">▼</button><button class="wb2 sec" data-w="phDel" data-i="' + si + '">페이지 빼기</button></div>' +
+      '<textarea class="wk-in sub" data-f="phb.' + si + '" rows="3" placeholder="내용 (없어도 됨) — 줄마다 한 가지. 예) 작업 기간 12/2 ~ 12/5 · 범위 지하 1층 ~ 3층">' + esc(s.body || '') + '</textarea>' +
       '<div class="thumbs">' + s.items.map((p, pi) => '<div class="th"><div class="im" style="aspect-ratio:' + (p.w || 4) + '/' + (p.h || 3) + '">' + (IMG[p.img] && IMG[p.img].d ? '<img src="' + IMG[p.img].d + '" alt="">' : '') + '</div>' +
         '<select data-w="phTag" data-i="' + si + '" data-j="' + pi + '">' + [['', '표시 없음'], ['전', '작업 전'], ['후', '작업 후'], ['중', '작업 중']].map(o => '<option value="' + o[0] + '"' + (p.tag === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
         '<input class="wk-in sm" data-f="ph.' + si + '.' + pi + '.cap" value="' + esc(p.cap) + '" placeholder="아래 글 (없어도 됨)"><button class="wb2 sec" data-w="phRm" data-i="' + si + '" data-j="' + pi + '">빼기</button></div>').join('') +
       (s.items.length < 4 ? '<label class="th add">＋ 사진<input type="file" accept="image/*" multiple data-w="phFile" data-i="' + si + '" hidden></label>' : '') + '</div></div>').join('') +
-    '<button class="wb2" data-w="phAdd">＋ 사진 장 추가</button></section>';
+    '<button class="wb2 pgadd" data-w="phAdd">＋ 페이지 추가하기</button></section>';
   // ⑥ 요약
-  h += '<section class="wk-card"><h2><i>6</i>이번 주 핵심 요약 <small>보고서 뒤쪽 한 장 · 숫자 4개는 자동 · 아래 후보를 누르면 채워져요</small></h2><div class="wk-sum">' +
+  h += '<section class="wk-card" id="wkSum"><h2><i>6</i>이번 주 핵심 요약 <small>보고서 뒤쪽 한 장 · 숫자 4개는 자동 · 1~5번을 다 쓴 뒤 「✨ 요약하기」 → 앱이 채운 글을 고치면 돼요</small></h2>' +
+    '<div class="row sm-do"><button class="wb2" data-w="sumAi"' + (SUMBUSY ? ' disabled' : '') + '>' + (SUMBUSY ? '요약하는 중… (10~30초)' : SUMASK ? '한 번 더 누르면 지금 글을 바꿔요' : '✨ 요약하기') + '</button>' +
+    (SUMPREV ? '<button class="wb2 sec" data-w="sumUndo">⏪ 요약 전으로</button>' : '') + (SUMMSG ? '<span class="mu">' + esc(SUMMSG) + '</span>' : '') + '</div><div class="wk-sum">' +
     [['good', '핵심 성과', 'nv'], ['risk', '이슈 · 리스크', 'rd'], ['next', '차주 중점 사항', 'tl']].map(([k, nm, c]) => { const L = (doc.sum && doc.sum[k]) || [];
       return '<div><div class="wk-colh ' + c + '">' + nm + '</div>' + [0, 1, 2].map(i => '<div class="sm-it"><b>' + (i + 1) + '</b><div><input class="wk-in" data-f="sum.' + k + '.' + i + '.t" value="' + esc((L[i] || {}).t) + '" placeholder="굵은 제목"><input class="wk-in sm" data-f="sum.' + k + '.' + i + '.s" value="' + esc((L[i] || {}).s) + '" placeholder="한 줄 설명 (수치)"></div></div>').join('') + '</div>'; }).join('') + '</div>' +
     '<p class="wk-note">후보: ' + cands().map((c, i) => '<button class="chip" data-w="cand" data-c="' + i + '">' + esc(c.t) + '</button>').join('') + '</p></section>';
@@ -431,9 +439,39 @@ function prep() {
     '<textarea class="wk-in" data-w="clBack" id="wkClBack" rows="3" placeholder="Claude 답을 여기에 붙여 넣으세요 (#c.hk.0.t 처럼 #표시가 붙은 줄만 바뀌어요)"></textarea>' +
     '<div class="row"><button class="wb2 sec" data-w="clParse">바뀔 곳 보기</button>' + (BACK && BACK.length ? '<button class="wb2" data-w="clApply">' + BACK.length + '곳 반영</button>' : '') + '</div>' +
     (BACK ? (BACK.length ? '<ul class="wk-chk">' + BACK.map(x => '<li class="fx"><b>' + esc(x.where) + '</b><div class="df"><del>' + esc(x.from) + '</del><ins>' + esc(x.to) + '</ins></div></li>').join('') + '</ul>' : '<p class="wk-note">바뀔 줄을 못 찾았어요 — Claude 답에 #표시가 붙어 있는지 확인해 주세요.</p>') : '') + '</div></section>';
+  h += ordSection();   // ⑧ 페이지 순서 (맨 아래)
   return h + '</div>';
 }
 let CHK = null, BACK = null, CLMSG = '', CLV = '';
+// ✨ 요약하기: 이번 주 자료 → AI 요약 → 핵심 요약 칸. 이미 적힌 글이 있으면 한 번 더 눌러야 바꿈 · 「요약 전으로」 되돌리기
+let SUMBUSY = 0, SUMASK = 0, SUMPREV = null, SUMMSG = '';
+function sumFacts() {
+  const W = week(), pv = prevWeek(), ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null;
+  const nums = ['일 평균 정비 ' + f1(W.avgN) + '실' + (ch == null ? '' : ' (전주 대비 ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%)'), '인당 평균 정비 ' + f2(W.per) + '실', '룸메이드 총원 ' + n0(lastTot(W)) + '명 · 일 평균 근무 ' + f1(W.avgW) + '명 · 정비보조 일 평균 ' + f1(W.avgSup) + '명'];
+  const pick = x => ({ topic: x.topic || '', t: x.t || '', sub: (x.sub || []).slice(0, 6), memo: x.memo || '' });
+  const top = r => r ? r.total + '건 · TOP 5 ' + r.top5.map(x => x[0] + ' ' + x[1]).join(', ') : '';
+  return { per: wkLabel(addD(F, -7)) + ' (' + md(addD(F, -7)) + ' ~ ' + md(addD(F, -1)) + ')', nums,
+    parts: PARTS.map(([k, , nm]) => [nm, (doc.cur[k] || []).filter(x => x.st !== 'drop').map(x => Object.assign(pick(x), { st: x.st || '' }))]),
+    next: PARTS.map(([k, , nm]) => [nm, (doc.next[k] || []).map(pick)]),
+    acts: (ACTS && !ACTS.err ? ACTS : []).filter(a => !(doc.actOff || []).includes(a.id)).map(a => a.name + ' ' + f1(a.target ? a.proc / a.target * 100 : 0) + '% (' + a.proc + ' / ' + a.target + '실, 이번 주 +' + a.wk + '실)'),
+    sl: doc.sl ? 'Shift Log ' + top(doc.sl) : '', so: doc.so ? '스마트오더 ' + top(doc.so) : '', note: doc.note || '' };
+}
+function sumFallback() {   // AI 가 안 될 때: 앱 규칙 후보로
+  const C = cands(), out = { good: [], risk: [], next: [] }; C.forEach(c => { if (out[c.k].length < 3) out[c.k].push({ t: c.t, s: c.s }); }); return out;
+}
+async function sumRun() {
+  const had = ['good', 'risk', 'next'].some(k => ((doc.sum || {})[k] || []).some(x => x && (x.t || x.s)));
+  if (had && !SUMASK) { SUMASK = 1; SUMMSG = ''; redraw(); setTimeout(() => { if (SUMASK) { SUMASK = 0; redraw(); } }, 6000); return; }
+  SUMASK = 0; SUMBUSY = 1; SUMMSG = ''; redraw();
+  const f = F, before = clone(doc.sum || {});
+  let r = null, why = '';
+  try { if (!SM) throw new Error('요약 도구를 불러오는 중'); r = await SM.summarize(S, sumFacts()); if (!['good', 'risk', 'next'].some(k => r[k].length)) throw new Error('빈 답'); }
+  catch (e) { why = (e && (e.code || e.message)) || String(e); r = sumFallback(); }
+  SUMBUSY = 0; if (f !== F || !doc) { redraw(); return; }
+  SUMPREV = before; doc.sum = Object.assign({}, doc.sum || {}, { good: r.good, risk: r.risk, next: r.next });
+  SUMMSG = why ? 'AI 요약이 안 돼서(' + why + ') 앱이 고른 후보로 채웠어요 — 고쳐 주세요' : '채웠어요 — 칸을 눌러 고치면 돼요';
+  touch(); redraw();
+}
 const ckOpt = () => ({ wkCur: wkLabel(addD(F, -7)), wkNext: wkLabel(F), moCur: +addD(F, -7).slice(5, 7), moNext: +F.slice(5, 7) });
 function lastTot(W) { const L = W.R.filter(r => r.tot != null); return L.length ? L[L.length - 1].tot : null; }
 function cands() {
@@ -472,9 +510,33 @@ function pickHtml(k) {
 const FOOT = () => F.replace(/-/g, '.') + ' (' + WD[dow(F)] + ') · 주간회의 보고 · 한화리조트 해운대 객실관리';
 function slidesHtml() {
   if (!doc || !SL) return '';
-  const W = week(), P0 = window.JBR && window.JBR.data && window.JBR.data();
-  return SL.deck({ F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], board: id => BOARD[id], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
-    shift: k => { const x = shiftSlide(k); return x ? x.h : ''; }, esc, md, addD, WD, dow, f1, f2, n0, wkLabel });
+  return SL.deck(deckArgs());
+}
+function deckArgs() { const W = week(), P0 = window.JBR && window.JBR.data && window.JBR.data();
+  return { F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], board: id => BOARD[id], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
+    shift: k => { const x = shiftSlide(k); return x ? x.h : ''; }, esc, md, addD, WD, dow, f1, f2, n0, wkLabel }; }
+// ⑧ 페이지 순서 (12/10 소장님) — 보고서 전체 장 순서를 ▲▼ 로. 「보고서 보기」에서도 장마다 ▲▼ · 저장은 sum.order (규칙 그대로) · 다음 주로 이어짐
+function ordSection() {
+  const OL = orderList();
+  return '<section class="wk-card" id="wkOrd"><h2><i>8</i>페이지 순서 <small>▲▼ 로 보고서 장 순서를 바꿔요 · 발표 · PDF 도 이 순서 · 「보고서 보기」에서 그림을 보며 바꿀 수도 있어요</small></h2>' +
+    (OL ? '<ol class="wk-ord">' + OL.map((x, i) => '<li><b>' + (i + 1) + '</b><span>' + esc(x.lab) + '</span>' + ordBtns(x.k, i, OL.length) + '</li>').join('') + '</ol>' +
+      (doc.sum && doc.sum.order && doc.sum.order.length ? '<button class="wb2 sec" data-w="ordReset">처음 순서로 되돌리기</button>' : '') : '<p class="wk-note">보고서 모양을 불러오는 중…</p>') + '</section>';
+}
+let ordT = null;   // 사진 페이지 제목 · 내용을 쓰는 동안 8번 목록만 고쳐 그림 (화면 전체를 다시 그리지 않아 쓰던 칸 그대로)
+function ordRefresh() { clearTimeout(ordT); ordT = setTimeout(() => { const el = document.getElementById('wkOrd'); if (el && tab === 'prep') el.outerHTML = ordSection(); }, 400); }
+// 🔀 페이지 순서: 지금 보고서 장 목록 [{k, lab}] (doc.order 반영)
+function orderList() { if (!doc || !SL) return null; try { return SL.deck(Object.assign(deckArgs(), { list: 1 })); } catch (e) { console.warn(e); return null; } }
+const ordBtns = (k, i, n) => '<span class="ob"><button class="wb2 sec" data-w="ordUp" data-k="' + esc(k) + '"' + (i ? '' : ' disabled') + ' title="앞으로">▲</button><button class="wb2 sec" data-w="ordDn" data-k="' + esc(k) + '"' + (i < n - 1 ? '' : ' disabled') + ' title="뒤로">▼</button></span>';
+function moveSlide(k, d) {
+  const L = (orderList() || []).map(x => x.k), i = L.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
+  [L[i], L[j]] = [L[j], L[i]]; doc.sum = Object.assign({}, doc.sum || {}, { order: L }); touch(); ordFlash = k; redraw();
+}
+let ordFlash = '';
+// 보고서 보기: 장마다 위에 「n / N · 이름 · ▲▼」 줄
+function ordBars() {
+  const d = document.querySelector('#wk .wk-deck'); if (!d) return; const L = d.querySelectorAll(':scope > .sl');
+  L.forEach((sl, i) => { const b = document.createElement('div'); b.className = 'wk-obar' + (sl.dataset.k === ordFlash ? ' fl' : ''); b.innerHTML = '<b>' + (i + 1) + ' / ' + L.length + '</b><span>' + esc(sl.dataset.lab || '') + '</span>' + ordBtns(sl.dataset.k, i, L.length); sl.before(b); });
+  const f = ordFlash && d.querySelector('.wk-obar.fl'); if (f) f.scrollIntoView({ block: 'center' }); ordFlash = '';
 }
 // 화면 밖에서 한 번 그려 크기를 맞춘 뒤의 글 (PDF · 발표용) — 업무 표 한 장 맞춤 · Shift Log 카드 꽉 차게
 function fitted() {
@@ -620,7 +682,8 @@ function setF(f, v) {
   else if (p[0] === 'memo') doc.cur[p[1]][+p[2]].memo = v;
   else if (p[0] === 'sum') { doc.sum = doc.sum || {}; const L = doc.sum[p[1]] = doc.sum[p[1]] || []; L[+p[2]] = Object.assign({ t: '', s: '' }, L[+p[2]] || {}, { [p[3]]: v }); }
   else if (p[0] === 'ov') { const x = String(v).replace(/[^\d.]/g, ''); doc.ov = doc.ov || {}; const o = doc.ov[p[1]] = doc.ov[p[1]] || {}; if (x === '') delete o[p[2]]; else o[p[2]] = +x; if (!Object.keys(o).length) delete doc.ov[p[1]]; touch(); ovT = setTimeout(redraw, 0); return; }
-  else if (p[0] === 'ph') { const s = doc.photos[+p[1]]; if (p.length === 3) s.title = v; else s.items[+p[2]].cap = v; }
+  else if (p[0] === 'phb') { doc.photos[+p[1]].body = v; ordRefresh(); }
+  else if (p[0] === 'ph') { const s = doc.photos[+p[1]]; if (p.length === 3) { s.title = v; ordRefresh(); } else s.items[+p[2]].cap = v; }
   touch();
 }
 function onInput(e) { const f = e.target.dataset && e.target.dataset.f; if (f && doc) setF(f, e.target.value); }
@@ -635,7 +698,7 @@ function onChange(e) {
 function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.w, k = b.dataset.k, i = +b.dataset.i, wh = b.dataset.wh;
-  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; redraw(); return; }
+  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; SUMPREV = null; SUMMSG = ''; SUMASK = 0; redraw(); return; }
   if (a === 'tab') { tab = b.dataset.t; redraw(); return; }
   if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
@@ -658,8 +721,12 @@ function onClick(e) {
   if (a === 'pickOne') { const x = pickList[i]; if (x) doc.next[k].push(fromPrev(x, F)); touch(); redraw(); return; }
   if (a === 'xlOff') { doc[k] = null; delete SLX[k]; touch(); redraw(); return; }
   if (a === 'kw') { addKw(($('#kwWord') || {}).value, ($('#kwLab') || {}).value); return; }
-  if (a === 'phAdd') { doc.photos.push({ id: uid(), kick: 'HOUSEKEEPING', title: '', items: [] }); touch(); redraw(); return; }
+  if (a === 'phAdd') { const last = doc.photos[doc.photos.length - 1]; doc.photos.push({ id: uid(), kick: last ? last.kick : 'HOUSEKEEPING', title: '', body: '', items: [] }); touch(); redraw();
+    const L = document.querySelectorAll('#wk .wk-ph'); if (L.length) { L[L.length - 1].scrollIntoView({ block: 'center' }); const t = L[L.length - 1].querySelector('[data-f$=".title"]'); if (t) t.focus({ preventScroll: true }); } return; }
   if (a === 'phDel') { doc.photos.splice(i, 1); touch(); redraw(); return; }
+  if (a === 'phDn' && i < doc.photos.length - 1) { const L = doc.photos; [L[i + 1], L[i]] = [L[i], L[i + 1]]; touch(); redraw(); return; }
+  if (a === 'ordUp' || a === 'ordDn') { moveSlide(k, a === 'ordUp' ? -1 : 1); return; }
+  if (a === 'ordReset') { if (doc.sum) delete doc.sum.order; touch(); redraw(); return; }
   if (a === 'phUp' && i > 0) { const L = doc.photos; [L[i - 1], L[i]] = [L[i], L[i - 1]]; touch(); redraw(); return; }
   if (a === 'phRm') { doc.photos[i].items.splice(+b.dataset.j, 1); touch(); redraw(); return; }
   if (/^(chk|cl)/.test(a) && !CK) { msg = '글 점검 도구를 아직 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요'; redraw(); return; }
@@ -671,6 +738,8 @@ function onClick(e) {
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) : done(false)); return; }
   if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redraw(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
   if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
+  if (a === 'sumAi') { if (!SUMBUSY) sumRun(); return; }
+  if (a === 'sumUndo') { if (SUMPREV) { doc.sum = Object.assign({}, doc.sum || {}, { good: SUMPREV.good || [], risk: SUMPREV.risk || [], next: SUMPREV.next || [] }); SUMPREV = null; SUMMSG = '요약 전으로 되돌렸어요'; touch(); redraw(); } return; }
   if (a === 'cand') { const c = cands()[+b.dataset.c]; if (!c) return; doc.sum = doc.sum || {}; const L = doc.sum[c.k] = (doc.sum[c.k] || []).slice(0, 3); const j = [0, 1, 2].find(q => !L[q] || !(L[q].t || L[q].s)); if (j == null) { msg = '그 칸은 이미 3개가 찼어요 — 하나를 지우고 눌러 주세요'; redraw(); return; } L[j] = { t: c.t, s: c.s }; msg = ''; touch(); redraw(); }
 }
 function closeShow() { present = null; try { document.fullscreenElement && document.exitFullscreen(); } catch (x) {} redraw(); }
@@ -734,12 +803,17 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .wk-up{border:1px solid #E0E5EC;border-radius:12px;padding:12px}.wk-up p{margin:6px 0;font-size:13px}
 .wb2{display:inline-block;border:1px solid #1D3A6E;background:#1D3A6E;color:#fff;border-radius:10px;padding:7px 12px;font:700 13px inherit;font-family:inherit;cursor:pointer}.wb2.sec{background:#fff;color:#111827;border-color:#E0E5EC}
 .wk-un ul{max-height:200px;overflow:auto;font-size:12.5px;color:#374151;padding-left:18px}.wk-un .row,.wk-ph .row{display:flex;gap:6px;align-items:center;margin-top:6px}.wk-un select,.wk-ph select{border:1.5px solid #E0E5EC;border-radius:10px;padding:6px;font:13px inherit;font-family:inherit}
-.wk-ph{border:1px solid #E0E5EC;border-radius:12px;padding:10px;margin-bottom:10px}.wk-ph .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.wk-ph{border:1px solid #E0E5EC;border-radius:12px;padding:10px;margin-bottom:10px}.wk-ph .pgn{font-weight:800;color:#10233F;font-size:13.5px}.wk-ph .pgn small{color:#6B7A8C;font-weight:600}.wk-ph textarea{margin-top:6px}
+.wb2.pgadd{display:block;width:100%;padding:12px;font-size:14.5px;background:#fff;color:#1D3A6E;border:2px dashed #1D3A6E}.wb2:disabled{opacity:.35;cursor:default}
+.wk-ord{list-style:none;margin:8px 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 10px}.wk-ord li{display:flex;align-items:center;gap:8px;border:1px solid #E0E5EC;border-radius:10px;padding:5px 6px 5px 10px;background:#fff}
+.wk-ord li b{min-width:22px;color:#6B7A8C;font-size:12.5px}.wk-ord li span:not(.ob){flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ob{display:flex;gap:4px}.ob .wb2{padding:4px 10px}
+.wk-obar{width:calc(1280px * var(--k));box-sizing:border-box;display:flex;align-items:center;gap:10px;margin-bottom:-10px;padding:6px 10px;background:#fff;border:1px solid #E0E5EC;border-radius:10px;font-size:13.5px}.wk-obar span:not(.ob){flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-obar b{color:#6B7A8C;font-size:12.5px}.wk-obar.fl{outline:3px solid #C8A96A}.wk-ph .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .wk-ph .th{width:200px;display:flex;flex-direction:column;gap:4px}.wk-ph .th .im{background:#F2F5FA;border-radius:8px;overflow:hidden;max-height:200px}.wk-ph .th img{width:100%;height:100%;object-fit:contain;display:block}
 .wk-ph .th.add{height:140px;border:2px dashed #C9D2DE;border-radius:10px;align-items:center;justify-content:center;color:#1D3A6E;font-weight:700;cursor:pointer}
 .wk-chk{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}.wk-chk li{border:1px solid #E0E5EC;border-left:4px solid #8A5A00;border-radius:8px;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff}
 .wk-chk li.fx{border-left-color:#2F6FD0}.wk-chk li b{font-size:12.5px;color:#4B5563;font-weight:700}.wk-chk li span{grid-column:1;font-size:13.5px}.wk-chk li .df{grid-column:1;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px}.wk-chk li button{grid-column:2;grid-row:1/span 3}
 .wk-chk del{color:#B23A48;text-decoration:line-through}.wk-chk ins{color:#1E8E3E;text-decoration:none;font-weight:700}.wk-chk q{color:#4B5563}.wk-card .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-cl{margin-top:14px;padding-top:12px;border-top:1px dashed #D5DCE5;display:flex;flex-direction:column;gap:8px}.wk-note.ok{color:#1E8E3E;font-weight:700}
+.sm-do{margin:4px 0 10px}.sm-do .wb2{font-size:14px;padding:9px 16px}
 .wk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sm-it{display:flex;gap:8px;padding:8px;border:1px solid #E0E5EC;border-top:0}.sm-it>b{width:20px;height:20px;border-radius:50%;background:#10233F;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:6px}.sm-it>div{flex:1;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1150px){.wk-act{grid-template-columns:1fr 60px}.wk-act .mu{grid-column:1/-1}}
 @media (max-width:820px){.wk-kpi{grid-template-columns:repeat(3,1fr)}.wk-two,.wk-sum{grid-template-columns:1fr}.wk-t{font-size:12px}.wk-tt{display:none}}
