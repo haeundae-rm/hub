@@ -8,7 +8,7 @@
 // 작성자 이름은 안 받음 (11/26 소장님: 전체가 같이 보는 내용)
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.11.29-2';
+const VER = '2026.12.09-13';
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
@@ -343,6 +343,13 @@ S.onUser(u => {
   draw();
 });
 window.__hkho = { ver: VER };
+// 🪟 따로 창 (12/9): 허브에서 노트북으로 열었으면 「‹ 처음으로」 대신 「✕ 창 닫기」 — 정비보고서 창과 같음. 「📣 HK 배정」은 이 창을 안 바꾸고 새 탭으로
+if (window.name === 'hkho_window') {
+  const b = document.querySelector('.top a.back');
+  if (b) { b.innerHTML = '✕ 창 닫기'; b.classList.add('wclose'); b.title = '허브는 원래 창에 그대로 있어요'; b.addEventListener('click', e => { e.preventDefault(); if ((ui.edit || ui.note || ui.heat || saving) && !confirm(saving ? '⏳ 지금 저장 중이에요. 그래도 창을 닫을까요?' : '고치던 내용이 있어요. 창을 닫을까요?')) return; try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (er) {} window.close(); }); }
+  const hk = document.querySelector('.top a.hk'); if (hk) { hk.target = '_blank'; hk.rel = 'noopener'; }
+  document.title = '🛎️ 하우스키핑 인수인계';
+}
 // 🔄 쉬는 순간 자동 새로고침 (2026-11-26, ../autoreload.js). 이 화면은 버전 글자를 허브 version.json 과 따로 써서 '처음 열었을 때 값'과 비교
 //   → 허브 쪽 ./bump.sh 를 돌려야 바뀐 걸 앎. 고치는 중(항목 · 공지 편집) · 저장 중이면 안 바꿈
 if (window.AutoReload && !window.__hubFast) window.AutoReload.start({ key: 'hkho', url: '../version.json', safe: () => !ui.edit && !ui.note && !ui.heat && !saving });
