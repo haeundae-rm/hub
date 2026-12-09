@@ -20,21 +20,21 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.09-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.09-2';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.09-2';
-import * as PIN from './pin.js?v=2026.12.09-2';
-import { setupClose } from './close.js?v=2026.12.09-2';
-import { setupSupAtt } from './supatt.js?v=2026.12.09-2';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.09-2';
-import { setupHand } from './handatt.js?v=2026.12.09-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.09-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.09-2';
-import { setupMeal } from './meal.js?v=2026.12.09-2';
-import * as BD from './bday.js?v=2026.12.09-2';   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.09-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.09-3';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.09-3';
+import * as PIN from './pin.js?v=2026.12.09-3';
+import { setupClose } from './close.js?v=2026.12.09-3';
+import { setupSupAtt } from './supatt.js?v=2026.12.09-3';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.09-3';
+import { setupHand } from './handatt.js?v=2026.12.09-3';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.09-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.09-3';
+import { setupMeal } from './meal.js?v=2026.12.09-3';
+import * as BD from './bday.js?v=2026.12.09-3';   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.09-2';
+const VER = '2026.12.09-3';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -748,7 +748,7 @@ function hkSecHtml() {
     '<a class="go" href="./rmsched/#hk"><span class="ic">📣</span><b>HK 배정 · 인계사항</b><span>방배정 · 정비 예상 · 정비보조 명단 · 야간조 인계 (실시간' + (isHk() ? ', 보기 전용)' : ')') + '</span></a>' +
     '<a class="go" href="./hkho/"><span class="ic">📝</span><b>하우스키핑 인수인계</b><span>주간 · 야간 인계 · 이어받은 일 · 난방 · 지시등 · 기간 공지</span></a>' +   // 11/26 엑셀 인수인계서 → 앱
     '<a class="go" href="./jbr/" data-jbrwin="1"><span class="ic">📋</span><b>정비보고서</b><span>객실 현황 · 입력 · 결산 4종 — 노트북은 따로 새 창</span></a>' +   // 11/26 정비보고서 앱 1단계 · 11/27 노트북은 새 창(오더테이커가 다른 메뉴 안 건드리게)
-    '<a class="go" href="./night/"><span class="ic">🌙</span><b>야간 업무 보고서' + (n ? ' <i class="hm-bd wait" style="position:static;margin-left:4px">확인 ' + n + '</i>' : '') + '</b><span>야간 근무 보고 · 확인 · 인쇄</span></a>' +
+    '<a class="go" href="./night/"><span class="ic">🌙</span><b>야간 업무 보고서' + (n ? ' <i class="hm-bd wait" style="position:static;margin-left:4px">승인 ' + n + '</i>' : '') + '</b><span>야간 근무 보고 · 확인 · 인쇄</span></a>' +
     (admin && !isHk() ? '<a class="go" href="./sched/"><span class="ic">✏️</span><b>근무 스케줄 편성</b><span>편성 · 수정 · 확정 · 엑셀 · 인쇄</span></a>' : '') +
     '<a class="go" href="./sched/view.html' + (sn ? '#' + sn.ym : '') + '" style="position:relative"><span class="ic">🗓️</span><b>근무 스케줄</b><span>스케줄 확인 · 휴무신청 · 누적 현황</span>' +
       (sn ? '<i class="hm-bd new" title="' + esc(Number(sn.ym.slice(5)) + '월 스케줄이 새로 확정됐어요') + '">NEW</i>' : '') + '</a>' +
@@ -906,7 +906,7 @@ function todoItems(v) {
   if (typeof v.lvq === 'number' && v.lvq) L.push({ lv: 'bad', title: '휴가신청서 승인 대기 ' + v.lvq + '건', sub: '연차 관리에서 승인 · 반려', href: './leave/' });
   keyTodo(v).forEach(x => L.push(x));
   lostTodo(v).forEach(x => L.push(x));
-  nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 확인 대기', sub: n.need, href: './night/#' + n.date }));
+  nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 승인 대기', sub: n.need, href: './night/#' + n.date }));
   const r = v.hr;
   if (r && !r.__err && r.past.length) L.push({ lv: 'wait', title: '퇴사일 지난 분 ' + r.past.length + '명', sub: '아직 재직으로 남아 있어요 · 입퇴사 서류에서 퇴사 처리', go: 'people' });
   return L.sort((a, b) => (a.lv === 'bad' ? 0 : 1) - (b.lv === 'bad' ? 0 : 1));
@@ -932,7 +932,8 @@ function keyTodo(v) {
 // 🌙 야간 보고서: 제출됐고 내(소장 · 부소장) 확인이 아직인 것 — 어젯밤 · 오늘 밤 두 문서만 읽음
 function nightWait(v) {
   if (isHk() || !Array.isArray(v.ng)) return [];
-  return v.ng.filter(n => n && !n.__err && n.state === '제출' && !(n.ok && n.ok[admin.label])).map(n => {
+  // 12/9 소장 · 부소장 중 한 분만 승인하면 끝 (승인됨) → 둘 다 승인 전인 것만
+  return v.ng.filter(n => n && !n.__err && n.state === '제출' && !(n.ok && (n.ok['소장'] || n.ok['부소장']))).map(n => {
     const need = (n.items || []).filter(it => { const q = n.stock && n.stock[it.name] && n.stock[it.name].qty; return typeof q === 'number' && q <= it.low; }).map(it => it.name);
     return { date: n.date, need: (n.main ? n.main + ' 작성 · ' : '') + (need.length ? '발주 필요: ' + need.join(', ') : '발주 필요 없음') };
   });
@@ -946,7 +947,7 @@ function badgeOf(t, v) {
     return p.total ? B('ok', p.pct + '%') : '';
   }
   if (t.go === 'field') return Array.isArray(v.errs) && v.errs.length ? B('wait', '오류 ' + v.errs.length) : '';
-  if (t.href === './night/' || t.go === 'hk') { const n = nightWait(v).length; return n ? B('wait', '확인 ' + n) : ''; }   // 12/6 소장님: 첫 화면 하우스키퍼 단추의 NEW(새 근무 스케줄) 표시는 뺌
+  if (t.href === './night/' || t.go === 'hk') { const n = nightWait(v).length; return n ? B('wait', '승인 ' + n) : ''; }   // 12/6 소장님: 첫 화면 하우스키퍼 단추의 NEW(새 근무 스케줄) 표시는 뺌
   if (t.href === './keys/') {
     const k = v.ks; if (!k) return v.kc && v.kc.from && v.kc.on !== false && v.kc.from > v.d ? B('wait', md(v.kc.from) + ' 시작') : '';
     const bad = k.late.length + k.nosign.length; if (bad) return B('bad', '미반납 ' + bad);
