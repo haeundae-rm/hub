@@ -232,7 +232,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.09-1"></script>
-<script src="att.js?v=2026.12.09-9"></script>
+<script src="att.js?v=2026.12.09-11"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
 {
@@ -494,7 +494,7 @@ function attDefaultSheet(t) {
 async function attLoad(id) {
   if (att.bk[id]) return att.bk[id];
   $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.09-9`)).json();
+  const t = await (await fetch(`att/${id}.json?v=2026.12.09-11`)).json();
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }

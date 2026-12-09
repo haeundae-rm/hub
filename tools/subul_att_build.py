@@ -32,18 +32,39 @@ class Doc:
 class Sheet:
     def __init__(s, doc, name, label=None, orient='portrait', fit=1, tab=None):
         s.doc, s.name = doc, name; s.label = label or name; s.cells = {}; s.merges = []; s.w = {}; s.h = {}
-        s.orient = orient; s.fit = fit; s.opts = {}; s.cmap = {}; s.tab = tab
+        s.orient = orient; s.fit = fit; s.opts = {}; s.cmap = {}; s.tab = tab; s.sd = {}
     def put(s, c, r, v=None, e=None, **style):
         if isinstance(c, str): c = cnum(c)
         cell = {}
         if v is not None and v != '': cell['v'] = v
-        sid = s.doc.st(**style)
-        if sid: cell['s'] = sid
+        st = {k: b for k, b in style.items() if b not in (None, False)}
+        if 'bd' in st:   # 테두리: 네 변 따로 (나중에 굵기 · 색을 바꾸기 쉽게)
+            b = st.pop('bd'); col_ = st.pop('bc', None)
+            for k in ('bt', 'bb', 'bl', 'br'): st[k] = b + (col_ or '')
+        s.sd[A(c, r)] = st
         if e: cell['e'] = e
-        for k in ('o', 'cm', 'mk', 'm'):
-            if k in style: pass
         s.cells[A(c, r)] = cell
         return cell
+    def side(s, c, r, k, val):
+        a = A(c, r)
+        if a not in s.cells: s.cells[a] = {}; s.sd[a] = {}
+        if val is None: s.sd[a].pop(k, None)
+        else: s.sd[a][k] = val
+    def outline(s, c1, r1, c2, r2, st='medium#000000'):
+        if isinstance(c1, str): c1 = cnum(c1)
+        if isinstance(c2, str): c2 = cnum(c2)
+        for c in range(c1, c2 + 1): s.side(c, r1, 'bt', st); s.side(c, r2, 'bb', st)
+        for r in range(r1, r2 + 1): s.side(c1, r, 'bl', st); s.side(c2, r, 'br', st)
+    def vline(s, c, r1, r2, st):   # c 열 오른쪽 선
+        if isinstance(c, str): c = cnum(c)
+        for r in range(r1, r2 + 1): s.side(c, r, 'br', st); s.side(c + 1, r, 'bl', st)
+    def hline(s, r, c1, c2, st):   # r 행 아래 선
+        for c in range(c1, c2 + 1): s.side(c, r, 'bb', st); s.side(c, r + 1, 'bt', st)
+    def inner(s, c1, r1, c2, r2, h=None, v=None):   # 안쪽 가로 · 세로 선 색/굵기
+        for r in range(r1, r2 + 1):
+            for c in range(c1, c2 + 1):
+                if h and r < r2: s.side(c, r, 'bb', h); s.side(c, r + 1, 'bt', h)
+                if v and c < c2: s.side(c, r, 'br', v); s.side(c + 1, r, 'bl', v)
     def merge(s, a, b=None):
         rng = a if b is None else f'{a}:{b}'
         s.merges.append(rng)
@@ -62,6 +83,10 @@ class Sheet:
     def out(s):
         mc = max([cnum(re.match(r'[A-Z]+', a).group()) for a in s.cells] + list(s.w) or [1])
         mr = max([int(re.search(r'\d+', a).group()) for a in s.cells] or [1])
+        for a, st in s.sd.items():
+            sid = s.doc.st(**st)
+            if sid: s.cells[a]['s'] = sid
+            else: s.cells[a].pop('s', None)
         o = {'name': s.name, 'label': s.label, 'cols': mc, 'rows': mr, 'w': {str(k): v for k, v in s.w.items()}, 'h': {str(k): v for k, v in s.h.items()},
              'cells': s.cells, 'merges': s.merges, 'orient': s.orient, 'fit': s.fit}
         if s.opts: o['opts'] = s.opts
@@ -71,6 +96,7 @@ class Sheet:
 NF0 = '#,##0;-#,##0;"-"'      # 0 → -
 NFH = '#,##0;-#,##0;;'        # 0 → 빈칸
 NFN = '#,##0'                  # 0 → 0
+W0 = '0'; W0H = '0;-0;;'       # 생수: 쉼표 없이
 T = 'thin'; M = 'medium'
 GRAY = '#D9D9D9'; YEL = '#FFFF00'
 MONTHS = list(range(1, 13))
@@ -88,7 +114,7 @@ def amenity():
     s.put('N', 2, 69500, e='n', b=1, ha='right', sz=10, nf='"1EA: "#,##0"원"')
     hd = dict(f='#BFBFBF', b=1, ha='center', va='middle', bd=T, sz=11)
     s.box(1, 3, 14, 3, '26년 어메니티 총 입출고현황', **{**hd, 'bd': M})
-    s.box(1, 4, 1, 5, '', **hd)
+    s.box(1, 4, 1, 5, '', dg=1, **hd)
     s.box(2, 4, 7, 4, '입고', **hd); s.box(8, 4, 13, 4, '출고', **hd); s.box(14, 4, 14, 5, '비고', **hd)
     for i, n in enumerate(['샴푸', '린스', '바디워시'] * 2):
         s.box(2 + i * 2, 5, 3 + i * 2, 5, n, **hd)
@@ -106,6 +132,8 @@ def amenity():
     for q in range(2, 14):
         s.put(q, r, f'=SUM({A(q, 6)}:{A(q, 17)})', b=1, ha='right', va='middle', bd=M, sz=10, nf=NF0)
     s.put(14, r, None, bd=M)
+    s.inner(1, 6, 14, 17, h='thin#BFBFBF')
+    s.outline(1, 3, 14, 18, 'medium')
     # --- 월별
     for m in MONTHS:
         s = d.sheet(mname(m), orient='portrait')
@@ -143,6 +171,9 @@ def amenity():
         for c in range(3, 17):
             if 6 <= c <= 11: s.put(c, r, f'=SUM({A(c, 4)}:{A(c, 34)})', nf=NFN, **y)
             else: s.put(c, r, None, **y)
+        s.inner(1, 4, 16, 34, h='thin#BFBFBF', v='thin#BFBFBF')
+        for c in (1, 2, 5, 8, 11, 14, 15): s.vline(c, 2, 35, 'thin')
+        s.outline(1, 2, 16, 35, 'medium')
     return d.dump()
 
 # ============================ 2. 객실 구매신청서 ============================
@@ -188,6 +219,8 @@ def buy():
             s.put(c, r, vv, e='n', ha='center', f=GR if gray else None, nf=NFN, **base)
         if note is not None:
             s.put(7, r, note or None, e='t', ha='left', fc='#FF0000' if kind == 'r' else None, **base)
+    for c in range(3, 8): s.put(c, 55, None, bd=T, sz=9)
+    s.h[55] = 15
     s.box(7, 15, 7, 24, '추가로 구매가 필요할거 같습니다.', e='t', f=YEL, ha='center', va='middle', sz=9, bd=T, w=1)
     s.box(1, 4, 1, 54, '객\n\n\n실', b=1, sz=22, ha='center', va='middle', bd=T, w=1)
     s.box(8, 4, 8, 24, '고\n정\n\n구\n매\n\n품\n목', b=1, sz=12, ha='center', va='middle', f='#0070C0', fc='#FFFF00', bd=T, w=1)
@@ -199,18 +232,18 @@ def water():
     data = json.load(open(os.path.join(os.path.dirname(__file__), 'subul_att_src', 'water.json')))
     d = Doc('water', '생수 총 입출고 현황', '26년 생수 총 입출고 현황.xlsx')
     s = d.sheet('총 입출고현황', label='총괄', orient='portrait')
-    for c, w in zip(range(1, 7), [7, 10, 10, 11, 10, 22]): s.width(c, w)
+    for c, w in zip(range(1, 7), [7, 10, 10, 13, 10, 22]): s.width(c, w)
     hd = dict(f=GRAY, ha='center', va='middle', bd=T, sz=9)
     s.box(1, 1, 6, 1, '26년 생수 총 입출고현황', **hd); s.h[1] = 24
     for c, n in zip(range(1, 7), ['', '입고', '출고', '객실수\n(취사가능객실제외)', '실당평균', '비고']): s.put(c, 2, n, w=1, **hd)
-    s.h[2] = 28
+    s.h[2] = 36
     nds = {m: (28 if m == 2 else 31) for m in MONTHS}
     for m in MONTHS:
         r = 2 + m; s.h[r] = 16; base = dict(bd=T, sz=9, va='middle')
         n = nds[m]; sr = 5 + n
         s.put(1, r, mname(m), ha='center', **base)
-        s.put(2, r, f"=SUM({ref(mname(m), 'B5')}:B{4 + n})", ha='right', nf=NFH, **base)
-        s.put(3, r, f"={ref(mname(m), 'C' + str(sr))}", ha='right', nf=NFH, **base)
+        s.put(2, r, None, e='n', ha='right', nf=NFH, **base)
+        s.put(3, r, None, e='n', ha='right', nf=NFH, **base)
         s.put(4, r, None, e='n', ha='right', nf=NFH, **base)
         s.put(5, r, f'={A(3, r)}/{A(4, r)}', ha='center', nf='#,##0.0', **base)
         s.put(6, r, None, e='t', **base)
@@ -218,6 +251,10 @@ def water():
     s.put(1, r, '합계', ha='center', **base)
     for c in (2, 3, 4): s.put(c, r, f'=SUM({A(c, 3)}:{A(c, 14)})', ha='right', nf=NF0, **base)
     s.put(5, r, '=C15/D15', ha='center', nf='#,##0.0', **base); s.put(6, r, None, **base)
+    s.inner(1, 3, 6, 14, h='thin#BFBFBF')
+    s.outline(1, 1, 6, 15, 'medium')
+    for rr in range(16, 34):
+        for c in range(1, 7): s.put(c, rr, None, f='#F2F2F2')
     for m in MONTHS:
         s = d.sheet(mname(m), orient='portrait')
         for c, w in zip(range(1, 10), [7, 8, 8, 8, 8, 7, 7, 18, 7]): s.width(c, w)
@@ -229,8 +266,8 @@ def water():
         s.box(8, 2, 8, 4, '비고', **hd)
         s.box(2, 3, 3, 3, '전월 이월 :', f='#FFFFCC', **hd)
         o = data[str(m)]
-        if m == 1: s.put(4, 3, o['carry'], e='n', f='#FFFFCC', nf=NFN, **hd)
-        else: s.put(4, 3, f"={ref(mname(m - 1), 'D' + str(4 + nds[m - 1]))}", f='#FFFFCC', nf=NFN, **hd)
+        if m == 1: s.put(4, 3, o['carry'], e='n', f='#FFFFCC', nf=W0, **hd)
+        else: s.put(4, 3, f"={ref(mname(m - 1), 'D' + str(4 + nds[m - 1]))}", f='#FFFFCC', nf=W0, **hd)
         s.box(5, 3, 7, 3, None, f='#CCFFCC', **hd)
         for c, n in zip(range(2, 8), ['입고', '출고', '재고량', '호텔형', 'VIP', '기타']): s.put(c, 4, n, **hd)
         s.h[2] = s.h[3] = s.h[4] = 16
@@ -238,22 +275,24 @@ def water():
         for dd in range(1, n + 1):
             r = 4 + dd; s.h[r] = 15; base = dict(bd=T, sz=9, va='middle'); x = o['rows'].get(str(dd), {})
             s.put(1, r, f'{dd}일', b=1, ha='center', **base)
-            s.put(2, r, x.get('입고'), e='n', ha='center', nf=NFH, **base)
-            s.put(3, r, x.get('출고'), e='n', ha='center', nf=NFN, **base)
+            s.put(2, r, x.get('입고'), e='n', ha='center', nf=W0H, **base)
+            s.put(3, r, x.get('출고'), e='n', ha='center', nf=W0, **base)
             prev = 'D3' if dd == 1 else f'D{r - 1}'
             fv = f'={prev}+B{r}-C{r}'
             if m == 9 and dd == 3:   # 원본에 손으로 넣은 값 (계산하면 1000)
                 fv = x.get('재고량'); d.flags.append({'sheet': mname(m), 'cell': f'D{r}', 'msg': '9월 3일 재고량: 원본 2,000 (계산하면 1,000) — 원본 값 그대로 둠'})
-                s.put(4, r, fv, e='n', ha='center', nf=NFN, **base)
-            else: s.put(4, r, fv, ha='center', nf=NFN, **base)
-            for c, k in zip((5, 6, 7), ('호텔형', 'VIP', '기타')): s.put(c, r, x.get(k), e='n', ha='center', nf=NFN, **base)
+                s.put(4, r, fv, e='n', ha='center', nf=W0, **base)
+            else: s.put(4, r, fv, ha='center', nf=W0, **base)
+            for c, k in zip((5, 6, 7), ('호텔형', 'VIP', '기타')): s.put(c, r, x.get(k), e='n', ha='center', nf=W0, **base)
             nt = re.sub(r'(^| )0$', '', (x.get('note') or '')).strip()
             s.put(8, r, nt or None, e='t', ha='left', **base)
         r = 5 + n; s.h[r] = 16; base = dict(sz=9, va='middle', ha='center')
         s.put(1, r, '합계', **base)
-        s.put(3, r, f'=SUM(C5:C{r - 1})', nf=NFH, **base)
-        for c in (5, 6, 7): s.put(c, r, f'=SUM({A(c, 5)}:{A(c, r - 1)})', nf=NFH, **base)
-        s.put(9, r, f'=C{r}-E{r}-F{r}-G{r}', nf=NFH, **base)
+        s.put(3, r, f'=SUM(C5:C{r - 1})', nf=W0H, **base)
+        for c in (5, 6, 7): s.put(c, r, f'=SUM({A(c, 5)}:{A(c, r - 1)})', nf=W0H, **base)
+        s.put(9, r, f'=C{r}-E{r}-F{r}-G{r}', nf=W0H, **base)
+        s.vline(4, 2, r - 1, 'medium'); s.vline(7, 2, r - 1, 'medium')
+        s.outline(1, 2, 8, r - 1, 'medium')
     return d.dump()
 
 # ============================ 4. 냉장고 · TV ============================
@@ -271,13 +310,15 @@ def tvfr():
         s.cmap = {k: ({'f': v, 'fc': '#FFFFFF'} if k == '대우 소' else {'f': v}) for k, v in cmap.items()}
         s.opts['m'] = list(cmap)
         s.width(1, 4)
-        for c in range(2, 22): s.width(c, 6.5 if kind == 'tv' else 7)
-        for c in (6, 9, 15): s.width(c, 1.5)
+        for c in range(2, 22): s.width(c, 4.2 if kind == 'tv' else 7)
+        for c in (6, 9, 15): s.width(c, 1 if kind == 'tv' else 1.5)
         title = 'TV 현황' if kind == 'tv' else '냉장고 현황'
-        s.box(2, 1, 21, 1, title, b=1, sz=14 if kind == 'tv' else 18, ha='center', va='middle'); s.h[1] = 24
+        if kind == 'tv': s.box(7, 1, 12, 1, title, b=1, sz=10, ha='center', va='middle')
+        else: s.box(2, 1, 21, 1, title, b=1, sz=18, ha='center', va='middle')
+        s.h[1] = 16 if kind == 'tv' else 30
         if kind == 'fr': s.put(1, 1, '완\n료\n층', b=1, sz=7, f=YEL, ha='center', va='middle', bd=T, w=1)
         fls = list(range(31, 3, -1)); r = 2
-        rh, vh = (10, 11) if kind == 'tv' else (14, 26)
+        rh, vh = (12, 13) if kind == 'tv' else (14, 26)
         for fl in fls:
             s.h[r] = rh; s.h[r + 1] = vh
             s.box(1, r, 1, r + 1, fl, b=1, sz=8, ha='center', va='middle', bd=T)
@@ -312,9 +353,9 @@ def tvfr():
                       ('KU50UA7000FX', '삼성 55'), ('KU50UA7000FX', '85인치-삼성'), ('KU50UA7000FX', '65인치-삼성'), ('65UQ931CONA', '65인치-LG')]
             for c in range(23, 31): s.width(c, 11)
             for i, (mdl, ds) in enumerate(models):
-                rr = 2 + (i // 8) * 2; cc = 23 + i % 8
-                s.put(cc, rr, i + 1, b=1, sz=10, ha='center', va='middle', bd=T, f=GRAY)
-                s.put(cc, rr + 1, f'{mdl}\n{ds}', e='t', b=1, sz=7, ha='center', va='middle', bd=T, w=1)
+                rr = 2 + (i // 8) * 4; cc = 23 + i % 8
+                s.box(cc, rr, cc, rr + 1, i + 1, b=1, sz=10, ha='center', va='middle', bd=T, f=GRAY)
+                s.box(cc, rr + 2, cc, rr + 3, f'{mdl}\n{ds}', e='t', b=1, sz=6, ha='center', va='middle', bd=T, w=1)
             items = ['32_LG', '43_삼성', '43_LG', '50_삼성', '55_삼성', '65_삼성', '65_LG', '85_삼성']
             hd = dict(b=1, sz=8, ha='center', va='middle', bd=T, f=GRAY)
             def table(c0, r0, title, names, vals_, note=None):
@@ -329,10 +370,10 @@ def tvfr():
                 rr = r0 + 2 + len(names)
                 s.put(c0, rr, '합계', **hd); s.put(c0 + 1, rr, f'=SUM({A(c0 + 1, r0 + 2)}:{A(c0 + 1, rr - 1)})', b=1, sz=8, ha='center', bd=T, nf=NFN)
             rng = f'$B$2:$U${last}'
-            table(23, 7, '요약', items, [f'=COUNTIF({rng},"{n}")' for n in items])
+            table(23, 11, '요약', items, [f'=COUNTIF({rng},"{n}")' for n in items])
             items2 = ['32_LG', '43_삼성', '43_폴라', '43_LG', '50_삼성', '55_삼성', '65_삼성', '65_LG', '85_삼성']
-            table(26, 7, '전자제품 창고 재고', items2, [2, 6, 1, 0, 0, 1, 0, 4, 0], note={'43_삼성': '-> 1대 감시실 사용', '43_폴라': '-> 1대 감시실 사용'})
-            table(29, 7, 'AS대기', items2, [None, 2, 1, None, None, None, None, 1, None])
+            table(26, 11, '전자제품 창고 재고', items2, [2, 6, 1, 0, 0, 1, 0, 4, 0], note={'43_삼성': '-> 1대 감시실 사용', '43_폴라': '-> 1대 감시실 사용'})
+            table(29, 11, 'AS대기', items2, [None, 2, 1, None, None, None, None, 1, None])
         else:
             s.width(23, 11); s.width(24, 11); s.width(25, 11)
             c = s.box(23, 3, 23, 4, '하이얼 소\n교체완료\n객실', b=1, sz=8, ha='center', va='middle', w=1, bd=M, bc='#FF0000')

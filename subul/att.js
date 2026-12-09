@@ -108,7 +108,9 @@
     if (st.ha) o.push('text-align:' + st.ha);
     if (st.va) o.push('vertical-align:' + st.va);
     if (st.w) o.push('white-space:pre-line');
-    if (st.bd) { const w = st.bd === 'medium' ? 2 : 1; o.push(`border:${w}px solid ${st.bc || '#000'}`); }
+    const bw = x => { const [k, c] = x.split('#'); return `${k === 'medium' ? 2 : k === 'thick' ? 3 : 1}px solid ${c ? '#' + c : '#000'}`; };
+    for (const [k, n] of [['bt', 'top'], ['bb', 'bottom'], ['bl', 'left'], ['br', 'right']]) if (st[k]) o.push(`border-${n}:${bw(st[k])}`);
+    if (st.dg) o.push('background-image:linear-gradient(to top right,transparent calc(50% - .6px),#000 50%,transparent calc(50% + .6px)),linear-gradient(to bottom right,transparent calc(50% - .6px),#000 50%,transparent calc(50% + .6px))');
     if (extra) o.push(extra);
     return o.join(';');
   }
@@ -140,7 +142,12 @@
         const cell = s.cells[a]; const sp = mm.top[a];
         const span = sp ? `${sp[0] > 1 ? ` colspan="${sp[0]}"` : ''}${sp[1] > 1 ? ` rowspan="${sp[1]}"` : ''}` : '';
         if (!cell) { h += `<td${span}></td>`; continue; }
-        const st = cell.s ? bk.tpl.styles[cell.s] : {};
+        let st = cell.s ? bk.tpl.styles[cell.s] : {};
+        if (sp) {   // 병합 칸: 오른쪽 · 아래 선은 끝 칸의 것
+          const sty = x => (x && x.s ? bk.tpl.styles[x.s] : {});
+          const rt = sty(s.cells[addr(c + sp[0] - 1, r)]), bt = sty(s.cells[addr(c, r + sp[1] - 1)]);
+          st = Object.assign({}, st, { br: rt.br, bb: bt.bb });
+        }
         let extra = '';
         const v = bk.get(s.name, a);
         if (cell.cm && s.cmap && s.cmap[v]) { const cm = s.cmap[v]; extra += `;background:${cm.f}` + (cm.fc ? `;color:${cm.fc}` : ''); }
@@ -183,7 +190,12 @@
         if (st.nf) xc.numFmt = st.nf;
         const mk = cell.mk && isMarked(bk, s.name, a, cell);
         if (mk) { const b = { style: 'medium', color: { argb: 'FFFF0000' } }; xc.border = { top: b, left: b, bottom: b, right: b }; }
-        else if (st.bd) { const b = { style: st.bd, color: { argb: st.bc ? argb(st.bc) : 'FF000000' } }; xc.border = { top: b, left: b, bottom: b, right: b }; }
+        else {
+          const bx = x => { if (!x) return undefined; const [k, c] = x.split('#'); return { style: k, color: { argb: c ? argb(c) : 'FF000000' } }; };
+          const bo = { top: bx(st.bt), bottom: bx(st.bb), left: bx(st.bl), right: bx(st.br) };
+          if (st.dg) bo.diagonal = { up: true, down: true, style: 'thin', color: { argb: 'FF000000' } };
+          if (bo.top || bo.bottom || bo.left || bo.right || bo.diagonal) xc.border = bo;
+        }
       }
       for (const m of s.merges) ws.mergeCells(m);
     }
