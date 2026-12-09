@@ -215,7 +215,9 @@ table.sh td.gap{border:0;height:10px}
 table.att{border-collapse:collapse;table-layout:fixed;font-family:"Noto Sans KR","맑은 고딕",sans-serif;color:#111;background:#fff}
 table.att td{padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:12px;line-height:1.25}
 table.att td.e{cursor:pointer;box-shadow:inset 0 0 0 1px #8fb4dd}
-table.att td.e:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
+table.att td.e:hover,table.att td[data-a]:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
+table.att td[data-a]{cursor:pointer}
+table.att td.ov{background-image:linear-gradient(225deg,#ff8a00 0 7px,transparent 7px)!important}
 table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2px solid #0b4f8a;padding:0 2px;background:#fff}
 .attflags{margin:8px 0;padding:8px 12px;border-radius:8px;background:#fff8e1;color:#5a4a10;font-size:13px}
 .attopt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
@@ -223,7 +225,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .attopt button[aria-pressed=true]{outline:3px solid #0F2A5C}
 .zoom{display:inline-flex;gap:4px;align-items:center}
 </style>
-  <p class="muted">파란 테두리 칸을 눌러 고치세요. 합계·재고·금액은 자동으로 계산되고 바로 저장됩니다.</p>
+  <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
   <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept=".xlsx" hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
@@ -253,7 +255,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.09-1"></script>
-<script src="att.js?v=2026.12.09-13"></script>
+<script src="att.js?v=2026.12.09-17"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
 {
@@ -600,22 +602,28 @@ $('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15
 $('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 function attCell(td) { const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]]; return [bk, s, td.dataset.a, s.cells[td.dataset.a]]; }
 function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); }
+// 모든 칸을 눌러 직접 고칠 수 있음 (수불서처럼). 계산 칸을 고치면 그 값으로 고정(주황 표시), 비우면 다시 자동 계산
 $('#attWrap').addEventListener('click', e => {
-  const td = e.target.closest('td.e'); if (!td || td.querySelector('input')) return;
-  const [bk, s, a, cell] = attCell(td);
+  const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
+  const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
+  const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
+  const over = isF && bk.vals[s.name] && a in bk.vals[s.name];
+  const cur = isF ? bk.get(s.name, a) : bk.raw(s.name, a);
+  const numeric = cell.e === 'n' || isF || typeof tv === 'number';
   const raw = bk.raw(s.name, a); const inp = document.createElement('input');
-  inp.value = raw ?? ''; if (cell.e === 'n') inp.inputMode = 'decimal';
+  inp.value = typeof cur === 'string' && cur[0] === '#' ? '' : (cur ?? ''); if (numeric) inp.inputMode = 'decimal';
   td.textContent = ''; td.appendChild(inp); inp.focus(); inp.select();
   let done = false;
   const fin = (ok, move) => {
     if (done) return; done = true;
     if (!ok) { attRender(); return; }
     let v = inp.value.trim();
-    if (cell.e === 'n') { if (v === '' || v === '-') v = null; else { const n = Number(v.replace(/,/g, '')); if (isNaN(n)) { attRender(); banner('숫자만 넣을 수 있어요.'); return; } v = n; } }
+    if (isF && v === '') { if (over) { attPush(bk); AT.unset(bk, s.name, a); attDirty(); } attRender(); return; }
+    if (numeric) { if (v === '' || v === '-') v = null; else { const n = Number(v.replace(/,/g, '')); if (isNaN(n)) { if (cell.e === 'n') { attRender(); banner('숫자만 넣을 수 있어요.'); return; } } else v = n; } }
     else if (v === '') v = null;
-    if ((raw ?? null) !== v) attSet(bk, s, a, v); else attRender();
-    if (move) { const [c, r] = AT.split(a); for (let k = r + 1; k <= s.rows; k++) { const na = AT.addr(c, k); if (s.cells[na] && s.cells[na].e) { const nx = $(`#attWrap td[data-a="${na}"]`); if (nx) nx.click(); break; } } }
+    if (isF ? (v !== cur || over) && !(v === cur && over) : (raw ?? null) !== v) attSet(bk, s, a, v); else attRender();
+    if (move) { const [c, r] = AT.split(a); for (let k = r + 1; k <= s.rows; k++) { const na = AT.addr(c, k); if (s.cells[na] && (s.cells[na].e || 'v' in s.cells[na])) { const nx = $(`#attWrap td[data-a="${na}"]`); if (nx) nx.click(); break; } } }
   };
   inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true, true); } else if (ev.key === 'Escape') fin(false); });
   inp.addEventListener('blur', () => fin(true));

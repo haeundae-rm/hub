@@ -17,7 +17,7 @@ export async function set(p, d) { window.__writes = (window.__writes || 0) + 1; 
 const EXCELJS = process.env.EXCELJS || '/home/claude/work/nodetest/node_modules/exceljs/dist/exceljs.min.js';
 
 async function page(browser, opt = {}) {
-  const ctx = await browser.newContext({ viewport: opt.vp || { width: 1280, height: 900 }, timezoneId: 'Asia/Seoul', acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: opt.vp || { width: 1280, height: 900 }, hasTouch: !!opt.touch, isMobile: !!opt.touch, timezoneId: 'Asia/Seoul', acceptDownloads: true });
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(String(e)));
   await p.route('**/*', r => {
@@ -164,6 +164,13 @@ async function page(browser, opt = {}) {
   await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
   ok(await cellTxt('I35') === '9', 'Ctrl+Z 로 되돌리기 (합계 11 → 9)');
   await p.click('#attWrap td[data-a="I24"]'); await p.keyboard.type('2'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
+  await p.click('#attWrap td[data-a="L33"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('70'); await p.keyboard.press('Escape');
+  await p.click('#attWrap td[data-a="L33"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('70'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
+  ok(await cellTxt('L33') === '70' && await p.locator('#attWrap td[data-a="L33"].ov').count() === 1 && await cellTxt('C34') === '70', '계산 칸(재고)도 직접 고침 → 70 고정 · 주황 표시 · 다음 줄 전월 70');
+  await p.click('#attWrap td[data-a="L33"]'); await p.keyboard.press('Control+a'); await p.keyboard.press('Delete'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
+  ok(await cellTxt('L33') === '72' && await p.locator('#attWrap td.ov').count() === 0, '비우면 다시 자동 계산 (72)');
+  await p.click('#attWrap td[data-a="B5"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('11/02 수정'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
+  ok(await cellTxt('B5') === '11/02 수정', '날짜 같은 글자 칸도 직접 고침');
   const sv = await p.evaluate(() => window.__DB['subul/att_amen']);
   ok(sv && Object.keys(sv).every(k => ['json', 'by', 'at'].includes(k)) && JSON.parse(sv.json).v['11월'].I24 === 2, 'subul/att_amen 저장 (json · by · at 만 — 규칙 v43)');
   await p.click('#attTabs button:has-text("총괄")');

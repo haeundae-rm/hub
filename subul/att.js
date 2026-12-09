@@ -153,7 +153,8 @@
         if (cell.cm && s.cmap && s.cmap[v]) { const cm = s.cmap[v]; extra += `;background:${cm.f}` + (cm.fc ? `;color:${cm.fc}` : ''); }
         const mk = cell.mk && isMarked(bk, s.name, a, cell);
         if (mk) extra += ';box-shadow:inset 0 0 0 3px #e00000';
-        const cls = cell.e ? ' class="e"' : '';
+        const ov = typeof cell.v === 'string' && cell.v[0] === '=' && bk.vals[s.name] && a in bk.vals[s.name];
+        const cls = cell.e || ov ? ` class="${[cell.e ? 'e' : '', ov ? 'ov' : ''].join(' ').trim()}"` : '';
         h += `<td${span}${cls} data-a="${a}" style="${css(st, extra)}">${esc(show(bk, s.name, a, cell))}</td>`;
       }
       h += '</tr>';
@@ -230,6 +231,7 @@
     return { changed, sheets, miss };
   }
   function setVal(bk, sheet, a, v) { (bk.vals[sheet] = bk.vals[sheet] || {})[a] = v; bk.reset(); }
+  function unset(bk, sheet, a) { if (bk.vals[sheet]) delete bk.vals[sheet][a]; bk.reset(); }
 
   // 월 마감 이월 (틀의 roll): 합계 금액을 메모로 · 당월재고 → 전월이월 · 입고/출고 비우기 · 제목의 'YY년 M월' 다음 달로
   function rollover(bk) {
@@ -261,5 +263,5 @@
     return out;
   }
 
-  window.SubulAtt = { Book: (t, v, m) => new Book(t, v, m).bind(), renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf };
+  window.SubulAtt = { Book: (t, v, m) => new Book(t, v, m).bind(), renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf, unset };
 })();
