@@ -4,7 +4,7 @@
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
 import { DEF_CFG, compare } from './assign.js?v=2026.12.09-4';
-import { rosterOp } from './clkroster.js?v=2026.12.09-10';   // 🕘 출근 명단 (12/9)
+import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-11';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.09-4';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
@@ -297,9 +297,10 @@ async function saveJ(data, log) {
   data = noEmptyR(data);
   const S = H.S, path = 'jbr/' + A.date; log = Object.assign({ at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: (H.admin() && H.admin().label) || '' }, log);
   const ro = Array.isArray(data.cards) ? [rosterOp(S, A.date, data.cards)] : [];   // 🕘 출근 명단 (12/9)
-  if (S.batch) return S.batch([{ op: 'merge', path, data }, { op: 'add', path: path + '/log', data: log }].concat(ro));
+  const jn = () => { if (ro.length) joinNew(S, A.date, data.cards).catch(e => console.warn('인원 추가 → 메이드 앱', e)); };   // 🙋 새 출근 카드 = 메이드 앱에도 (12/9)
+  if (S.batch) { const r = await S.batch([{ op: 'merge', path, data }, { op: 'add', path: path + '/log', data: log }].concat(ro)); jn(); return r; }
   for (const o of ro) await S.merge(o.path, o.data);
-  await S.merge(path, data); return S.add(path + '/log', log).done;
+  await S.merge(path, data); const r = await S.add(path + '/log', log).done; jn(); return r;
 }
 // ↩ 확정 취소 (11/26 결정): 시간 제한 없음 · 경고창 · 기록. 이름 · 출근 카드 · 이 확정으로 넣은 '미정비' 메모를 지움 (연박 · 공실 · 재실 초안은 그대로)
 async function unconfirm() {
