@@ -484,15 +484,15 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   p = await open(b, phone, 'calm');
   await fx(ctxN); await p.reload(); await p.waitForSelector('.hb-row'); await sleep(700);
   const bt = await p.innerText('main');
-  ok(new RegExp('야간 보고서 .* 밤 확인 대기[\\s\\S]*발주 필요: 비누').test(bt), '허브 할 일: 야간 보고서 확인 대기 · 발주 필요: 비누');
-  ok(/확인 1/.test(await p.locator('.hb-row[data-go="hk"]').innerText()), '하우스키퍼 칸에 확인 1');
+  ok(new RegExp('야간 보고서 .* 밤 승인 대기[\\s\\S]*발주 필요: 비누').test(bt), '허브 할 일: 야간 보고서 확인 대기 · 발주 필요: 비누');
+  ok(/승인 1/.test(await p.locator('.hb-row[data-go="hk"]').innerText()), '하우스키퍼 칸에 승인 1');
   await p.goto(BASE + 'hub/night/#' + ND);
   await p.waitForSelector('[data-ok="소장"]', { timeout: 6000 });
   ok(await p.locator('[data-ok]').count() === 1, '소장은 소장 칸에만 확인 버튼');
   await p.click('[data-ok="소장"]'); await sleep(500);
   const nd2 = await p.evaluate(ND => window.__seed['night/' + ND], ND);
   ok(nd2.ok['소장'] && nd2.ok['소장'].by === '소장' && nd2.stock['비누'].qty === 3.5, '확인 저장 (내용 그대로)');
-  ok(/확인 1\/3/.test(await p.innerText('.datebar')), '상태: 확인 1/3');
+  ok(/승인됨/.test(await p.innerText('.datebar')), '상태: 승인됨 (소장 · 부소장 중 한 분)');
   await p.emulateMedia({ media: 'print' });
   await shot(p, '14_야간보고서_인쇄.png');
   {   // PC 에서 인쇄 (실제로 인쇄하는 환경) → PDF
@@ -516,10 +516,10 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await p.reload(); await p.waitForSelector('[data-who]');
   await p.click('[data-who="0"]'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
   await p.waitForSelector('.lock', { timeout: 6000 }).catch(() => {});
-  ok(/확인이 시작된 보고서라 고칠 수 없어요/.test(await p.innerText('main')) && await p.locator('[data-save]').count() === 0 && await p.locator('[data-delrep]').count() === 0, '하우스키퍼: 잠김 · 저장 · 지우기 버튼 없음');
+  ok(/승인이 시작된 보고서라 고칠 수 없어요/.test(await p.innerText('main')) && await p.locator('[data-save]').count() === 0 && await p.locator('[data-delrep]').count() === 0, '하우스키퍼: 잠김 · 저장 · 지우기 버튼 없음');
   console.log('⑬ 소장: 보고서 지우기');
   await p.evaluate(() => sessionStorage.removeItem('fu')); await p.reload(); await p.waitForSelector('[data-who]');
-  await p.click('[data-who="1"]'); await p.fill('#pw', 'pw'); await p.click('[data-login]'); await p.waitForSelector('[data-delrep]', { timeout: 6000 });
+  await p.click('[data-who="1"]'); await p.fill('#pw', 'pw'); await p.click('[data-login]'); await p.waitForSelector('[data-view="form"]', { timeout: 6000 }); await p.click('[data-view="form"]'); await p.waitForSelector('[data-delrep]', { timeout: 6000 });
   await p.click('[data-delrep]'); await p.click('[data-delrep]'); await sleep(600);
   ok(await p.evaluate(ND => !window.__seed['night/' + ND], ND) && /새로 쓰기/.test(await p.innerText('.datebar')), '두 번 누르면 지워지고 새로 쓰기');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));

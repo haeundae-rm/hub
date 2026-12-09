@@ -6,7 +6,7 @@
 // 규칙(v15): 하우스키퍼는 확인이 하나라도 붙기 전까지만 고침. 확인은 자기 이름 칸만. 파트장 계정은 읽기 + 파트장 확인만
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.12.03-4';
+const VER = '2026.12.09-4';
 // 하우스키퍼 공용 계정 UID — 계정을 만든 뒤 채움 (비어 있으면 이메일로 알아봄)
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const ROLES = [
@@ -45,6 +45,7 @@ const defDate = () => (seoul().getUTCHours() < 15 ? addDays(ymd(), -1) : ymd());
 let user = null, role = null, login = { who: 0, err: '', busy: false };
 let date = '', doc = null, form = null, cfg = null, recent = [], names = [], rmAuto = null, prevDoc = null;
 let busy = false, dirty = false, msg = '', editCfg = null;
+let view = 'form';   // 12/9 관리자는 제출된 보고서를 출력본 모양(sheet)으로 보고 승인 · ✏ 고치기 누르면 입력 양식(form)
 
 function roleOf(u) {
   if (!u || u.anon) return null;
@@ -52,6 +53,16 @@ function roleOf(u) {
 }
 const canEdit = () => role && (role.k === 'boss' || (role.k === 'hk' && !okCount(doc)));
 const okCount = d => (d && d.ok ? OKS.filter(k => d.ok[k]).length : 0);
+// 12/9 소장님: 소장 · 부소장 둘 중 한 분만 승인하면 「승인됨」 (누가 · 언제 같이 보임). 파트장 칸은 「확인」 그대로
+const BOSS_OK = ['소장', '부소장'];
+const approvals = d => (d && d.ok ? BOSS_OK.filter(k => d.ok[k]).map(k => ({ k, at: d.ok[k].at })).sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0)) : []);
+const apText = d => approvals(d).map(a => a.k + ' ' + hmOf(a.at)).join(' · ');
+function stateChip(d) {
+  if (!d) return '<span class="state">새로 쓰기</span>';
+  if (approvals(d).length) return '<span class="state ok">승인됨</span>';
+  if (d.ok && d.ok['파트장']) return '<span class="state sub">파트장 확인</span>';
+  return d.state === '제출' ? '<span class="state sub">제출됨</span>' : '<span class="state">작성 중</span>';
+}
 function toast(t) { document.querySelectorAll('body>.toast').forEach(x => x.remove()); const el = document.createElement('div'), bad = !!(window.UI && UI.isBad(t)); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = t; document.body.appendChild(el); if (bad) el.onclick = () => el.remove(); else setTimeout(() => el.remove(), 2600); }   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 
 // ---------- 빈 보고서 (전날 것에서 이름·보관 위치·창고 정리·정비보조 명단·⑦ 특이사항을 이어받음)
@@ -113,6 +124,7 @@ async function load(d) {
     prevDoc = recent.filter(x => x.date < d)[0] || null;   // 지난 보고서 — 수량 칸에 흐리게 보여 줌
     rmAuto = day && Array.isArray(day.maids) ? day.maids.length : null;
     doc = dd;
+    view = role.k !== 'hk' && doc && doc.state === '제출' ? 'sheet' : 'form';
     if (doc) form = fromDoc(doc);
     else {
       const prev = recent.filter(x => x.date < d)[0] || null;
@@ -158,7 +170,7 @@ async function save(submit) {
     clearTimeout(slow); dropDraft();
     doc = await S.get('night/' + date).catch(() => doc) || doc;
     form = fromDoc(doc); dirty = false; msg = '';
-    toast(submit ? '제출했어요. 허브 첫 화면에 「확인 대기」로 떠요.' : '저장했어요.');
+    toast(submit ? '제출했어요. 허브 첫 화면에 「승인 대기」로 떠요.' : '저장했어요.');
   } catch (e) {
     clearTimeout(slow);
     msg = /permission/i.test(String(e && (e.code || e.message))) ? '저장할 수 없어요. 이미 확인이 시작된 보고서는 소장 · 부소장만 고칠 수 있어요.' : '저장하지 못했어요: ' + (e && (e.code || e.message) || e);
@@ -172,7 +184,8 @@ async function confirmOk(k, on) {
     // 확인 = 내 칸에 시각 · 이름, 확인 풀기 = 내 칸을 비움(null)
     await S.merge('night/' + date, { ok: { [k]: on ? { at: S.SERVER_TIME, by: role.label } : null } });
     doc = await S.get('night/' + date); form = fromDoc(doc);
-    toast(on ? k + ' 확인했어요' : k + ' 확인을 풀었어요');
+    const w = k === '파트장' ? '확인' : '승인';
+    toast(on ? k + ' ' + w + '했어요' : k + ' ' + w + '을 풀었어요');
   } catch (e) { toast('하지 못했어요: ' + (e && (e.code || e.message) || e)); }
   busy = false; draw();
 }
@@ -186,7 +199,7 @@ function loginHtml() {
     '<p class="note">하우스키퍼는 하우스키퍼 계정, 파트장은 인스펙션(점검자) 계정 비밀번호예요.</p></div>';
 }
 function dateBar() {
-  const st = doc ? (okCount(doc) === 3 ? '<span class="state ok">결재 끝</span>' : okCount(doc) ? '<span class="state ok">확인 ' + okCount(doc) + '/3</span>' : doc.state === '제출' ? '<span class="state sub">제출됨</span>' : '<span class="state">작성 중</span>') : '<span class="state">새로 쓰기</span>';
+  const st = stateChip(doc);
   return '<div class="card"><div class="datebar"><button class="ds-nav" data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + ' 밤 근무 ' + st + '</b><small>보고일자 ' + md(addDays(date, 1)) + ' 아침</small></div>' +
     '<button class="ds-nav" data-day="1" aria-label="다음 날"' + (date >= defDate() ? ' disabled' : '') + '>›</button></div></div>';
 }
@@ -194,15 +207,16 @@ const inp = (path, v, o = {}) => '<input class="t' + (o.n ? ' n' : '') + '" data
 function formHtml() {
   const f = form, s = summary(f), ro = !canEdit();
   let h = '';
-  if (doc && okCount(doc) && role.k === 'hk') h += '<div class="lock">🔒 확인이 시작된 보고서라 고칠 수 없어요. 고칠 곳이 있으면 소장 · 부소장께 말씀해 주세요.</div>';
+  if (doc && okCount(doc) && role.k === 'hk') h += '<div class="lock">🔒 확인 · 승인이 시작된 보고서라 고칠 수 없어요. 고칠 곳이 있으면 소장 · 부소장께 말씀해 주세요.</div>';
   // 결재
   h += '<div class="card"><h2>결재 <small>' + (doc && doc.subAt ? '제출 ' + hmOf(doc.subAt) + ' · ' + esc(doc.by) : '') + '</small></h2><div class="okbar">' + OKS.map(k => {
     const o = doc && doc.ok && doc.ok[k];
+    const w = k === '파트장' ? '확인' : '승인', boss = k !== '파트장', done = boss && !o && approvals(doc).length;
     const mine = role.label === k && doc && doc.state === '제출';
-    return '<div' + (o ? ' class="on"' : '') + '><b>' + k + '</b>' + (o ? '<span>확인</span><br><small>' + hmOf(o.at) + '</small>' : '<small class="note">-</small>') +
-      (mine && !o ? '<button data-ok="' + k + '">확인</button>' : '') +
-      (o && role.k === 'boss' && role.label === k ? '<button data-unok="' + k + '" style="background:var(--tile);color:var(--ink)">풀기</button>' : '') + '</div>';
-  }).join('') + '</div>' + (!doc || doc.state !== '제출' ? '<p class="note">제출된 뒤에 확인할 수 있어요.</p>' : '') + '</div>';
+    return '<div' + (o ? ' class="on"' : '') + '><b>' + k + '</b>' + (o ? '<span>' + w + '</span><br><small>' + hmOf(o.at) + '</small>' : '<small class="note">' + (done ? '승인됨' : '-') + '</small>') +
+      (mine && !o && !done ? '<button data-ok="' + k + '">' + w + '</button>' : '') +
+      (o && role.label === k && role.k !== 'hk' ? '<button data-unok="' + k + '" style="background:var(--tile);color:var(--ink)">풀기</button>' : '') + '</div>';
+  }).join('') + '</div>' + (!doc || doc.state !== '제출' ? '<p class="note">제출된 뒤에 승인할 수 있어요.</p>' : '') + '</div>';
   // 기본
   h += '<div class="card"><div class="g2"><label class="f"><span>작성자(메인)</span>' + inp('main', f.main, { list: 'nl' }) + '</label><label class="f"><span>작성자(서브)</span>' + inp('sub', f.sub, { list: 'nl' }) + '</label>' +
     '<label class="f"><span>R/M 출근' + (rmAuto != null ? ' <small>(배정 ' + rmAuto + '명)</small>' : '') + '</span>' + inp('rm', f.rm, { n: 1 }) + '</label><label class="f"><span>정비보조</span><input class="t n" value="' + s.supT + '" readonly></label></div>' +
@@ -251,7 +265,7 @@ function formHtml() {
   if (doc && role.k === 'boss') h += '<div class="card"><button class="big sec" data-delrep="1" style="color:var(--warn)">이 날 보고서 지우기</button><p class="note">시험으로 쓴 것처럼 필요 없는 보고서를 지워요. 지우면 되돌릴 수 없어요.</p></div>';
   // 지난 보고서
   h += '<div class="card"><h2>지난 보고서</h2><div class="list">' + (recent.length ? recent.slice(0, 14).map(r =>
-    '<a href="#' + r.date + '"><span>' + md(r.date) + ' 밤 · ' + esc(r.main || '') + '</span><span class="state' + (okCount(r) === 3 ? ' ok' : r.state === '제출' ? ' sub' : '') + '">' + (okCount(r) === 3 ? '결재 끝' : okCount(r) ? '확인 ' + okCount(r) + '/3' : r.state === '제출' ? '제출됨' : '작성 중') + '</span></a>').join('') : '<p class="note" style="margin:0">아직 없어요.</p>') + '</div></div>';
+    '<a href="#' + r.date + '"><span>' + md(r.date) + ' 밤 · ' + esc(r.main || '') + '</span>' + stateChip(r) + '</a>').join('') : '<p class="note" style="margin:0">아직 없어요.</p>') + '</div></div>';
   return h;
 }
 function cfgHtml() {
@@ -263,8 +277,11 @@ function cfgHtml() {
 function barHtml() {
   if (!form) return '';
   const ed = canEdit();
-  return '<div class="bar"><div class="in"><span class="msg">' + esc(busy ? '저장 중…' : msg || (dirty ? '저장하지 않은 내용이 있어요' : doc ? '저장됨 · ' + hmOf(doc.at) + ' ' + esc(doc.by || '') : '')) + '</span>' +
-    '<button class="save" data-print="1">🖨 인쇄</button>' +
+  const head = '<div class="bar"><div class="in"><span class="msg">' + esc(busy ? '저장 중…' : msg || (dirty ? '저장하지 않은 내용이 있어요' : doc ? '저장됨 · ' + hmOf(doc.at) + ' ' + esc(doc.by || '') : '')) + '</span>' +
+    '<button class="save" data-print="1">🖨 인쇄</button>';
+  // 출력본 보기: 인쇄 · 고치기만
+  if (view === 'sheet' && doc) return head.replace(/<span class="msg">[\s\S]*?<\/span>/, '<span class="msg"></span>') + (ed ? '<button class="go" data-view="form">✏ 고치기</button>' : '') + '</div></div>';
+  return head + (doc && role.k !== 'hk' ? '<button class="save" data-view="sheet">📄 출력본</button>' : '') +
     (ed ? '<button class="save" data-save="1"' + (busy ? ' disabled' : '') + '>저장</button>' : '') +
     (ed && (!doc || doc.state !== '제출') ? '<button class="go" data-submit="1"' + (busy ? ' disabled' : '') + '>제출</button>' : '') + '</div></div>';
 }
@@ -292,8 +309,9 @@ function printHtml() {
   let h = '<div class="xl"><table><colgroup>' + Array.from({ length: 13 }, (_, i) => '<col style="width:' + (i === 12 ? 8.5 : 7.625) + '%">').join('') + '</colgroup>';
   // 머리: 로고 · 제목 · 결재
   h += '<tr class="gap" style="height:' + (31.5 * K).toFixed(2) + 'pt"><td colspan="13" style="text-align:left;vertical-align:bottom"><img src="./unies.png" alt="unies" style="height:' + (20 * K).toFixed(2) + 'pt"></td></tr>';
-  const sign = k => { const x = o[k]; return x ? '확인<br><small>' + esc(hmOf(x.at)) + '</small>' : ''; };
-  h += '<tr style="height:' + (16.5 * K).toFixed(2) + 'pt"><td colspan="7" rowspan="3" class="title">야간 업무 보고서</td>' + lab('파트장', 2) + lab('부소장', 2) + lab('현장소장', 2) + '</tr>';
+  const sign = k => { const x = o[k]; return x ? (k === '파트장' ? '확인' : '승인') + '<br><small>' + esc(hmOf(x.at)) + '</small>' : ''; };
+  const ap = doc ? apText(doc) : '';
+  h += '<tr style="height:' + (16.5 * K).toFixed(2) + 'pt"><td colspan="7" rowspan="3" class="title">야간 업무 보고서' + (ap ? '<span class="apm">승인됨 · ' + esc(ap) + '</span>' : '') + '</td>' + lab('파트장', 2) + lab('부소장', 2) + lab('현장소장', 2) + '</tr>';
   h += '<tr style="height:' + (16.5 * K).toFixed(2) + 'pt">' + ['파트장', '부소장', '소장'].map(k => '<td colspan="2" rowspan="2" class="sign">' + sign(k) + '</td>').join('') + '</tr><tr style="height:' + (16.5 * K).toFixed(2) + 'pt"></tr>';
   h += gap(4.5);
   h += row(19.5, lab('보고일자', 2) + c(longDate(addDays(date, 1)), 3, { co: XC.ink, sz: 10 }) + lab('근무일자(야간)', 2) + c(longDate(date), 3, { co: XC.ink, sz: 10 }) + lab('R/M 출근', 2) + inp(f.rm, 1, { b: true, sz: 10 }));
@@ -353,16 +371,33 @@ function printHtml() {
   h += '<tr style="height:' + (18 * K).toFixed(2) + 'pt"><td colspan="13" class="foot">※ 관리자분들께 상세 보고 후 퇴근 바랍니다.</td></tr>';
   return h + '</table></div>';
 }
+// ---------- 12/9 출력본 보기: 인쇄할 모양 그대로 화면에 · 맨 위에 승인 한 줄
+function sheetHtml() {
+  const ap = approvals(doc), mine = doc.ok && doc.ok[role.label], w = role.k === 'insp' ? '확인' : '승인';
+  const can = doc.state === '제출' && OKS.indexOf(role.label) >= 0 && !mine && (role.k === 'insp' || !ap.length);
+  const pt = doc.ok && doc.ok['파트장'];
+  let line = ap.length ? '<b class="ok">✓ 승인됨</b><span>' + esc(apText(doc)) + '</span>' : doc.state === '제출' ? '<b>승인 대기</b>' : '<b>작성 중</b><span>제출된 뒤에 승인할 수 있어요</span>';
+  if (pt) line += '<span>파트장 확인 ' + esc(hmOf(pt.at)) + '</span>';
+  return '<div class="card apv"><div class="t">' + line + '<small>' + (doc.subAt ? '제출 ' + esc(hmOf(doc.subAt)) + ' · ' : '') + '작성 ' + esc([form.main, form.sub].filter(Boolean).join(' · ') || '-') + '</small></div>' +
+    (can ? '<button class="big" data-ok="' + role.label + '">' + w + '</button>' : '') +
+    (mine ? '<button class="un" data-unok="' + role.label + '">' + w + ' 풀기</button>' : '') + '</div>' +
+    '<div class="sheet-wrap"><div class="sheet">' + printHtml() + '</div></div>';
+}
+function fit() { const w = document.querySelector('.sheet-wrap'); if (w) w.firstChild.style.zoom = Math.min(1, w.clientWidth / 794); }
+window.addEventListener('resize', fit);
 function draw() {
   $('#who').textContent = role ? role.label + ' · ' + VER : VER;
   if (user === null) return;
   if (!role) { $('#main').innerHTML = loginHtml(); $('#print').innerHTML = ''; old(); return; }
   if (editCfg) { $('#main').innerHTML = cfgHtml(); old(); return; }
   const y = window.scrollY;
-  $('#main').innerHTML = dateBar() + (form ? formHtml() : '<div class="card"><p class="note" style="margin:0">' + esc(busy ? '읽는 중…' : msg) + '</p></div>') +
+  const sh = form && doc && view === 'sheet';
+  $('#main').classList.toggle('wide', !!sh);
+  $('#main').innerHTML = dateBar() + (sh ? sheetHtml() : form ? formHtml() : '<div class="card"><p class="note" style="margin:0">' + esc(busy ? '읽는 중…' : msg) + '</p></div>') +
     '<div class="card" style="text-align:center"><button class="chip" data-logout="1" style="padding:0 16px">로그아웃</button></div>';
   old(); document.body.insertAdjacentHTML('beforeend', barHtml());
   $('#print').innerHTML = printHtml();
+  fit();
   window.scrollTo(0, y);
 }
 function old() { const b = document.querySelector('.bar'); if (b) b.remove(); }
@@ -390,6 +425,7 @@ document.addEventListener('click', async e => {
   if (t.hasAttribute('data-login')) { doLogin(); return; }
   if (t.hasAttribute('data-logout')) { if (dirty && !(await UI.ask('저장하지 않은 내용이 있어요. 그래도 로그아웃할까요?'))) return; S.signOut(); return; }
   if (t.hasAttribute('data-print')) { draw(); window.print(); return; }
+  if (t.hasAttribute('data-view')) { view = t.getAttribute('data-view'); draw(); window.scrollTo(0, 0); return; }
   if (busy) return;
   if (t.hasAttribute('data-day')) { go(addDays(date, Number(t.getAttribute('data-day')))); return; }
   if (t.hasAttribute('data-save')) { save(false); return; }

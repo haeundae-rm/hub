@@ -762,7 +762,7 @@ function hkSecHtml() {
     '<a class="go" href="./rmsched/#hk"><span class="ic">📣</span><b>HK 배정 · 인계사항</b><span>방배정 · 정비 예상 · 정비보조 명단 · 야간조 인계 (실시간' + (isHk() ? ', 보기 전용)' : ')') + '</span></a>' +
     '<a class="go" href="./hkho/"><span class="ic">📝</span><b>하우스키핑 인수인계</b><span>주간 · 야간 인계 · 이어받은 일 · 난방 · 지시등 · 기간 공지</span></a>' +   // 11/26 엑셀 인수인계서 → 앱
     '<a class="go" href="./jbr/" data-jbrwin="1"><span class="ic">📋</span><b>정비보고서</b><span>객실 현황 · 입력 · 결산 4종 — 노트북은 따로 새 창</span></a>' +   // 11/26 정비보고서 앱 1단계 · 11/27 노트북은 새 창(오더테이커가 다른 메뉴 안 건드리게)
-    '<a class="go" href="./night/"><span class="ic">🌙</span><b>야간 업무 보고서' + (n ? ' <i class="hm-bd wait" style="position:static;margin-left:4px">확인 ' + n + '</i>' : '') + '</b><span>야간 근무 보고 · 확인 · 인쇄</span></a>' +
+    '<a class="go" href="./night/"><span class="ic">🌙</span><b>야간 업무 보고서' + (n ? ' <i class="hm-bd wait" style="position:static;margin-left:4px">승인 ' + n + '</i>' : '') + '</b><span>야간 근무 보고 · 확인 · 인쇄</span></a>' +
     (admin && !isHk() ? '<a class="go" href="./sched/"><span class="ic">✏️</span><b>근무 스케줄 편성</b><span>편성 · 수정 · 확정 · 엑셀 · 인쇄</span></a>' : '') +
     '<a class="go" href="./sched/view.html' + (sn ? '#' + sn.ym : '') + '" style="position:relative"><span class="ic">🗓️</span><b>근무 스케줄</b><span>스케줄 확인 · 휴무신청 · 누적 현황</span>' +
       (sn ? '<i class="hm-bd new" title="' + esc(Number(sn.ym.slice(5)) + '월 스케줄이 새로 확정됐어요') + '">NEW</i>' : '') + '</a>' +
@@ -920,7 +920,7 @@ function todoItems(v) {
   if (typeof v.lvq === 'number' && v.lvq) L.push({ lv: 'bad', title: '휴가신청서 승인 대기 ' + v.lvq + '건', sub: '연차 관리에서 승인 · 반려', href: './leave/' });
   keyTodo(v).forEach(x => L.push(x));
   lostTodo(v).forEach(x => L.push(x));
-  nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 확인 대기', sub: n.need, href: './night/#' + n.date }));
+  nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 승인 대기', sub: n.need, href: './night/#' + n.date }));
   const r = v.hr;
   if (r && !r.__err && r.past.length) L.push({ lv: 'wait', title: '퇴사일 지난 분 ' + r.past.length + '명', sub: '아직 재직으로 남아 있어요 · 입퇴사 서류에서 퇴사 처리', go: 'people' });
   const rk = x => x.lv === 'bad' ? 0 : x.lv === 'info' ? 2 : 1;
@@ -947,7 +947,8 @@ function keyTodo(v) {
 // 🌙 야간 보고서: 제출됐고 내(소장 · 부소장) 확인이 아직인 것 — 어젯밤 · 오늘 밤 두 문서만 읽음
 function nightWait(v) {
   if (isHk() || !Array.isArray(v.ng)) return [];
-  return v.ng.filter(n => n && !n.__err && n.state === '제출' && !(n.ok && n.ok[admin.label])).map(n => {
+  // 12/9 소장 · 부소장 중 한 분만 승인하면 끝 (승인됨) → 둘 다 승인 전인 것만
+  return v.ng.filter(n => n && !n.__err && n.state === '제출' && !(n.ok && (n.ok['소장'] || n.ok['부소장']))).map(n => {
     const need = (n.items || []).filter(it => { const q = n.stock && n.stock[it.name] && n.stock[it.name].qty; return typeof q === 'number' && q <= it.low; }).map(it => it.name);
     return { date: n.date, need: (n.main ? n.main + ' 작성 · ' : '') + (need.length ? '발주 필요: ' + need.join(', ') : '발주 필요 없음') };
   });
@@ -961,7 +962,7 @@ function badgeOf(t, v) {
     return p.total ? B('ok', p.pct + '%') : '';
   }
   if (t.go === 'field') return Array.isArray(v.errs) && v.errs.length ? B('wait', '오류 ' + v.errs.length) : '';
-  if (t.href === './night/' || t.go === 'hk') { const n = nightWait(v).length; return n ? B('wait', '확인 ' + n) : ''; }   // 12/6 소장님: 첫 화면 하우스키퍼 단추의 NEW(새 근무 스케줄) 표시는 뺌
+  if (t.href === './night/' || t.go === 'hk') { const n = nightWait(v).length; return n ? B('wait', '승인 ' + n) : ''; }   // 12/6 소장님: 첫 화면 하우스키퍼 단추의 NEW(새 근무 스케줄) 표시는 뺌
   if (t.href === './keys/') {
     const k = v.ks; if (!k) return v.kc && v.kc.from && v.kc.on !== false && v.kc.from > v.d ? B('wait', md(v.kc.from) + ' 시작') : '';
     const bad = k.late.length + k.nosign.length; if (bad) return B('bad', '미반납 ' + bad);
