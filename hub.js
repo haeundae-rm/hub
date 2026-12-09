@@ -31,7 +31,8 @@ import { setupHand } from './handatt.js?v=2026.12.09-3';   // 🧖 사우나 · 
 import { supProgress } from './supcalc.js?v=2026.12.09-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
 import * as XW from './xlsxw.js?v=2026.12.09-3';
 import { setupMeal } from './meal.js?v=2026.12.09-3';
-import * as BD from './bday.js?v=2026.12.09-3';   // 🎂 이번 주 생일 (2026-11-22)
+import * as BD from './bday.js?v=2026.12.09-3';
+import { noDirty } from './dirtynone.js?v=2026.12.09-3';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
 const VER = '2026.12.09-3';
@@ -164,8 +165,14 @@ async function load(force) {
   const ls = null, [lt, fb, fl] = await Promise.all([safe(S.getQuery('lost', [['date', '==', d]])), safe(S.get('meta/bday_fn')), safe(S.get('meta/lost_fn'))]);   // + 11/25 서버 함수 실행 기록 (문제일 때만 표시)   // 🧳 습득물: 오늘 접수 (11/25: 서버 처리 대기 수는 허브에 안 띄움 — 대장 '처리 대기' 탭에서)
   // 12/6 첫 화면 「정비 보조」 칸: 아침 배분 뒤 일 바꾸기(더티 ↔ 기타 업무) — 더티 배분이 있는 날만 근태 줄을 읽음
   const satt = sup && !sup.__err && Array.isArray(sup.plan) && sup.plan.length ? await safe(S.getQuery('sup/' + d + '/rows', [['tab', '==', '근태']])) : null;
+  // 12/9 더티 배분이 아직인 날: 정비보고서 카드가 전원 기준 유닛 이하인지 (정비 지원 기준표 1건 + 계산 파일)
+  let nd = null;
+  if (!(sup && !sup.__err && Array.isArray(sup.plan) && sup.plan.length) && base && Array.isArray(base.cards)) {
+    const [cfg, calc] = await Promise.all([safe(S.get('sup_meta/distcfg')), distCalc()]);
+    nd = noDirty(base, cfg && !cfg.__err ? cfg.rule : null, calc);
+  }
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
-  view.st = { d, tm, up, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
+  view.st = { d, tm, nd, up, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
   view.busy = false; view.at = Date.now(); draw();
 }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
@@ -211,7 +218,8 @@ function statusItems(v) {
   else if (sp && Array.isArray(sp.plan) && sp.plan.length) {
     const ws = Array.from(new Set(sp.plan.map(x => x && x.w).filter(Boolean)));
     add('ok', '더티 배분 확정', '정비보조 ' + ws.length + '명' + (sp.src === 'app' ? ' · 앱에서 확정' : ''));
-  } else add(H >= 9 ? 'bad' : 'wait', '오늘 더티 배분이 아직이에요', '정비 지원 → 📋 더티 배분 만들기');
+  } else if (v.nd) add('info', '전원 ' + v.nd.top + '유닛 이하 · 더티 지원 없음', '룸메이드 ' + v.nd.n + '명 · 가장 많은 분 ' + v.nd.max + '유닛');   // 12/9: 더티 기준표상 전원 0 → 안내만 (금색)
+  else add(H >= 9 ? 'bad' : 'wait', '오늘 더티 배분이 아직이에요', '정비 지원 → 📋 더티 배분 만들기');
   // 레포트 방 변경 → 더티 자동 배정 (2026-11-21)
   if (Array.isArray(v.auto) && v.auto.length) {
     const A = v.auto.map(x => x.data || {}), by = k => A.filter(x => x.st === k);
@@ -281,6 +289,12 @@ function actExcl() {
   if (window.actExcl) return Promise.resolve(window.actExcl);
   if (!exP) exP = new Promise(res => { const sc = document.createElement('script'); sc.src = new URL('../dirty/act.js', import.meta.url).href; sc.onload = () => res(window.actExcl || null); sc.onerror = () => { exP = null; res(null); }; document.head.appendChild(sc); });
   return exP;
+}
+let dcP = null;
+function distCalc() {   // 정비 지원 앱 더티 배분 계산 (dirty/distcalc.js) — 12/9 「더티 지원 없음」 판단을 똑같이
+  if (window.SupDistCalc) return Promise.resolve(window.SupDistCalc);
+  if (!dcP) dcP = new Promise(res => { const sc = document.createElement('script'); sc.src = new URL('../dirty/distcalc.js?v=' + VER, import.meta.url).href; sc.onload = () => res(window.SupDistCalc || null); sc.onerror = () => { dcP = null; res(null); }; document.head.appendChild(sc); });
+  return dcP;
 }
 let saP = null;
 function supAuto() {
@@ -674,8 +688,8 @@ function statusHtml() {
   const L = statusItems(v), nb = L.filter(x => x.lv === 'bad').length, nw = L.filter(x => x.lv === 'wait').length;
   h += '<div class="sum">' + (nb ? '<span class="pill bad">확인 필요 ' + nb + '</span>' : '') + (nw ? '<span class="pill wait">주의 ' + nw + '</span>' : '') +
     (!nb && !nw ? '<span class="pill ok">모두 정상</span>' : '') + '<span class="pill" style="background:var(--tile);color:var(--muted)">' + hm(view.at) + ' 기준</span></div>';
-  h += '<ul class="st">' + L.sort((a, b) => ({ bad: 0, wait: 1, ok: 2 }[a.lv] - { bad: 0, wait: 1, ok: 2 }[b.lv])).map(x =>
-    '<li class="' + x.lv + '"><span style="font-size:17px;color:inherit">' + (x.lv === 'bad' ? '❗' : x.lv === 'wait' ? '⏳' : '✅') + '</span><div><b>' + esc(x.title) + '</b>' + (x.sub ? '<span>' + esc(x.sub) + '</span>' : '') + '</div></li>').join('') + '</ul></div>';
+  h += '<ul class="st">' + L.sort((a, b) => ({ bad: 0, wait: 1, info: 2, ok: 3 }[a.lv] - { bad: 0, wait: 1, info: 2, ok: 3 }[b.lv])).map(x =>
+    '<li class="' + x.lv + '"><span style="font-size:17px;color:inherit">' + (x.lv === 'bad' ? '❗' : x.lv === 'wait' ? '⏳' : x.lv === 'info' ? 'ℹ️' : '✅') + '</span><div><b>' + esc(x.title) + '</b>' + (x.sub ? '<span>' + esc(x.sub) + '</span>' : '') + '</div></li>').join('') + '</ul></div>';
   return h;
 }
 function progHtml() {
@@ -909,7 +923,8 @@ function todoItems(v) {
   nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 승인 대기', sub: n.need, href: './night/#' + n.date }));
   const r = v.hr;
   if (r && !r.__err && r.past.length) L.push({ lv: 'wait', title: '퇴사일 지난 분 ' + r.past.length + '명', sub: '아직 재직으로 남아 있어요 · 입퇴사 서류에서 퇴사 처리', go: 'people' });
-  return L.sort((a, b) => (a.lv === 'bad' ? 0 : 1) - (b.lv === 'bad' ? 0 : 1));
+  const rk = x => x.lv === 'bad' ? 0 : x.lv === 'info' ? 2 : 1;
+  return L.sort((a, b) => rk(a) - rk(b));   // 12/9 금색 안내(info)는 맨 아래
 }
 // 🧳 습득물 (2026-11-22): 오늘 접수 중 확인 안 한 것 · 경찰 인계 대기 · 30일 폐기 대상 (meta/lost_sum = 서버 함수 lostDaily 가 매일 아침 셈)
 function lostTodo(v) {
@@ -1002,7 +1017,7 @@ function kpiOf(v) {
     .forEach(x => { const r = x.row; if (r[2] && (r[3] === '출근' || r[3] === '업무') && (r[4] === '더티' || r[4] === '기타 업무')) task[r[2]] = r[4]; });
   const pW = Array.from(new Set(sp.map(x => x && x.w).filter(Boolean))), hasM = w => sp.some(x => x && x.w === w && x.m && Number(x.n) > 0);
   const dW = new Set(pW.filter(w => task[w] ? task[w] === '더티' : hasM(w))), eW = new Set(pW.filter(w => !dW.has(w)));
-  const supTxt = !sp.length ? '더티 배분 전' : dW.size && eW.size ? '<span>더티 ' + dW.size + '명 ·</span> <span>기타 ' + eW.size + '명</span>' : dW.size ? '더티 ' + dW.size + '명' : eW.size ? '기타 업무 ' + eW.size + '명' : '더티 없음';
+  const supTxt = !sp.length ? (v.nd ? '더티 지원 없음' : '더티 배분 전') : dW.size && eW.size ? '<span>더티 ' + dW.size + '명 ·</span> <span>기타 ' + eW.size + '명</span>' : dW.size ? '더티 ' + dW.size + '명' : eW.size ? '기타 업무 ' + eW.size + '명' : '더티 없음';
   let base = 9; try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o && +o.base > 0) base = +o.base; } catch (e) {}
   const ppl = (p.maids || 0) + sup, per = {};
   if (v.base && Array.isArray(v.base.rooms)) { const seen = {}; v.base.rooms.forEach(x => { if (x && x.name && !seen[x.room]) { seen[x.room] = 1; per[x.name] = (per[x.name] || 0) + (ROYAL[x.room] ? 2 : 1); } }); }
@@ -1092,9 +1107,9 @@ function homeHtml() {
   let todo = '';
   if (!v) todo = '<div class="card hm-ok"><span>오늘 상황을 읽는 중…</span></div>';
   else {
-    const T = todoItems(v), nb = T.filter(x => x.lv === 'bad').length;
+    const T = todoItems(v), nb = T.filter(x => x.lv === 'bad').length, nt = T.filter(x => x.lv !== 'info').length;   // 금색 안내는 확인할 것 수에서 뺌
     if (T.length) {
-      todo = '<div class="card hm-todo' + (nb ? '' : ' w') + '"><h2>지금 확인할 것 ' + T.length + ' <button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ ' + hm(view.at)) + '</button></h2><ul>' +
+      todo = '<div class="card hm-todo' + (nb ? '' : ' w') + '"><h2>' + (nt ? '지금 확인할 것 ' + nt : '오늘 안내') + ' <button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ ' + hm(view.at)) + '</button></h2><ul>' +
         T.map(x => {
           const inner = '<span class="hm-i ' + x.lv + '"></span><span class="hm-t"><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span class="hm-c">›</span>';
           return '<li class="' + x.lv + '">' + (x.href ? '<a href="' + x.href + '"' + (x.rs ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>' : '<button data-go="' + x.go + '">' + inner + '</button>') + '</li>';
