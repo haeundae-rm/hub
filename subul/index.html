@@ -252,7 +252,7 @@ async function load() {
       for (const s of seed.sheets) { const d = await DB.get('subul/' + s.key); sheets.push(d && d.json ? JSON.parse(d.json) : s); }
       book = { sheets, month: m.month, open: !!m.open, nextId: m.nextId, erp: Object.assign({}, m.erp || {}), log: JSON.parse(m.log || '[]'), flags: JSON.parse(m.flags || '[]') };
       $('#save').textContent = '불러옴';
-    } else { book = seed; $('#save').textContent = '처음 자료(10월 마감 PDF 기준)'; }
+    } else { book = seed; $('#save').textContent = '처음 자료(11월 마감 PDF 기준)'; }
   } catch (e) { book = seed; loadFailed = true; banner('저장된 내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
 }
 
