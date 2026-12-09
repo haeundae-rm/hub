@@ -5,10 +5,10 @@
 // 룸메이드 📅 근태현황(정비보고서 결산)은 그대로 — 급여는 근태현황으로 (12/9 소장님). 출퇴근 시각은 확인용 · 엄격하게 안 봄 (지각 · 조퇴 표시 없음)
 // 쓰는 사람: 소장 · 부소장 (고치기 · 설정) · 하우스키퍼 공용 계정 (보기만) — 규칙 v42
 import * as S from '../../rm/app/store.js';
-import * as C from '../../rm/app/clock.js?v=2026.12.09-7';
+import * as C from '../../rm/app/clock.js?v=2026.12.09-8';
 import * as XW from '../xlsxw.js?v=2026.12.09-5';
 
-const VER = '2026.12.09-8';
+const VER = '2026.12.09-12';
 const ROLES = [
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { k: 'boss', label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' },
@@ -25,7 +25,7 @@ const addMonth = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slic
 const daysOf = m => { const out = [], last = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(), t = ymd(); for (let i = 1; i <= last; i++) { const d = m + '-' + ('0' + i).slice(-2); if (d <= t) out.push(d); } return out; };
 function toast(t) { document.querySelectorAll('body>.toast').forEach(x => x.remove()); const el = document.createElement('div'), bad = !!(window.UI && UI.isBad(t)); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = t; document.body.appendChild(el); if (bad) el.onclick = () => el.remove(); else setTimeout(() => el.remove(), 2600); }
 const errOf = e => /permission/i.test(String(e && (e.code || e.message))) ? '권한이 없어요 (규칙 v42 게시 전이면 아직 안 돼요).' : String(e && (e.code || e.message) || e);
-const FLAGC = { '퇴근 없음': 'bad', '출근 없음': 'bad', '본인 나중 입력': 'wait', '관리자 고침': '', '미승인 휴대폰': 'wait' };
+const FLAGC = { '퇴근 없음': 'bad', '출근 없음': 'bad', '본인 나중 입력': 'wait', '관리자 고침': '', '미승인 휴대폰': 'wait', '명단 밖': 'wait' };
 
 let user = null, role = null, login = { who: 0, err: '', busy: false };
 let ym = ymd().slice(0, 7), mode = 'day', day = ymd(), who = '', st = null, busy = false, msg = '', open = null, cfgEdit = null;
@@ -37,10 +37,10 @@ async function load(quiet) {
   if (!quiet) { busy = true; draw(); }
   const safe = p => p.then(x => x, () => null), ds = daysOf(ym);
   try {
-    const [cfg, rows, dd] = await Promise.all([safe(S.get('meta/clock')), Promise.all(ds.map(d => S.getQuery('days/' + d + '/clock', []))), Promise.all(ds.map(d => safe(S.get('days/' + d))))]);
-    const by = {}, maids = {}, names = {};
-    ds.forEach((d, i) => { by[d] = C.reduce(rows[i]); maids[d] = ((dd[i] && dd[i].maids) || []).slice(); Object.keys(by[d]).forEach(n => { names[n] = 1; }); });
-    st = { cfg: cfg || {}, ds, raw: Object.fromEntries(ds.map((d, i) => [d, rows[i]])), by, maids, names: Object.keys(names).sort((a, b) => a.localeCompare(b, 'ko')), at: Date.now() };
+    const [cfg, rows, dd, cl] = await Promise.all([safe(S.get('meta/clock')), Promise.all(ds.map(d => S.getQuery('days/' + d + '/clock', []))), Promise.all(ds.map(d => safe(S.get('days/' + d)))), Promise.all(ds.map(d => safe(S.get('meta/clk_' + d))))]);
+    const by = {}, maids = {}, names = {}, ros = {};
+    ds.forEach((d, i) => { by[d] = C.reduce(rows[i]); maids[d] = ((dd[i] && dd[i].maids) || []).slice(); ros[d] = ((cl[i] && cl[i].names) || []).slice(); ros[d].forEach(n => { if (maids[d].indexOf(n) < 0) maids[d].push(n); }); Object.keys(by[d]).forEach(n => { names[n] = 1; }); });
+    st = { cfg: cfg || {}, ds, ros, raw: Object.fromEntries(ds.map((d, i) => [d, rows[i]])), by, maids, names: Object.keys(names).sort((a, b) => a.localeCompare(b, 'ko')), at: Date.now() };
     if (!who || !names[who]) who = st.names[0] || '';
     if (ds.indexOf(day) < 0) day = ds[ds.length - 1] || day;
     msg = '';
@@ -48,7 +48,8 @@ async function load(quiet) {
   busy = false; draw();
 }
 const today = () => ymd();
-const flagsOf = (d, s) => C.flags(s, st.cfg, d, today());
+// 명단 밖 (12/9): 그날 출근 카드 · 보낸 배정 명단 어디에도 없는데 출근을 누름 (명단이 생기기 전에 누른 경우)
+const flagsOf = (d, s, n) => { const f = C.flags(s, st.cfg, d, today()); if (n && s && s.in && !C.onRoster(n, st.ros[d], (st.maids[d] || []))) f.push('명단 밖'); return f; };
 const flagHtml = f => '<span class="flg">' + f.map(x => '<i class="tag ' + (FLAGC[x] || '') + '">' + esc(x) + '</i>').join('') + '</span>';
 
 // ---------- 쓰기 (소장 · 부소장): 줄을 더 쌓음
@@ -109,25 +110,25 @@ function monthBar() {
     '<div class="seg" style="margin:10px 0 0"><button data-mode="day" aria-pressed="' + (mode === 'day') + '">날짜별</button><button data-mode="who" aria-pressed="' + (mode === 'who') + '">사람별</button><button data-mode="all" aria-pressed="' + (mode === 'all') + '">한 달 전체</button></div></div>';
 }
 function rowHtml(d, n, s, showDate) {
-  const has = s && (s.in || s.out), f = has ? flagsOf(d, s) : [];
+  const has = s && (s.in || s.out), f = has ? flagsOf(d, s, n) : [];
   return '<tr class="row' + (has ? '' : ' none') + '" data-open="' + esc(d + '|' + n) + '">' + (showDate ? '<td>' + esc(md(d)) + '</td>' : '') + (mode !== 'who' ? '<td><b>' + esc(n) + '</b></td>' : '') +
     '<td class="t">' + esc(has ? s.in || '—' : '기록 없음') + '</td><td class="t">' + esc(has ? s.out || '—' : '') + '</td><td class="mut">' + esc(has ? C.durText(C.workMin(s)) : '') + '</td><td>' + flagHtml(f) + '</td></tr>';
 }
 function dayHtml() {
   const by = st.by[day] || {}, names = Object.keys(by), list = names.slice(); (st.maids[day] || []).forEach(n => { if (list.indexOf(n) < 0) list.push(n); });
   list.sort((a, b) => (by[a] && by[a].in || '99') < (by[b] && by[b].in || '99') ? -1 : (by[a] && by[a].in || '99') > (by[b] && by[b].in || '99') ? 1 : a.localeCompare(b, 'ko'));
-  const ins = names.filter(n => by[n].in), outs = names.filter(n => by[n].out), noOut = ins.filter(n => !by[n].out), chk = names.filter(n => flagsOf(day, by[n]).indexOf('본인 나중 입력') >= 0);
+  const ins = names.filter(n => by[n].in), outs = names.filter(n => by[n].out), noOut = ins.filter(n => !by[n].out), chk = names.filter(n => flagsOf(day, by[n], n).indexOf('본인 나중 입력') >= 0);
   const opts = st.ds.slice().reverse().map(d => '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === ymd() ? ' 오늘' : '') + '</option>').join('');
   return '<div class="card"><h2>날짜별 <small>줄을 누르면 그날 기록 전부</small></h2><div class="inl" style="margin-bottom:10px"><select class="t" id="pick-day">' + opts + '</select></div>' +
     '<div class="sum4" style="margin-bottom:10px"><div class="ok"><b>' + ins.length + '</b><span>출근</span></div><div><b>' + outs.length + '</b><span>퇴근</span></div>' +
     '<div class="' + (noOut.length && day < ymd() ? 'bad' : '') + '"><b>' + noOut.length + '</b><span>' + (day < ymd() ? '퇴근 없음' : '아직 근무 중') + '</span></div><div class="' + (chk.length ? 'w' : '') + '"><b>' + chk.length + '</b><span>확인 필요</span></div></div>' +
     (list.length ? '<div class="tbw"><table class="tb"><thead><tr><th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' + list.map(n => rowHtml(day, n, by[n], false)).join('') + '</tbody></table></div>'
       : '<p class="note ds-empty" style="margin:0">이날 기록이 없어요.</p>') +
-    '<p class="note">「기록 없음」 = 그날 배정 명단에는 있는데 출근을 안 누른 분이에요 (휴무 · 노쇼 포함). 출퇴근 시각은 확인용이에요 — 급여는 룸메이드 근태현황으로 해요.</p></div>';
+    '<p class="note">「기록 없음」 = 그날 출근 카드(정비보고서) · 배정 명단에는 있는데 출근을 안 누른 분이에요 (휴무 · 노쇼 포함). 출퇴근 시각은 확인용이에요 — 급여는 룸메이드 근태현황으로 해요.</p></div>';
 }
 function whoHtml() {
   if (!st.names.length) return '<div class="card"><p class="note ds-empty" style="margin:0">' + esc(ymK(ym)) + ' 기록이 없어요.</p></div>';
-  const ds = st.ds.filter(d => st.by[d][who]), n = ds.length, noOut = ds.filter(d => flagsOf(d, st.by[d][who]).indexOf('퇴근 없음') >= 0).length;
+  const ds = st.ds.filter(d => st.by[d][who]), n = ds.length, noOut = ds.filter(d => flagsOf(d, st.by[d][who], who).indexOf('퇴근 없음') >= 0).length;
   const avg = k => { const v = ds.map(d => C.mins(st.by[d][who][k])).filter(x => !isNaN(x)); if (!v.length) return '—'; const a = Math.round(v.reduce((s, x) => s + x, 0) / v.length); return ('0' + Math.floor(a / 60)).slice(-2) + ':' + ('0' + a % 60).slice(-2); };
   return '<div class="card"><h2>사람별 <small>' + esc(ymK(ym)) + '</small></h2><div class="inl" style="margin-bottom:10px"><select class="t" id="pick-who">' + st.names.map(x => '<option' + (x === who ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
     '<div class="sum4" style="margin-bottom:10px"><div class="ok"><b>' + n + '</b><span>출근한 날</span></div><div><b>' + avg('in') + '</b><span>평균 출근</span></div><div><b>' + avg('out') + '</b><span>평균 퇴근</span></div><div class="' + (noOut ? 'bad' : '') + '"><b>' + noOut + '</b><span>퇴근 없음</span></div></div>' +
@@ -162,7 +163,7 @@ function cfgHtml() {
     '<div class="g2" style="margin-top:10px"><button class="big sec" data-cfgx="1">취소</button><button class="big" data-cfgs="1"' + (busy ? ' disabled' : '') + '>저장</button></div></div>';
 }
 function openHtml() {
-  const o = open, s = st.by[o.d][o.n] || { his: [] }, f = s.in || s.out ? flagsOf(o.d, s) : [], boss = role.k === 'boss';
+  const o = open, s = st.by[o.d][o.n] || { his: [] }, f = s.in || s.out ? flagsOf(o.d, s, o.n) : [], boss = role.k === 'boss';
   const his = (s.his || []).map(r => '<div><b>' + esc(C.hmOf(C.tOf(r))) + ' · ' + esc(C.KIND_LABEL[r.kind] || r.kind) + (C.isHM(r.set) ? ' ' + esc(r.set) : '') + '</b><span>' +
     esc(r.by === '관리자' ? (r.who || '관리자') + ' 고침' : '본인') + (r.by === '본인' && r.apv === false ? ' · 미승인 휴대폰' : '') + (r.reason ? ' · ' + esc(r.reason) : '') + '</span></div>').join('');
   return '<div class="scrim"><div class="panel"><h2>' + esc(o.n) + ' 님 · ' + esc(md(o.d)) + '</h2>' +
@@ -181,11 +182,11 @@ function printHtml() {
   if (!st) return '';
   let title, head, body;
   if (mode === 'day') { const by = st.by[day] || {}; title = md(day) + ' 출퇴근'; head = '<th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th>';
-    body = Object.keys(by).sort((a, b) => (by[a].in || '99') < (by[b].in || '99') ? -1 : 1).map(n => '<tr><th>' + esc(n) + '</th><td>' + esc(by[n].in) + '</td><td>' + esc(by[n].out) + '</td><td>' + esc(C.durText(C.workMin(by[n]))) + '</td><td class="sm">' + esc(flagsOf(day, by[n]).join(' · ')) + '</td></tr>').join(''); }
+    body = Object.keys(by).sort((a, b) => (by[a].in || '99') < (by[b].in || '99') ? -1 : 1).map(n => '<tr><th>' + esc(n) + '</th><td>' + esc(by[n].in) + '</td><td>' + esc(by[n].out) + '</td><td>' + esc(C.durText(C.workMin(by[n]))) + '</td><td class="sm">' + esc(flagsOf(day, by[n], n).join(' · ')) + '</td></tr>').join(''); }
   else if (mode === 'who') { title = who + ' 님 ' + ymK(ym) + ' 출퇴근'; head = '<th>날짜</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th>';
-    body = st.ds.filter(d => st.by[d][who]).map(d => { const s = st.by[d][who]; return '<tr><th>' + esc(md(d)) + '</th><td>' + esc(s.in) + '</td><td>' + esc(s.out) + '</td><td>' + esc(C.durText(C.workMin(s))) + '</td><td class="sm">' + esc(flagsOf(d, s).join(' · ')) + '</td></tr>'; }).join(''); }
+    body = st.ds.filter(d => st.by[d][who]).map(d => { const s = st.by[d][who]; return '<tr><th>' + esc(md(d)) + '</th><td>' + esc(s.in) + '</td><td>' + esc(s.out) + '</td><td>' + esc(C.durText(C.workMin(s))) + '</td><td class="sm">' + esc(flagsOf(d, s, who).join(' · ')) + '</td></tr>'; }).join(''); }
   else { title = ymK(ym) + ' 출퇴근 (전체)'; head = '<th>날짜</th><th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th>';
-    body = allRows().map(([d, n, s]) => '<tr><th>' + esc(md(d)) + '</th><td>' + esc(n) + '</td><td>' + esc(s.in) + '</td><td>' + esc(s.out) + '</td><td>' + esc(C.durText(C.workMin(s))) + '</td><td class="sm">' + esc(flagsOf(d, s).join(' · ')) + '</td></tr>').join(''); }
+    body = allRows().map(([d, n, s]) => '<tr><th>' + esc(md(d)) + '</th><td>' + esc(n) + '</td><td>' + esc(s.in) + '</td><td>' + esc(s.out) + '</td><td>' + esc(C.durText(C.workMin(s))) + '</td><td class="sm">' + esc(flagsOf(d, s, n).join(' · ')) + '</td></tr>').join(''); }
   return '<div class="pg"><h1>룸메이드 출퇴근 기록 <small>' + esc(title) + '</small></h1><div class="pd">해운대 객실과</div><table><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="6">기록 없음</td></tr>') + '</tbody></table>' +
     '<div class="pf">정비 레포트 앱 출퇴근 기록 (서버 시각) · 고친 기록은 허브 출퇴근 이력에 모두 남아요 · 출력 ' + esc(ymd()) + ' ' + esc(C.hmOf(Date.now())) + '</div></div>';
 }
@@ -193,12 +194,12 @@ function xlsx() {
   const c = (v, s) => ({ v: v == null ? '' : v, s: s || 'cell' }), H = t => c(t, 'head');
   const L = allRows(), made = ymd() + ' ' + C.hmOf(Date.now());
   const r1 = [[c(ymK(ym) + '  룸메이드 출퇴근 기록', 'title')], [c('정비 레포트 앱 (서버 시각) · 만든 때 ' + made, 'sub')], [H('날짜'), H('요일'), H('이름'), H('출근'), H('퇴근'), H('근무 시간'), H('표시'), H('고친 기록')]];
-  L.forEach(([d, n, s]) => r1.push([c(d), c(dow(d)), c(n, 'cellb'), c(s.in), c(s.out), c(C.durText(C.workMin(s))), c(flagsOf(d, s).join(' · ')),
+  L.forEach(([d, n, s]) => r1.push([c(d), c(dow(d)), c(n, 'cellb'), c(s.in), c(s.out), c(C.durText(C.workMin(s))), c(flagsOf(d, s, n).join(' · ')),
     c(s.his.filter(r => r.by === '관리자' || C.isHM(r.set)).map(r => (r.by === '관리자' ? (r.who || '관리자') : '본인') + ' ' + (C.KIND_LABEL[r.kind] || r.kind) + (C.isHM(r.set) ? ' ' + r.set : '') + (r.reason ? ' (' + r.reason + ')' : '')).join(' / '), 'wrap')]));
-  const r2 = [[c(ymK(ym) + '  사람별 요약', 'title')], [c('출근한 날 = 출근 기록이 있는 날', 'sub')], [H('이름'), H('출근한 날'), H('퇴근 없음'), H('본인 나중 입력'), H('관리자 고침'), H('미승인 휴대폰')]];
-  st.names.forEach(n => { const ds = st.ds.filter(d => st.by[d][n] && st.by[d][n].in), cnt = k => ds.filter(d => flagsOf(d, st.by[d][n]).indexOf(k) >= 0).length;
-    r2.push([c(n, 'cellb'), c(ds.length, 'num'), c(cnt('퇴근 없음'), 'num'), c(cnt('본인 나중 입력'), 'num'), c(cnt('관리자 고침'), 'num'), c(cnt('미승인 휴대폰'), 'num')]); });
-  const blob = XW.book([{ name: '출퇴근 기록', rows: r1, cols: [12, 6, 10, 8, 8, 12, 22, 40], merge: ['A1:H1', 'A2:H2'], freeze: 3 }, { name: '사람별 요약', rows: r2, cols: [12, 11, 11, 14, 12, 14], merge: ['A1:F1', 'A2:F2'], freeze: 3 }]);
+  const r2 = [[c(ymK(ym) + '  사람별 요약', 'title')], [c('출근한 날 = 출근 기록이 있는 날', 'sub')], [H('이름'), H('출근한 날'), H('퇴근 없음'), H('본인 나중 입력'), H('관리자 고침'), H('미승인 휴대폰'), H('명단 밖')]];
+  st.names.forEach(n => { const ds = st.ds.filter(d => st.by[d][n] && st.by[d][n].in), cnt = k => ds.filter(d => flagsOf(d, st.by[d][n], n).indexOf(k) >= 0).length;
+    r2.push([c(n, 'cellb'), c(ds.length, 'num'), c(cnt('퇴근 없음'), 'num'), c(cnt('본인 나중 입력'), 'num'), c(cnt('관리자 고침'), 'num'), c(cnt('미승인 휴대폰'), 'num'), c(cnt('명단 밖'), 'num')]); });
+  const blob = XW.book([{ name: '출퇴근 기록', rows: r1, cols: [12, 6, 10, 8, 8, 12, 22, 40], merge: ['A1:H1', 'A2:H2'], freeze: 3 }, { name: '사람별 요약', rows: r2, cols: [12, 11, 11, 14, 12, 14, 10], merge: ['A1:G1', 'A2:G2'], freeze: 3 }]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '룸메이드_출퇴근_' + ym + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function draw() {

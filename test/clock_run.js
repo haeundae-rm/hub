@@ -23,6 +23,7 @@ const HUB = { 'meta/clock': { on: true, from: Y2, lock: true, strict: false, out
   ['days/' + Y1 + '/clock/a']: row('가람', 'in', Y1, '08:20'), ['days/' + Y1 + '/clock/b']: row('가람', 'out', Y1, '17:35'),
   ['days/' + Y1 + '/clock/c']: row('나래', 'in', Y1, '08:31'), ['days/' + Y1 + '/clock/d']: row('나래', 'out', TODAY, '08:40', { set: '17:50', reason: '다음 날 본인 입력' }),
   ['days/' + Y1 + '/clock/e']: row('다솜', 'in', Y1, '08:10'),
+  ['meta/clk_' + TODAY]: { names: ['가람', '나래', '다솜', '마루', '바다'] }, ['days/' + TODAY + '/clock/z']: row('하늘', 'in', TODAY, '08:40'),
   ['days/' + Y2 + '/clock/a']: row('가람', 'in', Y2, '08:15'), ['days/' + Y2 + '/clock/b']: row('가람', 'out', Y2, '17:20'),
   ['days/' + Y2 + '/clock/c']: row('가람', 'in', Y2, '09:00', { by: '관리자', who: '소장', set: '08:05', apv: false, reason: '휴대폰 꺼짐' }) };
 async function ctxOf(b, w, seed, anon, user) {
@@ -81,6 +82,21 @@ const rowsOf = (p, d) => p.evaluate(d => Object.keys(window.__seed).filter(k => 
     ok(!(await p.isVisible('.band.clkpast')), '안내 사라짐');
     // 잠금 끔 → 출근 안 해도 객실 창
     await p.evaluate(() => { window.__seed['meta/clock'].lock = false; }); }
+  // 🕘 출근 대상자만 (12/9): 출근 카드 명단(meta/clk_)에도 · 보낸 배정 명단에도 없으면 [출근하기] 대신 안내 → 인원 추가로 명단에 들면 바로 버튼
+  { const s = JSON.parse(JSON.stringify(MAID)); s['days/' + TODAY].maids = ['나래']; s['meta/clk_' + TODAY] = { names: ['나래'] }; delete s['days/' + Y1 + '/clock/c1'];
+    const p = await ctxOf(b, 390, s, 'uidA');
+    await p.goto(BASE + 'rm/app/'); await p.waitForSelector('.clkband'); await sleep(300);
+    ok(!(await p.$('[data-clkin]')) && /출근 명단에 없어요/.test(await p.innerText('.clkband')), '명단에 없으면 [출근하기] 없음 · 안내');
+    await p.screenshot({ path: OUT + '/13_메이드_명단없음.png' });
+    await p.click('[data-room="1202"]'); await sleep(200);
+    ok(!/출근부터/.test(await p.innerText('#sheet')), '명단 밖이면 객실 잠금도 안 걸림 (배정 받은 방은 그대로 완료 가능)');
+    await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelector('#sheet').innerHTML = ''; });
+    await p.evaluate(async t => { const S = await import('/rm/app/store.js'); await S.set('meta/clk_' + t, { names: ['나래', '가람'] }); }, TODAY); await sleep(500);
+    ok(await p.isVisible('[data-clkin="가람"]'), '인원 추가로 명단에 들면 바로 [출근하기]'); }
+  // 명단이 아예 없으면 막지 않음
+  { const s = JSON.parse(JSON.stringify(MAID)); s['days/' + TODAY].maids = []; const p = await ctxOf(b, 390, s, 'uidA');
+    await p.goto(BASE + 'rm/app/'); await p.waitForSelector('.clkband'); await sleep(300);
+    ok(await p.isVisible('[data-clkin="가람"]'), '명단이 아직 없으면 막지 않음'); }
   // 잠금 끔이면 출근 전에도 객실 바로
   { const s = JSON.parse(JSON.stringify(MAID)); s['meta/clock'].lock = false; const p = await ctxOf(b, 390, s, 'uidA');
     await p.goto(BASE + 'rm/app/'); await p.waitForSelector('.clkband'); await sleep(300); await p.click('[data-room="1202"]'); await sleep(200);
@@ -97,6 +113,7 @@ const rowsOf = (p, d) => p.evaluate(d => Object.keys(window.__seed).filter(k => 
     const t = await p.innerText('.tb');
     ok(/가람/.test(t) && /08:12/.test(t) && /마루/.test(t) && /기록 없음/.test(t) && /미승인 휴대폰/.test(t), w + 'px 날짜별: 출근 · 기록 없음(마루) · 미승인 표시');
     ok(!/지각|조퇴/.test(await p.innerText('main')), '지각 · 조퇴 표시 없음');
+    ok(/바다/.test(t) && /하늘[\s\S]*명단 밖/.test(t), '출근 카드에 있는 바다 = 기록 없음 · 명단에 없는 하늘 = 명단 밖');
     await p.screenshot({ path: OUT + '/7_허브_날짜별_' + w + '.png', fullPage: false });
     if (w !== 1440) continue;
     await p.selectOption('#pick-day', Y1); await sleep(200);
