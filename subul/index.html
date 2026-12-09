@@ -183,6 +183,33 @@ table.sh td.gap{border:0;height:10px}
   <div class="scroll"><table class="lines num stack" id="log"></table></div>
 </section>
 
+<section class="view" id="v-att">
+<style>
+.attdocs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.attdocs button{min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:800;cursor:pointer;font-size:15px}
+.attdocs button[aria-pressed=true]{background:#0F2A5C;border-color:#0F2A5C;color:#fff}
+.attdocs button small{display:block;font-size:11px;font-weight:500;opacity:.75}
+#attTabs button{min-height:36px;padding:0 12px}
+.attwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px}
+table.att{border-collapse:collapse;table-layout:fixed;font-family:"Noto Sans KR","맑은 고딕",sans-serif;color:#111;background:#fff}
+table.att td{padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:12px;line-height:1.25}
+table.att td.e{cursor:pointer;box-shadow:inset 0 0 0 1px #8fb4dd}
+table.att td.e:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
+table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2px solid #0b4f8a;padding:0 2px;background:#fff}
+.attflags{margin:8px 0;padding:8px 12px;border-radius:8px;background:#fff8e1;color:#5a4a10;font-size:13px}
+.attopt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+.attopt button{min-height:44px;border-radius:8px;border:1.5px solid var(--line);font-weight:800;cursor:pointer}
+.attopt button[aria-pressed=true]{outline:3px solid #0F2A5C}
+.zoom{display:inline-flex;gap:4px;align-items:center}
+</style>
+  <p class="muted">수불서와 같이 내는 서류 5가지입니다. 서류를 고른 뒤 파란 테두리 칸을 눌러 고치세요. 합계·재고·금액은 자동으로 계산되고 바로 저장됩니다.</p>
+  <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기"></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept=".xlsx" hidden><button class="btn" id="attUndo" disabled>되돌리기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
+  <div class="attflags" id="attFlags" hidden></div>
+  <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
+</section>
+
 <section class="view" id="v-flag">
   <p class="muted">원본 PDF 숫자가 계산과 맞지 않아 원본 숫자를 그대로 둔 칸입니다. 월 마감 이월을 하면 모두 계산식으로 바뀝니다.</p>
   <div class="scroll"><table class="checks" id="flags"></table></div>
@@ -205,6 +232,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.09-1"></script>
+<script src="att.js?v=2026.12.09-9"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
 {
@@ -213,7 +241,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = x => (x === null || x === undefined || x === '') ? '' : Math.round(x).toLocaleString('en-US');
 const S = window.Subul;
 let book = null, db = null, cur = 's1', undoStack = [], dirty = new Set(), saving = false, saveTimer = null, buyLines = [], photos = [];
-const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['flag','확인필요']];
+const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['att','첨부 서류'],['flag','확인필요']];
 const sheetOf = k => book.sheets.find(s => s.key === k);
 const monthLabel = m => { const [y, mo] = m.split('-'); return `${y}년 ${+mo}월 ${book && book.open ? '작성 중' : '마감본'}`; };
 const updMonth = () => { $('#month').textContent = monthLabel(book.month); };
@@ -266,6 +294,7 @@ function show(k) {
   if (k === 'sum') { $('#v-sum').classList.add('on'); renderSum(); }
   else if (k === 'buy') { $('#v-buy').classList.add('on'); renderLines(); renderLog(); }
   else if (k === 'flag') { $('#v-flag').classList.add('on'); renderFlags(); }
+  else if (k === 'att') { $('#v-att').classList.add('on'); attOpen(); }
   else { $('#v-sheet').classList.add('on'); renderSheet(); }
   if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
 }
@@ -452,6 +481,125 @@ $('#find').addEventListener('input', e => {
   sh.sections.forEach(sec => sec.rows.forEach((r, i) => { if ((S.itemName(sec, i) + (r.label || '')).includes(q)) { const tr = document.querySelector(`#sheetwrap tr[data-id="${r.id}"]`); if (tr) { tr.classList.add('hit'); first = first || tr; } } }));
   if (first) first.scrollIntoView({ block: 'center' });
 });
+
+
+/* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
+const AT = window.SubulAtt;
+const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염']];
+const att = { id: null, sheet: {}, bk: {}, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom') || 1; } catch (e) { return 1; } })() };
+function attDefaultSheet(t) {
+  const m = book && book.month ? +book.month.split('-')[1] + '월' : null;
+  return t.sheets.some(s => s.name === m) ? m : t.sheets[0].name;
+}
+async function attLoad(id) {
+  if (att.bk[id]) return att.bk[id];
+  $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
+  const t = await (await fetch(`att/${id}.json?v=2026.12.09-9`)).json();
+  let saved = null;
+  try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
+  catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
+  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {});
+  att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
+  return bk;
+}
+const attSnap = bk => JSON.stringify({ v: AT.diff(bk), m: bk.marks });
+function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
+function attDirty() {
+  const id = att.id;
+  if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
+  $('#attSave').textContent = '저장 중…'; clearTimeout(att.timer);
+  att.timer = setTimeout(async () => {
+    try { await DB.set('subul/att_' + id, { json: attSnap(att.bk[id]), by: who, at: DB.SERVER_TIME }); $('#attSave').textContent = '저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { $('#attSave').textContent = '저장 실패'; banner('첨부 서류를 저장하지 못했어요. 인터넷 연결을 확인하고 다시 입력하거나, 엑셀로 받아 두세요.'); }
+  }, 1000);
+}
+async function attOpen(id) {
+  id = id || att.id || (() => { try { return localStorage.getItem('subul-att-doc'); } catch (e) { return null; } })() || 'amen';
+  if (!ATT_DOCS.some(d => d[0] === id)) id = 'amen';
+  att.id = id; try { localStorage.setItem('subul-att-doc', id); } catch (e) {}
+  $('#attDocs').innerHTML = ATT_DOCS.map(([k, t, sub]) => `<button data-d="${k}" aria-pressed="${k === id}">${t}<small>${sub}</small></button>`).join('');
+  const bk = await attLoad(id);
+  if (att.id !== id) return;
+  $('#attUndo').disabled = !att.undo[id].length;
+  attRender();
+}
+function attRender() {
+  const bk = att.bk[att.id]; const t = bk.tpl; const cur = att.sheet[att.id];
+  $('#attTabs').innerHTML = t.sheets.length > 1 ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}</button>`).join('') : '';
+  const fl = (t.flags || []).filter(f => f.sheet === cur);
+  $('#attFlags').hidden = !fl.length; $('#attFlags').innerHTML = fl.map(f => '⚠ ' + esc(f.msg)).join('<br>');
+  const wrap = $('#attWrap'), sl = wrap.scrollLeft;
+  wrap.innerHTML = AT.renderSheet(bk, cur, { zoom: att.zoom }); wrap.scrollLeft = sl;
+}
+$('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) attOpen(b.dataset.d); });
+$('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { att.sheet[att.id] = b.dataset.s; attRender(); } });
+$('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom', att.zoom); } catch (e) {} attRender(); };
+$('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom', att.zoom); } catch (e) {} attRender(); };
+function attCell(td) { const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]]; return [bk, s, td.dataset.a, s.cells[td.dataset.a]]; }
+function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); }
+$('#attWrap').addEventListener('click', e => {
+  const td = e.target.closest('td.e'); if (!td || td.querySelector('input')) return;
+  const [bk, s, a, cell] = attCell(td);
+  if (cell.e === 's') { attPick(bk, s, a, cell); return; }
+  const raw = bk.raw(s.name, a); const inp = document.createElement('input');
+  inp.value = raw ?? ''; if (cell.e === 'n') inp.inputMode = 'decimal';
+  td.textContent = ''; td.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const fin = (ok, move) => {
+    if (done) return; done = true;
+    if (!ok) { attRender(); return; }
+    let v = inp.value.trim();
+    if (cell.e === 'n') { if (v === '' || v === '-') v = null; else { const n = Number(v.replace(/,/g, '')); if (isNaN(n)) { attRender(); banner('숫자만 넣을 수 있어요.'); return; } v = n; } }
+    else if (v === '') v = null;
+    if ((raw ?? null) !== v) attSet(bk, s, a, v); else attRender();
+    if (move) { const [c, r] = AT.split(a); for (let k = r + 1; k <= s.rows; k++) { const na = AT.addr(c, k); if (s.cells[na] && s.cells[na].e) { const nx = $(`#attWrap td[data-a="${na}"]`); if (nx) nx.click(); break; } } }
+  };
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true, true); } else if (ev.key === 'Escape') fin(false); });
+  inp.addEventListener('blur', () => fin(true));
+});
+function attPick(bk, s, a, cell) {
+  const cur = bk.raw(s.name, a) ?? ''; const opts = (s.opts && s.opts[cell.o]) || [];
+  const mk = cell.mk ? AT.isMarked(bk, s.name, a, cell) : null;
+  const room = (() => { const [c, r] = AT.split(a); const v = bk.raw(s.name, AT.addr(c, r - 1)); return v ? v + '호 ' : ''; })();
+  dialog(room + '고르기', `<div class="attopt">${opts.map(o => { const cm = s.cmap && s.cmap[o]; return `<button data-o="${esc(o)}" aria-pressed="${o === cur}" style="background:${cm ? cm.f : '#fff'};color:${cm && cm.fc ? cm.fc : '#111'}">${esc(o)}</button>`; }).join('')}</div>
+    <label class="muted" style="display:block;margin-top:6px">직접 입력 <input id="attFree" value="${esc(opts.includes(cur) ? '' : cur)}" style="width:100%"></label>
+    ${mk !== null ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="attMk" ${mk ? 'checked' : ''} style="min-height:0;width:20px;height:20px"> 교체완료 (빨간 테두리)</label>` : ''}`,
+    [['취소', ''], ['비우기', '', () => { attSet(bk, s, a, null); }], ['적용', 'pri', () => {
+      const sel = $('#dlgB .attopt button[aria-pressed=true]'); const free = $('#attFree').value.trim();
+      const v = free || (sel ? sel.dataset.o : cur) || null; const m = $('#attMk') ? $('#attMk').checked : null;
+      attPush(bk);
+      if (m !== null && m !== mk) { (bk.marks[s.name] = bk.marks[s.name] || {})[a] = m; }
+      AT.setVal(bk, s.name, a, v); attDirty(); attRender();
+    }]]);
+  $('#dlgB .attopt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('#dlgB .attopt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#attFree').value = ''; });
+}
+$('#attUndo').onclick = () => {
+  const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
+  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.reset(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+};
+$('#attDl').onclick = async () => {
+  const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    if (!window.ExcelJS) await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    const bk = att.bk[att.id]; const buf = await AT.exportXlsx(window.ExcelJS, bk);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = bk.tpl.file; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  } catch (e) { banner('엑셀 파일을 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); }
+  btn.disabled = false; btn.textContent = '이 서류 엑셀 받기';
+};
+$('#attUp').onclick = () => $('#attIn').click();
+$('#attIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const bk = att.bk[att.id];
+  try {
+    if (!window.ExcelJS) await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    attPush(bk);
+    const r = await AT.importXlsx(window.ExcelJS, bk, await f.arrayBuffer());
+    if (!r.sheets) { att.undo[att.id].pop(); dialog('엑셀 올리기', `<p>‘${esc(f.name)}’ 에서 ${esc(bk.tpl.title)} 시트를 찾지 못했어요.</p><p class="muted">이 화면에서 ‘이 서류 엑셀 받기’로 받은 파일을 고쳐서 올리면 칸이 정확히 맞습니다.</p>`, [['닫기', 'pri']]); return; }
+    attDirty(); attRender();
+    dialog('엑셀 올리기 완료', `<p>‘${esc(f.name)}’ 에서 <b>${r.changed}칸</b>을 바꿨어요 (시트 ${r.sheets}개).</p>${r.miss.length ? `<p class="muted">못 찾은 시트: ${r.miss.map(esc).join(', ')}</p>` : ''}<p class="muted">잘못 올렸으면 ‘되돌리기’를 누르세요.</p>`, [['확인', 'pri']]);
+  } catch (err) { banner('엑셀 파일을 읽지 못했어요. .xlsx 파일인지 확인해 주세요.'); }
+};
 
 /* ---------- 되돌리기 ---------- */
 $('#undo').addEventListener('click', () => {
