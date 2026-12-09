@@ -163,12 +163,13 @@ table.sh td.gap{border:0;height:10px}
 </style>
 <section class="view" id="v-sheet">
   <div class="tool">
-    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden>
+    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" aria-pressed="false">🎨 칸 색칠</button>
     <span class="seg" role="group" aria-label="보기 방식"><button id="vTable" aria-pressed="false">표</button><button id="vCard" aria-pressed="false">카드</button></span>
     <label id="onlyMoveL"><input type="checkbox" id="onlyMove"> 수량 있는 품목만</label>
     <label><input type="radio" name="mode" value="out" checked> 출고수량 직접 입력</label>
     <label><input type="radio" name="mode" value="stock"> 현재고로 출고 계산</label>
   </div>
+  <div class="paint" id="shPal" hidden></div>
   <p class="muted" id="sheetHelp">파란 테두리 칸을 눌러 고칩니다. 금액·재고·계는 자동 계산됩니다. ‘현재고로 출고 계산’을 고르면 재고 수량 칸에 조사한 현재고를 넣고, 출고는 전월+입고−현재고로 채워집니다.</p>
   <div class="sheetwrap" id="sheetwrap"></div>
   <div id="cardwrap" hidden></div>
@@ -225,10 +226,19 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .attopt button{min-height:44px;border-radius:8px;border:1.5px solid var(--line);font-weight:800;cursor:pointer}
 .attopt button[aria-pressed=true]{outline:3px solid #0F2A5C}
 .zoom{display:inline-flex;gap:4px;align-items:center}
+/* 🎨 칸 색칠 */
+.paint{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px dashed var(--acc);border-radius:12px;background:#f6f9ff}
+.paint .sw{width:40px;height:40px;border-radius:10px;border:1.5px solid #9aa7b8;cursor:pointer;padding:0;font-size:11px;font-weight:700;color:#333}
+.paint .sw[aria-pressed=true]{outline:3px solid #0F2A5C;outline-offset:2px}
+.paint .sw.none{width:auto;padding:0 10px;background:#fff repeating-linear-gradient(135deg,#fff 0 6px,#f1d4d4 6px 8px)}
+.paint .hint{flex:1 1 220px;font-size:13px;color:var(--sub)}
+.painting td{cursor:copy!important}
+.btn[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
   <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <div class="paint" id="attPal" hidden></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
   <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
@@ -256,8 +266,8 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.09-1"></script>
-<script src="att.js?v=2026.12.09-21"></script>
-<script src="vision.js?v=2026.12.09-21"></script>
+<script src="att.js?v=2026.12.10-1"></script>
+<script src="vision.js?v=2026.12.10-1"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
 {
@@ -322,8 +332,7 @@ let area = 'home', lastTab = 's1';
 function renderMenu() {
   const m = $('#menu'); m.className = 'menu ' + (area === 'home' ? 'big' : 'small');
   const list = place === 'sauna' ? MENU_SAUNA : MENU;
-  m.innerHTML = (area === 'home' ? '' : `<button class="home" data-m="home"><i>☰</i>${place === 'sauna' ? '사우나' : '객실'} 목록</button>`) +
-    list.map(([k, ic, t, sub]) => `<button data-m="${k}" aria-pressed="${k === area}"><i>${ic}</i><span>${t}<small>${sub}</small></span></button>`).join('');
+  m.innerHTML = list.map(([k, ic, t, sub]) => `<button data-m="${k}" aria-pressed="${k === area}"><i>${ic}</i><span>${t}<small>${sub}</small></span></button>`).join('');
   const sub = area === 'subul';
   $('#tabs').hidden = !sub; document.querySelector('.bar').hidden = !sub;
 }
@@ -471,22 +480,22 @@ function renderTable() {
       h += `<tr data-id="${row.id}">`;
       if (row.kind === 'sub') {
         const c0 = row.lv === 1 ? 2 : 1;
-        if (c0 === 2) { const sp = span[i + ':1']; if (!skip.has(i + ':1')) h += `<td class="t" style="${bg(0)}"${sp ? ` rowspan="${sp.n}"` : ''}>${esc(sp ? sp.txt : '')}</td>`; }
-        h += `<td class="t" colspan="${5 - c0}" style="${bg(c0 - 1)}">${esc(row.label)}</td><td style="${bg(4)}"></td>`;
-        for (let k = 0; k < 8; k++) { const ed = row.mode[k] === 'val'; h += `<td class="n${ed ? ' e' : ''}" style="${bg(5 + k)}"${ed ? ` data-k="${k}"` : ''}>${S.display(row, k)}</td>`; }
+        if (c0 === 2) { const sp = span[i + ':1']; if (!skip.has(i + ':1')) h += `<td class="t" style="${bg(0)}" data-c="${0}"${sp ? ` rowspan="${sp.n}"` : ''}>${esc(sp ? sp.txt : '')}</td>`; }
+        h += `<td class="t" colspan="${5 - c0}" style="${bg(c0 - 1)}" data-c="${c0 - 1}">${esc(row.label)}</td><td style="${bg(4)}" data-c="${4}"></td>`;
+        for (let k = 0; k < 8; k++) { const ed = row.mode[k] === 'val'; h += `<td class="n${ed ? ' e' : ''}" style="${bg(5 + k)}" data-c="${5 + k}"${ed ? ` data-k="${k}"` : ''}>${S.display(row, k)}</td>`; }
       } else {
         const txt = [row.g, row.b, row.name, row.unit];
         for (let c = 1; c <= 4; c++) {
           if (skip.has(i + ':' + c)) continue;
           const sp = span[i + ':' + c];
-          h += `<td class="t${c === 4 ? ' unit' : c === 3 ? ' nm' : ''}" style="${bg(c - 1)}"${sp ? ` rowspan="${sp.n}"` : ''}>${esc(sp ? sp.txt : txt[c - 1])}</td>`;
+          h += `<td class="t${c === 4 ? ' unit' : c === 3 ? ' nm' : ''}" style="${bg(c - 1)}" data-c="${c - 1}"${sp ? ` rowspan="${sp.n}"` : ''}>${esc(sp ? sp.txt : txt[c - 1])}</td>`;
         }
-        h += `<td class="n e" data-k="p" style="${bg(4)}">${fmt(row.price)}</td>`;
+        h += `<td class="n e" data-k="p" style="${bg(4)}" data-c="${4}">${fmt(row.price)}</td>`;
         for (let k = 0; k < 8; k++) {
           let ed = [0, 1, 2, 4].includes(k) || !S.isCalc(row, k);
           if (mode === 'stock' && (k === 4)) ed = false;
           if (mode === 'stock' && k === 6) ed = true;
-          h += `<td class="n${ed ? ' e' : ''}" style="${bg(5 + k)}"${ed ? ` data-k="${k}"` : ''}>${S.display(row, k)}</td>`;
+          h += `<td class="n${ed ? ' e' : ''}" style="${bg(5 + k)}" data-c="${5 + k}"${ed ? ` data-k="${k}"` : ''}>${S.display(row, k)}</td>`;
         }
       }
       const memo = sh.memos[row.id]; const mt = memo ? Object.keys(memo).sort().map(c => typeof memo[c].v === 'number' ? fmt(memo[c].v) : memo[c].v).filter(x => x !== '' && x !== null).join(' ') : '';
@@ -532,7 +541,10 @@ function editCell(td) {
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } if (e.key === 'Escape') { done = true; renderSheet(); } });
   inp.addEventListener('blur', () => commit(false));
 }
-$('#sheetwrap').addEventListener('click', e => { const td = e.target.closest('td.e'); if (td) editCell(td); });
+$('#sheetwrap').addEventListener('click', e => {
+  if (paint.sh.on) { const td = e.target.closest('td[data-c]'); if (td) paintSheet(td); return; }
+  const td = e.target.closest('td.e'); if (td) editCell(td);
+});
 $('#shPhoto').onclick = () => $('#shPhotoIn').click();
 $('#shPhotoIn').onchange = async e => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
@@ -565,6 +577,39 @@ $('#find').addEventListener('input', e => {
 });
 
 
+/* ---------- 🎨 칸 색칠 (수불서 · 구매신청서 · 냉장고·TV) — 엑셀처럼 칸 바탕색을 넣거나 바꿈. 되돌리기(Ctrl+Z) 됨, 엑셀 받기에도 그대로 ---------- */
+const PAINT = [['#FFFF00', '노랑'], ['#FFF2CC', '연노랑'], ['#FFC000', '주황'], ['#FF8080', '빨강'], ['#F4C6E3', '분홍'], ['#92D050', '초록'], ['#C6EFCE', '연두'], ['#9DC3E6', '하늘'], ['#00B0F0', '파랑'], ['#CCC0DA', '보라'], ['#D9D9D9', '회색'], ['', '색 없애기']];
+const PAINT_DOCS = ['buy', 'tvfr'];
+const paint = { sh: { on: false, color: '#FFFF00', btn: 'shPaint', pal: 'shPal', wrap: 'sheetwrap' }, att: { on: false, color: '#FFFF00', btn: 'attPaint', pal: 'attPal', wrap: 'attWrap' } };
+function paintRender(k) {
+  const p = paint[k], el = $('#' + p.pal);
+  el.hidden = !p.on; $('#' + p.btn).setAttribute('aria-pressed', p.on); $('#' + p.wrap).classList.toggle('painting', p.on);
+  if (!p.on) return;
+  el.innerHTML = PAINT.map(([c, t]) => `<button class="sw${c ? '' : ' none'}" data-c="${c}" aria-pressed="${c === p.color}" title="${t}" aria-label="${t}" style="${c ? 'background:' + c : ''}">${c ? '' : t}</button>`).join('') +
+    `<span class="hint">색을 고르고 표의 칸을 누르면 칠해집니다. 다 칠했으면 ‘색칠 끝’.</span><button class="btn pri" data-end="1">색칠 끝</button>`;
+}
+function paintOff(k) { if (paint[k].on) { paint[k].on = false; paintRender(k); } }
+['sh', 'att'].forEach(k => {
+  $('#' + paint[k].btn).onclick = () => {
+    paint[k].on = !paint[k].on;
+    if (k === 'sh' && paint.sh.on && view === 'card') setView('table');   // 카드 보기에선 칸이 없어 표로 바꿈
+    paintRender(k);
+  };
+  $('#' + paint[k].pal).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.end) { paintOff(k); return; }
+    paint[k].color = b.dataset.c; paintRender(k);
+  });
+});
+function paintSheet(td) {
+  const tr = td.closest('tr[data-id]'); if (!tr) return;
+  const f = S.findRow(sheetOf(cur), +tr.dataset.id); if (!f) return;
+  const row = f.row, c = +td.dataset.c, col = paint.sh.color ? paint.sh.color.slice(1).toUpperCase() : null;
+  row.fills = row.fills || new Array(13).fill(null);
+  if ((row.fills[c] || null) === col) return;
+  pushUndo(); row.fills[c] = col; markDirty(cur); renderSheet();
+}
+
 /* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
 const AT = window.SubulAtt;
 const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산']];
@@ -576,16 +621,16 @@ function attDefaultSheet(t) {
 async function attLoad(id) {
   if (att.bk[id]) return att.bk[id];
   $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.09-21`)).json();
+  const t = await (await fetch(`att/${id}.json?v=2026.12.10-1`)).json();
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
-  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {});
+  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {});
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
-const attSnap = bk => JSON.stringify({ v: AT.diff(bk), m: bk.marks });
-function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
+const attSnap = bk => JSON.stringify({ v: AT.diff(bk), m: bk.marks, c: bk.fills });
+function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
 function attDirty() {
   const id = att.id;
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
@@ -604,6 +649,7 @@ async function attOpen(id) {
   if (att.id !== id) return;
   $('#attUndo').disabled = !att.undo[id].length;
   $('#attRoll').hidden = !bk.tpl.roll;
+  $('#attPaint').hidden = !PAINT_DOCS.includes(id); if (!PAINT_DOCS.includes(id)) paintOff('att');
   attRender();
 }
 function attRender() {
@@ -636,6 +682,12 @@ function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirt
 $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
+  if (paint.att.on) {   // 🎨 색칠 중: 칸을 누르면 고른 색으로 칠함
+    const col = paint.att.color; const base = cell.s && bk.tpl.styles[cell.s] && bk.tpl.styles[cell.s].f;
+    const want = col || (base || (cell.cm && s.cmap) ? '#FFFFFF' : null);
+    if ((AT.fillOf(bk, s.name, a) || null) === want) return;
+    attPush(bk); AT.setFill(bk, s.name, a, want); attDirty(); attRender(); return;
+  }
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
   const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
   const over = isF && bk.vals[s.name] && a in bk.vals[s.name];
@@ -736,7 +788,7 @@ addEventListener('keydown', e => {
 });
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
-  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.reset(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.reset(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
 };
 $('#attDl').onclick = async () => {
   const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';

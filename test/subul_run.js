@@ -159,7 +159,7 @@ async function page(browser, opt = {}) {
   await p.context().close();
   ({ p, errs: e4 } = await page(browser, { hash: '#att' }));
   await p.waitForSelector('#menu button', { timeout: 15000 });
-  ok(await p.locator('#menu button[data-m]').count() === 7, '객실 메뉴: 목록 + 수불서 · 서류 5가지');
+  ok(await p.locator('#menu button[data-m]').count() === 6 && await p.locator('#menu button.home').count() === 0, '객실 메뉴: 수불서 · 서류 5가지 (‘객실 목록’ 버튼 없음)');
   await p.waitForSelector('#attWrap table.att', { timeout: 15000 });
   ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '11월', '어메니티: 마감 달(11월) 시트가 먼저');
   const cellTxt = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
@@ -203,6 +203,48 @@ async function page(browser, opt = {}) {
     ok(await cellTxt('B37') === '20', '11월 스프레드 훼손 합계 13 → 20');
   } else ok(true, '(ExcelJS 없음 — 엑셀 시험 건너뜀)');
   await p.screenshot({ path: '/tmp/subul_att.png', fullPage: false });
+
+  console.log('7-4) 🎨 칸 색칠 — 구매신청서 · 냉장고TV · 수불서');
+  await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
+  ok(await p.locator('#attPaint').isHidden(), '생수에는 색칠 단추 없음');
+  await p.click('#menu button[data-m="buy"]'); await p.waitForSelector('#attWrap table.att');
+  ok(await p.locator('#attPaint').isVisible(), '구매신청서에 색칠 단추');
+  await p.click('#attPaint'); await p.click('#attPal .sw[aria-label="초록"]');
+  const bcell = await p.evaluate(() => { const td = [...document.querySelectorAll('#attWrap td[data-a]')].find(t => t.textContent.trim() && t.getBoundingClientRect().width > 30); return td.dataset.a; });
+  const bTxt0 = await cellTxt(bcell);
+  await p.click(`#attWrap td[data-a="${bcell}"]`); await p.waitForTimeout(1300);
+  const bg = await p.locator(`#attWrap td[data-a="${bcell}"]`).evaluate(td => getComputedStyle(td).backgroundColor);
+  ok(bg === 'rgb(146, 208, 80)' && await p.locator('#attWrap input').count() === 0 && await cellTxt(bcell) === bTxt0, '색칠 중 칸 누르면 초록으로 칠함 (글자는 그대로, 입력칸 안 열림) ' + bcell + ' ' + bg);
+  const bsv = JSON.parse((await p.evaluate(() => window.__DB['subul/att_buy'])).json);
+  ok(Object.values(bsv.c || {}).some(o => o[bcell] === '#92D050'), '색이 저장됨 (subul/att_buy json 안 c)');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+  ok(await p.locator(`#attWrap td[data-a="${bcell}"]`).evaluate(td => getComputedStyle(td).backgroundColor) !== 'rgb(146, 208, 80)', 'Ctrl+Z 로 색 되돌리기');
+  await p.click(`#attWrap td[data-a="${bcell}"]`); await p.waitForTimeout(300);
+  await p.click('#attPal button[data-end]');
+  await p.click('#attPaint'); await p.screenshot({ path: '/tmp/subul_paint.png' }); await p.click('#attPal button[data-end]');
+  ok(await p.locator('#attPal').isHidden(), '‘색칠 끝’ 누르면 팔레트 닫힘');
+  if (fs.existsSync(EXCELJS)) {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
+    const f = '/tmp/subul_att_buy.xlsx'; await dl.saveAs(f);
+    const ExcelJS = require(path.dirname(EXCELJS) + '/../'); const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f);
+    const argb = wb.worksheets.map(w => w.getCell(bcell).fill).find(x => x && x.fgColor);
+    ok(argb && argb.fgColor.argb === 'FF92D050', '엑셀 받기에도 초록 칸 그대로');
+  }
+  await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
+  ok(await p.locator('#attPaint').isVisible(), '냉장고·TV에도 색칠 단추');
+  await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
+  await p.click('#shPaint'); await p.click('#shPal .sw[aria-label="노랑"]');
+  const hd = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td[data-c="2"]');
+  await hd.click(); await p.waitForTimeout(1300);
+  ok(await hd.evaluate(td => getComputedStyle(td).backgroundColor) === 'rgb(255, 255, 0)' && await p.locator('#sheetwrap input').count() === 0, '수불서: 품목 칸을 노랑으로 칠함');
+  const ps1 = JSON.parse((await p.evaluate(() => window.__DB['subul/s1'])).json);
+  const hrw = ps1.sections.flatMap(x => x.rows).find(r => r.name === '헤어캡');
+  ok(hrw && hrw.fills[2] === 'FFFF00', '수불서 색 저장 (subul/s1)');
+  await p.click('#shPal .sw[aria-label="색 없애기"]'); await hd.click(); await p.waitForTimeout(300);
+  ok(await hd.evaluate(td => getComputedStyle(td).backgroundColor) !== 'rgb(255, 255, 0)', '색 없애기');
+  await p.click('#shPaint');
+  const hin = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="2"]'); await hin.click();
+  ok(await p.locator('#sheetwrap input').count() === 1, '색칠 끄면 다시 눌러서 숫자 고치기'); await p.keyboard.press('Escape');
 
   console.log('7-2) 휴대폰: 눌러서 고치는 중 글자판이 올라와도(화면 높이 줄어듦) 입력 유지');
   await p.context().close();

@@ -35,8 +35,8 @@
     }
     return out;
   }
-  function Book(tpl, vals, marks) {
-    this.tpl = tpl; this.vals = vals || {}; this.marks = marks || {}; this.cache = {}; this.fns = {};
+  function Book(tpl, vals, marks, fills) {
+    this.tpl = tpl; this.vals = vals || {}; this.marks = marks || {}; this.fills = fills || {}; this.cache = {}; this.fns = {};   // fills = 손으로 칠한 칸 색 {시트: {칸: '#RRGGBB'}}
     this.sh = {}; tpl.sheets.forEach(s => { this.sh[s.name] = s; });
   }
   Book.prototype.raw = function (sheet, a) {
@@ -153,6 +153,7 @@
         if (cell.cm && s.cmap && s.cmap[v]) { const cm = s.cmap[v]; extra += `;background:${cm.f}` + (cm.fc ? `;color:${cm.fc}` : ''); }
         const mk = cell.mk && isMarked(bk, s.name, a, cell);
         if (mk) extra += ';box-shadow:inset 0 0 0 3px #e00000';
+        const uf = fillOf(bk, s.name, a); if (uf) extra += `;background:${uf}`;
         const ov = typeof cell.v === 'string' && cell.v[0] === '=' && bk.vals[s.name] && a in bk.vals[s.name];
         const cls = cell.e || ov ? ` class="${[cell.e ? 'e' : '', ov ? 'ov' : ''].join(' ').trim()}"` : '';
         h += `<td${span}${cls} data-a="${a}" style="${css(st, extra)}">${esc(show(bk, s.name, a, cell))}</td>`;
@@ -160,6 +161,12 @@
       h += '</tr>';
     }
     return h + '</table>';
+  }
+  function fillOf(bk, sheet, a) { const f = bk.fills && bk.fills[sheet]; return f && f[a] ? f[a] : null; }
+  function setFill(bk, sheet, a, color) {
+    bk.fills = bk.fills || {};
+    if (color) (bk.fills[sheet] = bk.fills[sheet] || {})[a] = color;
+    else if (bk.fills[sheet]) { delete bk.fills[sheet][a]; if (!Object.keys(bk.fills[sheet]).length) delete bk.fills[sheet]; }
   }
   function isMarked(bk, sheet, a, cell) {
     const m = bk.marks[sheet]; if (m && a in m) return !!m[a];
@@ -184,6 +191,7 @@
         const st = cell.s ? bk.tpl.styles[cell.s] : {};
         let fill = st.f;
         if (cell.cm && s.cmap && s.cmap[val]) fill = s.cmap[val].f;
+        fill = fillOf(bk, s.name, a) || fill;
         const fc = cell.cm && s.cmap && s.cmap[val] && s.cmap[val].fc ? s.cmap[val].fc : st.fc;
         if (fill) xc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(fill) } };
         xc.font = { name: '맑은 고딕', size: st.sz || 10, bold: !!st.b, color: fc ? { argb: argb(fc) } : undefined };
@@ -265,5 +273,5 @@
     return out;
   }
 
-  window.SubulAtt = { Book: (t, v, m) => new Book(t, v, m).bind(), renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf, unset };
+  window.SubulAtt = { Book: (t, v, m, c) => new Book(t, v, m, c).bind(), fillOf, setFill, renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf, unset };
 })();
