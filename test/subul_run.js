@@ -143,7 +143,14 @@ async function page(browser, opt = {}) {
   await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   ok(await p.locator('#tabs').isVisible() && await p.locator('.bar').isVisible(), '수불서 누르면 시트 탭 · 엑셀 받기');
   await p.click('#pSauna');
-  ok(await p.locator('#menu.big button[data-m]').count() === 2, '사우나 → 소모품 · 저장품');
+  ok(await p.locator('#menu.big button[data-m]').count() === 4, '사우나 → 소모품 · 저장품 · 사우나 결산 · 사우나 구매신청서');
+  await p.click('#menu button[data-m="settle"]');
+  ok(await p.locator('#v-inv.on').count() === 1 && (await p.getAttribute('#invFrame', 'src')) === '../../inventory/?embed=settle' && (await p.evaluate(() => location.hash)) === '#inv-settle', '사우나 결산 → 재고조사 앱 결산 화면을 끼움 (#inv-settle)');
+  await p.click('#menu button[data-m="sbuy"]');
+  ok((await p.getAttribute('#invFrame', 'src')) === '../../inventory/?embed=buy' && await p.locator('#menu button[data-m="sbuy"][aria-pressed=true]').count() === 1, '사우나 구매신청서 → 구매신청서 화면');
+  await p.evaluate(() => window.postMessage({ invH: 1500 }, location.origin)); await p.waitForTimeout(200);
+  ok((await p.locator('#invFrame').evaluate(f => f.style.height)) === '1508px', '끼운 화면 높이에 맞춰 늘어남 (안쪽 스크롤 없음)');
+  await p.click('#pSauna');
   await p.click('#menu button[data-m="sso"]'); await p.waitForSelector('#attWrap table.att');
   const sc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
   ok(await sc('E52') === '4,986,660' && await sc('K52') === '3,848,130' && await sc('J52') === '1,370', '사우나 소모품 합계 = PDF (전월 4,986,660 · 재고 3,848,130)');
