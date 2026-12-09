@@ -4,6 +4,7 @@
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
 import { DEF_CFG, compare } from './assign.js?v=2026.12.09-4';
+import { rosterOp } from './clkroster.js?v=2026.12.09-10';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.09-4';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
@@ -295,7 +296,9 @@ export function snapOf(r) { const o = {}; Object.keys(r || {}).forEach(k => { co
 async function saveJ(data, log) {
   data = noEmptyR(data);
   const S = H.S, path = 'jbr/' + A.date; log = Object.assign({ at: S.SERVER_TIME, uid: (H.user() && H.user().uid) || '', by: (H.admin() && H.admin().label) || '' }, log);
-  if (S.batch) return S.batch([{ op: 'merge', path, data }, { op: 'add', path: path + '/log', data: log }]);
+  const ro = Array.isArray(data.cards) ? [rosterOp(S, A.date, data.cards)] : [];   // 🕘 출근 명단 (12/9)
+  if (S.batch) return S.batch([{ op: 'merge', path, data }, { op: 'add', path: path + '/log', data: log }].concat(ro));
+  for (const o of ro) await S.merge(o.path, o.data);
   await S.merge(path, data); return S.add(path + '/log', log).done;
 }
 // ↩ 확정 취소 (11/26 결정): 시간 제한 없음 · 경고창 · 기록. 이름 · 출근 카드 · 이 확정으로 넣은 '미정비' 메모를 지움 (연박 · 공실 · 재실 초안은 그대로)
@@ -652,8 +655,9 @@ async function confirmApp0() {
     if (!Object.keys(r).length) delete data.r;   // 12/9: 바뀐 방 0개 = r 은 그대로 둠 (빈 r 을 쓰면 격자 전체가 지워짐 — 12/6 사고)
     // 다시 넣기: 저장 = 합치기(merge)라 지난 put 의 방 번호가 남음 → asg 를 먼저 비우고 새로 씀 (한 묶음)
     const pre = redo ? [{ op: 'merge', path: 'jbr/' + A.date, data: { asg: null } }] : [];
-    if (S.batch) await S.batch(pre.concat([{ op: 'merge', path: 'jbr/' + A.date, data }, { op: 'add', path: 'jbr/' + A.date + '/log', data: log }]));
-    else { if (redo) await S.merge('jbr/' + A.date, { asg: null }); await S.merge('jbr/' + A.date, data); await S.add('jbr/' + A.date + '/log', log).done; }
+    const ro = rosterOp(S, A.date, cards);   // 🕘 출근 명단 (12/9)
+    if (S.batch) await S.batch(pre.concat([{ op: 'merge', path: 'jbr/' + A.date, data }, { op: 'add', path: 'jbr/' + A.date + '/log', data: log }, ro]));
+    else { if (redo) await S.merge('jbr/' + A.date, { asg: null }); await S.merge('jbr/' + A.date, data); await S.add('jbr/' + A.date + '/log', log).done; await S.merge(ro.path, ro.data); }
     // 11/30: 넣기 뒤 겹창이 바로 닫혀 매일 기록(asg_days)이 서버에 닿기 전에 끊기던 것 → 최대 5초 기다린 뒤 닫음
     await Promise.race([saveDay({ sentAt: Date.now(), src: 'app', live }), new Promise(r => setTimeout(r, 5000))]);
     // 11/28 A안 (첫 실전: 확정 = 바로 휴대폰이라 하우스키퍼가 확정을 못 누르고 엑셀로 감): 넣기만 하고 닫음 → 격자에서 고친 뒤 「📱 메이드 휴대폰 보내기」
