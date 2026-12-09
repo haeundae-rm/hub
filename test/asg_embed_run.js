@@ -160,6 +160,20 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
     ok(d1.r[hk][1] === who1 && !(hk in d1.asg.put) && d1.asg.runs === 2, '다시 넣어도 ' + hk + ' = 고친 분 그대로 · put 에서 빠짐 · 2번째');
     ok(!d1.asg.sentAt && /다시 넣었어요/.test(await f2.locator('#asp').innerText()), '다시 넣기 = 아직 안 보냄 · 「🔁 다시 넣었어요」');
     await p.click('#asgx [data-asgx]'); await sleep(300); }
+  console.log('③-2 👥 인원 추가 · 빼기 (12/9)');
+  { await p.click('[data-pplo]'); await sleep(200);
+    ok(await p.locator('.pplbox').count() === 1, '「👥 인원」 → 추가 · 빼기 창');
+    await p.fill('#pplname', '마루'); await p.fill('#pplu', '7'); await p.click('[data-ppladd]'); await sleep(400);
+    let dd = await doc(p, 'jbr/' + T1);
+    ok(dd.cards.some(c => c.n === '마루' && c.h === 7) && await p.locator('.card[data-n="마루"]').count() === 1, '이름 · 인계 유닛 적고 「＋ 카드 만들기」 → 카드 생김 (저장소에도)');
+    await p.fill('#pplname', '가람'); await p.click('[data-ppladd]'); await sleep(200);
+    ok((await doc(p, 'jbr/' + T1)).cards.filter(c => c.n === '가람').length === 1, '이미 있는 분은 또 안 만듦');
+    await p.screenshot({ path: SHOT + '/ppl_0_인원창_' + (process.env.W || 1500) + '.png', clip: { x: 0, y: 0, width: +(process.env.W || 1500), height: 520 } });
+    const who = '라온', had = Object.keys(dd.r).filter(k => dd.r[k][1] === who);
+    await p.click('[data-pplrm="' + who + '"]'); await sleep(150); await p.click('#askYes'); await sleep(500);
+    dd = await doc(p, 'jbr/' + T1);
+    ok(!dd.cards.some(c => c.n === who) && had.length > 0 && had.every(k => !dd.r[k][1]), '「✕ ' + who + '」 → 확인 → 카드 빠지고 그분 ' + had.length + '실 이름 비움');
+    await p.click('[data-pplo]'); await sleep(100); }
   console.log('④ 그냥 닫기(✕) → 자동으로 정비보고서로');
   await p.click('#tabs [data-asgo="asg"]'); await p.frameLocator('#asgx iframe').locator('#asp [data-as="close"]').click({ timeout: 10000 }); await sleep(600);
   ok(await p.locator('#asgx').count() === 0, '자동 배정 ✕ → 겹창도 닫힘');

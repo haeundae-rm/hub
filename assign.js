@@ -83,6 +83,11 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const KEY_SPEC = opts.keySpec != null ? opts.keySpec : 200;
   const ROY_MAX = opts.royMax != null ? opts.royMax : 2, ROY3_PEN = opts.roy3Pen != null ? opts.roy3Pen : 400, ROY_NOK = opts.royNok != null ? opts.royNok : 300;
   const KEY_B = opts.keyB != null ? opts.keyB : 25, KEY_COVER = opts.keyCover != null ? opts.keyCover : 12;
+  // 12/9 (소장님, 12/8 15층): A키는 층 효율보다 A키 구역 먼저 — A키가 출근했는데 그 A구역 방을 남이 받으면 1실마다 KEY_A (예전 25)
+  const KEY_A = opts.keyA != null ? opts.keyA : 250;
+  // 12/9 (소장님): 헬퍼(그 방 키 담당이 아닌 분)도 A/B 구역 단위로 — 한 층 한 구역 안에서 번호가 띄엄띄엄(10호 A님 · 11호 B님 · 12호 A님)이면 끊긴 곳마다 HELP_RUN,
+  //   두 구역을 조금씩 걸치면 HELP_MIX
+  const HELP_RUN = opts.helpRun != null ? opts.helpRun : 30, HELP_MIX = opts.helpMix != null ? opts.helpMix : 15;
   const EARLY_ON = opts.early !== false, EARLY_MAX = opts.earlyMax != null ? opts.earlyMax : 4, EARLY_PEN = opts.earlyPen != null ? opts.earlyPen : 20;
   const FOR_ON = opts.cookSpread !== false, FOR_MAX = opts.cookMax != null ? opts.cookMax : 3, FOR_PEN = opts.cookPen != null ? opts.cookPen : 15;
   const ROY_ON = opts.royPri !== false, ROY_PRI = opts.royPriPen != null ? opts.royPriPen : 40;
@@ -291,6 +296,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const keyOf = x => { if (OVR[x.room]) return OVR[x.room]; const a = A_KEY[x.floor], b = B_KEY[x.floor]; const za = zone(x) === 'A';
     if (za && W[a]) return a; if (!za && W[b]) return b; return W[a] ? a : W[b] ? b : null; };
   T.forEach(x => { if (x.room === '2901') return; const k = keyOf(x); if (k) OWN_AV[k + '|' + x.floor] = 1; });
+  const ZROOMS = {}; T.filter(x => x.room !== '2901' && !ROYAL.includes(x.room)).sort((a, b) => a.room - b.room).forEach(x => { (ZROOMS[x.floor + zone(x)] = ZROOMS[x.floor + zone(x)] || []).push(x.room); });   // 층·구역별 정비할 방 (번호 순)
   const capO = Object.fromEntries(Object.keys(W).map(n => [n, HO[n]]));
   const capF = Object.fromEntries(Object.keys(W).map(n => [n, W[n].cap]));
   const stageBad = r => V2 ? ROYAL.includes(r) : (TX[r] && TX[r].floor >= 30);
@@ -310,13 +316,21 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     for (const r of w.rooms) { const x = TX[r]; if (!x || r === '2901') continue; const ko = keyOf(x); if (ko && ko !== n && ko !== MATE[n]) {
         // 11/19: B키도 A키처럼 자기 구역 우선(12→KEY_B) · A키가 없으면 그 층 B키가 A구역도 담당(테마·우선정비 포함, 11/18 의견 3번)
         const real = (zone(x) === 'A' ? A_KEY : B_KEY)[x.floor] === ko, cover = !real && zone(x) === 'A' && !W[A_KEY[x.floor]] && B_KEY[x.floor] === ko;
-        c += real ? (isSpecF(x.floor) ? KEY_SPEC : zone(x) === 'A' ? 25 : KEY_B) : cover ? (isSpecF(x.floor) ? KEY_SPEC / 2 : KEY_COVER) : 1;   // 11/19 특화 층 담당은 최우선 (가능자는 담당 휴무 · 넘칠 때만)
+        c += real ? (isSpecF(x.floor) ? KEY_SPEC : zone(x) === 'A' ? KEY_A : KEY_B) : cover ? (isSpecF(x.floor) ? KEY_SPEC / 2 : KEY_COVER) : 1;   // 11/19 특화 층 담당은 최우선 (가능자는 담당 휴무 · 넘칠 때만)
         if ((real || cover) && x.late) c += KEEP_PRI * (cover ? 2 : 1); } }
     // 11/19 취사(FOR) 분산 (11/18 의견 4번): 담당 아닌 취사 객실은 한 분 FOR_MAX 실까지, 넘으면 1실마다 FOR_PEN
     if (FOR_ON) { const k = w.rooms.filter(r => { const x = TX[r]; if (!x || !x.cook) return false; const ko = keyOf(x); return ko !== n && !(ko && ko === MATE[n]); }).length; if (k > FOR_MAX) c += (k - FOR_MAX) * FOR_PEN; }   // 11/15 담당이 출근했으면 그 층 우선정비·테마(FAW 1707·1708 등)는 담당이 갖고, 남는 일반 방을 남이 받음
     if (opts.chunk !== false) { const byF = {}; w.rooms.forEach(r => { const x = TX[r]; if (!x || r === '2901') return; const ko = keyOf(x); if (ko === n || (ko && ko === MATE[n])) return; byF[x.floor] = (byF[x.floor] || 0) + 1; });
       Object.values(byF).forEach(s => { c += s <= 2 ? 10 : s <= 4 ? 4 : 0; }); }
     c += w.rooms.filter(r => FROM_B[r] === n).length * 12;
+    if (HELP_RUN || HELP_MIX) { const g = {}; w.rooms.forEach(r => { const x = TX[r]; if (!x || r === '2901' || ROYAL.includes(r)) return; const k = x.floor + zone(x); (g[k] = g[k] || []).push(x); });
+      const mixF = {}; Object.keys(g).forEach(k => { const xs = g[k], f = xs[0].floor, z = zone(xs[0]), all = ZROOMS[k] || [], mine = new Set(xs.map(x => x.room));
+        // 누구든 (B키 옮기기로 들어온 분 포함) 한 구역 안 내 방이 남의 방 사이로 끊기면 끊긴 곳마다 — 원래 그 구역 키 담당이 남과 나눌 때도 같음
+        let runs = 0, prev = false; all.forEach(r => { const on = mine.has(r) || !!(MATE[n] && owner[r] === MATE[n]); if (on && !prev) runs++; prev = on; });
+        if (runs > 1) c += (runs - 1) * HELP_RUN;
+        const real = (z === 'A' ? A_KEY : B_KEY)[f] === n || (MATE[n] && (z === 'A' ? A_KEY : B_KEY)[f] === MATE[n]);
+        if (!real && mine.size < all.length) mixF[f] = (mixF[f] || 0) + 1; });
+      Object.values(mixF).forEach(k => { if (k >= 2) c += HELP_MIX; }); }
     if (VIP_ON) { const v = vipN(n); if (v >= 2) c += VIP2; if (v >= 3) c += (v - 2) * VIP3; if (v && VIP_NO.has(n)) c += v * VIP_NEW; }
     if (GRP_ON) { const sh = grpShort(n); if (sh) { const h = grpOf(n).h; c += sh * GRP_SHORT * (h <= 15 ? 1.5 : h <= 16 ? 1.25 : 1); } }
     // 11/15 로얄(14시까지 우선) 맡은 분은 테마·VIP·14시 같은 다른 우선정비를 가급적 안 받음

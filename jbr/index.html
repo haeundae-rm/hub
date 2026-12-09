@@ -99,6 +99,8 @@ main{padding:10px max(2vw,12px) 40px}
 .pvl{flex-basis:100%;font:700 12.5px 'Noto Sans KR',sans-serif;padding:4px 2px 0;color:var(--mute)}.pvl span{margin-right:4px}.pvl .up{color:#B3261E}.pvl .dn{color:#1E5FA8}.pvl .ok{color:#1E7F4D}
 .dsum{border:1px dashed #9AA3B2;background:transparent;border-radius:10px;padding:5px 10px;font-size:12.5px;color:var(--mute);min-height:34px;cursor:pointer}.dsum.on{border-style:solid;border-color:var(--org);color:var(--ink)}.dsum .up{color:#B3261E}.dsum .dn{color:#1E5FA8}
 .kpb.arb{border-color:#F2C9A0;background:#FFF8F0;color:#8A4B0F}.kpb.arb small{color:#A0806A}.kpb.arb:hover,.kpb.arb.on{border-color:#C26A1A;box-shadow:0 0 0 2px #C26A1A33}
+.kpb.pcb{border-color:#9FC3E8;background:#F0F6FD;color:#1E4E86}.kpb.pcb small{color:#5F7FA6}.kpb.pcb:hover,.kpb.pcb.on{border-color:#1E6FB8;box-shadow:0 0 0 2px #1E6FB833}
+.pplbox{border:1px solid #9FC3E8;background:#F7FBFF;border-radius:12px;padding:10px 12px;margin:0 0 10px}.pplbox small{color:#5F7FA6}.pplrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pplrow #pplname{flex:1 1 140px;min-width:0}.pplrow #pplu{width:110px}.pplrow button{white-space:nowrap}.pplsug{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.pplsug button{border:1px solid #CFE0F2;background:#fff;border-radius:7px;padding:3px 9px;font:inherit;font-size:13px;cursor:pointer}.pplsug.del button{border-color:#F2C4C9;color:#8A1C2B}.pplsug small{color:#888}
 .kpb{border:1px solid #CDB9E6;background:#F6F1FC;color:#4B2C7A;border-radius:10px;padding:5px 11px;font:700 12.5px 'Noto Sans KR',sans-serif;min-height:34px;cursor:pointer;white-space:nowrap}.kpb:hover,.kpb.on{border-color:#7E57C2;box-shadow:0 0 0 2px #7E57C233}.kpb small{font-weight:600;color:#7A6A92;margin-left:4px}
 .kpp{background:#fff;border:1px solid #DCCDEF;border-radius:14px;padding:10px 14px 12px;margin:-4px 0 12px;box-shadow:0 6px 20px #1B2A4A14}
 .kpp .kh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.kpp .kh .x{margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer;color:#5b6474}
@@ -921,6 +923,38 @@ function kpDays(upTo) {   // 정비보고서 날들 → 하루 요약 (고친 �
     else o[ds] = KPLT.day(r => { const x = D.r[P.rooms.indexOf(r)]; return x ? x[1] : ''; }, D.cards.map(c => ({ n: c[0], u: c[1] }))); });
   return o;
 }
+// 👥 인원 추가 · 빼기 (12/9 소장님): 갑자기 출근자가 늘거나 줄 때 카드를 바로 만들거나 뺌 (배정 다시 안 돌려도 됨)
+let pplOpen = false, pplName = '', pplU = '';
+function pplBtn() { return live(day) && !(P.days[day] && P.days[day].virtual) ? '<button class="kpb pcb' + (pplOpen ? ' on' : '') + '" data-pplo="1" title="갑자기 출근자가 늘거나 줄었을 때 — 카드 만들기 · 빼기">👥 인원<small>' + (pplOpen ? '닫기 ▴' : '추가 · 빼기 ▾') + '</small></button>' : ''; }
+function pplHtml() {
+  const d = R(), have = new Set(d.cards.map(k => k.n)), hk = (window.JBR && window.JBR.hkDay) ? window.JBR.hkDay(day) : {};
+  const sug = rosterOf(day).filter(n => !have.has(n)).sort((a, b) => (hk[b] > 0) - (hk[a] > 0) || a.localeCompare(b, 'ko'));
+  const nOf = n => d.rooms.filter((x, i) => x && x.nm && people(P.rooms[i], x).includes(n)).length;
+  return '<div class="pplbox"><b>👥 인원 추가 · 빼기</b> <small>' + (+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 출근 카드 — 넣은 뒤 격자에서 그분 이름으로 방을 주세요</small>' +
+    '<div class="pplrow"><input class="inp" id="pplname" list="ppllist" placeholder="이름" value="' + esc(pplName) + '" autocomplete="off"><datalist id="ppllist">' + sug.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+    '<input class="inp num" id="pplu" type="number" min="0" max="20" step="0.5" placeholder="인계 유닛" value="' + esc(pplU) + '"><button class="pri" data-ppladd="1">＋ 카드 만들기</button></div>' +
+    (sug.length ? '<div class="pplsug">' + sug.slice(0, 14).map(n => '<button data-pplpick="' + esc(n) + '">' + esc(n) + (hk[n] > 0 ? ' <small>' + hk[n] + '</small>' : '') + '</button>').join('') + '</div>' : '') +
+    (d.cards.length ? '<div class="pplsug del">' + d.cards.map(k => '<button data-pplrm="' + esc(k.n) + '" title="카드 빼기' + (nOf(k.n) ? ' — 배정된 ' + nOf(k.n) + '실은 이름이 비어요' : '') + '">✕ ' + esc(k.n) + (nOf(k.n) ? ' <small>' + nOf(k.n) + '실</small>' : '') + '</button>').join('') + '</div>' : '') + '</div>';
+}
+function pplSave(cards, what) { const d = R(); d.cards = cards; window.JBR.sv.cards(day, cards, what); draw(); }
+function pplAdd() {
+  const n = String(($('#pplname') || {}).value || '').replace(/\s+/g, ''), uv = String(($('#pplu') || {}).value || '').trim(), u = uv === '' ? null : Number(uv), d = R();
+  pplName = n; pplU = uv;
+  if (!n) { toast('이름을 적어 주세요'); return; }
+  if (d.cards.some(k => k.n === n)) { toast(n + ' 님 카드는 이미 있어요'); return; }
+  if (u != null && !(u >= 0 && u <= 20)) { toast('인계 유닛은 0~20 숫자로 적어 주세요'); return; }
+  pplName = ''; pplU = '';
+  pplSave(d.cards.concat([Object.assign({ n, u: 0, in: false }, u != null ? { h: u } : {})]), '추가 ' + n);
+  toast('👥 ' + n + ' 님 카드를 만들었어요' + (rosterOf(day).includes(n) ? '' : ' (명단에 없는 이름 — 오타가 아닌지 확인해 주세요)'));
+}
+function pplRm(n, sure) {
+  const d = R(), idx = []; d.rooms.forEach((x, i) => { if (x && x.nm && people(P.rooms[i], x).includes(n)) idx.push(i); });
+  if (!sure) { ask(n + ' 님 카드를 뺄까요?', idx.length ? '배정된 ' + idx.length + '실(' + compress(idx.map(i => P.rooms[i])) + ')은 정비자 이름이 비어요 — 격자에서 다른 분께 주세요' + (P.days[day].asg && P.days[day].asg.sentAt ? ' · 메이드 휴대폰에도 1분 안팎에 따라가요' : '') : '배정된 방은 없어요', () => pplRm(n, true), '카드 빼기', '그대로 두기'); return; }
+  if (idx.length) apply(idx, (x, i) => { x.nm = P.rooms[i] === '2901' ? people(P.rooms[i], x).filter(m => m !== n).join(', ') : ''; if (!x.nm) x.done = false; });
+  if (focus === n) focus = '';
+  pplSave(R().cards.filter(k => k.n !== n), '빼기 ' + n + (idx.length ? ' · ' + idx.length + '실 비움' : ''));
+  toast('👥 ' + n + ' 님 카드를 뺐어요' + (idx.length ? ' — 이름이 빈 ' + idx.length + '실을 다른 분께 주세요' : ''));
+}
 function kpBtn() { return '<button class="kpb' + (kpOpen ? ' on' : '') + '" data-kp="1" title="PLT 2901 · 키즈 1807~1811 — 메이드별 누적 배정 (엑셀 관리대장 대신)">📊 PLT · 키즈<small>' + (kpOpen ? '닫기 ▴' : '배정 현황 ▾') + '</small></button>'; }
 function kpHtml() {
   if (!window.KPLT) return '';
@@ -1183,13 +1217,14 @@ function drawGrid() {
     const T = d.rooms.reduce((a, x, i) => (x && !x.done && (['1', '2', '3', '4'].includes(x.st) || /간단/.test(x.st)) ? { n: a.n + 1, u: a.u + unitOf(P.rooms[i], x) } : a), { n: 0, u: 0 }), gap = Math.round((U - T.u) * 10) / 10;
     h += '<div class="cards pre">' + (ns.length ? '<span class="card presum">📣 HK 전파 출근 예정 <b>' + ns.length + '명 · ' + U + '</b> ／ 정비할 방 <b>' + T.n + '실 · ' + T.u + '</b>' + (Math.abs(gap) >= 1 ? ' <b class="' + (gap > 0 ? 'gup' : 'gdn') + '">' + (gap > 0 ? '유닛 ' + gap + ' 남음' : '유닛 ' + (-gap) + ' 모자람') + '</b>' : ' <b class="gok">✓ 맞음</b>') + '</span>' +
       ns.map(n => '<span class="card pre"><span>' + esc(n) + '</span><span class="u num">' + hk[n] + '</span></span>').join('')
-      : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + kpBtn() + arrBtn() + '</div>'; }
+      : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + pplBtn() + kpBtn() + arrBtn() + '</div>'; }
   const mProg = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { const o = mProg[n] || (mProg[n] = { a: 0, f: 0 }); o.a++; if (x.done) o.f++; }); });   // 12/6 메이드별 완료 막대
   if (d.cards.length) h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
     const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : k.in ? 'in' : '';
     const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n), mp = mProg[k.n];
     return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em>' + (k.in ? '<i>IN</i>' : '') + '</span>' + (mp && mp.a ? '<span class="mb" title="완료 ' + mp.f + ' / 배정 ' + mp.a + '실"><i style="width:' + Math.round(mp.f / mp.a * 100) + '%"></i></span>' : '') + '</button>';
-  }).join('') + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + kpBtn() + arrBtn() + '</div>';
+  }).join('') + pplBtn() + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + kpBtn() + arrBtn() + '</div>';
+  if (pplOpen && pplBtn()) h += pplHtml();
   if (kpOpen) h += kpHtml();
   if (focus) { const k = d.cards.find(x => x.n === focus); if (k) { const ho = handOf(k), u = c.per[k.n] || 0, fl = [...new Set(d.rooms.map((x, i) => x && x.nm && people(P.rooms[i], x).includes(k.n) ? Math.floor(+P.rooms[i] / 100) : 0).filter(Boolean))].sort((a, b) => b - a);
     h += '<div class="ctip"><b>' + esc(k.n) + '</b> · ' + (ho == null ? '인계 —' : '인계 ' + ho) + ' → 배정 <b>' + u + '</b>' + (ho != null && Math.abs(u - ho) > 1e-9 ? ' <b class="' + (u > ho ? 'up' : 'dn') + '">(' + (u > ho ? '+' : '−') + Math.round(Math.abs(u - ho) * 10) / 10 + ')</b>' : '') + (fl.length ? ' · ' + fl.join('·') + 'F' : '') + '</div>'; } }
@@ -1982,6 +2017,10 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.odiff) { onlyDiff = !onlyDiff; draw(); return; }
   if (t.dataset.kp) { kpOpen = !kpOpen; draw(); return; }
+  if (t.dataset.pplo) { pplOpen = !pplOpen; draw(); if (pplOpen) { const i = $('#pplname'); if (i) i.focus(); } return; }
+  if (t.dataset.pplpick) { pplName = t.dataset.pplpick; const hk = (window.JBR && window.JBR.hkDay) ? window.JBR.hkDay(day) : {}; pplU = hk[pplName] > 0 ? String(hk[pplName]) : (($('#pplu') || {}).value || ''); draw(); return; }
+  if (t.dataset.ppladd) { pplAdd(); return; }
+  if (t.dataset.pplrm) { pplRm(t.dataset.pplrm); return; }
   if (t.dataset.kpt) { kpKind = t.dataset.kpt; localStorage.setItem('jbr_kpk', kpKind); draw(); return; }
   if (t.dataset.kpw) { kpAll = !kpAll; draw(); return; }
   if (t.dataset.kpn != null) { focus = focus === t.dataset.kpn ? '' : t.dataset.kpn; draw(); return; }
@@ -2134,6 +2173,7 @@ document.addEventListener('keydown', e => {
       if (kw.length >= 2 && txt) { full++; return; } x.m1 = kw[0] || ''; x.m2 = ''; if (txt) { if (!x.m1) x.m1 = txt; else x.m2 = txt; } if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; } });   // 12/6: 룸체 = 퇴실이라 연박(노랑)도 풀기
     toast(full ? '메모 칸 두 개가 버튼 메모로 차 있는 방 ' + full + '실은 못 넣었어요' : txt ? '메모를 남겼어요' : '직접 쓴 메모를 지웠어요'); focusCmd(); return;
   }
+  if ((e.target.id === 'pplname' || e.target.id === 'pplu') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pplAdd(); return; }   // 👥 인원 추가
   if (e.target.id === 'quick' && e.key === 'Enter') {
     let ids = parseRooms(e.target.value); const q = $('#qst').value; if (!ids.length) { toast('호실을 찾지 못했어요'); return; }
     sel = new Set(ids); selG = false; cur = ids[ids.length - 1];
@@ -2643,6 +2683,6 @@ if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 </script>
 <script src="kplt.js?v=2026.12.06-24"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.06-24"></script>
+<script type="module" src="jbr.js?v=2026.12.09-2"></script>
 </body>
 </html>

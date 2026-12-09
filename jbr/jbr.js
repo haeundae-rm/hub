@@ -12,7 +12,7 @@
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 
-const VER = '2026.12.06-24';
+const VER = '2026.12.09-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -285,6 +285,11 @@ const SV = {
   rooms(ds, ch) {
     const r = {}; Object.keys(ch).forEach(k => { r[k] = clip(ch[k].a); ch[k] = { b: clip(ch[k].b), a: r[k] }; });
     save(ds, 'merge', { date: ds, r, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'room', n: Object.keys(ch).length, ch });
+  },
+  // 👥 인원 추가 · 빼기 (12/9 소장님): 출근 카드 통째 저장 — [{n, u, in, h}] (h = 인계 유닛)
+  cards(ds, cs, what) {
+    const c = cs.map(k => { const o = { n: String(k.n || '').trim().slice(0, 20), u: k.u == null ? '' : k.u, in: !!k.in }; if (k.h != null && k.h !== '') o.h = Number(k.h); return o; }).filter(k => k.n);
+    save(ds, 'merge', { date: ds, cards: c, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'cards', what: String(what || '').slice(0, 80), n: c.length });
   },
   groups(ds, gs) {
     const g = gs.map(x => ({ name: x.name || '', time: x.time || '', rooms: (x.rooms || []).join(',') }));
