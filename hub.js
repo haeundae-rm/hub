@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.09-5';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.09-5';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.09-5';
-import * as PIN from './pin.js?v=2026.12.09-5';
-import { setupClose } from './close.js?v=2026.12.09-5';
-import { setupSupAtt } from './supatt.js?v=2026.12.09-5';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.09-5';
-import { setupHand } from './handatt.js?v=2026.12.09-5';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.09-5';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.09-5';
-import { setupMeal } from './meal.js?v=2026.12.09-5';
-import * as BD from './bday.js?v=2026.12.09-5';
-import { noDirty } from './dirtynone.js?v=2026.12.09-5';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.09-6';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.09-6';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.09-6';
+import * as PIN from './pin.js?v=2026.12.09-6';
+import { setupClose } from './close.js?v=2026.12.09-6';
+import { setupSupAtt } from './supatt.js?v=2026.12.09-6';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.09-6';
+import { setupHand } from './handatt.js?v=2026.12.09-6';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.09-6';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.09-6';
+import { setupMeal } from './meal.js?v=2026.12.09-6';
+import * as BD from './bday.js?v=2026.12.09-6';
+import { noDirty } from './dirtynone.js?v=2026.12.09-6';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.09-5';
+const VER = '2026.12.09-6';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -583,13 +583,19 @@ function rmCardHtml() {
 let NT = null;
 function fieldHtml() {
   if (!NT) NT = setupNotice({ S, esc, ymd, addDays, md, draw: () => draw(), who: () => (admin ? admin.label : '') });
-  return uniesCardHtml() + (isHk() ? '' : weekCardHtml()) + NT.html() + fieldRmHtml();
+  return uniesCardHtml() + clockCardHtml() + (isHk() ? '' : weekCardHtml()) + NT.html() + fieldRmHtml();
 }
 // 📝 유니에스 일일업무보고 (12/4 소장님): 오후 4시 이후 보고 한 장 — 정비보고서 화면을 ?view=unies 로 (jbr/unies.js). 노트북도 이 창 그대로 (정비보고서 따로 창을 덮지 않게)
 function uniesCardHtml() {
   return '<div class="card"><h2>📝 유니에스 일일업무보고 <small>오후 4시 이후</small></h2>' +
     '<p class="note" style="margin:0 0 12px">정비수 · 룸메이드 출근 · 인당은 정비보고서에서, 하우스키퍼 출근은 근무 스케줄에서 저절로 채워져요. ✏ 수정으로 고친 값은 그대로 남아요.</p>' +
     '<a class="big-btn" href="./jbr/?view=unies" style="display:flex;align-items:center;justify-content:center;text-decoration:none">보고서 열기</a></div>';
+}
+// 🕘 룸메이드 출퇴근 이력 (12/9 소장님): 정비 레포트 [출근하기] · [퇴근] 기록을 따로 확인 (근태현황 구조는 그대로) — hub/clock/
+function clockCardHtml() {
+  return '<div class="card"><h2>🕘 룸메이드 출퇴근 이력 <small>정비 레포트 출근 · 퇴근</small></h2>' +
+    '<p class="note" style="margin:0 0 12px">날짜별 · 사람별 출근 · 퇴근 시각과 고친 기록을 보고, 엑셀 · PDF로 받아요. 켜기 · 시작 날짜도 여기서 정해요.</p>' +
+    '<a class="big-btn" href="./clock/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">출퇴근 이력 보기</a></div>';
 }
 // 📊 주간회의 보고 (12/6 소장님): 목요일 작성 · 금요일 TV 발표 — 정비보고서 화면을 ?view=week 로 (jbr/week.js). 숫자 자동 · 업무 이월 · PDF
 function weekCardHtml() {
