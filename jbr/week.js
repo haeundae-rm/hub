@@ -441,9 +441,12 @@ function prep() {
         (k === 'sl' && r ? unmatched(r) : '') + '</div>'; }).join('') + '</div></section>';
   // ⑤ 사진
   // 12/10 소장님: 사진 · 내용 「페이지」를 「＋ 페이지 추가하기」로 계속 더 넣기 · 페이지마다 내용 글 칸
-  const NP = (doc.photos || []).length;
-  h += '<section class="wk-card"><h2><i>5</i>사진 · 내용 페이지 <small>페이지 하나 = 보고서 한 장 · ⠿ 를 끌어 순서 바꾸기 · 사진 1~4장(원본 비율) · 내용은 사진 오른쪽에 · 전/후는 빨강 · 초록 표시</small></h2>' +
-    (doc.photos || []).map((s, si) => '<div class="wk-ph" data-dgk="ph" data-di="' + si + '"><div class="pgn dgh" draggable="true" title="끌어서 옮기기"><i class="grip" draggable="true" title="끌어서 옮기기">⠿</i>페이지 ' + (si + 1) + ' <small>/ ' + NP + '</small></div><div class="row"><select data-w="phPart" data-i="' + si + '">' + ['HOUSEKEEPING', 'ROOM MAID', 'FACILITY · 미화', 'FACILITY · 사우나', 'FACILITY · 조경'].map(o => '<option' + (s.kick === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
+  // 12/10 소장님: 「사진 · 내용 페이지」 칸 자체도 더 만들기 (5 · 5-2 · 5-3 …) — 칸 목록 = sum.phg [{id, name}], 페이지마다 g = 칸 id (첫 칸 '0')
+  phGroups().forEach((G, gi, GA) => { const PG = (doc.photos || []).map((s, si) => ({ s, si })).filter(x => (x.s.g || '0') === G.id);
+  h += '<section class="wk-card wk-phg" data-g="' + esc(G.id) + '"><h2><i>' + (gi ? '5-' + (gi + 1) : '5') + '</i>사진 · 내용 페이지' + (gi ? '' : ' <small>페이지 하나 = 보고서 한 장 · ⠿ 를 끌어 순서 바꾸기(다른 칸으로도) · 사진 1~4장(원본 비율) · 내용은 사진 오른쪽에 · 전/후는 빨강 · 초록 표시</small>') + '</h2>' +
+    '<div class="row phg-h"><input class="wk-in" data-f="phg.' + gi + '" value="' + esc(G.name || '') + '" placeholder="칸 이름 (없어도 됨) 예) 하우스키핑 사진 · 미화 사진">' + (gi ? '<button class="wb2 sec" data-w="phgDel" data-i="' + gi + '"' + (PG.length ? ' disabled title="페이지를 먼저 빼거나 다른 칸으로 끌어 옮겨 주세요"' : '') + '>이 칸 빼기</button>' : '') + '</div>' +
+    (PG.length ? '' : '<p class="wk-note">아직 페이지가 없어요 — 아래 「＋ 페이지 추가하기」를 누르세요</p>') +
+    PG.map(({ s, si }, pn) => '<div class="wk-ph" data-dgk="ph" data-di="' + si + '"><div class="pgn dgh" draggable="true" title="끌어서 옮기기"><i class="grip" draggable="true" title="끌어서 옮기기">⠿</i>페이지 ' + (pn + 1) + ' <small>/ ' + PG.length + '</small></div><div class="row"><select data-w="phPart" data-i="' + si + '">' + ['HOUSEKEEPING', 'ROOM MAID', 'FACILITY · 미화', 'FACILITY · 사우나', 'FACILITY · 조경'].map(o => '<option' + (s.kick === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
       '<input class="wk-in" data-f="ph.' + si + '.title" value="' + esc(s.title) + '" placeholder="제목 예) 지하층 고객 엘리베이터 홀 전기마루 세척 (완료)">' +
       '<button class="wb2 sec" data-w="phDel" data-i="' + si + '">페이지 빼기</button></div>' +
       '<textarea class="wk-in sub" data-f="phb.' + si + '" rows="3" placeholder="내용 (없어도 됨) — 줄마다 한 가지. 예) 작업 기간 12/2 ~ 12/5 · 범위 지하 1층 ~ 3층">' + esc(s.body || '') + '</textarea>' +
@@ -451,7 +454,9 @@ function prep() {
         '<select data-w="phTag" data-i="' + si + '" data-j="' + pi + '">' + [['', '표시 없음'], ['전', '작업 전'], ['후', '작업 후'], ['중', '작업 중']].map(o => '<option value="' + o[0] + '"' + (p.tag === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
         '<input class="wk-in sm" data-f="ph.' + si + '.' + pi + '.cap" value="' + esc(p.cap) + '" placeholder="아래 글 (없어도 됨)"><button class="wb2 sec" data-w="phRm" data-i="' + si + '" data-j="' + pi + '">빼기</button></div>').join('') +
       (s.items.length < 4 ? '<label class="th add">＋ 사진<input type="file" accept="image/*" multiple data-w="phFile" data-i="' + si + '" hidden></label>' : '') + '</div></div>').join('') +
-    '<button class="wb2 pgadd" data-w="phAdd">＋ 페이지 추가하기</button></section>';
+
+    '<button class="wb2 pgadd" data-w="phAdd" data-g="' + esc(G.id) + '">＋ 페이지 추가하기</button></section>' + (gi === GA.length - 1 ? '<button class="wb2 phgadd" data-w="phgAdd">＋ 사진 · 내용 페이지 칸 하나 더 만들기</button>' : ''); });
+
   // ⑥ 요약
   h += '<section class="wk-card" id="wkSum"><h2><i>6</i>이번 주 핵심 요약 <small>보고서 뒤쪽 한 장 · 숫자 4개는 자동 · 1~5번을 다 쓴 뒤 「✨ 요약하기」 → 앱이 채운 글을 고치면 돼요</small></h2>' +
     '<div class="row sm-do"><button class="wb2" data-w="sumAi"' + (SUMBUSY ? ' disabled' : '') + '>' + (SUMBUSY ? '요약하는 중… (10~30초)' : SUMASK ? '한 번 더 누르면 지금 글을 바꿔요' : '✨ 요약하기') + '</button>' +
@@ -547,6 +552,7 @@ function deckArgs() { const W = week(), P0 = window.JBR && window.JBR.data && wi
   return { F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], board: id => BOARD[id], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
     shift: k => { const x = shiftSlide(k); return x ? x.h : ''; }, esc, md, addD, WD, dow, f1, f2, n0, wkLabel }; }
 // ⑧ 페이지 순서 (12/10 소장님) — 보고서 전체 장 순서를 ▲▼ 로. 「보고서 보기」에서도 장마다 ▲▼ · 저장은 sum.order (규칙 그대로) · 다음 주로 이어짐
+function phGroups() { return (doc.sum && Array.isArray(doc.sum.phg) && doc.sum.phg.length) ? doc.sum.phg : [{ id: '0', name: '' }]; }
 function ordSection() {
   const OL = orderList();
   return '<section class="wk-card" id="wkOrd"><h2><i>8</i>페이지 순서 <small>⠿ 를 마우스로 끌어 옮기거나 ▲▼ 로 보고서 장 순서를 바꿔요 · 발표 · PDF 도 이 순서 · 「보고서 보기」에서 그림을 보며 바꿀 수도 있어요</small></h2>' +
@@ -580,7 +586,7 @@ function dgMove(g, from, to, after) {
   if (!doc) return;
   if (g === 'ord') return moveKey(from, to, after);
   const L = g === 'ph' ? doc.photos : (p => doc[p[1]] && doc[p[1]][p[2]])(g.split('.')); if (!L) return;
-  const i = +from; let j = +to; const x = L.splice(i, 1)[0]; if (j > i) j--; L.splice(j + (after ? 1 : 0), 0, x); touch(); redraw();
+  const i = +from; let j = +to; const tg = g === 'ph' && L[j] ? (L[j].g || '0') : null; const x = L.splice(i, 1)[0]; if (tg != null) { if (tg === '0') delete x.g; else x.g = tg; } if (j > i) j--; L.splice(j + (after ? 1 : 0), 0, x); touch(); redraw();
 }
 function moveSlide(k, d) {
   const L = (orderList() || []).map(x => x.k), i = L.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
@@ -738,6 +744,7 @@ function setF(f, v) {
   else if (p[0] === 'memo') doc.cur[p[1]][+p[2]].memo = v;
   else if (p[0] === 'sum') { doc.sum = doc.sum || {}; const L = doc.sum[p[1]] = doc.sum[p[1]] || []; L[+p[2]] = Object.assign({ t: '', s: '' }, L[+p[2]] || {}, { [p[3]]: v }); }
   else if (p[0] === 'ov') { const x = String(v).replace(/[^\d.]/g, ''); doc.ov = doc.ov || {}; const o = doc.ov[p[1]] = doc.ov[p[1]] || {}; if (x === '') delete o[p[2]]; else o[p[2]] = +x; if (!Object.keys(o).length) delete doc.ov[p[1]]; touch(); ovT = setTimeout(redraw, 0); return; }
+  else if (p[0] === 'phg') { const L = phGroups().map(x => Object.assign({}, x)); L[+p[1]].name = v; doc.sum = Object.assign({}, doc.sum || {}, { phg: L }); }
   else if (p[0] === 'phb') { doc.photos[+p[1]].body = v; ordRefresh(); }
   else if (p[0] === 'ph') { const s = doc.photos[+p[1]]; if (p.length === 3) { s.title = v; ordRefresh(); } else s.items[+p[2]].cap = v; }
   touch();
@@ -777,8 +784,11 @@ function onClick(e) {
   if (a === 'pickOne') { const x = pickList[i]; if (x) doc.next[k].push(fromPrev(x, F)); touch(); redraw(); return; }
   if (a === 'xlOff') { doc[k] = null; delete SLX[k]; touch(); redraw(); return; }
   if (a === 'kw') { addKw(($('#kwWord') || {}).value, ($('#kwLab') || {}).value); return; }
-  if (a === 'phAdd') { const last = doc.photos[doc.photos.length - 1]; doc.photos.push({ id: uid(), kick: last ? last.kick : 'HOUSEKEEPING', title: '', body: '', items: [] }); touch(); redraw();
-    const L = document.querySelectorAll('#wk .wk-ph'); if (L.length) { L[L.length - 1].scrollIntoView({ block: 'center' }); const t = L[L.length - 1].querySelector('[data-f$=".title"]'); if (t) t.focus({ preventScroll: true }); } return; }
+  if (a === 'phAdd') { const g = b.dataset.g || '0', inG = doc.photos.filter(x => (x.g || '0') === g), last = inG[inG.length - 1] || doc.photos[doc.photos.length - 1]; doc.photos.push(Object.assign({ id: uid(), kick: last ? last.kick : 'HOUSEKEEPING', title: '', body: '', items: [] }, g !== '0' ? { g } : {})); touch(); redraw();
+    const L = document.querySelectorAll('#wk .wk-phg[data-g="' + g + '"] .wk-ph'); if (L.length) { L[L.length - 1].scrollIntoView({ block: 'center' }); const t = L[L.length - 1].querySelector('[data-f$=".title"]'); if (t) t.focus({ preventScroll: true }); } return; }
+  if (a === 'phgAdd') { const L = phGroups().map(x => Object.assign({}, x)); L.push({ id: uid(), name: '' }); doc.sum = Object.assign({}, doc.sum || {}, { phg: L }); touch(); redraw();
+    const C = document.querySelectorAll('#wk .wk-phg'); if (C.length) { C[C.length - 1].scrollIntoView({ block: 'center' }); const t = C[C.length - 1].querySelector('[data-f^="phg."]'); if (t) t.focus({ preventScroll: true }); } return; }
+  if (a === 'phgDel') { const L = phGroups().slice(), G = L[i]; if (!G || !i || doc.photos.some(x => (x.g || '0') === G.id)) return; L.splice(i, 1); doc.sum = Object.assign({}, doc.sum || {}, { phg: L }); touch(); redraw(); return; }
   if (a === 'phDel') { doc.photos.splice(i, 1); touch(); redraw(); return; }
   if (a === 'phDn' && i < doc.photos.length - 1) { const L = doc.photos; [L[i + 1], L[i]] = [L[i], L[i + 1]]; touch(); redraw(); return; }
   if (a === 'ordUp' || a === 'ordDn') { moveSlide(k, a === 'ordUp' ? -1 : 1); return; }
@@ -863,6 +873,7 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .grip{font-style:normal;cursor:grab;color:#6B7A8C;font-size:20px;line-height:1;padding:2px 4px;user-select:none;border-radius:6px}.grip:hover{background:#E8EDF4;color:#10233F}.grip:active{cursor:grabbing}
 .dg-src{opacity:.4}.dg-b{box-shadow:inset 0 3px 0 #C8A96A}.dg-a{box-shadow:inset 0 -3px 0 #C8A96A}.wk-ord li.dg-b{box-shadow:inset 3px 0 0 #C8A96A}.wk-ord li.dg-a{box-shadow:inset -3px 0 0 #C8A96A}.wk-obar.dg-b,.wk-obar.dg-a{outline:3px solid #C8A96A}
 .wk-it .h .grip{align-self:center}.wk-ph .pgn{font-weight:800;color:#10233F;font-size:13.5px}.wk-ph .pgn small{color:#6B7A8C;font-weight:600}.wk-ph textarea{margin-top:6px}
+.wk-phg h2 i{width:auto!important;min-width:24px;padding:0 7px;border-radius:99px!important;box-sizing:border-box}.wb2.phgadd{display:block;width:100%;padding:14px;font-size:15px;background:#F4F6F9;color:#10233F;border:2px dashed #C8A96A}.phg-h{margin:4px 0 10px}.phg-h .wk-in{max-width:420px}
 .wb2.pgadd{display:block;width:100%;padding:12px;font-size:14.5px;background:#fff;color:#1D3A6E;border:2px dashed #1D3A6E}.wb2:disabled{opacity:.35;cursor:default}
 .wk-ord{list-style:none;margin:8px 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 10px}.wk-ord li{display:flex;align-items:center;gap:8px;border:1px solid #E0E5EC;border-radius:10px;padding:5px 6px 5px 10px;background:#fff}
 .wk-ord li b{min-width:22px;color:#6B7A8C;font-size:12.5px}.wk-ord li span:not(.ob){flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ob{display:flex;gap:4px}.ob .wb2{padding:4px 10px}
