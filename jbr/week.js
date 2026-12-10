@@ -363,7 +363,9 @@ async function addKw(word, label) {
 }
 
 // ---------- 그리기
+let dgWait = 0;
 function redraw() {
+  if (DG) { dgWait = 1; return; }   // 끄는 중엔 화면을 다시 그리지 않음 (사진 · 도면이 늦게 와도 끌던 칸이 안 사라지게) → 놓은 뒤 한 번
   const el = document.getElementById('wk'); if (!el || !ctx) return;
   const P = window.JBR && window.JBR.data && window.JBR.data(), role = window.__jbr && window.__jbr.role && window.__jbr.role();
   if (!P || !role) { el.hidden = true; if (JST) JST.disabled = false; return; }
@@ -426,7 +428,7 @@ function prep() {
   // 12/10 소장님: 사진 · 내용 「페이지」를 「＋ 페이지 추가하기」로 계속 더 넣기 · 페이지마다 내용 글 칸
   const NP = (doc.photos || []).length;
   h += '<section class="wk-card"><h2><i>5</i>사진 · 내용 페이지 <small>페이지 하나 = 보고서 한 장 · ⠿ 를 끌어 순서 바꾸기 · 사진 1~4장(원본 비율) · 내용은 사진 오른쪽에 · 전/후는 빨강 · 초록 표시</small></h2>' +
-    (doc.photos || []).map((s, si) => '<div class="wk-ph" data-dgk="ph" data-di="' + si + '"><div class="pgn dgh" title="끌어서 옮기기"><i class="grip" title="끌어서 옮기기">⠿</i>페이지 ' + (si + 1) + ' <small>/ ' + NP + '</small></div><div class="row"><select data-w="phPart" data-i="' + si + '">' + ['HOUSEKEEPING', 'ROOM MAID', 'FACILITY · 미화', 'FACILITY · 사우나', 'FACILITY · 조경'].map(o => '<option' + (s.kick === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
+    (doc.photos || []).map((s, si) => '<div class="wk-ph" data-dgk="ph" data-di="' + si + '"><div class="pgn dgh" draggable="true" title="끌어서 옮기기"><i class="grip" draggable="true" title="끌어서 옮기기">⠿</i>페이지 ' + (si + 1) + ' <small>/ ' + NP + '</small></div><div class="row"><select data-w="phPart" data-i="' + si + '">' + ['HOUSEKEEPING', 'ROOM MAID', 'FACILITY · 미화', 'FACILITY · 사우나', 'FACILITY · 조경'].map(o => '<option' + (s.kick === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
       '<input class="wk-in" data-f="ph.' + si + '.title" value="' + esc(s.title) + '" placeholder="제목 예) 지하층 고객 엘리베이터 홀 전기마루 세척 (완료)">' +
       '<button class="wb2 sec" data-w="phDel" data-i="' + si + '">페이지 빼기</button></div>' +
       '<textarea class="wk-in sub" data-f="phb.' + si + '" rows="3" placeholder="내용 (없어도 됨) — 줄마다 한 가지. 예) 작업 기간 12/2 ~ 12/5 · 범위 지하 1층 ~ 3층">' + esc(s.body || '') + '</textarea>' +
@@ -506,7 +508,7 @@ function list(which, k) {
   const L = doc[which][k] || [];
   const btn = (x, i) => which === 'cur' ? '<div class="seg">' + [['done', '✓ 완료'], ['cont', '↻ 차주 계속'], ['part', '일부 · 메모'], ['drop', '빼기']].map(([s, t]) => '<button class="' + (x.st === s ? 'on ' + s : '') + '" data-w="st" data-k="' + k + '" data-i="' + i + '" data-s="' + s + '">' + t + '</button>').join('') + '</div>' +
     (x.st === 'part' || x.memo ? '<input class="wk-in sm" data-f="memo.' + k + '.' + i + '" value="' + esc(x.memo) + '" placeholder="결과 한 줄 예) 212 / 221실, 12/6까지">' : '') : '';
-  return '<div class="wk-list">' + L.map((x, i) => '<div class="wk-it' + (x.st === 'drop' ? ' drop' : '') + '" data-dgk="it.' + which + '.' + k + '" data-di="' + i + '"><div class="h"><i class="grip" title="끌어서 옮기기">⠿</i>' + (k === 'hk' || k === 'rm' ? '<input class="wk-in tp" data-f="tp.' + which + '.' + k + '.' + i + '" value="' + esc(x.topic || '') + '" placeholder="주제" title="표 왼쪽 「업무」 칸 (같은 주제는 한 칸으로 묶여요)">' : '') + '<input class="wk-in t" data-f="t.' + which + '.' + k + '.' + i + '" value="' + esc(x.t) + '" placeholder="' + (x.topic ? '제목 (없어도 돼요)' : '항목 제목') + '">' +
+  return '<div class="wk-list">' + L.map((x, i) => '<div class="wk-it' + (x.st === 'drop' ? ' drop' : '') + '" data-dgk="it.' + which + '.' + k + '" data-di="' + i + '"><div class="h"><i class="grip" draggable="true" title="끌어서 옮기기">⠿</i>' + (k === 'hk' || k === 'rm' ? '<input class="wk-in tp" data-f="tp.' + which + '.' + k + '.' + i + '" value="' + esc(x.topic || '') + '" placeholder="주제" title="표 왼쪽 「업무」 칸 (같은 주제는 한 칸으로 묶여요)">' : '') + '<input class="wk-in t" data-f="t.' + which + '.' + k + '.' + i + '" value="' + esc(x.t) + '" placeholder="' + (x.topic ? '제목 (없어도 돼요)' : '항목 제목') + '">' +
     '<button class="tg' + (x.fix ? ' on' : '') + '" data-w="fix" data-wh="' + which + '" data-k="' + k + '" data-i="' + i + '" title="매주 고정: 금주 · 차주에 늘 나와요">매주</button>' +
     '<button class="ic" data-w="del" data-wh="' + which + '" data-k="' + k + '" data-i="' + i + '" aria-label="지우기">✕</button></div>' +
     '<textarea class="wk-in sub" data-f="sub.' + which + '.' + k + '.' + i + '" rows="' + Math.max(1, (x.sub || []).length) + '" placeholder="세부 내용 (한 줄에 하나)">' + esc((x.sub || []).join('\n')) + '</textarea>' + btn(x, i) + '</div>').join('') +
@@ -533,7 +535,7 @@ function deckArgs() { const W = week(), P0 = window.JBR && window.JBR.data && wi
 function ordSection() {
   const OL = orderList();
   return '<section class="wk-card" id="wkOrd"><h2><i>8</i>페이지 순서 <small>⠿ 를 마우스로 끌어 옮기거나 ▲▼ 로 보고서 장 순서를 바꿔요 · 발표 · PDF 도 이 순서 · 「보고서 보기」에서 그림을 보며 바꿀 수도 있어요</small></h2>' +
-    (OL ? '<ol class="wk-ord">' + OL.map((x, i) => '<li class="dgh" data-dgk="ord" data-di="' + esc(x.k) + '"><i class="grip" title="끌어서 옮기기">⠿</i><b>' + (i + 1) + '</b><span>' + esc(x.lab) + '</span>' + ordBtns(x.k, i, OL.length) + '</li>').join('') + '</ol>' +
+    (OL ? '<ol class="wk-ord">' + OL.map((x, i) => '<li class="dgh" draggable="true" data-dgk="ord" data-di="' + esc(x.k) + '"><i class="grip" draggable="true" title="끌어서 옮기기">⠿</i><b>' + (i + 1) + '</b><span>' + esc(x.lab) + '</span>' + ordBtns(x.k, i, OL.length) + '</li>').join('') + '</ol>' +
       (doc.sum && doc.sum.order && doc.sum.order.length ? '<button class="wb2 sec" data-w="ordReset">처음 순서로 되돌리기</button>' : '') : '<p class="wk-note">보고서 모양을 불러오는 중…</p>') + '</section>';
 }
 let ordT = null;   // 사진 페이지 제목 · 내용을 쓰는 동안 8번 목록만 고쳐 그림 (화면 전체를 다시 그리지 않아 쓰던 칸 그대로)
@@ -549,15 +551,15 @@ function moveKey(k, to, after) {   // 끌어 놓기: k 를 to 장 앞(뒤)으로
 // 🖱 끌어 옮기기 (12/10 소장님: ↑ 화살표보다 마우스 끌기 — 노트북 전용). ⠿ 를 눌러 잡은 칸만 끌 수 있음 (글 칸 안 글자 고르기는 그대로)
 let DG = null;
 function dgInit(el) {
-  el.addEventListener('mousedown', e => { const g = e.target.closest('.grip, .dgh'); if (!g || e.target.closest('button, input, select, textarea')) return; const c = g.closest('[data-dgk]'); if (c) c.draggable = true; });
-  el.addEventListener('mouseup', () => el.querySelectorAll('[draggable="true"]').forEach(x => { x.draggable = false; }));
-  el.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('[data-dgk]'); if (!c || !c.draggable) return; DG = { g: c.dataset.dgk, i: c.dataset.di }; c.classList.add('dg-src'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'wk'); } catch (x) {} });
+  // 잡는 곳(⠿ · 페이지 머리줄 · 순서 칸) 자체가 draggable — 글 칸은 끌리지 않음
+  el.addEventListener('dragstart', e => { const g = e.target.closest && e.target.closest('.grip, .dgh'), c = g && g.closest('[data-dgk]'); if (!c) return; DG = { g: c.dataset.dgk, i: c.dataset.di }; c.classList.add('dg-src');
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'wk'); if (g !== c) { const r = c.getBoundingClientRect(); e.dataTransfer.setDragImage(c, Math.min(40, r.width / 2), Math.min(20, r.height / 2)); } } catch (x) {} });
   const side = (c, e) => { const r = c.getBoundingClientRect(); return c.matches('.wk-ord li') ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2; };
   const clr = () => el.querySelectorAll('.dg-a,.dg-b').forEach(x => x.classList.remove('dg-a', 'dg-b'));
-  el.addEventListener('dragover', e => { if (DG) { const b = document.getElementById('wkBody'); if (b) { const r = b.getBoundingClientRect(); if (e.clientY < r.top + 60) b.scrollTop -= 18; else if (e.clientY > r.bottom - 60) b.scrollTop += 18; } } });   // 끌면서 화면 위 · 아래 끝에 가면 저절로 넘어감
+  el.addEventListener('dragover', e => { if (DG) { const b = document.getElementById('wkBody'); if (b) { const r = b.getBoundingClientRect(); if (e.clientY < r.top + 40) b.scrollTop -= 16; else if (e.clientY > r.bottom - 40) b.scrollTop += 16; } } });   // 끌면서 화면 위 · 아래 끝에 가면 저절로 넘어감
   el.addEventListener('dragover', e => { if (!DG) return; const c = e.target.closest('[data-dgk]'); if (!c || c.dataset.dgk !== DG.g) return; e.preventDefault(); clr(); if (c.dataset.di !== DG.i) c.classList.add(side(c, e) ? 'dg-a' : 'dg-b'); });
-  el.addEventListener('drop', e => { if (!DG) return; const c = e.target.closest('[data-dgk]'); const d = DG; DG = null; clr(); if (!c || c.dataset.dgk !== d.g || c.dataset.di === d.i) return; e.preventDefault(); dgMove(d.g, d.i, c.dataset.di, side(c, e)); });
-  el.addEventListener('dragend', () => { DG = null; clr(); el.querySelectorAll('.dg-src').forEach(x => x.classList.remove('dg-src')); el.querySelectorAll('[draggable="true"]').forEach(x => { x.draggable = false; }); });
+  el.addEventListener('drop', e => { if (!DG) return; const c = e.target.closest('[data-dgk]'); const d = DG; DG = null; dgWait = 0; clr(); if (!c || c.dataset.dgk !== d.g || c.dataset.di === d.i) return; e.preventDefault(); dgMove(d.g, d.i, c.dataset.di, side(c, e)); });
+  el.addEventListener('dragend', () => { DG = null; clr(); if (dgWait) { dgWait = 0; setTimeout(redraw, 0); } el.querySelectorAll('.dg-src').forEach(x => x.classList.remove('dg-src')); });
 }
 function dgMove(g, from, to, after) {
   if (!doc) return;
@@ -573,7 +575,7 @@ let ordFlash = '';
 // 보고서 보기: 장마다 위에 「n / N · 이름 · ▲▼」 줄
 function ordBars() {
   const d = document.querySelector('#wk .wk-deck'); if (!d) return; const L = d.querySelectorAll(':scope > .sl');
-  L.forEach((sl, i) => { const b = document.createElement('div'); b.className = 'wk-obar dgh' + (sl.dataset.k === ordFlash ? ' fl' : ''); b.dataset.dgk = 'ord'; b.dataset.di = sl.dataset.k; b.innerHTML = '<i class="grip" title="끌어서 옮기기">⠿</i><b>' + (i + 1) + ' / ' + L.length + '</b><span>' + esc(sl.dataset.lab || '') + '</span>' + ordBtns(sl.dataset.k, i, L.length); sl.before(b); });
+  L.forEach((sl, i) => { const b = document.createElement('div'); b.draggable = true; b.className = 'wk-obar dgh' + (sl.dataset.k === ordFlash ? ' fl' : ''); b.dataset.dgk = 'ord'; b.dataset.di = sl.dataset.k; b.innerHTML = '<i class="grip" draggable="true" title="끌어서 옮기기">⠿</i><b>' + (i + 1) + ' / ' + L.length + '</b><span>' + esc(sl.dataset.lab || '') + '</span>' + ordBtns(sl.dataset.k, i, L.length); sl.before(b); });
   const f = ordFlash && d.querySelector('.wk-obar.fl'); if (f) f.scrollIntoView({ block: 'center' }); ordFlash = '';
 }
 // 화면 밖에서 한 번 그려 크기를 맞춘 뒤의 글 (PDF · 발표용) — 업무 표 한 장 맞춤 · Shift Log 카드 꽉 차게

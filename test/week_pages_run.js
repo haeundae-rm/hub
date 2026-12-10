@@ -64,7 +64,7 @@ async function open(b, w, h) {
 const ready = async p => { await p.goto(BASE + 'hub/jbr/?view=week'); await p.waitForSelector('#wk .wk-prep', { timeout: 10000 }); await p.waitForFunction(() => document.querySelector('#wk .wk-acts, #wk .wk-note.err'), null, { timeout: 8000 }).catch(() => {}); await sleep(900); };
 const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s+/g, ' ');
 
-const toTop = (p, sel, n) => p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i], b = document.getElementById('wkBody'); b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 10; }, [sel, n]);
+const toTop = (p, sel, n) => p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i], b = document.getElementById('wkBody'); b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 120; }, [sel, n]);
 const keys = p => p.$$eval('#wk .wk-deck > .sl', L => L.map(x => x.dataset.k));
 const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(350); const f = OUT + '/' + name + '_' + w + '.png'; if (sel) await p.evaluate(q => { const e = document.querySelector(q), b = document.getElementById('wkBody'); if (e && b) b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; }, sel); await sleep(150); await p.screenshot({ path: f }); } await p.setViewportSize({ width: 1288, height: 900 }); };
 (async () => {
@@ -176,10 +176,12 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
     // 보고서 보기 줄 끌기
     await p.click('[data-w="tab"][data-t="view"]'); await sleep(700);
     const k0 = await keys(p);
-    await toTop(p, '#wk .wk-obar', 1); await sleep(200);
+    await p.setViewportSize({ width: 1288, height: 1000 }); await sleep(300);
+    await p.evaluate(() => { const e = document.querySelectorAll('#wk .wk-obar')[1], b = document.getElementById('wkBody'); b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 60; }); await sleep(200);
     await p.locator('#wk .wk-obar').nth(2).locator('.grip').dragTo(p.locator('#wk .wk-obar').nth(1), { targetPosition: { x: 30, y: 3 } }); await sleep(700);
     const k1b = await keys(p);
     ok(k1b[1] === k0[2] && k1b[2] === k0[1], '보고서 보기: 장 위 줄을 끌어 앞 장과 바꿈');
+    await p.setViewportSize({ width: 1288, height: 900 });
     await p.click('[data-w="ordReset"]').catch(() => {}); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(400);
     if (await p.locator('[data-w="ordReset"]').count()) { await p.click('[data-w="ordReset"]'); await sleep(300); }
     await p.click('[data-w="part"][data-p="hk"]'); await sleep(200); }
