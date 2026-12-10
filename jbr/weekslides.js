@@ -108,7 +108,7 @@ export function deck(D) {
     let h = header(kick + '  ·  ' + PER, title);
     h += '<div class="cmpw" style="' + box(0.5, 1.20, 12.33, 7.02 - 1.20) + '"><table class="cmp' + (plain ? ' plain' : '') + '"><colgroup>' + colW.map(w => '<col style="width:' + I(w) + 'px">').join('') + '</colgroup>' +
       '<tr class="hd" style="height:' + I(0.26) + 'px">' + heads.map(t => '<th>' + esc(t) + '</th>').join('') + '</tr>' +
-      all.map((x, i) => '<tr class="' + (i % 2 ? 'z' : '') + '">' + (x.first ? '<td class="pt" rowspan="' + x.n + '">' + esc(x.lab) + '</td>' : '') +
+      all.map((x, i) => '<tr class="' + (i % 2 ? 'z' : '') + '" data-lab="' + esc(x.lab) + '">' + (x.first ? '<td class="pt" rowspan="' + x.n + '">' + esc(x.lab) + '</td>' : '') +
         '<td class="lb">' + esc(x.r[0] ? x.r[0].tp : '') + '</td><td class="c">' + cell(x.r[0], plain) + '</td><td class="lb">' + esc(x.r[1] ? x.r[1].tp : '') + '</td><td class="c nx">' + cell(x.r[1], plain) + '</td></tr>').join('') + '</table></div>';
     add(h);
   }
@@ -228,16 +228,38 @@ export function order(S, ord) {
 
 // 화면에 놓인 뒤 맞추기: 업무 표는 한 장에 들어갈 때까지 글자를 0.5pt씩 줄임 · Shift Log 카드는 안쪽을 카드에 꽉 차게 키우거나 줄임
 export function fit(root) {
-  root.querySelectorAll('.cmpw').forEach(w => {
-    const t = w.querySelector('table'); if (!t) return;
-    // PPT 그대로(본문 12pt · 세부 11pt · 줄 간격 1.3) → 넘치면 항목 사이 → 줄 간격 → 세부 글자 → 본문 글자 순으로 조금씩
-    // 12/10 소장님: ✓ 항목 사이 한 칸(한 줄쯤) 띄움 — 넘치면 이 간격부터 16 → 10 → 6 → 2 로 줄임
-    let m = 12, s = 11, lh = 1.3, gap = 16; const set = () => { t.style.setProperty('--fm', P(m) + 'px'); t.style.setProperty('--fs', P(s) + 'px'); t.style.setProperty('--lh', lh); t.style.setProperty('--gap', gap + 'px'); };
+  // 업무 표 한 장 맞추기: PPT 그대로(본문 12pt · 세부 11pt · 줄 간격 1.3) → 넘치면 항목 사이 → 줄 간격 → 세부 글자 → 본문 글자 순으로 조금씩
+  // 12/10 소장님: ✓ 항목 사이 한 칸(한 줄쯤) 띄움 — 넘치면 이 간격부터 16 → 10 → 6 → 2 로 줄임
+  const shrink = w => {
+    const t = w.querySelector('table');
+    let m = 12, s = 11, lh = 1.3, gap = 16; const set = () => { t.style.setProperty('--fm', P(m) + 'px'); t.style.setProperty('--fs', P(s) + 'px'); t.style.setProperty('--lh', lh); t.style.setProperty('--gap', gap + 'px'); t.style.setProperty('--pb', '2px'); };
     set();
     for (let k = 0; k < 16 && t.offsetHeight > w.clientHeight; k++) { if (gap > 10) gap = 10; else if (gap > 6) gap = 6; else if (gap > 2) gap = 2; else if (lh > 1.2) lh = 1.2; else if (s > 10) s -= 0.5; else if (lh > 1.1) lh = 1.1; else if (m > 10) { m -= 0.5; s = Math.max(9, s - 0.5); } else if (s > 9) s -= 0.5; else break; set(); }
-    // 남는 아래 여백은 칸마다 조금씩 나눠 PPT 처럼 표가 아래로 넉넉하게 (칸당 최대 18px)
-    if (t.offsetHeight < w.clientHeight * 0.9) { const rows = t.querySelectorAll('tr').length - 1, pb = Math.min(18, Math.floor((w.clientHeight * 0.9 - t.offsetHeight) / Math.max(1, rows))); if (pb > 2) t.style.setProperty('--pb', pb + 'px'); }
-  });
+    return t.offsetHeight <= w.clientHeight;
+  };
+  const pad = w => { const t = w.querySelector('table');   // 남는 아래 여백은 칸마다 조금씩 나눠 PPT 처럼 표가 아래로 넉넉하게 (칸당 최대 18px)
+    if (t.offsetHeight < w.clientHeight * 0.9) { const rows = t.querySelectorAll('tr').length - 1, pb = Math.min(18, Math.floor((w.clientHeight * 0.9 - t.offsetHeight) / Math.max(1, rows))); if (pb > 2) t.style.setProperty('--pb', pb + 'px'); } };
+  const body = t => [...t.querySelectorAll('tr')].filter(r => !r.classList.contains('hd'));
+  const reLab = t => {   // 파트 칸(HK · RM …)을 남은 줄 기준으로 다시 묶음
+    t.querySelectorAll('td.pt').forEach(x => x.remove());
+    const R = body(t); for (let a = 0; a < R.length;) { let b = a; while (b + 1 < R.length && R[b + 1].dataset.lab === R[a].dataset.lab) b++;
+      const td = document.createElement('td'); td.className = 'pt'; td.rowSpan = b - a + 1; td.textContent = R[a].dataset.lab || ''; R[a].insertBefore(td, R[a].firstChild); a = b + 1; }
+  };
+  // 12/10 소장님 「용모복장 항목이 보고서에 안 나옴」: 가장 작은 글자로도 한 장에 안 들어가면 아래 줄을 다음 장(「계속」)으로 넘김 — 예전엔 잘려서 안 보였음
+  const Q = [...root.querySelectorAll('.cmpw')];
+  for (let guard = 0; Q.length && guard < 12; guard++) {
+    const w = Q.shift(), t = w.querySelector('table'); if (!t) continue;
+    if (shrink(w) || body(t).length < 2) { pad(w); continue; }
+    const sl = w.closest('.sl'), cl = sl.cloneNode(true); cl.classList.add('cont'); sl.after(cl);
+    const w2 = cl.querySelector('.cmpw'), t2 = w2.querySelector('table'); body(t2).forEach(r => r.remove());
+    const hd2 = t2.querySelector('tr.hd'); let first = null;
+    while (t.offsetHeight > w.clientHeight && body(t).length > 1) { const R = body(t), r = R[R.length - 1]; if (first) first.before(r); else hd2.after(r); first = r; reLab(t); }
+    reLab(t); reLab(t2);
+    const lab = sl.dataset.lab || ''; cl.querySelectorAll('.t .tx').forEach(x => { if (lab && x.textContent === lab) x.textContent = lab + ' (계속)'; });
+    shrink(w); pad(w); Q.unshift(w2);
+  }
+  // 쪽 번호 다시 (계속 장이 끼면)
+  const S = root.querySelectorAll('section.sl'); S.forEach((sl, n) => sl.querySelectorAll('.t .tx').forEach(x => { if (/^\d+ \/ \d+$/.test(x.textContent)) x.textContent = (n + 1) + ' / ' + S.length; }));
   root.querySelectorAll('.zf').forEach(c => {
     const z = c.querySelector('.zin'); if (!z) return; z.style.zoom = 1;
     const cs = getComputedStyle(c), pw = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), ph = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);   // 12/10 소장님: 액자 안 여백만큼 빼고 맞춤
