@@ -35,7 +35,7 @@ const BOSS = { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'uniesha
 // 가짜 엑셀 — Shift Log (작성일 · 작성자 · 카테고리 · 내용) · 스마트오더 V.2 (머리 줄 「상태」)
 function mkXl() {
   const sl = [['작성일', '작성자', '카테고리', '내용']], so = [['스마트오더 주문 내역'], [], ['상태', '객실', '요청일', '요청시간', '아이템', '개수']];
-  const txt = ['1203 수건 4장 부탁', '2201 생수 2병', '1505 에어컨 리모컨 안됨', '907 아기 욕조 요청', '1810 이불 추가', '2307 티비 리모컨 교체', '1102 넷플릭스 안나옴', '1709 휴지 요청', '3001 냄새 남', '1401 무슨 말인지 모를 글'];
+  const txt = ['1203 수건 4장 부탁', '2201 생수 2병', '1505 에어컨 리모컨 안됨', '907 아기 욕조 요청', '1810 이불 추가', '2307 티비 리모컨 교체', '1102 넷플릭스 안나옴', '1709 휴지 요청', '3001 냄새 남', '1401 무슨 말인지 모를 글', '1503 드라이기 요청', '2102 다리미 대여', '1207 와인잔 2개 · 와인오프너', '808 온매 요청', '1106 드라이기 고장 교체'];
   const items = ['타올(장)_교환', '생수', '침구류 (1SET)', '1 x 퇴실 시간 연장', '주방세제(리필)'];
   for (let i = 0; i < 7; i++) { const d = add('2026-12-03', i); for (let h = 7; h < 24; h++) for (let k = 0; k < ((h * 3 + i) % 4); k++) {
     sl.push([d + ' ' + String(h).padStart(2, '0') + ':' + String(10 + k * 7).padStart(2, '0'), '가명', k === 2 && h % 5 === 0 ? '시설하자' : '객실오더', txt[(h + k + i) % txt.length]]);
@@ -141,6 +141,9 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.locator('[data-f="sum.good.0.t"]').fill('비데 세척 50% 돌파'); await p.locator('[data-f="sum.good.0.s"]').fill('240 / 476실, 이번 주 +60실'); await sleep(200);
   await p.locator('[data-f="note"]').fill('12월 1주차 룸메이드 인원은 26명입니다. 차주 입사 대기자는 2명입니다.'); await sleep(1500);
   for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(300); await p.screenshot({ path: OUT + '/준비화면_' + w + '.png', fullPage: false }); }
+  // 🧺 비품 대여 → 구체 비품명 · 비품별 순위 (12/10)
+  { const t = await p.locator('.wk-up').first().innerText(); ok(/비품 대여 \(드라이기·다리미·온수매트\)/.test(t) && /비품 대여 순위 · 1 드라이기/.test(t) && /와인잔/.test(t) && !/종이컵/.test(t), '비품 대여 (비품명) · 비품별 순위 ' + t.split('\n').filter(x => /비품/.test(x)).join(' / '));
+    for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(200); const c = p.locator('.wk-card').filter({ hasText: 'Shift Log' }).first(); await c.scrollIntoViewIfNeeded(); await c.screenshot({ path: OUT + '/비품_준비_' + w + '.png' }); } }
   await p.setViewportSize({ width: 1288, height: 900 });
   await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
   const n = await p.locator('#wk .wk-deck .sl').count();
