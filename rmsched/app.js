@@ -257,8 +257,26 @@ function draw() {
   if (S.tab === 'hol') { v.innerHTML = holHtml(); return; }
   if (!S.w) { v.innerHTML = '<div class="empty"><b>아직 주차가 없어요</b>지금 쓰는 엑셀 스케줄표를 가져오거나 빈 주차를 만들어 시작하세요.<br><br><button class="pri" id="impX2">엑셀 가져오기</button> <button id="blankW">이번 주 빈 주차 만들기</button></div>'; return; }
   v.innerHTML = S.tab === 'week' ? weekView() : S.tab === 'day' ? dayHtml() : S.tab === 'hk' ? hkHtml() : S.tab === 'ros' ? rosHtml() : noticeHtml();
-  syncScroll();
+  syncScroll(); pinHead();
 }
+
+// 12/10 위쪽 고정: 제목 띠 · 주차 띠+탭 · 주간 고정 묶음 높이를 재서 고정 위치와 근무표 상자 높이를 맞춤
+// (12/10-2: 머리줄을 스크롤 따라 내리던 방식은 빠르게 내리면 늦게 따라와서 없앰 — 근무표 상자 안 스크롤 + CSS sticky 로)
+function stickVars() {
+  const r = document.documentElement.style, hd = document.querySelector('header.top'), sk = $('stk'), wh = document.querySelector('.wkhead');
+  const h1 = hd ? hd.offsetHeight : 0, h2 = sk ? sk.offsetHeight : 0, h3 = wh ? wh.offsetHeight : 0;
+  r.setProperty('--hdH', h1 + 'px'); r.setProperty('--stkH', h2 + 'px'); r.setProperty('--gridTop', (h1 + h2 + h3) + 'px');
+}
+let stickRO = null;
+function pinHead() {
+  stickVars();
+  if (!window.ResizeObserver) return;
+  if (!stickRO) stickRO = new ResizeObserver(stickVars);
+  stickRO.disconnect();
+  [document.querySelector('header.top'), $('stk'), document.querySelector('.wkhead')].forEach(x => x && stickRO.observe(x));
+}
+window.addEventListener('resize', stickVars);
+stickVars();
 
 // =============== 주간 스케줄 ===============
 const ordCls = o => !isNum(o) ? '' : o <= 9 ? 'o1' : o <= 19 ? 'o2' : o <= 29 ? 'o3' : 'o4';
@@ -282,7 +300,7 @@ function weekHtml() {
   const w = S.w, P = S.ph, iss = C.issues(w), t = today();
   const dupO = new Set(iss.ord.map(x => x.id)), dupN = new Set(iss.name.map(x => x.id));
   let h = `<button class="chk ${iss.total ? 'bad' : ''}" id="chkBtn">${iss.total ? '확인 필요 ' + iss.total + '건' : '점검 이상 없음'}<span>${iss.total ? '· 누르면 내용을 봐요' : '· 입력 규칙에 맞게 입력되었어요'}</span></button>`;
-  h += weekHolNote();
+  h = weekHolNote() + '<div class="wkhead">' + h;   // 12/10 위쪽 고정 묶음 시작 (공휴일 안내는 고정 안 함)
   if (S.showChk && iss.total) h += `<div class="chklist">
     ${iss.unit.length ? `<div><b>유닛 미입력 ${iss.unit.length}</b> ${iss.unit.map(x => esc(x.name) + '(' + DAYS[x.d] + ')').join(', ')}</div>` : ''}
     ${iss.ord.length ? `<div><b>신청순 중복 ${iss.ord.length}</b> ${iss.ord.map(x => esc(x.name) + ' ' + x.ord).join(', ')}</div>` : ''}
@@ -298,6 +316,7 @@ function weekHtml() {
     <label class="lbl">월 만근 <input type="number" id="fullDays" value="${w.fullDays}" style="width:64px"></label>
     <label class="lbl">총 객실 <input type="number" id="rooms" value="${w.rooms}" style="width:78px"></label></div>`;
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 이름 정보에서 '9시 이전 신청'을 체크하면 늘 맨 뒤 번호로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
+  h += '</div>';   // 12/10 위쪽 고정 묶음 끝
   h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${P ? COLP.grid : COLW.grid}px">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
   DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''}" title="${hd ? esc(hd.name) : ''}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}</th>`; });
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
@@ -340,7 +359,7 @@ function weekView() {
   return weekHead() + (S.wsub === 'sum' ? sumHtml() : S.wsub === 'hp' ? helperHtml() : workHtml());
 }
 function weekHead() {
-  return weekHolNote() + weekSubHtml();
+  return weekHolNote() + '<div class="wkhead">' + weekSubHtml() + '</div>';
 }
 function sumHtml() {
   const w = S.w, Cd = DAYS.map((_, d) => C.dayCalc(w, d)), nx = w.sum;

@@ -113,6 +113,14 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   ok(/✅ 정비할 방 \d+유닛 = 출근자 유닛 합/.test(ft), '차이 0 → 자동 배정 켜짐');
   await fr.locator('#asp [data-as="run"]').click(); await sleep(200); await fr.locator('#asp [data-as="askyes"]').click();
   await fr.locator('#asp [data-as="send"]').waitFor({ timeout: 120000 });
+  { // 12/10 💡 방마다 「왜 이분께」 한 줄
+    await fr.locator('#asp .asg-m').first().click(); await sleep(150);
+    const li = await fr.locator('#asp .asg-rw li').allInnerTexts();
+    ok(li.length > 0 && li.every(t => /^\d{3,4}\s+\S/.test(t.trim())), '메이드를 누르면 방마다 이유 한 줄 (' + li.length + '실 · 예: ' + (li[0] || '').trim() + ')');
+    await fr.locator('#asp .asg-chip').first().click(); await sleep(150);
+    ok(/이분께 간 이유: \S/.test(await fr.locator('#asp .asg-y').innerText().catch(() => '')), '방을 누르면 「💡 이분께 간 이유」');
+    await p.screenshot({ path: SHOT + '/why_방이유_' + (process.env.W || 1500) + '.png' });
+    await fr.locator('#asp [data-as="mvx"]').click(); await sleep(100); await fr.locator('#asp .asg-m').first().click(); await sleep(100); }
   await fr.locator('#asp [data-as="send"]').click(); await sleep(1500);
   const d = await doc(p, 'jbr/' + T1); const named = Object.keys(d.r).filter(k => d.r[k][1]);
   ok(picked.every(k => /미정비/.test(d.r[k][3]) && !d.r[k][1]) && !/미정비/.test(d.r['403'][3] + d.r['404'][3]), '직접 고른 방 = 메모 「미정비」 · 이름 없음 · 403 · 404 는 미정비 아님');
@@ -189,8 +197,11 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   console.log('③-3 👥 인원 추가 · 빼기 (12/9)');
   { await p.click('[data-pplo]'); await sleep(200);
     ok(await p.locator('.pplbox').count() === 1, '「👥 인원」 → 추가 · 빼기 창');
+    await p.evaluate(T1 => { window.__seed['days/' + T1] = { maids: window.__seed['jbr/' + T1].cards.filter(c => !/휴|퇴사|공란/.test(String(c.u))).map(c => c.n) }; window.__seed['days/' + T1 + '/plans/가람'] = { rooms: [{ room: '1201' }] }; }, T1);   // 이미 휴대폰에 보낸 날
     await p.fill('#pplname', '마루'); await p.fill('#pplu', '7'); await p.click('[data-ppladd]'); await sleep(400);
     let dd = await doc(p, 'jbr/' + T1);
+    { const dy = await doc(p, 'days/' + T1), pl = await doc(p, 'days/' + T1 + '/plans/마루'), pg = await doc(p, 'days/' + T1 + '/plans/가람');
+      ok(dy && dy.maids[dy.maids.length - 1] === '마루' && dy.maids.filter(n => n === '마루').length === 1 && pl && Array.isArray(pl.rooms) && !pl.rooms.length && pg.rooms.length === 1, '🙋 보낸 날 인원 추가 → 메이드 앱 명단 끝에 마루 · 빈 방 목록 (다시 보내기 없이, 있던 분 방은 그대로) ' + JSON.stringify(dy)); }
     ok(dd.cards.some(c => c.n === '마루' && c.h === 7) && await p.locator('.card[data-n="마루"]').count() === 1, '이름 · 인계 유닛 적고 「＋ 카드 만들기」 → 카드 생김 (저장소에도)');
     await p.fill('#pplname', '가람'); await p.click('[data-ppladd]'); await sleep(200);
     ok((await doc(p, 'jbr/' + T1)).cards.filter(c => c.n === '가람').length === 1, '이미 있는 분은 또 안 만듦');

@@ -39,6 +39,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px 60px;display:flex;flex-dir
 .kpi.warn b{color:var(--red)}
 .unk{background:#FFF8E6;border:1.5px solid #E8C26A;border-radius:12px;padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .unk b{margin-right:4px}
+.hrok{background:#EAF6EE;border:1.5px solid #9FD2B2;border-radius:12px;padding:10px 14px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.hrok b{color:var(--green)}
+.chip.nohr{border-style:dashed}
+.b-soon{background:#FFF1DC;color:#9A5B00}
+details.qfold{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 14px}
+details.qfold>summary{cursor:pointer;font-weight:700;color:var(--muted)}
+details.qfold .tw{margin-top:10px}
+.hint.diff{color:#9A5B00;font-weight:700}
 .chip{border:1.5px solid #E8C26A;background:#fff;border-radius:99px;padding:5px 12px;font-weight:700;cursor:pointer}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 table.t{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
@@ -251,7 +259,7 @@ function load(){
   run('leaveData', [tok, $('#asof').value || ''], function(d){ set(d); });
 }
 function set(d){
-  D = d; $('#top').hidden = false;
+  D = d; $('#top').hidden = false; if (d.hrAuto) hrAutoMsg = d.hrAuto;
   if (!$('#asof').value) $('#asof').value = d.asOf;
   if (!ym) ym = d.asOf.slice(0, 7);
   if (!apM) apM = d.asOf.slice(0, 7);
@@ -272,22 +280,43 @@ function render(){
   if (tab === 'sum') h += sumHtml(); else if (tab === 'apps') h += appsHtml(); else if (tab === 'month') h += monthHtml(); else if (tab === 'people') h += peopleHtml(); else h += printHtml();
   $('#main').innerHTML = h;
 }
-function unkHtml(){
-  if (grp || !D.unknown.length || tab === 'print' || tab === 'apps') return '';
-  return '<div class="unk"><b>정비 배정에 처음 보는 이름 '+D.unknown.length+'명</b><span class="muted" style="flex-basis:100%;margin:-4px 0 2px">누르면 연차 명단에 등록하거나, 기존 분과 연결하거나, 연차 대상 아님(외국인·일용직)으로 표시해요.</span>'+
-    D.unknown.map(function(n){ return '<button class="chip" data-unk="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>';
+// 12/10 소장님 「입사일은 입퇴사 앱에서 가져오고, 사직서 쓰면 빼 줘」 — 연차 관리를 열 때 입퇴사 서류(근로계약 · 사직서)로 자동 반영, 한 일을 한 번 알려 줌
+var hrAutoMsg = null;
+function hrAutoHtml(){
+  var a = hrAutoMsg; if (grp || !a || tab === 'print') return '';
+  var L = [];
+  if (a.added.length) L.push('새로 등록 '+a.added.length+'명: '+a.added.map(esc).join(', ')+' <span class="muted">(입사일 = 근로계약 입사일 · 선지급제는 꺼져 있어요, 맞으면 줄을 눌러 켜 주세요)</span>');
+  if (a.hire.length) L.push('빈 입사일 채움 '+a.hire.length+'명: '+a.hire.map(esc).join(', '));
+  if (a.quit.length) L.push('사직서 퇴사일 넣음 '+a.quit.length+'명: '+a.quit.map(function(x){ var k = x.split(' '); return esc(k[0])+' ('+dot(k[1])+')'; }).join(', ')+' <span class="muted">(퇴사일이 지나면 명단에서 빠져요)</span>');
+  if (a.back.length) L.push('사직 취소로 퇴사일 지움: '+a.back.map(esc).join(', '));
+  return '<div class="hrok"><b>🧾 입퇴사 서류에서 자동으로 가져왔어요</b>'+L.map(function(x){ return '<span>· '+x+'</span>'; }).join('')+'</div>';
 }
+function unkHtml(){
+  var h = hrAutoHtml();
+  if (grp || !D.unknown.length || tab === 'print' || tab === 'apps') return h;
+  var why = { none: '입퇴사 서류에 없는 이름', dup: '입퇴사 서류에 같은 이름이 둘 — 직접 골라 주세요', nohire: '입퇴사 서류에 입사일이 비어 있음' };
+  return h + '<div class="unk"><b>정비 배정에 처음 보는 이름 '+D.unknown.length+'명</b><span class="muted" style="flex-basis:100%;margin:-4px 0 2px">'+
+    (D.hrOk ? '근로계약을 쓴 분은 입퇴사 서류의 입사일로 <b>자동 등록</b>돼요. 여기 남은 이름은 서류에서 못 찾은 분이에요 (외국인·일용직이거나 정비보고서에 다르게 적힌 이름). ' : '')+
+    '누르면 연차 명단에 등록하거나, 기존 분과 연결하거나, 연차 대상 아님(외국인·일용직)으로 표시해요.</span>'+
+    D.unknown.map(function(n){ var w = (D.unkHr || {})[n]; return '<button class="chip'+(w ? ' nohr' : '')+'" data-unk="'+esc(n)+'"'+(w ? ' title="'+esc(why[w] || '')+'"' : '')+'>'+esc(n)+'</button>'; }).join('')+'</div>';
+}
+function gone(p){ return !!(p.quit && p.quit < D.asOf); }
+function soonBadge(p){ return p.quit && p.quit >= D.asOf ? '<span class="badge b-soon">퇴사 '+dot(p.quit).slice(5)+'</span>' : ''; }
+function qfold(rows, n, what){ return n ? '<details class="qfold"><summary>퇴사한 분 '+n+'명 '+what+'</summary>'+rows+'</details>' : ''; }
 function sumHtml(){
   var a = active(), rem = a.reduce(function(s, p){ return s + p.remain; }, 0), low = a.filter(function(p){ return p.remain <= 0; }).length;
   var soon = a.filter(function(p){ return p.next && p.next.date <= addDays(D.asOf, 31); });
   var h = '<div class="kpis"><div class="kpi"><b>'+a.length+'</b><span>연차 대상 (재직)</span></div><div class="kpi"><b>'+n1(rem)+'</b><span>잔여 연차 합계</span></div><div class="kpi'+(low ? ' warn' : '')+'"><b>'+low+'</b><span>잔여 0 이하</span></div><div class="kpi"><b>'+soon.length+'</b><span>한 달 안에 새로 발생</span></div></div>';
-  h += '<div class="tw"><table class="t"><thead><tr><th>NO</th><th>성함</th><th>입사일</th><th>근속</th><th class="n">발생</th><th class="n">사용</th><th class="n">지급</th><th class="n">잔여</th><th class="n">무급</th><th>다음 발생</th></tr></thead><tbody>'+
-    byPart(D.people.filter(function(p){ return p.target && inG(p); })).map(function(p, i){
-      var q = p.quit && p.quit < D.asOf;
-      return '<tr class="'+(q ? 'quit' : '')+'" data-p="'+esc(p.name)+'"><td>'+(i + 1)+'</td><td><b>'+esc(p.name)+'</b>'+partBadge(p)+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+(q ? '<span class="badge b-out">퇴사</span>' : '')+'</td><td>'+dot(p.hire)+'</td><td>'+tenure(p)+'</td>'+
+  // 12/10 퇴사일이 지난 분은 아래 「퇴사한 분」 접기로 (사직서 퇴사일은 입퇴사 서류에서 자동)
+  var all = byPart(D.people.filter(function(p){ return p.target && inG(p); })), on = all.filter(function(p){ return !gone(p); }), off = all.filter(gone);
+  var th = '<div class="tw"><table class="t"><thead><tr><th>NO</th><th>성함</th><th>입사일</th><th>근속</th><th class="n">발생</th><th class="n">사용</th><th class="n">지급</th><th class="n">잔여</th><th class="n">무급</th><th>다음 발생</th></tr></thead><tbody>';
+  var row = function(p, i){
+      var q = gone(p);
+      return '<tr class="'+(q ? 'quit' : '')+'" data-p="'+esc(p.name)+'"><td>'+(i + 1)+'</td><td><b>'+esc(p.name)+'</b>'+partBadge(p)+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+(q ? '<span class="badge b-out">퇴사 '+dot(p.quit)+'</span>' : soonBadge(p))+'</td><td>'+dot(p.hire)+'</td><td>'+tenure(p)+'</td>'+
         '<td class="n">'+n1(p.gen)+'</td><td class="n">'+n1(p.used)+'</td><td class="n">'+(p.paid ? n1(p.paid) : '')+'</td><td class="n'+(p.remain <= 0 ? ' neg' : '')+'"><b>'+n1(p.remain)+'</b></td><td class="n">'+(p.unpaid ? n1(p.unpaid) : '')+'</td>'+
         '<td>'+(p.next && !q ? dot(p.next.date)+' <span class="muted">+'+p.next.n+'</span>' : '')+'</td></tr>';
-    }).join('')+'</tbody></table></div><p class="muted">발생은 입사 기념일 기준으로 자동 계산돼요 (1년 미만: 매달 같은 날짜에 1개 · 1년마다 15개, 2년마다 1개씩 늘어남). 줄을 누르면 수정·지급·조정을 할 수 있어요.</p>';
+    };
+  h += th+on.map(row).join('')+'</tbody></table></div>'+qfold(th+off.map(row).join('')+'</tbody></table></div>', off.length, '(연차대장 출력엔 그해 기록 그대로 나와요)')+'<p class="muted">발생은 입사 기념일 기준으로 자동 계산돼요 (1년 미만: 매달 같은 날짜에 1개 · 1년마다 15개, 2년마다 1개씩 늘어남). 줄을 누르면 수정·지급·조정을 할 수 있어요.</p>';
   if (grp === 'hk') { var np = a.filter(function(p){ return !p.hkPin && PT(p) === '하우스'; });
     h += '<p class="muted">🧹 하우스키퍼는 허브 첫 화면 <b>하우스키퍼 → 연차 현황</b>에서 이름을 고르고 본인 4자리를 넣으면 자기 연차만 봐요. 4자리는 줄을 눌러 \'연차 현황 비밀번호\'에 정해 주세요.'+(np.length ? ' <b class="neg">아직 안 정한 분 '+np.length+'명: '+np.map(function(p){ return esc(p.name); }).join(', ')+'</b>' : '')+'</p>';
     if (!a.length) h += '<div class="card"><p class="muted" style="margin:0">아직 하우스키핑 명단이 없어요. <b>옮기기</b> 탭의 \'하우스키핑 연차 대장 가져오기\'로 엑셀 대장을 넣어 주세요.</p><button class="btn pri" data-tab="imp" style="margin-top:8px">옮기기 열기</button></div>'; }
@@ -383,9 +412,12 @@ function monthHtml(){
 function stp(k, v, changed, lb){ return '<div class="stp"><label>'+lb+'</label><button data-st="'+k+'" data-d="-0.5" aria-label="'+lb+' 빼기">−</button><input data-k="'+k+'" inputmode="decimal" value="'+esc(v)+'" class="'+(changed ? 'chg' : '')+'"><button data-st="'+k+'" data-d="0.5" aria-label="'+lb+' 더하기">+</button></div>'; }
 function peopleHtml(){
   var t = D.people.filter(function(p){ return p.target && inG(p); }), o = D.people.filter(function(p){ return !p.target && inG(p); });
-  var h = '<div class="row"><h2 class="grow" style="margin:0;font-size:16px">연차 명단 '+t.length+'명</h2><button class="btn pri" id="addp">+ 직접 추가</button></div>';
-  h += '<div class="tw"><table class="t"><thead><tr><th>성함</th><th>입사일</th><th>선지급</th>'+(grp === 'hk' ? '<th>연차 현황 비번</th>' : '')+'<th>같은 사람(다른 표기)</th><th>사번</th><th>생년월일</th><th>연락처</th><th>퇴사일</th></tr></thead><tbody>'+
-    t.map(function(p){ return '<tr data-p="'+esc(p.name)+'"><td><b>'+esc(p.name)+'</b>'+partBadge(p)+'</td><td>'+dot(p.hire)+'</td><td>'+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+'</td>'+(grp === 'hk' ? '<td>'+(p.hkPin ? '정함' : '<b class="neg">없음</b>')+'</td>' : '')+'<td>'+esc(p.alias.join(', '))+'</td><td>'+esc(p.emp)+'</td><td>'+esc(dot(p.birth))+'</td><td>'+esc(p.phone)+'</td><td>'+dot(p.quit)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  var tOn = t.filter(function(p){ return !gone(p); }), tOff = t.filter(gone);
+  var h = '<div class="row"><h2 class="grow" style="margin:0;font-size:16px">연차 명단 '+tOn.length+'명'+(tOff.length ? ' <span class="muted" style="font-weight:500">(퇴사 '+tOff.length+'명은 아래 접기)</span>' : '')+'</h2><button class="btn pri" id="addp">+ 직접 추가</button></div>';
+  var th = '<div class="tw"><table class="t"><thead><tr><th>성함</th><th>입사일</th><th>선지급</th>'+(grp === 'hk' ? '<th>연차 현황 비번</th>' : '')+'<th>같은 사람(다른 표기)</th><th>사번</th><th>생년월일</th><th>연락처</th><th>퇴사일</th></tr></thead><tbody>';
+  var row = function(p){ return '<tr class="'+(gone(p) ? 'quit' : '')+'" data-p="'+esc(p.name)+'"><td><b>'+esc(p.name)+'</b>'+partBadge(p)+(p.src === 'hr' && !gone(p) ? '<span class="badge b-new" title="입퇴사 서류에서 자동 등록">서류</span>' : '')+soonBadge(p)+'</td><td>'+dot(p.hire)+'</td><td>'+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+'</td>'+(grp === 'hk' ? '<td>'+(p.hkPin ? '정함' : '<b class="neg">없음</b>')+'</td>' : '')+'<td>'+esc(p.alias.join(', '))+'</td><td>'+esc(p.emp)+'</td><td>'+esc(dot(p.birth))+'</td><td>'+esc(p.phone)+'</td><td>'+dot(p.quit)+'</td></tr>'; };
+  h += th+tOn.map(row).join('')+'</tbody></table></div>'+qfold(th+tOff.map(row).join('')+'</tbody></table></div>', tOff.length, '');
+  if (!grp) h += '<p class="muted" style="margin:0">🧾 입사일 · 퇴사일은 입퇴사 서류(근로계약 · 사직서)에서 자동으로 들어와요. 정비 배정에 처음 나온 분은 서류의 입사일로 자동 등록되고, 사직서를 쓰면 퇴사일이 들어가 그날이 지나면 명단에서 빠져요.</p>';
   var miss = t.filter(function(p){ return (!p.quit || p.quit >= D.asOf) && (!p.emp || !p.birth); }).length;
   if (miss) h += '<p class="muted" style="margin:0">사번·생년월일이 빈 분 '+miss+'명 — 휴가신청서에 자동으로 들어가는 칸이라 채워 두면 좋아요. (줄을 눌러 입력)</p>';
   if (o.length) h += '<div class="card"><h2>연차 대상 아님 ('+o.length+'명)</h2><p class="muted" style="margin:0 0 8px">외국인·일용직 등. 정비 배정에 나와도 다시 묻지 않아요.</p><div class="row">'+o.map(function(p){ return '<button class="chip" style="border-color:var(--line)" data-p="'+esc(p.name)+'">'+esc(p.name)+'</button>'; }).join('')+'</div></div>';
@@ -522,9 +554,9 @@ function drawDlg(){
   if (dlg.mode === 'edit') { var dv = p.devs || [];
     h += '<div class="row muted" style="font-weight:700">내 근무 휴대폰: '+(dv.length ? '<span style="color:var(--green)">승인 '+dv.length+'대</span>'+(dv.some(function(x){ return x.mate; }) ? ' (2인 1조 짝 휴대폰 포함)' : '') : '아직 승인된 휴대폰 없음')+' <button class="btn" data-tab="dev" data-x="1" style="padding:5px 10px">휴대폰 승인 탭</button></div>'; }
   if (dlg.mode === 'edit') h += '<div class="facts"><div><b>'+n1(p.gen)+'</b><span>발생</span></div><div><b>'+n1(p.used)+'</b><span>사용</span></div><div><b>'+n1(p.paid)+'</b><span>회사 지급</span></div><div><b class="'+(p.remain <= 0 ? 'neg' : '')+'">'+n1(p.remain)+'</b><span>잔여</span></div></div>';
-  h += '<div class="grid2"><label class="fld">성함<input id="f-name" value="'+esc(p.name)+'"></label><label class="fld">입사일<input id="f-hire" type="date" value="'+esc(p.hire)+'"></label>'+
+  h += '<div class="grid2"><label class="fld">성함<input id="f-name" value="'+esc(p.name)+'"></label><label class="fld">입사일<input id="f-hire" type="date" value="'+esc(p.hire)+'">'+hrHint(p.hrHire, p.hire, '근로계약')+'</label>'+
     '<label class="fld">사번<input id="f-emp" value="'+esc(p.emp)+'"><span class="hint">휴가신청서에 자동으로 들어가요</span></label><label class="fld">생년월일<input id="f-birth" type="date" value="'+esc(p.birth)+'"><span class="hint">휴가신청서에 자동으로 들어가요</span></label>'+
-    '<label class="fld">연락처<input id="f-phone" inputmode="tel" value="'+esc(p.phone)+'"><span class="hint">메이드가 신청할 때 적으면 자동으로 채워져요</span></label><label class="fld">퇴사일<input id="f-quit" type="date" value="'+esc(p.quit)+'"></label>'+
+    '<label class="fld">연락처<input id="f-phone" inputmode="tel" value="'+esc(p.phone)+'"><span class="hint">메이드가 신청할 때 적으면 자동으로 채워져요</span></label><label class="fld">퇴사일<input id="f-quit" type="date" value="'+esc(p.quit)+'">'+(p.quitSrc === 'hr' && p.quit ? '<span class="hint">🧾 사직서에서 자동으로 넣은 날이에요 (서류를 고치면 따라 바뀜)</span>' : hrHint(p.hrQuit, p.quit, '사직서'))+'</label>'+
     '<label class="fld">같은 사람(정비보고서 다른 표기)<input id="f-alias" value="'+esc((p.alias || []).join(', '))+'" placeholder="예) 혜진"></label><label class="fld">첫해 월차 차감 (만근 미달)<input id="f-minus" type="number" min="0" max="11" value="'+esc(p.minus || '')+'"></label></div>'+
     '<div class="row"><label class="row" style="gap:6px;font-weight:700"><input type="checkbox" id="f-pre"'+(p.pre ? ' checked' : '')+'> 연차 선지급제 (매달 1개 급여 정산)</label><span class="grow"></span><label class="row" style="gap:6px;font-weight:700"><input type="checkbox" id="f-out"'+(p.target ? '' : ' checked')+'> 연차 대상 아님</label></div>'+
     '<div class="grid2"><label class="fld">파트<select id="f-grp"><option value=""'+(p.grp ? '' : ' selected')+'>룸메이드</option>'+PARTS.map(function(k){ return '<option value="hk:'+k+'"'+(p.grp === 'hk' && PT(p) === k ? ' selected' : '')+'>'+k+(k === '하우스' ? ' (하우스키퍼)' : '')+'</option>'; }).join('')+'</select></label>'+
@@ -537,6 +569,7 @@ function drawDlg(){
   }
   return box(h + err() + acts('저장', true));
 }
+function hrHint(v, cur, what){ if (!v) return ''; return v === cur ? '<span class="hint">🧾 입퇴사 서류('+what+')와 같아요</span>' : '<span class="hint diff">🧾 입퇴사 서류('+what+'): '+dot(v)+(cur ? ' — 여기와 달라요' : '')+'</span>'; }
 function err(){ return dlg.err ? '<p class="err">'+esc(dlg.err)+'</p>' : ''; }
 function acts(ok, en){ return '<div class="row"><span class="grow"></span><button class="btn" data-x="1">닫기</button><button class="btn pri" id="dok"'+(en && !busy ? '' : ' disabled')+'>'+(busy ? '저장 중…' : ok)+'</button></div>'; }
 function box(h){ $('#dlg').innerHTML = '<div class="scrim" data-x="1"><div class="panel">'+h+'</div></div>'; }
@@ -649,6 +682,6 @@ document.addEventListener('change', async function(e){
 // 시작은 app.js (로그인 확인 → load() 또는 gate())
 window.LVP = { load: load, gate: gate, set: set, render: render, toast: toast, run: run, D: function(){ return D; }, tab: function(){ return tab; }, setTab: function(t){ tab = t; render(); }, busy: function(){ return busy; } };
 </script>
-<script type="module" src="app.js?v=2026.12.04-4"></script>
+<script type="module" src="app.js?v=2026.12.10-17"></script>
 </body>
 </html>

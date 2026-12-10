@@ -35,7 +35,7 @@ const BOSS = { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'uniesha
 // 가짜 엑셀 — Shift Log (작성일 · 작성자 · 카테고리 · 내용) · 스마트오더 V.2 (머리 줄 「상태」)
 function mkXl() {
   const sl = [['작성일', '작성자', '카테고리', '내용']], so = [['스마트오더 주문 내역'], [], ['상태', '객실', '요청일', '요청시간', '아이템', '개수']];
-  const txt = ['1203 수건 4장 부탁', '2201 생수 2병', '1505 에어컨 리모컨 안됨', '907 아기 욕조 요청', '1810 이불 추가', '2307 티비 리모컨 교체', '1102 넷플릭스 안나옴', '1709 휴지 요청', '3001 냄새 남', '1401 무슨 말인지 모를 글'];
+  const txt = ['1203 수건 4장 부탁', '2201 생수 2병', '1505 에어컨 리모컨 안됨', '907 아기 욕조 요청', '1810 이불 추가', '2307 티비 리모컨 교체', '1102 넷플릭스 안나옴', '1709 휴지 요청', '3001 냄새 남', '1401 무슨 말인지 모를 글', '1503 드라이기 요청', '2102 다리미 대여', '1207 와인잔 2개 · 와인오프너', '808 온매 요청', '1106 드라이기 고장 교체'];
   const items = ['타올(장)_교환', '생수', '침구류 (1SET)', '1 x 퇴실 시간 연장', '주방세제(리필)'];
   for (let i = 0; i < 7; i++) { const d = add('2026-12-03', i); for (let h = 7; h < 24; h++) for (let k = 0; k < ((h * 3 + i) % 4); k++) {
     sl.push([d + ' ' + String(h).padStart(2, '0') + ':' + String(10 + k * 7).padStart(2, '0'), '가명', k === 2 && h % 5 === 0 ? '시설하자' : '객실오더', txt[(h + k + i) % txt.length]]);
@@ -61,7 +61,7 @@ async function route(ctx) {
 async function open(b, w, h) {
   const ctx = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: h || 900 } });
   await ctx.addInitScript(([s, u]) => { window.__seed = s; window.__live = 1; window.__hubFast = 1; sessionStorage.setItem('fu', JSON.stringify(u)); }, [SEED, BOSS]); await route(ctx);
-  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (/Error/.test(m.text()) && /warn|error/.test(m.type())) p.errs.push(m.text().slice(0, 160)); });   // 12/10: fit() 안 오류는 console.warn 으로만 나와서 여기서 잡음
   await p.clock.setFixedTime(new Date(NOW));
   return p;
 }
@@ -141,6 +141,9 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.locator('[data-f="sum.good.0.t"]').fill('비데 세척 50% 돌파'); await p.locator('[data-f="sum.good.0.s"]').fill('240 / 476실, 이번 주 +60실'); await sleep(200);
   await p.locator('[data-f="note"]').fill('12월 1주차 룸메이드 인원은 26명입니다. 차주 입사 대기자는 2명입니다.'); await sleep(1500);
   for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(300); await p.screenshot({ path: OUT + '/준비화면_' + w + '.png', fullPage: false }); }
+  // 🧺 비품 대여 → 구체 비품명 · 비품별 순위 (12/10)
+  { const t = await p.locator('.wk-up').first().innerText(); ok(/비품 대여 \(드라이기·다리미·온수매트\)/.test(t) && /비품 대여 순위 · 1 드라이기/.test(t) && /와인잔/.test(t) && !/종이컵/.test(t), '비품 대여 (비품명) · 비품별 순위 ' + t.split('\n').filter(x => /비품/.test(x)).join(' / '));
+    for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(200); const c = p.locator('.wk-card').filter({ hasText: 'Shift Log' }).first(); await c.scrollIntoViewIfNeeded(); await c.screenshot({ path: OUT + '/비품_준비_' + w + '.png' }); } }
   await p.setViewportSize({ width: 1288, height: 900 });
   await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
   const n = await p.locator('#wk .wk-deck .sl').count();
@@ -148,6 +151,22 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.waitForSelector('#wk .wk-deck .bdimg img', { timeout: 30000 }).catch(() => {});
   const bimg = await p.$$eval('#wk .wk-deck .bdimg img', L => L.map(x => [x.naturalWidth, x.naturalHeight]));
   ok(bimg.length === 1 && bimg[0][0] === 2400 && Math.abs(bimg[0][0] / bimg[0][1] - 16 / 9) < 0.02, '도면 장 = 정비 지원 앱 출력 16:9 그림 그대로 ' + JSON.stringify(bimg));
+  { const z = await p.$$eval('#wk .wk-deck .zf .zin', L => L.map(x => x.style.zoom)), fm = await p.$$eval('#wk .wk-deck table.cmp', L => L.map(x => x.style.getPropertyValue('--fm')));
+    ok(z.length && z.every(v => +v > 0) && fm.length && fm.every(Boolean), '보고서 맞추기(fit) 돌아감 — Shift Log 확대 ' + z.join(',') + ' · 업무 표 글자 ' + fm.join(',')); }
+  { // 12/10 업무가 많아 한 장에 안 들어가면 → 아래 줄이 잘리지 않고 「(계속)」 장으로 넘어감
+    const r = await p.evaluate(async () => { const SL = await import(new URL('weekslides.js', ([...document.scripts].find(x => /jbr\/[^/]*\.js/.test(x.src)) || {}).src || location.href).href).catch(e => null);
+      const src = document.querySelector('#wk .wk-deck .cmpw').closest('.sl'), d = document.createElement('div'); d.className = 'wk-off'; document.getElementById('wk').appendChild(d);
+      const sl = src.cloneNode(true); d.appendChild(sl); const tb = sl.querySelector('table.cmp tbody') || sl.querySelector('table.cmp'), R = [...tb.querySelectorAll('tr:not(.hd)')];
+      for (let k = 0; k < 6; k++) R.forEach(x => tb.appendChild(x.cloneNode(true))); const L = tb.querySelectorAll('tr:not(.hd)'); L[L.length - 1].querySelector('td:last-child').insertAdjacentHTML('beforeend', '<div class="m">끝줄표시</div>');
+      return { n0: 1, fitOk: !!(SL && SL.fit) && (SL.fit(d), true), n: d.querySelectorAll('.sl').length, cont: d.querySelectorAll('.sl.cont').length,
+        allFit: [...d.querySelectorAll('.cmpw')].every(w => w.querySelector('table').offsetHeight <= w.clientHeight), last: d.textContent.includes('끝줄표시'), d: d.remove() }; });
+    ok(r.fitOk && r.cont >= 1 && r.allFit && r.last, '업무 많으면 「계속」 장으로 넘김 — ' + r.n + '장, 잘린 줄 없음 '); }
+  { // 12/10 화면을 연 뒤 활동판에 들어온 체크도 보고서 보기로 가면 반영 (1분 지난 뒤)
+    await p.evaluate(() => { window.__actsT = Date.now; Date.now = () => window.__actsT() + 120000;
+      const D = window.__seed, R = (window.JBR.data() || {}).rooms || []; R.slice(240, 270).forEach(r => { D['acts/A1/marks/' + r] = { s: '완료', at: Date.parse('2026-12-09T10:00:00+09:00') }; }); });
+    await p.click('[data-w="tab"][data-t="prep"]'); await sleep(200); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
+    await p.evaluate(() => { Date.now = window.__actsT; }); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(300); const t = await txt(p, '#wk .wk-acts');
+    ok(/270 \/ 476/.test(t), '보고서 보기로 다시 오면 활동판 새 체크 반영 (270 / 476실)'); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800); }
   const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
   const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
   ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);
@@ -196,6 +215,28 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
     await q.click('[data-w="clApply"]'); await sleep(300);
     ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백 진행', '「반영」 → 그 줄만 바뀜');
     await q.screenshot({ path: OUT + '/글점검.png', fullPage: false, clip: await q.locator('#wkChk').boundingBox() });
+    // ⑥-4 ✨ 문장 다듬기 (12/10): AI 답 중 숫자 바뀐 줄 · 없는 자리는 버림 → 체크한 것만 반영 → 다듬기 전으로
+    await q.evaluate(() => { window.__fakeWeekPolish = async p => { window.__polP = p; return { fix: [
+      { k: 'c.hk.1.s0', t: '신규 룸메이드 정비 객실 전수 인스펙션 실시', why: '개조식' },
+      { k: 'c.hk.1.s1', t: '며칠 내 피드백 진행', why: '어색한 말' },
+      { k: 'c.hk.1.t', t: '12월 2주차 객실 인스펙션 활동', why: '숫자 바뀜(버려야 함)' },
+      { k: 'x.y', t: '없는 자리', why: '' }] }; }; });
+    await q.click('[data-w="polGo"]'); await sleep(600);
+    const pl = await q.$$eval('#wkChk .wk-pol .wk-chk li', L => L.map(x => x.innerText.replace(/\s+/g, ' ')));
+    const pp = await q.evaluate(() => window.__polP || '');
+    ok(pl.length === 2 && /#c\.hk\.1\.t /.test(pp) && /「,」/.test(pp) && /숫자, 날짜/.test(pp), '✨ 문장 다듬기: 바뀔 줄 2곳 (숫자 바뀐 줄 · 없는 자리 버림), 보고서체 · 「,」 규칙 보냄');
+    await q.locator('#wkChk .wk-pol [data-w="polOn"]').nth(1).uncheck(); await sleep(200);
+    for (const W of [1000, 1093, 1288, 1440]) { await q.setViewportSize({ width: W, height: 900 }); await sleep(300); await q.locator('#wkChk').scrollIntoViewIfNeeded(); await q.screenshot({ path: OUT + '/문장다듬기_' + W + '.png', clip: await q.locator('#wkChk').boundingBox() }); }
+    await q.click('[data-w="polApply"]'); await sleep(300);
+    ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션 실시\n며칠 안에 피드백 진행', '체크한 줄만 반영 (뺀 줄은 그대로)');
+    await q.click('[data-w="polUndo"]'); await sleep(300);
+    ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백 진행', '⏪ 다듬기 전으로');
+    // ⑥-5 핵심 요약 장 넣기 · 빼기 (12/10)
+    const sumN = async () => { await q.click('[data-w="tab"][data-t="view"]'); await sleep(700); const n = await q.$$eval('#wk .wk-deck .sl', L => L.filter(x => /이번 주 핵심 요약/.test(x.innerText)).length); await q.click('[data-w="tab"][data-t="prep"]'); await sleep(400); return n; };
+    const n1 = await sumN(); await q.locator('[data-w="sumInc"]').uncheck(); await sleep(300); const n2 = await sumN();
+    await q.screenshot({ path: OUT + '/핵심요약_빼기.png', clip: await q.locator('#wkSum').boundingBox() });
+    await q.locator('[data-w="sumInc"]').check(); await sleep(300); const n3 = await sumN();
+    ok(n1 === 1 && n2 === 0 && n3 === 1, '핵심 요약 장 「보고서에 넣기」 끄면 빠지고 켜면 다시 들어감');
     await q.context().close(); delete SEED['wk/2026-12-11']; }
   // ⑦ 허브 카드
   const h = await open(b, 1288, 900);
