@@ -5,7 +5,7 @@
 //   · 신입(정량 8 미만)은 30·31층 중 로얄만 피함 (31층 일반 객실 가능)
 // 입력: rooms = 정비보고서 초안 객실 [{room, floor, st, m1, m2, name, grp(단체명), gh(입실 시각 숫자)}] (engine.js buildFromXlsx 의 data.rooms), ho = {이름: 인계 유닛}
 //       cfg = { aKey:{층:이름}, bKey:{층:이름}, royalOk:[], pltBlue:[], quota:{이름:정량} }, prev2901 = [이름], hist = {이름: 이번 달 2901 횟수}
-// 출력: { owner:{객실:이름}, workers:{이름:{cap, load, rooms, floors, why}}, left:[객실], cost, stats }
+// 출력: { owner:{객실:이름}, workers:{이름:{cap, load, rooms, floors, why}}, left:[객실], cost, stats, why:{객실: 왜 이분께 한 줄} }
 
 export const DEF_CFG = {
   aKey: { 31: '이분남', 30: '김화동', 29: '한지수', 28: '전영신', 27: '유상미', 26: '임나경', 25: '곽미혜', 24: '노애영', 23: '박소연', 22: '박순자', 21: '이혜진', 20: '허슬기', 19: '이은경', 18: '강태금', 17: '김명희', 16: '문국희', 15: '박선영', 14: '오선녀', 13: '김송심', 12: '양윤복', 11: '박창숙', 10: '이미애', 9: '최태자', 8: '이경희', 7: '김시형', 6: '김현지', 5: '김태성', 4: '이분남' },
@@ -475,6 +475,28 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     if (SV_ON && v && specN(n)) W[n].why.unshift('특화 + VIP ' + v + '실 — 둘 다 14시 우선정비 (다른 분에게 줄 수 없었음)');
     if (v >= 2) W[n].why.unshift('VIP ' + v + '실 (동선 때문에 2실' + (v > 2 ? ' 넘음' : '') + ')');
     if (o.g >= 3 && o.t - o.g < Math.ceil(o.t * GRP_RATIO - 1e-9)) W[n].why.unshift('단체 ' + o.g + ' / 일반 ' + (o.t - o.g) + (o.t === o.g ? ' — 단체만 (정비 지원 검토)' : ' — 일반이 적음')); }
+  // 12/10 (소장님): 방마다 「왜 이분께」 한 줄 — 결과 화면에서 방을 누르면 보임 (이름 없이 역할로만)
+  function whyRoom(n, r) {
+    if (r === '2901') { const k = String(owner['2901'] || '').split(', ').filter(Boolean).length; return 'PLT(2901) ' + k + '명 · 이번 달 PLT 적게 한 분 · 전날 안 한 분 먼저'; }
+    const x = TX[r]; if (!x) return '';
+    const f = x.floor, z = zone(x), ko = keyOf(x), kz = z === 'A' ? A_KEY[f] : B_KEY[f];
+    if (fixed.includes(r)) return '손으로 고친 칸 그대로 둠';
+    if (ROYAL.includes(r) && RQ_ROY.some(q => q.name === n && (!Number(q.floor) || Number(q.floor) === f))) return '오늘 요청: ' + f + '층 로얄';
+    if (PINQ.has(r) && rqSplitN(n, f) != null) return '오늘 요청: ' + f + '층 나누기';
+    if (ROYAL.includes(r)) { const same = W[n].rooms.some(q => q !== r && ROYAL.includes(q) && TX[q] && TX[q].floor === f);
+      return '로얄 · ' + (A_KEY[f] === n ? f + '층 A키 담당' : royOk(n) ? '로얄 가능자' : '로얄 가능자가 모자라 가능자 아닌 분이 나눠 받음') + (same ? ' · 같은 층 로얄 한 분이 이어서' : ''); }
+    if (isTr(n)) return '교육생 · 가능한 층에서 먼저';
+    let s;
+    if (ko === n) s = OVR_WHY[r] ? (/→/.test(OVR_WHY[r]) ? f + '층 키 담당 휴무 · 방이 적은 B키가 이 층으로 옮겨 통째로' : f + '층 B구역 방이 적어 같은 층 A키가 받음 (B키는 다른 층으로)') : kz === n ? f + '층 ' + z + '키 담당 구역' : f + '층 ' + z + '구역 · ' + z + '키 휴무라 같은 층 ' + (z === 'A' ? 'B' : 'A') + '키가 맡음';
+    else if (MATE[n] && ko === MATE[n]) s = '2인 1조 · 짝의 ' + f + '층 ' + z + '키 구역';
+    else if (!ko) s = f + '층 A·B키 모두 휴무 · 헬퍼';
+    else if (!W[kz]) s = f + '층 ' + z + '구역 · ' + z + '키 휴무, 대신 맡은 분 유닛이 다 차서 헬퍼';
+    else s = f + '층 ' + z + '구역 · ' + z + '키 유닛이 다 차서 헬퍼';
+    if (ko !== n) { const k = W[n].rooms.filter(q => q !== r && TX[q] && TX[q].floor === f).length;
+      if (k) s += ' · 이 층 ' + (k + 1) + '실 모아서'; else { const fs = [...floors(n)].filter(g => g !== f); if (fs.some(g => Math.abs(g - f) === 1)) s += ' · 맡은 층 바로 옆'; } }
+    if (x.vip) s += ' · VIP'; if (x.grp) s += ' · 단체'; if (x.theme) s += ' · 테마';
+    return s; }
+  const why = {}; for (const n of names) W[n].rooms.forEach(r => { if (r !== '2901') why[r] = whyRoom(n, r); }); if (owner['2901']) why['2901'] = whyRoom(String(owner['2901']).split(', ')[0], '2901');
   // 오늘 요청이 결과에서 지켜졌는지 (화면 '요청 반영' 줄)
   function reqCheck() { if (!REQ.length) return null; const out = reqLog.map(t => ({ ok: false, t }));
     REQ.forEach(q => {
@@ -503,7 +525,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     grpHeavy: names.filter(n => workers[n].grp >= 3 && workers[n].gen < Math.ceil((workers[n].grp + workers[n].gen) * GRP_RATIO - 1e-9)),
     down: names.filter(n => workers[n].load < capO[n] - 1e-9), up: names.filter(n => workers[n].load > capO[n] + 1e-9),
     bMove: bMoves.map(m => Object.assign({}, m, { kept: m.rooms.filter(r => owner[r] && m.a.includes(owner[r])).length, keptTo: W[m.b].rooms.filter(r => TX[r] && TX[r].floor === m.to).length, bFloors: [...floors(m.b)].sort((p, q) => q - p) })) };
-  return { owner, workers, left, cost: Math.round(bestCost), stats };
+  return { owner, workers, left, cost: Math.round(bestCost), stats, why };
 }
 
 // 하우스키퍼 완성본(이름 들어간 객실)과 엔진 결과 비교 — 같은 사람 비율 · 평균 층 수 · 3개 층 · 사람별

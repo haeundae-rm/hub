@@ -3,13 +3,13 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.10-8';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.10-10';
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.10-8';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.10-10';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.12.10-8';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.10-10';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -576,6 +576,7 @@ function moveRoom(room, from, to) {
   if (room === '2901' && b.rooms.includes('2901')) { A.err = to + ' 님은 이미 2901 을 맡았어요.'; return; }
   if (from === '(미배정)') { R.left = R.left.filter(r => r !== room); } else a.rooms.splice(a.rooms.indexOf(room), 1);
   b.rooms.push(room); if (room !== '2901') R.owner[room] = to;
+  if (R.why && room !== '2901') R.why[room] = '손으로 옮김 (엔진 처음 이유: ' + (R.why[room] || '-').replace(/^손으로 옮김 \(엔진 처음 이유: |\)$/g, '') + ')';   // 12/10 방마다 이유
   A.edits.push(room + ' ' + from + ' → ' + to); A.err = ''; recount();
 }
 
@@ -1032,7 +1033,7 @@ function resultHtml() {
     return '<button class="asg-m' + (w.floors.length >= 3 ? ' hot' : '') + '" data-as="open" data-v="' + esc(n) + '"><span class="n"><b>' + esc(n) + '</b> <small>' + w.ho + (w.load !== w.ho ? '→' + w.load : '') + '유닛</small></span>' +
       '<span class="f">' + esc(fl) + (row ? '<small>HK ' + esc(row.hkFloors.map(f => f + 'F').join('·') || '-') + ' · 같은 방 ' + row.same + '/' + row.hk + '</small>' : '') + '</span></button>' +
       (op ? '<div class="asg-why"><div class="asg-chips">' + w.rooms.slice().sort().map(r => '<button class="asg-chip' + (A.mv && A.mv.room === r && A.mv.from === n ? ' on' : '') + '" data-as="room" data-v="' + esc(r) + '" data-f="' + esc(n) + '">' + esc(r) + '</button>').join('') + '</div>' +
-        (A.mv && A.mv.from === n ? moveHtml() : '') + '<small>' + esc(w.why.join(' / ')) + '</small></div>' : '');
+        (A.mv && A.mv.from === n ? moveHtml() : '') + whyList(n, w) + '</div>' : '');
   }).join('') + '</div></div>';
   if (A.mv && A.mv.from === '(미배정)') h = h.replace('<div class="card"><h2>메이드별', '<div class="card">' + moveHtml() + '</div><div class="card"><h2>메이드별');
   return h;
@@ -1047,10 +1048,18 @@ function forkHtml() {
         '<br><small>지금 안: ' + (cur === 'keep' ? '담당층 우선' : '층 이동 효율 우선') + (k.choice ? ' (고름)' : ' (기본값)') + (k.choice === 'move' && !k.moved ? ' — 이 날은 A키에게 자리가 없어 못 옮겼어요' : '') + ' — ' + esc(k.b) + ' ' + esc(fl(k.b)) + ' / ' + esc([...new Set(k.a)].map(n => n + ' ' + fl(n)).join(' / ')) + '</small>' +
         '<div class="seg2" style="margin-top:6px"><button data-as="fork" data-v="' + esc(k.b) + '|keep" aria-pressed="' + (cur === 'keep') + '">담당층 우선</button><button data-as="fork" data-v="' + esc(k.b) + '|move" aria-pressed="' + (cur === 'move') + '">층 이동 효율 우선</button></div></div>'; }).join('') + '</div>';
 }
+// 12/10 (소장님): 방마다 「왜 이분께」 한 줄 (엔진 res.why) — 메이드를 누르면 방 번호 옆에 이유, 방을 누르면 옮기기 창 위에도
+function whyList(n, w) {
+  const esc = H.esc, R = A.res, W = R.why || {};
+  const notes = (w.why || []).filter(t => !/^\d{3,4} /.test(t) && !/^2901/.test(t));
+  const rows = w.rooms.slice().sort().map(r => '<li><b>' + esc(r) + '</b> ' + esc(r === '2901' ? (W['2901'] || 'PLT') : (W[r] || '')) + '</li>').join('');
+  return (notes.length ? '<small>' + esc(notes.join(' / ')) + '</small>' : '') + (R.why ? '<ul class="asg-rw">' + rows + '</ul>' : '<small>' + esc((w.why || []).join(' / ')) + '</small>');
+}
 function moveHtml() {
   const esc = H.esc, R = A.res, m = A.mv;
   const opts = Object.keys(R.workers).filter(n => n !== m.from).sort((a, b) => a.localeCompare(b, 'ko'));
-  return '<div class="asg-mv"><b>' + esc(m.room) + '호</b>를 <select id="asto">' + opts.map(n => '<option value="' + esc(n) + '">' + esc(n) + ' (' + R.workers[n].load + '유닛 · ' + esc(R.workers[n].floors.map(f => f + 'F').join('·') || '-') + ')</option>').join('') + '</select>' +
+  const y = R.why && R.why[m.room] ? '<p class="asg-y">💡 ' + esc(m.room) + ' 이분께 간 이유: ' + esc(R.why[m.room]) + '</p>' : '';
+  return y + '<div class="asg-mv"><b>' + esc(m.room) + '호</b>를 <select id="asto">' + opts.map(n => '<option value="' + esc(n) + '">' + esc(n) + ' (' + R.workers[n].load + '유닛 · ' + esc(R.workers[n].floors.map(f => f + 'F').join('·') || '-') + ')</option>').join('') + '</select>' +
     '<button class="big-btn" data-as="mvok">옮기기</button><button class="big-btn sec" data-as="mvx">취소</button></div>';
 }
 
