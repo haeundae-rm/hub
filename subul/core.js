@@ -315,6 +315,105 @@
     return row;
   }
 
-  const api = { compute, computeSheet, layout, display, isCalc, rollover, exportXlsx, totalRow, candidates, findRow, insertAfter, sim, itemName, VLAB, COLS };
+  /* ---------- 재고조사 연동 (2026-12-11) ----------
+     재고조사 앱(근무자 입력, inv_counts)의 객실 현재고 → 수불서 출고 = 전월이월 + 당월입고 − 현재고
+     · 조사 품목 하나 = 수불서 '같은 이름' 줄 묶음 (소모품 + 저장품 실재고, 新 · 옛 단가 줄 모두) — 합산 재고로 계산
+     · 출고 순서: 전월이월이 있는 줄(먼저 입고) → 당월입고만 있는 줄, 같으면 저장품 먼저 (정리본 [5])
+     · 저장품 전산재고(s4)는 실재고(s2)와 같은 이름·단가 줄에 같은 출고 수량
+     · map[조사품목id] = { row: 수불서 줄 id (0 = 안 넣음), mul: 배수 } — 한 번 고르면 다음 달에도 그대로 */
+  const INV_KEYS = ['s1', 's2'];
+  function invRows(book) {
+    const out = [];
+    for (const key of INV_KEYS) {
+      const sh = book.sheets.find(s => s.key === key); if (!sh) continue;
+      sh.sections.forEach(sec => sec.rows.forEach((row, i) => {
+        if (row.kind !== 'item') return;
+        const name = itemName(sec, i); if (!name) return;
+        out.push({ key, row, name, norm: normName(name) });
+      }));
+    }
+    return out;
+  }
+  const SHEET_LAB = { s1: '소모품', s2: '저장품', s4: '저장품 전산' };
+  function invLabel(x) { return `[${SHEET_LAB[x.key]}] ${x.name} · ${Math.round(n(x.row.price)).toLocaleString('en-US')}원`; }
+  function invGuess(all, name) {
+    let best = null, bs = 0;
+    for (const x of all) { const s = sim(x.name, name); if (s > bs + 1e-9) { bs = s; best = x; } }
+    return bs >= 0.75 ? best.row.id : 0;
+  }
+  function invSuggest(all, name, k) {
+    return all.map(x => ({ x, s: sim(x.name, name) })).filter(o => o.s > 0.3).sort((a, b) => b.s - a.s).slice(0, k || 6).map(o => o.x);
+  }
+  // 박스로 센 품목이면 수불서 단위의 'BOX=4EA' 같은 글자에서 배수를 읽음
+  function invMulGuess(invUnit, rowUnit) {
+    if (!/박스|box/i.test(invUnit || '')) return 1;
+    const m = String(rowUnit || '').match(/box\s*=\s*(\d[\d,]*)/i) || String(rowUnit || '').match(/1\s*box\s*(\d[\d,]*)/i);
+    return m ? +m[1].replace(/,/g, '') : 1;
+  }
+  const gNorm = x => x.norm.replace(/리조트/g, '');
+  // 조사 품목 → 수불서 줄 묶음: 고른 줄(map.rows)이 있으면 그것, 없으면 가장 비슷한 줄과 이름이 같은 줄 전부
+  function invTarget(all, it, m) {
+    if (m && Array.isArray(m.rows)) {
+      // 고른 뒤 새로 생긴 줄(구매 입고 반영으로 넣은 新 단가 줄 등, id > upto)은 고른 줄과 이름이 같으면 자동으로 같이 계산
+      const picked = all.filter(x => m.rows.includes(x.row.id)), names = new Set(picked.map(gNorm));
+      return picked.concat(all.filter(x => !m.rows.includes(x.row.id) && x.row.id > (m.upto || Infinity) && names.has(gNorm(x))));
+    }
+    const id = invGuess(all, it.name); if (!id) return [];
+    const main = all.find(x => x.row.id === id); return all.filter(x => gNorm(x) === gNorm(main));
+  }
+  function invPlan(book, invItems, qty, map) {
+    compute(book);
+    map = map || {};
+    const all = invRows(book);
+    const s4 = book.sheets.find(s => s.key === 's4'), s4rows = [];
+    if (s4) s4.sections.forEach(sec => sec.rows.forEach((row, i) => { if (row.kind === 'item') { const nm = itemName(sec, i); if (nm) s4rows.push({ key: 's4', row, name: nm, norm: normName(nm) }); } }));
+    const groups = new Map(), skipped = [];
+    for (const it of invItems) {
+      if (qty[it.id] === undefined || qty[it.id] === null) continue;
+      const m = map[it.id] || {}, guessed = !Array.isArray(m.rows);
+      const rows = invTarget(all, it, m);
+      if (!rows.length) { skipped.push({ inv: it, qty: qty[it.id], rows: [], mul: m.mul || 1, guessed }); continue; }
+      const mul = m.mul || invMulGuess(it.unit, rows[0].row.unit);
+      const gk = rows.map(x => x.row.id).sort((a, b) => a - b).join(',');
+      if (!groups.has(gk)) groups.set(gk, { rows, invs: [], stock: 0 });
+      const g = groups.get(gk);
+      g.invs.push({ inv: it, qty: qty[it.id], mul, rows: rows.map(x => x.row.id), guessed, unitCheck: !m.mul && /박스|box|롤/i.test(it.unit || '') && mul === 1 });
+      g.stock += n(qty[it.id]) * mul;
+    }
+    const plan = [];
+    for (const g of groups.values()) {
+      const avail = r => n(r.row.v[0]) + n(r.row.v[2]);
+      const total = g.rows.reduce((s, r) => s + avail(r), 0);
+      let left = total - g.stock;
+      const warn = [];
+      if (left < 0) { warn.push(`조사 수량(${g.stock})이 전월+입고(${total})보다 많아요 — 출고 0으로 넣음`); left = 0; }
+      if (g.invs.length > 1) warn.push('조사 품목 ' + g.invs.length + '개를 합쳐 계산');
+      g.invs.filter(x => x.unitCheck).forEach(x => warn.push(`'${x.inv.name}' ${x.inv.unit} 단위로 셌어요 — 수불서 단위와 다르면 배수(×)를 넣어 주세요`));
+      const order = g.rows.slice().sort((a, b) => ((n(b.row.v[0]) > 0) - (n(a.row.v[0]) > 0)) || ((a.key === 's2' ? 0 : 1) - (b.key === 's2' ? 0 : 1)));
+      const ch = [];
+      for (const r of order) {
+        const out = Math.min(avail(r), left); left -= out;
+        ch.push({ key: r.key, id: r.row.id, label: invLabel(r), old: r.row.v[4], now: out });
+        if (r.key === 's2') {
+          const tw = s4rows.find(x => x.norm === r.norm && Math.abs(n(x.row.price) - n(r.row.price)) < 0.5);
+          if (tw) ch.push({ key: 's4', id: tw.row.id, label: invLabel(tw), old: tw.row.v[4], now: out });
+          else if (out) warn.push(`저장품 전산재고에 '${r.name}' 같은 줄이 없어요`);
+        }
+      }
+      plan.push({ invs: g.invs, stock: g.stock, total, out: total - g.stock < 0 ? 0 : total - g.stock, changes: ch, warn });
+    }
+    return { plan, skipped, rows: all };
+  }
+  function invApply(book, plan) {
+    let cnt = 0;
+    for (const p of plan) for (const c of p.changes) {
+      const sh = book.sheets.find(s => s.key === c.key); const f = sh && findRow(sh, c.id); if (!f) continue;
+      f.row.v[4] = c.now; f.row.cL = true; cnt++;
+    }
+    compute(book);
+    return cnt;
+  }
+
+  const api = { compute, computeSheet, layout, display, isCalc, rollover, exportXlsx, totalRow, candidates, findRow, insertAfter, sim, itemName, VLAB, COLS, invPlan, invApply, invSuggest, invTarget, invLabel, invMulGuess };
   if (typeof module !== 'undefined') module.exports = api; else root.Subul = api;
 })(typeof window !== 'undefined' ? window : globalThis);
