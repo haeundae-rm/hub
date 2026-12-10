@@ -31,7 +31,7 @@
 `cd cloud/functions && npm install && node test/dreq_test.js` — 보낼지·누구에게·문구 판단 (Firebase 없이)
 
 ## 🔒 Firestore 규칙 기준 파일 `firestore.rules` (2026-12-06)
-- 이 파일 = Firebase 콘솔 「Firestore → 규칙」에 **게시된 것과 한 글자도 같은 전문** (지금 v45). 콘솔에서 바꾸면 이 파일도 같은 PR 로 바꿀 것.
+- 이 파일 = Firebase 콘솔 「Firestore → 규칙」에 **게시된 것과 한 글자도 같은 전문** (지금 v46). 콘솔에서 바꾸면 이 파일도 같은 PR 로 바꿀 것.
 - PR 마다 GitHub 「저장 규칙 검사」(`.github/workflows/rules-check.yml`)가 허브 · 룸메이드 앱 코드가 저장하는 경로와 칸이 이 규칙에 있는지 봄
   (`node tools/rules_check.mjs . ../rm`, `--all` 이면 코드만으론 확인 못 한 곳 목록). 12/5 습득물 `call` 칸 사고 재발 방지.
 - 시험(`node test/<이름>_run.js`)의 가짜 저장소 `test/fake_store.js` 도 이 파일을 읽어, 규칙 목록에 없는 칸 · 경로 저장은 진짜처럼 거절함 (끄기: `window.__noRules`).
