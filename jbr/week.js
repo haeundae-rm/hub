@@ -95,6 +95,8 @@ export function start(c) {
   el.addEventListener('change', onChange);
   dgInit(el);
   document.addEventListener('keydown', onKey);
+  window.addEventListener('focus', () => { if (tab === 'view' || present != null) actsFresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (tab === 'view' || present != null)) actsFresh(); });
   window.addEventListener('beforeprint', () => { const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); });
   S.listenDoc('meta/wk_kw', x => { KW = (x && Array.isArray(x.list)) ? x.list : []; }, () => {});
   redraw();
@@ -203,8 +205,12 @@ function actExcl() {
   if (!exP) exP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../../dirty/act.js'; sc.onload = () => res(window.actExcl || null); sc.onerror = () => { exP = null; res(null); }; document.head.appendChild(sc); });
   return exP;
 }
+// 12/10 소장님 「비데 세척 활동판 80% 인데 주간회의는 25%」: 화면을 연 뒤 활동판에 들어온 체크(12/8 관리자 대신 227실)가 안 보였음
+//   → 보고서 보기로 갈 때 · 창으로 돌아올 때 1분 지났으면 활동 진도를 다시 읽음
+let actsAt = 0;
+function actsFresh() { if (Date.now() - actsAt > 60000 && ACTS) loadActs(); }
 async function loadActs() {
-  const f = F;
+  const f = F; actsAt = Date.now();
   try {
     const [L, ex] = await Promise.all([S.getQuery('acts', [['status', '==', '진행']]), actExcl()]);
     const P = window.JBR.data(), rooms = (P && P.rooms) || [];
@@ -763,7 +769,7 @@ function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.w, k = b.dataset.k, i = +b.dataset.i, wh = b.dataset.wh;
   if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; SUMPREV = null; SUMMSG = ''; SUMASK = 0; redraw(); return; }
-  if (a === 'tab') { tab = b.dataset.t; redraw(); return; }
+  if (a === 'tab') { tab = b.dataset.t; redraw(); if (tab === 'view') actsFresh(); return; }
   if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
   if (a === 'showNext') { present++; if (present >= PRES_N) closeShow(); else redraw(); return; }
