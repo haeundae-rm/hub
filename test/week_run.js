@@ -215,6 +215,28 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
     await q.click('[data-w="clApply"]'); await sleep(300);
     ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백 진행', '「반영」 → 그 줄만 바뀜');
     await q.screenshot({ path: OUT + '/글점검.png', fullPage: false, clip: await q.locator('#wkChk').boundingBox() });
+    // ⑥-4 ✨ 문장 다듬기 (12/10): AI 답 중 숫자 바뀐 줄 · 없는 자리는 버림 → 체크한 것만 반영 → 다듬기 전으로
+    await q.evaluate(() => { window.__fakeWeekPolish = async p => { window.__polP = p; return { fix: [
+      { k: 'c.hk.1.s0', t: '신규 룸메이드 정비 객실 전수 인스펙션 실시', why: '개조식' },
+      { k: 'c.hk.1.s1', t: '며칠 내 피드백 진행', why: '어색한 말' },
+      { k: 'c.hk.1.t', t: '12월 2주차 객실 인스펙션 활동', why: '숫자 바뀜(버려야 함)' },
+      { k: 'x.y', t: '없는 자리', why: '' }] }; }; });
+    await q.click('[data-w="polGo"]'); await sleep(600);
+    const pl = await q.$$eval('#wkChk .wk-pol .wk-chk li', L => L.map(x => x.innerText.replace(/\s+/g, ' ')));
+    const pp = await q.evaluate(() => window.__polP || '');
+    ok(pl.length === 2 && /#c\.hk\.1\.t /.test(pp) && /「,」/.test(pp) && /숫자, 날짜/.test(pp), '✨ 문장 다듬기: 바뀔 줄 2곳 (숫자 바뀐 줄 · 없는 자리 버림), 보고서체 · 「,」 규칙 보냄');
+    await q.locator('#wkChk .wk-pol [data-w="polOn"]').nth(1).uncheck(); await sleep(200);
+    for (const W of [1000, 1093, 1288, 1440]) { await q.setViewportSize({ width: W, height: 900 }); await sleep(300); await q.locator('#wkChk').scrollIntoViewIfNeeded(); await q.screenshot({ path: OUT + '/문장다듬기_' + W + '.png', clip: await q.locator('#wkChk').boundingBox() }); }
+    await q.click('[data-w="polApply"]'); await sleep(300);
+    ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션 실시\n며칠 안에 피드백 진행', '체크한 줄만 반영 (뺀 줄은 그대로)');
+    await q.click('[data-w="polUndo"]'); await sleep(300);
+    ok(await q.locator('[data-f="sub.cur.hk.1"]').inputValue() === '신규 룸메이드 정비 객실 전수 인스펙션\n며칠 안에 피드백 진행', '⏪ 다듬기 전으로');
+    // ⑥-5 핵심 요약 장 넣기 · 빼기 (12/10)
+    const sumN = async () => { await q.click('[data-w="tab"][data-t="view"]'); await sleep(700); const n = await q.$$eval('#wk .wk-deck .sl', L => L.filter(x => /이번 주 핵심 요약/.test(x.innerText)).length); await q.click('[data-w="tab"][data-t="prep"]'); await sleep(400); return n; };
+    const n1 = await sumN(); await q.locator('[data-w="sumInc"]').uncheck(); await sleep(300); const n2 = await sumN();
+    await q.screenshot({ path: OUT + '/핵심요약_빼기.png', clip: await q.locator('#wkSum').boundingBox() });
+    await q.locator('[data-w="sumInc"]').check(); await sleep(300); const n3 = await sumN();
+    ok(n1 === 1 && n2 === 0 && n3 === 1, '핵심 요약 장 「보고서에 넣기」 끄면 빠지고 켜면 다시 들어감');
     await q.context().close(); delete SEED['wk/2026-12-11']; }
   // ⑦ 허브 카드
   const h = await open(b, 1288, 900);
