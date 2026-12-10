@@ -43,6 +43,8 @@ rules_version = '2';
 //   v43 2026-12-09: 📎 수불서 첨부 서류 subul/att_{amen|buy|water|tvfr|linen} 추가 (맨 아래 subul 블록) — 소장 · 부소장 · 봇만, json · by · at 칸만. 그 밖은 v42 와 한 글자도 같음
 //   v44 2026-12-09: ♨️ 사우나 수불서 subul/att_sso (소모품) · att_sst (저장품) 추가 (subul 블록 att_ 목록에 2개 더함). 그 밖은 v43 과 한 글자도 같음
 //   v45 2026-12-09: 📷 수불서 사진 읽기 설정 subul/cfg (Claude API 키 key · by · at) 추가 — 소장 · 부소장 · 봇만 읽고 씀. 그 밖은 v44 와 한 글자도 같음
+//   v46 2026-12-10: ♨️ 사우나 근무자가 재고조사 앱에서 사우나 결산 · 구매신청서를 보고 고침 — inv_buy 읽기 signedIn, 근무자 쓰기는 date · qty · st 만 (회차가 있을 때) /
+//                   inv_rounds 근무자는 진행 중 회차의 carry(전월이월) · inb(당월입고)만 고침 (상태 · 마감 재고는 관리자). 그 밖은 v45 와 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -367,9 +369,20 @@ service cloud.firestore {
     match /inv_rounds/{id} {       // 회차 'YYYY-MM' (진행/마감, 전월이월·당월입고 고친 값, 마감 때 최종 재고)
       allow read: if signedIn();
       allow write: if isAdmin();
+      // v46: 사우나 근무자 결산 — 진행 중 회차의 전월이월 · 당월입고 고친 값만
+      allow update: if signedIn() && resource.data.status == '진행'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['carry', 'inb'])
+        && (!('carry' in request.resource.data) || (request.resource.data.carry is map && request.resource.data.carry.size() <= 300))
+        && (!('inb' in request.resource.data) || (request.resource.data.inb is map && request.resource.data.inb.size() <= 300));
     }
-    match /inv_buy/{id} {          // 사우나 구매신청서 (회차마다 하나) — 관리자만
-      allow read, write: if isAdmin();
+    match /inv_buy/{id} {          // 사우나 구매신청서 (회차마다 하나) — v46: 사우나 근무자도 보고 고침 (날짜 · 구매수량 · 표시만)
+      allow read: if signedIn();
+      allow write: if isAdmin() || (signedIn() && id.matches('^[0-9]{4}-[0-9]{2}$')
+        && exists(/databases/$(db)/documents/inv_rounds/$(id))
+        && request.resource.data.keys().hasOnly(['date', 'qty', 'st'])
+        && (!('date' in request.resource.data) || (request.resource.data.date is string && request.resource.data.date.size() == 10))
+        && (!('qty' in request.resource.data) || (request.resource.data.qty is map && request.resource.data.qty.size() <= 300))
+        && (!('st' in request.resource.data) || (request.resource.data.st is map && request.resource.data.st.size() <= 300)));
     }
     match /inv_counts/{id} {       // 조사 한 줄 = 회차·구분·품목·수량·누가 (같은 품목은 마지막 줄이 지금 값)
       allow read: if signedIn();

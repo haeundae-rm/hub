@@ -233,6 +233,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .paint .sw.none{width:auto;padding:0 10px;background:#fff repeating-linear-gradient(135deg,#fff 0 6px,#f1d4d4 6px 8px)}
 .paint .hint{flex:1 1 220px;font-size:13px;color:var(--sub)}
 .painting td{cursor:copy!important}
+.painting{touch-action:none;user-select:none;-webkit-user-select:none}
 .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
   <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
@@ -270,8 +271,8 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.09-1"></script>
-<script src="att.js?v=2026.12.10-1"></script>
-<script src="vision.js?v=2026.12.10-1"></script>
+<script src="att.js?v=2026.12.10-2"></script>
+<script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
 {
@@ -509,7 +510,8 @@ function renderTable() {
         for (let c = 1; c <= 4; c++) {
           if (skip.has(i + ':' + c)) continue;
           const sp = span[i + ':' + c];
-          h += `<td class="t${c === 4 ? ' unit' : c === 3 ? ' nm' : ''}" style="${bg(c - 1)}" data-c="${c - 1}"${sp ? ` rowspan="${sp.n}"` : ''}>${esc(sp ? sp.txt : txt[c - 1])}</td>`;
+          const ek = !sp && (c === 3 || c === 4) ? (c === 3 ? 'n' : 'u') : '';   // 품목 · 단위는 눌러서 직접 고침 (12/10)
+          h += `<td class="t${c === 4 ? ' unit' : c === 3 ? ' nm' : ''}${ek ? ' e' : ''}" style="${bg(c - 1)}" data-c="${c - 1}"${ek ? ` data-k="${ek}"` : ''}${sp ? ` rowspan="${sp.n}"` : ''}>${esc(sp ? sp.txt : txt[c - 1])}</td>`;
         }
         h += `<td class="n e" data-k="p" style="${bg(4)}" data-c="${4}">${fmt(row.price)}</td>`;
         for (let k = 0; k < 8; k++) {
@@ -544,14 +546,16 @@ function editCell(td) {
   const tr = td.closest('tr'), id = +tr.dataset.id, k = td.dataset.k, sh = sheetOf(cur), f = S.findRow(sh, id); if (!f) return;
   const row = f.row, inp = document.createElement('input');
   const memo = sh.memos[id] && sh.memos[id][sh.memoCol];
-  inp.value = k === 'p' ? row.price ?? '' : k === 'm' ? (memo ? memo.v ?? '' : '') : (k === '6' && row.kind === 'item' ? (row.c[6] ?? '') : (row.v[+k] ?? ''));
-  inp.inputMode = k === 'm' ? 'text' : 'decimal'; if (k === 'm') inp.style.textAlign = 'left';
+  inp.value = k === 'n' ? row.name ?? '' : k === 'u' ? row.unit ?? '' : k === 'p' ? row.price ?? '' : k === 'm' ? (memo ? memo.v ?? '' : '') : (k === '6' && row.kind === 'item' ? (row.c[6] ?? '') : (row.v[+k] ?? ''));
+  const txtK = k === 'm' || k === 'n' || k === 'u';
+  inp.inputMode = txtK ? 'text' : 'decimal'; if (txtK) inp.style.textAlign = 'left';
   td.textContent = ''; td.appendChild(inp); inp.focus(); inp.select();
   let done = false;
   const commit = (move) => {
     if (done) return; done = true;
     const raw = inp.value; pushUndo();
     if (k === 'm') { sh.memos[id] = sh.memos[id] || {}; const num = parseNum(raw); sh.memos[id][sh.memoCol] = { v: raw.trim() === '' ? '' : (num !== null && /^[\d,.\-\s]+$/.test(raw) ? num : raw.trim()), fill: memo ? memo.fill : null, fmt: memo ? memo.fmt : null }; }
+    else if (k === 'n' || k === 'u') { const v = raw.trim(); if (k === 'n') { if (v) row.name = v; } else row.unit = v; }
     else if (k === 'p') { const v = parseNum(raw); if (v !== null) row.price = v; }
     else if (k === '6' && row.kind === 'item' && document.querySelector('input[name=mode]:checked').value === 'stock') {
       const v = parseNum(raw); row.cL = true; row.v[4] = v === null ? null : ((row.v[0] || 0) + (row.v[2] || 0) - v); }
@@ -563,7 +567,7 @@ function editCell(td) {
   inp.addEventListener('blur', () => commit(false));
 }
 $('#sheetwrap').addEventListener('click', e => {
-  if (paint.sh.on) { const td = e.target.closest('td[data-c]'); if (td) paintSheet(td); return; }
+  if (paint.sh.on) return;   // 색칠은 누르기 · 끌기(아래 paintDrag)에서
   const td = e.target.closest('td.e'); if (td) editCell(td);
 });
 $('#shPhoto').onclick = () => $('#shPhotoIn').click();
@@ -571,7 +575,7 @@ $('#shPhotoIn').onchange = async e => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
   if (view === 'card') { view = 'table'; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === 'table')); renderSheet(); }
   const sh = sheetOf(cur); const table = $('#sheetwrap table');
-  const isEdit = td => { const tr = td.closest('tr[data-id]'); if (!tr) return null; const k = td.dataset.k; if (k !== undefined && td.classList.contains('e') && k !== 'm') return tr.dataset.id + ':' + k; return td.classList.contains('n') && !td.classList.contains('e') && td.cellIndex >= 0 && /\d/.test(td.textContent) ? 'f:' + tr.dataset.id + ':' + td.cellIndex : null; };
+  const isEdit = td => { const tr = td.closest('tr[data-id]'); if (!tr) return null; const k = td.dataset.k; if (k !== undefined && td.classList.contains('e') && !['m', 'n', 'u'].includes(k)) return tr.dataset.id + ':' + k; return td.classList.contains('n') && !td.classList.contains('e') && td.cellIndex >= 0 && /\d/.test(td.textContent) ? 'f:' + tr.dataset.id + ':' + td.cellIndex : null; };
   const r = await photoCells(files, table, isEdit); if (!r) return;
   const list = [], notes = [];
   if (r.fail === files.length) notes.push('사진에서 표의 머리글 · 품목명을 충분히 찾지 못했어요. 지금 고른 시트와 같은 표를 찍었는지 확인해 주세요.');
@@ -600,14 +604,14 @@ $('#find').addEventListener('input', e => {
 
 /* ---------- 🎨 칸 색칠 (수불서 · 구매신청서 · 냉장고·TV) — 엑셀처럼 칸 바탕색을 넣거나 바꿈. 되돌리기(Ctrl+Z) 됨, 엑셀 받기에도 그대로 ---------- */
 const PAINT = [['#FFFF00', '노랑'], ['#FFF2CC', '연노랑'], ['#FFC000', '주황'], ['#FF8080', '빨강'], ['#F4C6E3', '분홍'], ['#92D050', '초록'], ['#C6EFCE', '연두'], ['#9DC3E6', '하늘'], ['#00B0F0', '파랑'], ['#CCC0DA', '보라'], ['#D9D9D9', '회색'], ['', '색 없애기']];
-const PAINT_DOCS = ['buy', 'tvfr'];
+const PAINT_DOCS = ['amen', 'buy', 'water', 'tvfr', 'linen', 'sso', 'sst'];   // 12/10: 서류 전부
 const paint = { sh: { on: false, color: '#FFFF00', btn: 'shPaint', pal: 'shPal', wrap: 'sheetwrap' }, att: { on: false, color: '#FFFF00', btn: 'attPaint', pal: 'attPal', wrap: 'attWrap' } };
 function paintRender(k) {
   const p = paint[k], el = $('#' + p.pal);
   el.hidden = !p.on; $('#' + p.btn).setAttribute('aria-pressed', p.on); $('#' + p.wrap).classList.toggle('painting', p.on);
   if (!p.on) return;
   el.innerHTML = PAINT.map(([c, t]) => `<button class="sw${c ? '' : ' none'}" data-c="${c}" aria-pressed="${c === p.color}" title="${t}" aria-label="${t}" style="${c ? 'background:' + c : ''}">${c ? '' : t}</button>`).join('') +
-    `<span class="hint">색을 고르고 표의 칸을 누르면 칠해집니다. 다 칠했으면 ‘색칠 끝’.</span><button class="btn pri" data-end="1">색칠 끝</button>`;
+    `<span class="hint">색을 고르고 칸을 누르거나, 누른 채로 끌면 여러 칸이 한 번에 칠해집니다. 다 칠했으면 ‘색칠 끝’.</span><button class="btn pri" data-end="1">색칠 끝</button>`;
 }
 function paintOff(k) { if (paint[k].on) { paint[k].on = false; paintRender(k); } }
 ['sh', 'att'].forEach(k => {
@@ -622,14 +626,48 @@ function paintOff(k) { if (paint[k].on) { paint[k].on = false; paintRender(k); }
     paint[k].color = b.dataset.c; paintRender(k);
   });
 });
-function paintSheet(td) {
-  const tr = td.closest('tr[data-id]'); if (!tr) return;
-  const f = S.findRow(sheetOf(cur), +tr.dataset.id); if (!f) return;
-  const row = f.row, c = +td.dataset.c, col = paint.sh.color ? paint.sh.color.slice(1).toUpperCase() : null;
-  row.fills = row.fills || new Array(13).fill(null);
-  if ((row.fills[c] || null) === col) return;
-  pushUndo(); row.fills[c] = col; markDirty(cur); renderSheet();
+// 누른 채로 끌기 (마우스 · 손가락): 지나간 칸을 미리 칠해 보이고, 손을 떼면 한 번에 저장 (되돌리기도 한 번에)
+const paintTd = (k, el) => !el || !el.closest ? null : k === 'sh' ? (el.closest('#sheetwrap tr[data-id] td[data-c]')) : el.closest('#attWrap td[data-a]');
+const drag = { k: null, cells: new Map() };
+function paintMark(k, td) {
+  const key = k === 'sh' ? td.closest('tr').dataset.id + ':' + td.dataset.c : td.dataset.a;
+  if (drag.cells.has(key)) return; drag.cells.set(key, td);
+  td.style.setProperty('background', paint[k].color || '#ffffff', 'important'); td.style.outline = '2px solid #0F2A5C';
 }
+function paintSheetCells(keys) {
+  const sh = sheetOf(cur), col = paint.sh.color ? paint.sh.color.slice(1).toUpperCase() : null; let n = 0;
+  const todo = keys.map(x => { const [id, c] = x.split(':'); const f = S.findRow(sh, +id); return f ? [f.row, +c] : null; }).filter(Boolean).filter(([row, c]) => ((row.fills || [])[c] || null) !== col);
+  if (!todo.length) { renderSheet(); return; }
+  pushUndo();
+  for (const [row, c] of todo) { row.fills = row.fills || new Array(13).fill(null); row.fills[c] = col; n++; }
+  markDirty(cur); renderSheet();
+}
+function paintAttCells(keys) {
+  const bk = att.bk[att.id], s = bk.sh[att.sheet[att.id]], col = paint.att.color;
+  const want = a => { const cell = s.cells[a]; if (!cell) return undefined; const base = cell.s && bk.tpl.styles[cell.s] && bk.tpl.styles[cell.s].f; return col || (base || (cell.cm && s.cmap) ? '#FFFFFF' : null); };
+  const todo = keys.map(a => [a, want(a)]).filter(([a, w]) => w !== undefined && (AT.fillOf(bk, s.name, a) || null) !== w);
+  if (!todo.length) { attRender(); return; }
+  attPush(bk); for (const [a, w] of todo) AT.setFill(bk, s.name, a, w); attDirty(); attRender();
+}
+['sh', 'att'].forEach(k => {
+  const w = $('#' + paint[k].wrap);
+  w.addEventListener('pointerdown', e => {
+    if (!paint[k].on || (e.button && e.button !== 0)) return;
+    const td = paintTd(k, e.target); if (!td) return;
+    e.preventDefault(); drag.k = k; drag.cells = new Map(); paintMark(k, td);
+    try { w.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  w.addEventListener('pointermove', e => {
+    if (drag.k !== k) return;
+    const td = paintTd(k, document.elementFromPoint(e.clientX, e.clientY)); if (td) paintMark(k, td);
+  });
+  const end = () => {
+    if (drag.k !== k) return; drag.k = null;
+    const keys = [...drag.cells.keys()]; drag.cells = new Map();
+    if (keys.length) (k === 'sh' ? paintSheetCells : paintAttCells)(keys);
+  };
+  w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+});
 
 /* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
 const AT = window.SubulAtt;
@@ -642,7 +680,7 @@ function attDefaultSheet(t) {
 async function attLoad(id) {
   if (att.bk[id]) return att.bk[id];
   $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.10-1`)).json();
+  const t = await (await fetch(`att/${id}.json?v=2026.12.10-2`)).json();
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
@@ -703,12 +741,7 @@ function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirt
 $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
-  if (paint.att.on) {   // 🎨 색칠 중: 칸을 누르면 고른 색으로 칠함
-    const col = paint.att.color; const base = cell.s && bk.tpl.styles[cell.s] && bk.tpl.styles[cell.s].f;
-    const want = col || (base || (cell.cm && s.cmap) ? '#FFFFFF' : null);
-    if ((AT.fillOf(bk, s.name, a) || null) === want) return;
-    attPush(bk); AT.setFill(bk, s.name, a, want); attDirty(); attRender(); return;
-  }
+  if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
   const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
   const over = isF && bk.vals[s.name] && a in bk.vals[s.name];

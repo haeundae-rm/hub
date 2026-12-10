@@ -213,7 +213,7 @@ async function page(browser, opt = {}) {
 
   console.log('7-4) 🎨 칸 색칠 — 구매신청서 · 냉장고TV · 수불서');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
-  ok(await p.locator('#attPaint').isHidden(), '생수에는 색칠 단추 없음');
+  ok(await p.locator('#attPaint').isVisible(), '생수에도 색칠 단추 (서류 전부)');
   await p.click('#menu button[data-m="buy"]'); await p.waitForSelector('#attWrap table.att');
   ok(await p.locator('#attPaint').isVisible(), '구매신청서에 색칠 단추');
   await p.click('#attPaint'); await p.click('#attPal .sw[aria-label="초록"]');
@@ -249,8 +249,26 @@ async function page(browser, opt = {}) {
   ok(hrw && hrw.fills[2] === 'FFFF00', '수불서 색 저장 (subul/s1)');
   await p.click('#shPal .sw[aria-label="색 없애기"]'); await hd.click(); await p.waitForTimeout(300);
   ok(await hd.evaluate(td => getComputedStyle(td).backgroundColor) !== 'rgb(255, 255, 0)', '색 없애기');
+  // 끌어서 여러 칸: 헤어캡 줄 품목 → 단가 칸까지 (같은 줄 3칸)
+  await p.click('#shPal .sw[aria-label="하늘"]');
+  const hr = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' });
+  const b1 = await hr.locator('td[data-c="2"]').boundingBox(), b2 = await hr.locator('td[data-c="4"]').boundingBox();
+  await p.mouse.move(b1.x + 5, b1.y + b1.height / 2); await p.mouse.down();
+  await p.mouse.move(b1.x + b1.width + 10, b1.y + b1.height / 2, { steps: 4 }); await p.mouse.move(b2.x + 5, b2.y + b2.height / 2, { steps: 6 }); await p.mouse.up();
+  await p.waitForTimeout(1300);
+  const sky = await hr.evaluate(tr => ['2', '3', '4'].map(c => getComputedStyle(tr.querySelector(`td[data-c="${c}"]`)).backgroundColor));
+  ok(sky.every(x => x === 'rgb(157, 195, 230)'), '끌어서 3칸 한 번에 하늘색 ' + sky.join(','));
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+  const sky2 = await hr.evaluate(tr => ['3', '4'].map(c => getComputedStyle(tr.querySelector(`td[data-c="${c}"]`)).backgroundColor));
+  ok(sky2.every(x => x !== 'rgb(157, 195, 230)'), '끌어 칠한 것도 Ctrl+Z 한 번에 되돌림');
   await p.click('#shPaint');
-  const hin = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="2"]'); await hin.click();
+  // 품목 · 단위 직접 고치기
+  await hr.locator('td[data-k="u"]').click(); await p.keyboard.press('Control+a'); await p.keyboard.type('EA'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
+  await p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td[data-k="n"]').click(); await p.keyboard.press('Control+a'); await p.keyboard.type('헤어캡(신)'); await p.keyboard.press('Tab'); await p.waitForTimeout(1300);
+  const ps2 = JSON.parse((await p.evaluate(() => window.__DB['subul/s1'])).json);
+  const hr2 = ps2.sections.flatMap(x => x.rows).find(r => r.name === '헤어캡(신)');
+  ok(hr2 && hr2.unit === 'EA', '수불서 품목 · 단위 직접 고침 → 저장 (헤어캡(신) · EA)');
+  const hin = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡(신)' }).locator('td.e[data-k="2"]'); await hin.click();
   ok(await p.locator('#sheetwrap input').count() === 1, '색칠 끄면 다시 눌러서 숫자 고치기'); await p.keyboard.press('Escape');
 
   console.log('7-2) 휴대폰: 눌러서 고치는 중 글자판이 올라와도(화면 높이 줄어듦) 입력 유지');
