@@ -77,6 +77,9 @@
   function rollover(book, nextMonth) {
     compute(book);
     for (const sh of book.sheets) {
+      // 지난달 출고 수량 보관 (재고조사 불러오기에서 '지난달보다 크게 다름' 표시용, 2026-12-11)
+      sh.prevOut = {};
+      for (const sec of sh.sections) for (const row of sec.rows) if (row.kind === 'item' && n(row.c[4])) sh.prevOut[row.id] = n(row.c[4]);
       for (const sec of sh.sections) {
         for (const row of sec.rows) {
           if (row.kind === 'sub') {
@@ -400,7 +403,15 @@
           else if (out) warn.push(`저장품 전산재고에 '${r.name}' 같은 줄이 없어요`);
         }
       }
-      plan.push({ invs: g.invs, stock: g.stock, total, out: total - g.stock < 0 ? 0 : total - g.stock, changes: ch, warn });
+      // 지난달 출고와 비교 (월 마감 이월 때 남긴 prevOut) — 3배 이상 / 3분의 1 이하면 표시
+      const outNow = total - g.stock < 0 ? 0 : total - g.stock;
+      const prev = g.rows.reduce((s, r) => { const sh = book.sheets.find(x => x.key === r.key); return s + n(sh && sh.prevOut && sh.prevOut[r.row.id]); }, 0);
+      const hasPrev = g.rows.some(r => { const sh = book.sheets.find(x => x.key === r.key); return sh && sh.prevOut; });
+      let odd = '';
+      if (hasPrev && Math.abs(outNow - prev) >= 10 && (prev > 0 ? (outNow >= prev * 3 || outNow * 3 <= prev) : outNow >= 30))
+        odd = `지난달 출고 ${Math.round(prev).toLocaleString('en-US')} → 이번 ${Math.round(outNow).toLocaleString('en-US')} — 단위(박스↔낱개) · 숫자 확인`;
+      if (total - g.stock < 0) odd = odd || '현재고가 전월+입고보다 많아요';
+      plan.push({ invs: g.invs, stock: g.stock, total, out: outNow, prev: hasPrev ? prev : null, odd, changes: ch, warn });
     }
     return { plan, skipped, rows: all };
   }
@@ -414,6 +425,52 @@
     return cnt;
   }
 
-  const api = { compute, computeSheet, layout, display, isCalc, rollover, exportXlsx, totalRow, candidates, findRow, insertAfter, sim, itemName, VLAB, COLS, invPlan, invApply, invSuggest, invTarget, invLabel, invMulGuess };
+  /* ---------- 저장품관리(객실) 채우기 (2026-12-11, 정리본 [6]) ----------
+     소모품 · 저장품 출고분 = 객실 투입 = 저장품관리 입고, 같은 수량을 출고(폐기 · 로스)로 → 입고 = 출고
+     실재고(s3) ← 소모품(s1) + 저장품 실재고(s2) 출고 / 전산재고(s5) ← 소모품(s1) + 저장품 전산재고(s4) 출고
+     짝: 같은 단가 줄 중 이름이 가장 비슷한 줄. 소모품 출고는 '(소모품)' 표시 줄, 저장품 출고는 표시 없는 줄을 먼저 */
+  function sheetItems(book, key) {
+    const sh = book.sheets.find(s => s.key === key), o = []; if (!sh) return o;
+    sh.sections.forEach(sec => sec.rows.forEach((row, i) => { if (row.kind === 'item') o.push({ key, row, name: itemName(sec, i) || '' }); }));
+    return o;
+  }
+  function mgmtPlan(book) {
+    compute(book);
+    const res = [];
+    for (const [dst, srcs] of [['s3', ['s1', 's2']], ['s5', ['s1', 's4']]]) {
+      const D = sheetItems(book, dst), want = new Map(), miss = [];
+      for (const sk of srcs) for (const x of sheetItems(book, sk)) {
+        const out = n(x.row.c[4]); if (!out) continue;
+        const same = D.filter(d => Math.abs(n(d.row.price) - n(x.row.price)) < 0.5);
+        let best = null, bs = -1;
+        for (const d of same) {
+          const tag = /소모/.test(d.name), sc = sim(d.name, x.name) + ((sk === 's1') === tag ? 0.3 : 0);
+          if (sc > bs) { bs = sc; best = d; }
+        }
+        if (!best || sim(best.name, x.name) < 0.15) { miss.push({ src: x, out }); continue; }
+        const w = want.get(best.row.id) || { d: best, qty: 0, from: [] };
+        w.qty += out; w.from.push(`${SHEET_LAB[sk] || sk} ${x.name} ${out}`); want.set(best.row.id, w);
+      }
+      const changes = [];
+      for (const d of D) {
+        const w = want.get(d.row.id), now = w ? w.qty : null, oldI = d.row.v[2], oldO = d.row.v[4];
+        if (!w && !n(oldI) && !n(oldO)) continue;
+        if (w && n(oldI) === now && n(oldO) === now) continue;
+        changes.push({ key: dst, id: d.row.id, name: d.name, price: d.row.price, oldI, oldO, now, from: w ? w.from : [], stray: !w });
+      }
+      res.push({ key: dst, changes, miss });
+    }
+    return res;
+  }
+  function mgmtApply(book, list) {
+    let c = 0;
+    for (const x of list) {
+      const sh = book.sheets.find(s => s.key === x.key), f = sh && findRow(sh, x.id); if (!f) continue;
+      f.row.v[2] = x.now; f.row.v[4] = x.now; f.row.cI = f.row.cK = f.row.cL = true; c++;
+    }
+    compute(book); return c;
+  }
+
+  const api = { compute, computeSheet, layout, display, isCalc, rollover, exportXlsx, totalRow, candidates, findRow, insertAfter, sim, itemName, VLAB, COLS, invPlan, invApply, invSuggest, invTarget, mgmtPlan, mgmtApply, invLabel, invMulGuess };
   if (typeof module !== 'undefined') module.exports = api; else root.Subul = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -163,7 +163,7 @@ table.sh td.gap{border:0;height:10px}
 </style>
 <section class="view" id="v-sheet">
   <div class="tool">
-    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" aria-pressed="false">🎨 칸 색칠</button><button class="btn" id="invLoad">📥 재고조사 불러오기</button>
+    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" aria-pressed="false">🎨 칸 색칠</button><button class="btn" id="invLoad">📥 재고조사 불러오기</button><button class="btn" id="mgmtFill">🔁 저장품관리 채우기</button>
     <span class="seg" role="group" aria-label="보기 방식"><button id="vTable" aria-pressed="false">표</button><button id="vCard" aria-pressed="false">카드</button></span>
     <label id="onlyMoveL"><input type="checkbox" id="onlyMove"> 수량 있는 품목만</label>
     <label><input type="radio" name="mode" value="out" checked> 출고수량 직접 입력</label>
@@ -189,6 +189,8 @@ table.sh td.gap{border:0;height:10px}
 .invt input[type=number]{width:56px;min-height:36px;border:1.5px solid var(--acc);border-radius:6px;text-align:center;font-weight:800}
 .invt .pick{margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.invt .pick label{display:block;padding:4px 0}
 .invt .pick select{width:100%;min-height:40px;margin-top:4px}
+.invt tr.odd{background:#fdecef}.invt tr.odd td{background:#fdecef}.invt .odd b.o{color:var(--warn)}
+.invmiss{margin:6px 0 10px;padding:8px 10px;border-radius:8px;background:#fff3b0;color:#5a4a10;font-size:14px}.invmiss summary{font-weight:800;cursor:pointer}
 .invhd{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;font-weight:700}
 @media(max-width:600px){.invt tr:has(th){display:none}.invt tr{display:grid;grid-template-columns:30px 1fr;border-bottom:1px solid var(--line);padding:6px 0}.invt td{border:0;padding:2px 4px}.invt td:nth-child(3){grid-column:2}}
 
@@ -280,7 +282,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="tool" id="dlgA"></div></dialog>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="core.js?v=2026.12.11-1"></script>
+<script src="core.js?v=2026.12.11-3"></script>
 <script src="att.js?v=2026.12.10-2"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
@@ -934,16 +936,20 @@ function invRender() {
   };
   const rows = r.plan.map((p, i) => {
     const on = inv.keep[i] !== undefined ? inv.keep[i] : !p.invs.some(it => it.unitCheck);   // 박스 · 롤로 센 품목은 배수 확인 전엔 빼 둠
-    return `<tr><td><input type="checkbox" data-ikeep="${i}"${on ? ' checked' : ''} aria-label="반영"></td>
+    return `<tr${p.odd ? ' class="odd"' : ''}><td><input type="checkbox" data-ikeep="${i}"${on ? ' checked' : ''} aria-label="반영"></td>
       <td>${p.invs.map(it => `<div>${tag(it)}${it.guessed ? '' : ' <span class="muted">(고른 짝)</span>'}</div>${pick(it)}`).join('')}</td>
       <td class="to">${p.changes.map(c => `<div>${esc(c.label)} · 출고 ${c.old !== null && c.old !== undefined && c.old !== c.now ? `<s>${fmt(c.old)}</s> → ` : ''}<b>${fmt(c.now)}</b></div>`).join('')}
-        <div class="muted">전월+입고 ${fmt(p.total)} − 현재고 ${fmt(p.stock)} = 출고 ${fmt(p.out)}</div>${p.warn.map(w => `<div class="w">⚠ ${esc(w)}</div>`).join('')}</td></tr>`;
+        <div class="muted">전월+입고 ${fmt(p.total)} − 현재고 ${fmt(p.stock)} = 출고 ${p.odd ? '<b class="o">' + fmt(p.out) + '</b>' : fmt(p.out)}${p.prev !== null && p.prev !== undefined && !p.odd ? ` · 지난달 ${fmt(p.prev)}` : ''}</div>${p.odd ? `<div class="w">🔴 ${esc(p.odd)}</div>` : ''}${p.warn.map(w => `<div class="w">⚠ ${esc(w)}</div>`).join('')}</td></tr>`;
   }).join('');
   const sk = r.skipped.map(it => `<tr><td></td><td><div>${tag(it)}</div>${pick(it)}</td><td class="w">${it.guessed ? '수불서에서 같은 품목을 못 찾았어요 — ‘짝 바꾸기’로 골라 주세요' : '안 넣기로 한 품목'}</td></tr>`).join('');
-  box.innerHTML = `<div class="invhd"><span>회차 ${esc(inv.month)} · ${esc(inv.round.status || '')}</span><span>조사된 품목 ${done}/${inv.list.length}</span>${!book.open ? '<span class="w" style="color:var(--warn)">지금 수불서는 마감본이에요</span>' : ''}</div>
+  const WH = { w14: '14층 저장품 창고', b4: '지하4층 소모품 창고', f16: '16층 사무실', f7: '7층 약품창고' };
+  const left = inv.list.filter(x => inv.qty[x.id] === undefined), byWh = {};
+  left.forEach(x => { const w = WH[x.wh] || '창고 미지정'; (byWh[w] = byWh[w] || []).push(x.name); });
+  const missH = left.length ? `<details class="invmiss" open><summary>⚠ 아직 안 센 품목 ${left.length}개 — 이 품목은 출고가 바뀌지 않아요</summary>${Object.keys(byWh).map(w => `<div><b>${esc(w)}</b> · ${byWh[w].map(esc).join(', ')}</div>`).join('')}<div class="muted" style="margin-top:4px">근무자가 재고조사 앱에 마저 넣은 뒤 다시 불러오면 돼요.</div></details>` : '';
+  box.innerHTML = `<div class="invhd"><span>회차 ${esc(inv.month)} · ${esc(inv.round.status || '')}</span><span>조사된 품목 ${done}/${inv.list.length}</span>${!book.open ? '<span class="w" style="color:var(--warn)">지금 수불서는 마감본이에요</span>' : ''}</div>${missH}
     <p class="muted">근무자가 재고조사 앱에 넣은 현재고로 <b>출고 = 전월이월 + 당월입고 − 현재고</b>를 채워요. 같은 품목이 소모품·저장품에 나뉘어 있으면 합쳐서 계산하고, 먼저 들어온 줄(전월이월 있는 줄 → 저장품)부터 출고해요. 저장품 전산재고는 실재고와 같은 수량으로 들어가요.</p>
     <div class="scroll" style="max-height:52vh"><table class="invt num"><tr><th>반영</th><th>재고조사 (근무자 입력)</th><th>수불서 출고</th></tr>${rows}${sk}</table></div>
-    <p class="muted" style="margin-top:8px">저장품관리(객실) 시트는 출고분을 보고 지금처럼 입력해 주세요. 반영 후에도 ‘되돌리기’로 취소할 수 있어요.</p>`;
+    <p class="muted" style="margin-top:8px">반영하면 이어서 저장품관리(객실) 채우기가 열려요. 반영 후에도 ‘되돌리기’로 취소할 수 있어요.</p>`;
 }
 function invSetRows(id, rows) { inv.map[id] = Object.assign({}, inv.map[id], { rows, upto: book.nextId || 100000 }); }
 function invCurRows(id) { const r = inv.last, all = r.plan.flatMap(p => p.invs).concat(r.skipped); const it = all.find(x => x.inv.id === id); return it ? (it.rows || []).slice() : []; }
@@ -969,8 +975,41 @@ function invApplyNow() {
   const n = S.invApply(book, plan);
   markDirty('s1', 's2', 's4');
   show(cur);
-  banner(`재고조사 ${plan.length}개 품목을 반영했어요 (출고 ${n}칸). 저장품관리(객실) 시트는 출고분을 보고 입력해 주세요.`);
+  banner(`재고조사 ${plan.length}개 품목을 반영했어요 (출고 ${n}칸).`);
+  setTimeout(() => mgmtOpen(true), 60);   // 이어서 저장품관리 채우기 (대화상자가 닫힌 뒤)
 }
+/* ---------- 🔁 저장품관리(객실) 채우기 (2026-12-11, 정리본 [6]) — 소모품 · 저장품 출고 → 저장품관리 입고 = 출고 ---------- */
+let mg = null;
+function mgmtOpen(after) {
+  if (!book) return;
+  const plan = S.mgmtPlan(book), lab = { s3: '실재고', s5: '전산재고' };
+  const list = plan.flatMap(x => x.changes);
+  mg = { list, keep: list.map(c => !c.stray) };
+  const q = v => (v === null || v === undefined || v === '') ? '-' : fmt(v);
+  const rows = list.map((c, i) => `<tr${c.stray ? ' class="odd"' : ''}><td><input type="checkbox" data-mk="${i}"${mg.keep[i] ? ' checked' : ''} aria-label="반영"></td>
+    <td>${esc(lab[c.key])}<br><b>${esc(c.name)}</b> <span class="muted">${fmt(c.price)}원</span></td>
+    <td class="to">입고·출고 ${(n0(c.oldI) || n0(c.oldO)) && (q(c.oldI) !== q(c.now) || q(c.oldO) !== q(c.now)) ? `<s>${q(c.oldI)} · ${q(c.oldO)}</s> → ` : ''}<b>${q(c.now)}</b>
+      ${c.stray ? '<div class="w">출고에 짝이 없는 줄 — 비우려면 체크</div>' : `<div class="muted">${c.from.map(esc).join(' + ')}</div>`}</td></tr>`).join('');
+  const miss = plan.flatMap(x => x.miss.map(m => `${lab[x.key]}: ${SHEETN[m.src.key] || m.src.key} ‘${m.src.name}’ ${fmt(m.src.row.price)}원 출고 ${fmt(m.out)}`));
+  dialog('🔁 저장품관리(객실) 채우기', `${after ? '<p><b>이어서 저장품관리도 채울까요?</b></p>' : ''}
+    <p class="muted">소모품 · 저장품 출고분을 <b>같은 단가 줄</b>의 저장품관리 입고 = 출고로 넣어요 (실재고 ← 소모품 + 저장품 실재고 / 전산재고 ← 소모품 + 저장품 전산재고). 소모품 출고는 ‘(소모품)’ 표시 줄을 먼저 골라요.</p>
+    ${miss.length ? `<div class="invmiss"><b>⚠ 같은 단가 줄이 없어 못 넣은 출고 ${miss.length}건</b> — 저장품관리 표에 줄을 추가해 직접 넣어 주세요<br>${miss.map(esc).join('<br>')}</div>` : ''}
+    ${list.length ? `<div class="scroll" style="max-height:50vh"><table class="invt num"><tr><th>반영</th><th>저장품관리 줄</th><th>바뀌는 값</th></tr>${rows}</table></div>` : '<p>저장품관리가 이미 출고와 맞아요. 바꿀 줄이 없어요.</p>'}
+    <p class="muted" style="margin-top:8px">반영 후 ‘요약·검수’에서 저장품관리 금액 검수가 ‘일치’인지 확인하세요. ‘되돌리기’로 취소할 수 있어요.</p>`,
+    list.length ? [['건너뛰기', ''], ['반영', 'pri', mgmtApplyNow]] : [['닫기', 'pri']]);
+  $('#dlg').classList.add('wide');
+  $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('wide'), { once: true });
+}
+const n0 = v => typeof v === 'number' && v !== 0;
+const SHEETN = { s1: '소모품', s2: '저장품 실재고', s4: '저장품 전산재고' };
+document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.mk; if (i !== undefined && mg) mg.keep[+i] = e.target.checked; });
+function mgmtApplyNow() {
+  const sel = mg.list.filter((c, i) => mg.keep[i]);
+  if (!sel.length) return;
+  pushUndo(); const n = S.mgmtApply(book, sel); markDirty('s3', 's5'); show(cur);
+  banner(`저장품관리 ${n}줄을 채웠어요. ‘요약·검수’에서 일치하는지 확인하세요.`);
+}
+$('#mgmtFill').addEventListener('click', () => mgmtOpen(false));
 $('#invLoad').addEventListener('click', invLoad);
 
 /* ---------- 대화상자 ---------- */
