@@ -260,32 +260,23 @@ function draw() {
   syncScroll(); pinHead();
 }
 
-// 12/10 위쪽 고정: 제목 띠 · 주차 띠+탭 높이를 재서 고정 위치를 맞추고, 근무표 머리줄(요일)을 고정 띠 바로 아래에 붙여 둠
-// (근무표는 가로 스크롤 상자 안이라 CSS sticky 가 화면 기준으로 안 먹어서 스크롤할 때 머리줄을 내려 줌)
+// 12/10 위쪽 고정: 제목 띠 · 주차 띠+탭 · 주간 고정 묶음 높이를 재서 고정 위치와 근무표 상자 높이를 맞춤
+// (12/10-2: 머리줄을 스크롤 따라 내리던 방식은 빠르게 내리면 늦게 따라와서 없앰 — 근무표 상자 안 스크롤 + CSS sticky 로)
 function stickVars() {
-  const r = document.documentElement.style, hd = document.querySelector('header.top'), sk = $('stk');
-  if (hd) r.setProperty('--hdH', hd.offsetHeight + 'px');
-  if (sk) r.setProperty('--stkH', sk.offsetHeight + 'px');
+  const r = document.documentElement.style, hd = document.querySelector('header.top'), sk = $('stk'), wh = document.querySelector('.wkhead');
+  const h1 = hd ? hd.offsetHeight : 0, h2 = sk ? sk.offsetHeight : 0, h3 = wh ? wh.offsetHeight : 0;
+  r.setProperty('--hdH', h1 + 'px'); r.setProperty('--stkH', h2 + 'px'); r.setProperty('--gridTop', (h1 + h2 + h3) + 'px');
 }
+let stickRO = null;
 function pinHead() {
-  const g = $('gridScroll'), th = g ? g.querySelectorAll('thead th') : [];
-  if (!th.length) return;
-  let off = 0;
-  if (!S.ph && getComputedStyle($('stk')).position === 'sticky') {
-    const hb = document.querySelector('.wkhead'), base = hb ? hb.getBoundingClientRect().bottom : $('stk').getBoundingClientRect().bottom;
-    const gr = g.getBoundingClientRect(), hh = g.querySelector('thead').offsetHeight, fh = (g.querySelector('tfoot') || { offsetHeight: 0 }).offsetHeight;
-    off = Math.max(0, Math.min(base - gr.top, gr.height - hh - fh));
-  }
-  const v = off ? `translateY(${off}px)` : '';
-  th.forEach(x => { if (x.style.transform !== v) x.style.transform = v; });
-}
-{
-  let raf = 0; const go = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; pinHead(); }); };
-  window.addEventListener('scroll', go, { passive: true });
-  window.addEventListener('resize', () => { stickVars(); go(); });
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { stickVars(); go(); }); [document.querySelector('header.top'), $('stk')].forEach(x => x && ro.observe(x)); }
   stickVars();
+  if (!window.ResizeObserver) return;
+  if (!stickRO) stickRO = new ResizeObserver(stickVars);
+  stickRO.disconnect();
+  [document.querySelector('header.top'), $('stk'), document.querySelector('.wkhead')].forEach(x => x && stickRO.observe(x));
 }
+window.addEventListener('resize', stickVars);
+stickVars();
 
 // =============== 주간 스케줄 ===============
 const ordCls = o => !isNum(o) ? '' : o <= 9 ? 'o1' : o <= 19 ? 'o2' : o <= 29 ? 'o3' : 'o4';
