@@ -203,11 +203,14 @@ function fit(){const w=Math.min(1,(document.documentElement.clientWidth-28)/794)
 addEventListener('resize',fit);fit();
 document.querySelectorAll('.bar button').forEach(b=>b.addEventListener('click',()=>{
   const p=b.dataset.p,pg=[...document.querySelectorAll('.sheets .page')];
+  // 12/10 소장님: PDF로 저장할 때 파일 이름이 양식마다 다르게 (브라우저는 문서 제목을 파일 이름으로 씀)
+  document.title={p1:'여사우나 온도 체크리스트',p3:'남사우나 온도 체크리스트',p2:'남여 사우나 점검 체크리스트'}[p]||'사우나 체크리스트 3종';
   pg.forEach(x=>x.classList.toggle('pr-hide',!!p&&x.id!==p));const v=pg.filter(x=>!x.classList.contains('pr-hide'));
   pg.forEach(x=>x.classList.toggle('pr-last',x===v[v.length-1]));
   setTimeout(()=>window.print(),50);
 }));
-addEventListener('afterprint',()=>document.querySelectorAll('.sheets .page').forEach(x=>x.classList.remove('pr-hide')));
+const TITLE0=document.title;
+addEventListener('afterprint',()=>{document.querySelectorAll('.sheets .page').forEach(x=>x.classList.remove('pr-hide'));document.title=TITLE0;});
 </script>
 </body>
 </html>
