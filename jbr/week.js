@@ -224,26 +224,36 @@ async function loadActs() {
       const proc = tg.filter(r => M[r]).length;
       return { id: a.id, name: x.name || a.id, due: x.due || '', from: x.from || x.start || '', proc, target: tg.length, wk, M, rooms: tg, off: [...off] };
     }));
-    if (f === F) { ACTS = out; redraw(); loadBoards(f); }
+    if (f === F) { ACTS = out; BOARD = {}; redraw(); loadBoards(f); }   // 12/11 다시 읽으면 도면 그림도 새로 받음
   } catch (e) { if (f === F) { ACTS = { err: (e && (e.code || e.message)) || String(e) }; redraw(); } }
 }
 // 도면 장 = 정비 지원 앱 「🖨 도면 출력 → ▭ 슬라이드 16:9」 그림 그대로 (12/6 소장님). 같은 사이트라 숨은 창으로 열어 그림만 받음
-let BOARD = {};   // 활동 id → PNG 글자(data:) · 'err' · 'wait'
+let BOARD = {}, bGen = 0;   // 활동 id → PNG 글자(data:) · 'err' · 'wait'
 async function loadBoards(f) {
+  const g = ++bGen;   // 다시 읽어 새로 시작하면 앞 차례는 그만
   for (const a of ACTS || []) {
-    if (f !== F) return; if (BOARD[a.id] && BOARD[a.id] !== 'err') continue; BOARD[a.id] = 'wait';
-    BOARD[a.id] = await new Promise(res => {
+    if (f !== F || g !== bGen) return; if (BOARD[a.id] && BOARD[a.id] !== 'err') continue; BOARD[a.id] = 'wait';
+    const v = await new Promise(res => {
       const fr = document.createElement('iframe'); let n = 0;
       fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:1400px;height:800px;border:0;visibility:hidden';
-      fr.src = '../../dirty/print.html?id=' + encodeURIComponent(a.id) + '&r=169';
+      fr.src = '../../dirty/print.html?id=' + encodeURIComponent(a.id) + '&r=169&fresh=1';
       const done = v => { clearInterval(t); fr.remove(); res(v); };
       const t = setInterval(() => { n++;
-        try { const w = fr.contentWindow; if (w && w.__printed && w.cv) { const c = document.createElement('canvas'), k = 2400 / w.cv.width; c.width = 2400; c.height = Math.round(w.cv.height * k); c.getContext('2d').drawImage(w.cv, 0, 0, c.width, c.height); done(c.toDataURL('image/png')); return; } } catch (e) { done('err'); return; }
+        try { const w = fr.contentWindow; if (w && w.__printed && w.cv) { if (!sameNum(w.D, a, f)) { done('diff'); return; } const c = document.createElement('canvas'), k = 2400 / w.cv.width; c.width = 2400; c.height = Math.round(w.cv.height * k); c.getContext('2d').drawImage(w.cv, 0, 0, c.width, c.height); done(c.toDataURL('image/png')); return; } } catch (e) { done('err'); return; }
         if (n > 120) done('err'); }, 250);
       document.body.appendChild(fr);
     });
+    if (g !== bGen) return; BOARD[a.id] = v;
     if (f === F) redraw();
   }
+}
+// 12/11 소장님 「작성 창은 80% 인데 보고서 보기는 옛 값」: 도면 그림(정비 지원 앱 출력)이 그 컴퓨터에 남은 옛 기록(캐시)으로 그려졌었음
+//   → 그림 숫자(처리·대상)가 작성 창 진도와 다르면 그림 대신 작성 창 숫자로 그린 도면을 씀 (목요일 기준도 그대로)
+//   (그림 쪽 기록을 이 보고서 대상 방 · 목요일까지로 세어 작성 창 처리 수와 맞는지 봄)
+function sameNum(D, a, f) {
+  const M = D && D.marks; if (!M || !Array.isArray(D.rooms)) return false;
+  const t1 = Date.parse(f + 'T00:00:00+09:00'), both = a.rooms.filter(r => D.rooms.map(String).includes(String(r)));   // 두 앱 다 아는 방만
+  return both.filter(r => { const m = M[r]; return m && (m.s === '완료' || m.s === '이상') && !(Date.parse(m.at) >= t1); }).length === both.filter(r => a.M[r]).length;
 }
 const tsOf = v => Number(v && v.toMillis ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : v instanceof Date ? v.getTime() : v) || 0;
 
