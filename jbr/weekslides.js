@@ -179,7 +179,7 @@ export function deck(D) {
   photos('fac');
 
   // 핵심 요약 (gen2 addSummarySlide 그대로, 12/6 소장님 뒤쪽)
-  {
+  if (!(doc.sum || {}).off) {   // 12/10 소장님: 핵심 요약 장 넣기 · 빼기 (sum.off)
     tag('sum', '이번 주 핵심 요약');
     const sl = doc.sl, so = doc.so, ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null;
     const K = [[f1(W.avgN) + '실', '일 평균 정비 실적' + (ch == null ? '' : ' (전주 대비 ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%)')], [f2(W.per) + '실', '인당 평균 정비 수'], [n0(D.tot) + '명', '룸메이드 총원'],

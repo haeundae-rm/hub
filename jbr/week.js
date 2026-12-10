@@ -464,18 +464,23 @@ function prep() {
     '<button class="wb2 pgadd" data-w="phAdd" data-g="' + esc(G.id) + '">＋ 페이지 추가하기</button></section>' + (gi === GA.length - 1 ? '<button class="wb2 phgadd" data-w="phgAdd">＋ 사진 · 내용 페이지 칸 하나 더 만들기</button>' : ''); });
 
   // ⑥ 요약
-  h += '<section class="wk-card" id="wkSum"><h2><i>6</i>이번 주 핵심 요약 <small>보고서 뒤쪽 한 장 · 숫자 4개는 자동 · 1~5번을 다 쓴 뒤 「✨ 요약하기」 → 앱이 채운 글을 고치면 돼요</small></h2>' +
+  h += '<section class="wk-card' + ((doc.sum || {}).off ? ' off' : '') + '" id="wkSum"><h2><i>6</i>이번 주 핵심 요약 <label class="wk-inc"><input type="checkbox" data-w="sumInc"' + ((doc.sum || {}).off ? '' : ' checked') + '> 보고서에 넣기</label> <small>' + ((doc.sum || {}).off ? '지금은 보고서에서 빠져 있어요. 다시 넣으려면 체크 · ' : '') + '보고서 뒤쪽 한 장 · 숫자 4개는 자동 · 1~5번을 다 쓴 뒤 「✨ 요약하기」 → 앱이 채운 글을 고치면 돼요</small></h2>' +
     '<div class="row sm-do"><button class="wb2" data-w="sumAi"' + (SUMBUSY ? ' disabled' : '') + '>' + (SUMBUSY ? '요약하는 중… (10~30초)' : SUMASK ? '한 번 더 누르면 지금 글을 바꿔요' : '✨ 요약하기') + '</button>' +
     (SUMPREV ? '<button class="wb2 sec" data-w="sumUndo">⏪ 요약 전으로</button>' : '') + (SUMMSG ? '<span class="mu">' + esc(SUMMSG) + '</span>' : '') + '</div><div class="wk-sum">' +
     [['good', '핵심 성과', 'nv'], ['risk', '이슈 · 리스크', 'rd'], ['next', '차주 중점 사항', 'tl']].map(([k, nm, c]) => { const L = (doc.sum && doc.sum[k]) || [];
       return '<div><div class="wk-colh ' + c + '">' + nm + '</div>' + [0, 1, 2].map(i => '<div class="sm-it"><b>' + (i + 1) + '</b><div><input class="wk-in" data-f="sum.' + k + '.' + i + '.t" value="' + esc((L[i] || {}).t) + '" placeholder="굵은 제목"><input class="wk-in sm" data-f="sum.' + k + '.' + i + '.s" value="' + esc((L[i] || {}).s) + '" placeholder="한 줄 설명 (수치)"></div></div>').join('') + '</div>'; }).join('') + '</div>' +
     '<p class="wk-note">후보: ' + cands().map((c, i) => '<button class="chip" data-w="cand" data-c="' + i + '">' + esc(c.t) + '</button>').join('') + '</p></section>';
   // ⑦ 글 점검 (12/6 소장님 선택: 앱 점검 + Claude 검수 복사)
-  h += '<section class="wk-card" id="wkChk"><h2><i>7</i>글 점검 <small>다 쓴 뒤 한 번 · 맞춤법 · 기호 · 주차 글자 · 빠진 칸을 찾아요. 문맥까지 다듬으려면 아래 「Claude 검수」</small></h2>' +
+  h += '<section class="wk-card" id="wkChk"><h2><i>7</i>글 점검 <small>다 쓴 뒤 한 번 · 맞춤법 · 기호 · 주차 글자 · 빠진 칸을 찾아요. 문맥까지 고치려면 아래 「✨ 문장 다듬기」</small></h2>' +
     '<div class="row"><button class="wb2" data-w="chk">글 점검하기</button>' + (CHK && CHK.some(x => x.fix != null) ? '<button class="wb2" data-w="chkAll">고칠 수 있는 것 모두 고치기 (' + CHK.filter(x => x.fix != null).length + ')</button>' : '') + '</div>' +
     (CHK ? (CHK.length ? '<ul class="wk-chk">' + CHK.map((x, i) => '<li class="' + (x.fix != null ? 'fx' : 'ck') + '"><b>' + esc(x.where) + '</b><span>' + esc(x.why) + '</span>' +
       (x.fix != null ? '<div class="df"><del>' + esc(x.text) + '</del><ins>' + esc(x.fix) + '</ins></div><button class="wb2 sec" data-w="chkOne" data-i="' + i + '">고치기</button>' : x.text ? '<div class="df"><q>' + esc(x.text) + '</q></div>' : '') + '</li>').join('') + '</ul>'
       : '<p class="wk-note ok">고칠 곳을 못 찾았어요 ✓</p>') : '') +
+    '<div class="wk-pol"><b>✨ 문장 다듬기</b> <small class="mu">앱 AI 가 문맥, 어색한 말, 띄어쓰기를 보고서체로 고쳐요. 숫자, 날짜, 호실, 이름은 그대로. 바뀔 줄을 보고 체크한 것만 반영</small>' +
+    '<div class="row"><button class="wb2" data-w="polGo"' + (POLBUSY ? ' disabled' : '') + '>' + (POLBUSY ? '다듬는 중… (20~60초)' : '✨ 문장 다듬기') + '</button>' +
+    (POL && POL.length ? '<button class="wb2" data-w="polApply">체크한 ' + POL.filter((x, i) => POLON[i]).length + '곳 반영</button><button class="wb2 sec" data-w="polAll">' + (POL.every((x, i) => POLON[i]) ? '모두 빼기' : '모두 체크') + '</button>' : '') +
+    (POLPREV ? '<button class="wb2 sec" data-w="polUndo">⏪ 다듬기 전으로</button>' : '') + (POLMSG ? '<span class="mu">' + esc(POLMSG) + '</span>' : '') + '</div>' +
+    (POL && POL.length ? '<ul class="wk-chk">' + POL.map((x, i) => '<li class="fx"><label class="pk"><input type="checkbox" data-w="polOn" data-i="' + i + '"' + (POLON[i] ? ' checked' : '') + '> <b>' + esc(x.where) + '</b></label>' + (x.why ? '<span>' + esc(x.why) + '</span>' : '') + '<div class="df"><del>' + esc(x.from) + '</del><ins>' + esc(x.to) + '</ins></div></li>').join('') + '</ul>' : '') + '</div>' +
     '<div class="wk-cl"><b>Claude 검수</b> <small class="mu">① 「검수용 글 복사」 → ② Claude 대화(이 프로젝트)에 붙여 넣기 → ③ Claude 가 준 답을 아래 칸에 붙여 넣고 「바뀔 곳 보기」 → 「반영」</small>' +
     '<div class="row"><button class="wb2" data-w="clCopy">검수용 글 복사</button>' + (CLMSG ? '<span class="mu">' + esc(CLMSG) + '</span>' : '') + '</div>' +
     '<textarea class="wk-in" data-w="clBack" id="wkClBack" rows="3" placeholder="Claude 답을 여기에 붙여 넣으세요 (#c.hk.0.t 처럼 #표시가 붙은 줄만 바뀌어요)"></textarea>' +
@@ -485,6 +490,14 @@ function prep() {
   return h + '</div>';
 }
 let CHK = null, BACK = null, CLMSG = '', CLV = '';
+let POL = null, POLON = {}, POLBUSY = false, POLMSG = '', POLPREV = null;   // ✨ 문장 다듬기 (12/10)
+async function polRun() {
+  POLBUSY = true; POLMSG = ''; POL = null; redraw();
+  try { if (!SM || !SM.ask) throw new Error('AI 도구를 불러오는 중'); const j = await SM.ask(S, CK.polishPrompt(doc, mdw(F) + ' 보고 · ' + wkLabel(addD(F, -7)))); POL = CK.polishParse(doc, j); POLON = {}; POL.forEach((x, i) => { POLON[i] = true; }); POLMSG = POL.length ? '' : '고칠 곳이 없대요 ✓'; }
+  catch (e) { console.warn(e); POL = null; POLMSG = 'AI 가 답을 못 했어요 (' + ((e && e.message) || e) + ') — 잠시 뒤 다시 눌러 주세요'; }
+  POLBUSY = false; redraw();
+}
+
 // ✨ 요약하기: 이번 주 자료 → AI 요약 → 핵심 요약 칸. 이미 적힌 글이 있으면 한 번 더 눌러야 바꿈 · 「요약 전으로」 되돌리기
 let SUMBUSY = 0, SUMASK = 0, SUMPREV = null, SUMMSG = '';
 function sumFacts() {
@@ -763,12 +776,14 @@ function onChange(e) {
   else if (w === 'phFile' && t.files.length) addPhotos(+t.dataset.i, [...t.files]);
   else if (w === 'phTag') { doc.photos[+t.dataset.i].items[+t.dataset.j].tag = t.value; touch(); }
   else if (w === 'phPart') { doc.photos[+t.dataset.i].kick = t.value; touch(); }
+  else if (w === 'sumInc') { doc.sum = Object.assign({}, doc.sum || {}); if (t.checked) delete doc.sum.off; else doc.sum.off = true; touch(); redraw(); }
+  else if (w === 'polOn') { POLON[+t.dataset.i] = t.checked; redraw(); }
   else if (w === 'actOn' || w === 'board') { const key = w === 'actOn' ? 'actOff' : 'boardOff', s = new Set(doc[key] || []); t.checked ? s.delete(t.dataset.a) : s.add(t.dataset.a); doc[key] = [...s]; touch(); redraw(); }
 }
 function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.w, k = b.dataset.k, i = +b.dataset.i, wh = b.dataset.wh;
-  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; SUMPREV = null; SUMMSG = ''; SUMASK = 0; redraw(); return; }
+  if (a === 'prev' || a === 'next' || a === 'now') { if (dirty) save(); F = a === 'now' ? nextFri(TODAY) : addD(F, a === 'prev' ? -7 : 7); if (F > nextFri(TODAY)) F = nextFri(TODAY); msg = ''; pickList = null; CHK = null; BACK = null; CLMSG = ''; POL = null; POLPREV = null; POLMSG = ''; SUMPREV = null; SUMMSG = ''; SUMASK = 0; redraw(); return; }
   if (a === 'tab') { tab = b.dataset.t; redraw(); if (tab === 'view') actsFresh(); return; }
   if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
@@ -812,6 +827,11 @@ function onClick(e) {
   if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redraw(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
   if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
   if (a === 'sumAi') { if (!SUMBUSY) sumRun(); return; }
+  if (a === 'polGo') { if (!POLBUSY) polRun(); return; }
+  if (a === 'polAll') { const all = (POL || []).every((x, k) => POLON[k]); (POL || []).forEach((x, k) => { POLON[k] = !all; }); redraw(); return; }
+  if (a === 'polApply') { const prev = []; let n2 = 0; (POL || []).forEach((x, k) => { if (!POLON[k]) return; const cur = CK.lines(doc).find(y => y.key === x.key); if (!cur || cur.text !== x.from) return; if (CK.put(doc, x.key, x.to)) { prev.push({ key: x.key, from: x.from, to: x.to }); n2++; } });
+    POL = null; POLPREV = prev.length ? prev : POLPREV; POLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
+  if (a === 'polUndo') { let n2 = 0; (POLPREV || []).forEach(x => { const cur = CK.lines(doc).find(y => y.key === x.key); if (cur && cur.text === x.to && CK.put(doc, x.key, x.from)) n2++; }); POLPREV = null; POLMSG = n2 + '곳을 다듬기 전으로 돌렸어요'; if (n2) touch(); redraw(); return; }
   if (a === 'sumUndo') { if (SUMPREV) { doc.sum = Object.assign({}, doc.sum || {}, { good: SUMPREV.good || [], risk: SUMPREV.risk || [], next: SUMPREV.next || [] }); SUMPREV = null; SUMMSG = '요약 전으로 되돌렸어요'; touch(); redraw(); } return; }
   if (a === 'cand') { const c = cands()[+b.dataset.c]; if (!c) return; doc.sum = doc.sum || {}; const L = doc.sum[c.k] = (doc.sum[c.k] || []).slice(0, 3); const j = [0, 1, 2].find(q => !L[q] || !(L[q].t || L[q].s)); if (j == null) { msg = '그 칸은 이미 3개가 찼어요 — 하나를 지우고 눌러 주세요'; redraw(); return; } L[j] = { t: c.t, s: c.s }; msg = ''; touch(); redraw(); }
 }
@@ -889,7 +909,7 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .wk-ph .th.add{height:140px;border:2px dashed #C9D2DE;border-radius:10px;align-items:center;justify-content:center;color:#1D3A6E;font-weight:700;cursor:pointer}
 .wk-chk{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}.wk-chk li{border:1px solid #E0E5EC;border-left:4px solid #8A5A00;border-radius:8px;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff}
 .wk-chk li.fx{border-left-color:#2F6FD0}.wk-chk li b{font-size:12.5px;color:#4B5563;font-weight:700}.wk-chk li span{grid-column:1;font-size:13.5px}.wk-chk li .df{grid-column:1;font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 10px}.wk-chk li button{grid-column:2;grid-row:1/span 3}
-.wk-chk del{color:#B23A48;text-decoration:line-through}.wk-chk ins{color:#1E8E3E;text-decoration:none;font-weight:700}.wk-chk q{color:#4B5563}.wk-card .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-cl{margin-top:14px;padding-top:12px;border-top:1px dashed #D5DCE5;display:flex;flex-direction:column;gap:8px}.wk-note.ok{color:#1E8E3E;font-weight:700}
+.wk-chk del{color:#B23A48;text-decoration:line-through}.wk-chk ins{color:#1E8E3E;text-decoration:none;font-weight:700}.wk-chk q{color:#4B5563}.wk-card .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-inc{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#1B2A40;margin:0 6px;cursor:pointer;padding:3px 10px;border:1px solid #D5DCE5;border-radius:999px;background:#F6F8FB}#wkSum.off>*:not(h2){opacity:.45}.wk-cl,.wk-pol{margin-top:14px;padding-top:12px;border-top:1px dashed #D5DCE5;display:flex;flex-direction:column;gap:8px}.wk-pol .pk{display:flex;align-items:center;gap:6px;cursor:pointer}.wk-note.ok{color:#1E8E3E;font-weight:700}
 .sm-do{margin:4px 0 10px}.sm-do .wb2{font-size:14px;padding:9px 16px}
 .wk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sm-it{display:flex;gap:8px;padding:8px;border:1px solid #E0E5EC;border-top:0}.sm-it>b{width:20px;height:20px;border-radius:50%;background:#10233F;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:6px}.sm-it>div{flex:1;display:flex;flex-direction:column;gap:4px}
 @media (max-width:1150px){.wk-act{grid-template-columns:1fr 60px}.wk-act .mu{grid-column:1/-1}}

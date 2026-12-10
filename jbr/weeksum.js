@@ -82,3 +82,10 @@ export async function summarize(S, facts) {
   const raw = window.__fakeWeekAI ? JSON.stringify(await window.__fakeWeekAI(p)) : await Promise.race([callAI(cfg, p), new Promise((_, no) => setTimeout(() => no(new Error('시간 초과')), 45000))]);
   return clean(JSON.parse(String(raw).replace(/^```(json)?|```$/g, '').trim()));
 }
+
+// ✨ 문장 다듬기 (weekcheck.polishPrompt) — 같은 AI 설정 · 같은 모델. 시험: window.__fakeWeekPolish = async (prompt) => ({ fix: [{ k, t, why }] })
+export async function ask(S, p) {
+  let cfg = {}; try { cfg = (S && (await S.get('meta/insp_ai'))) || {}; } catch (e) {}
+  const raw = window.__fakeWeekPolish ? JSON.stringify(await window.__fakeWeekPolish(p)) : await Promise.race([callAI(cfg, p), new Promise((_, no) => setTimeout(() => no(new Error('시간 초과')), 60000))]);
+  return JSON.parse(String(raw).replace(/^```(json)?|```$/g, '').trim());
+}

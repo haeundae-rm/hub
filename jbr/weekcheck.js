@@ -83,7 +83,7 @@ export function check(doc, o) {   // o = { wkCur: '12월 1주차', wkNext: '12�
     ((doc.next || {})[k] || []).forEach((x, i) => { if (!x.t && !(x.sub || []).length) out.push({ key: 'n.' + k + '.' + i + '.t', where: PART_NM[k] + ' 차주 ' + (i + 1) + '번', kind: '확인', text: '', why: '빈 항목이에요 — 지우거나 내용을 적어 주세요' }); });
     if (!((doc.next || {})[k] || []).length) out.push({ key: '', where: PART_NM[k] + ' 차주', kind: '확인', text: '', why: '차주 할 일이 비어 있어요' });
   });
-  ['good', 'risk', 'next'].forEach(k => { const n = (((doc.sum || {})[k]) || []).filter(x => x && x.t).length; if (n < 3) out.push({ key: '', where: '핵심 요약 · ' + { good: '핵심 성과', risk: '이슈 · 리스크', next: '차주 중점' }[k], kind: '확인', text: '', why: '3개 중 ' + n + '개만 적혀 있어요' }); });
+  if (!(doc.sum || {}).off) ['good', 'risk', 'next'].forEach(k => { const n = (((doc.sum || {})[k]) || []).filter(x => x && x.t).length; if (n < 3) out.push({ key: '', where: '핵심 요약 · ' + { good: '핵심 성과', risk: '이슈 · 리스크', next: '차주 중점' }[k], kind: '확인', text: '', why: '3개 중 ' + n + '개만 적혀 있어요' }); });
   return out;
 }
 export function fixAll(doc, list) { let n = 0; list.forEach(x => { if (x.fix != null && get(doc, x.key) === x.text && put(doc, x.key, x.fix)) n++; }); return n; }
@@ -103,5 +103,31 @@ export function parseBack(doc, txt) {
   const L = lines(doc), by = Object.fromEntries(L.map(x => [x.key, x])), out = [];
   String(txt || '').split('\n').forEach(s => { const m = s.trim().replace(/^[-*•]\s*/, '').replace(/^`|`$/g, '').match(/^\[?#([a-z][\w.]*)\]?\s*[:：]?\s+(.+)$/); if (!m) return;
     const x = by[m[1]], to = m[2].trim(); if (!x || !to || to === x.text) return; out.push({ key: m[1], where: x.where, from: x.text, to }); });
+  return out;
+}
+
+// ③ ✨ 문장 다듬기 (12/10 소장님 「수정까지 해 줘」): 앱 AI(Gemini)가 문맥 · 어색한 말 · 띄어쓰기를 고친 줄만 돌려줌 → 줄마다 전/후 보고 체크한 것만 반영
+//   지킬 것: 숫자 · 날짜 · 층 · 호실 · 이름 그대로(숫자가 달라지면 그 줄은 버림), 내용 지어내지 않기, 「·」 대신 「,」(또는 「및」) — 소장님 문서 규칙
+export function polishPrompt(doc, title) {
+  const L = lines(doc);
+  return '호텔 객실관리 「' + title + '」 주간회의 보고서 글을 다듬어 주세요. 읽는 사람은 총지배인입니다.\n' +
+    '규칙:\n' +
+    '- 맞춤법, 띄어쓰기, 어색한 말, 앞뒤 문맥, 같은 뜻 다른 말(용어) 통일을 고치기\n' +
+    '- 보고서체: 목록 줄(#c. #n. 으로 시작)은 짧은 개조식 명사형(「~ 점검」「~ 제거」「~ 완료」), 설명 · 메모 줄은 「~함」「~임」 체. 「~했습니다」「~해요」 같은 말투는 쓰지 않기\n' +
+    '- 가운뎃점 「·」은 쓰지 말고 「,」 또는 「및」으로 바꾸기\n' +
+    '- 숫자, 날짜, 층, 호실, 사람 이름, 장소 이름, 제품 이름은 그대로. 내용을 새로 지어내거나 빼지 않기\n' +
+    '- 줄 끝 마침표 없이. 고칠 필요 없는 줄은 답에 넣지 않기\n' +
+    'JSON 하나만 답하세요: {"fix":[{"k":"#표시(# 빼고)","t":"고친 글","why":"무엇을 왜 (15자 안쪽)"}]}\n\n' +
+    L.map(x => '#' + x.key + ' ' + x.text.replace(/\n/g, ' ')).join('\n');
+}
+const nums = t => (String(t).match(/\d+/g) || []).join(',');
+// AI 답 → 바뀔 줄 [{ key, where, from, to, why }] (숫자가 달라진 줄 · 없는 자리 · 같은 글은 뺌)
+export function polishParse(doc, j) {
+  const by = Object.fromEntries(lines(doc).map(x => [x.key, x])), out = [], seen = {};
+  ((j && Array.isArray(j.fix)) ? j.fix : []).forEach(f => {
+    const k = String((f && f.k) || '').replace(/^#/, '').trim(), x = by[k], to = String((f && f.t) || '').replace(/\s+/g, ' ').trim();
+    if (!x || !to || seen[k] || to === x.text.trim() || nums(to) !== nums(x.text)) return;
+    seen[k] = 1; out.push({ key: k, where: x.where, from: x.text, to, why: String((f && f.why) || '').slice(0, 40) });
+  });
   return out;
 }
