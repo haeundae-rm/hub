@@ -235,6 +235,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 @media (min-width:761px) and (min-height:560px){
  body:not(.ph) .stk{position:sticky;top:var(--hdH,62px);z-index:25;background:#fff;display:flow-root;margin:-14px 0 0;padding-top:14px}
  body:not(.ph) .wkhead{position:sticky;top:calc(var(--hdH,62px) + var(--stkH,120px));z-index:24;background:#fff;display:flow-root;padding-bottom:2px;box-shadow:0 6px 8px -8px rgba(16,35,63,.35)}
+ body:not(.ph) #gridScroll thead th{top:0}   /* 12/10-3 넓은 화면용 예전 설정(top:64px)이 머리줄을 띄워 놓던 것 없앰 */
  body:not(.ph) #gridScroll{max-height:max(320px,calc(100dvh - var(--gridTop,300px) - 10px));overflow:auto}   /* 12/10-2 근무표는 남은 화면 높이만큼 상자 안에서 스크롤 → 머리줄 · 출근인원 줄이 상자 위아래에 딱 붙음 */
 }
 </style>
@@ -264,6 +265,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="core.js?v=2026.12.07-3"></script>
-<script type="module" src="app.js?v=2026.12.10-2"></script>
+<script type="module" src="app.js?v=2026.12.10-3"></script>
 </body>
 </html>
