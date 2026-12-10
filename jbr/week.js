@@ -390,8 +390,8 @@ function redraw() {
     '<div id="wkPrint" class="wk-print"></div>' + (present != null ? presentHtml() : '');
   const sc2 = document.getElementById('wkBody'); if (sc2) sc2.scrollTop = y;
   if (keep) { const x = el.querySelector('[data-f="' + keep.f + '"]'); if (x) { x.focus(); try { x.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
-  if (tab === 'view') ordBars(); else ordFlash = '';
-  fitDeck(); tagSave();
+  fitDeck(); if (tab === 'view') ordBars(); else ordFlash = '';   // 맞추기(계속 장 나눔) 뒤에 순서 줄
+  tagSave();
 }
 function bar() {
   const isNext = F === nextFri(TODAY);
@@ -595,7 +595,7 @@ function moveSlide(k, d) {
 let ordFlash = '';
 // 보고서 보기: 장마다 위에 「n / N · 이름 · ▲▼」 줄
 function ordBars() {
-  const d = document.querySelector('#wk .wk-deck'); if (!d) return; const L = d.querySelectorAll(':scope > .sl');
+  const d = document.querySelector('#wk .wk-deck'); if (!d) return; const L = d.querySelectorAll(':scope > .sl:not(.cont)');   // 「계속」 장은 앞 장과 같이 움직임
   L.forEach((sl, i) => { const b = document.createElement('div'); b.draggable = true; b.className = 'wk-obar dgh' + (sl.dataset.k === ordFlash ? ' fl' : ''); b.dataset.dgk = 'ord'; b.dataset.di = sl.dataset.k; b.innerHTML = '<i class="grip" draggable="true" title="끌어서 옮기기">⠿</i><b>' + (i + 1) + ' / ' + L.length + '</b><span>' + esc(sl.dataset.lab || '') + '</span>' + ordBtns(sl.dataset.k, i, L.length); sl.before(b); });
   const f = ordFlash && d.querySelector('.wk-obar.fl'); if (f) f.scrollIntoView({ block: 'center' }); ordFlash = '';
 }
@@ -727,9 +727,10 @@ function fitDeck() {
   const d = document.querySelector('#wk .wk-deck'); if (!d) return;
   const k = Math.min(1, (d.clientWidth - 24) / 1280); d.style.setProperty('--k', k); if (SL && !d.dataset.fit) { d.dataset.fit = 1; try { SL.fit(d); } catch (e) { console.warn(e); } }
 }
+let PRES_N = 0;   // 발표 장 수 (맞춘 뒤 — 「계속」 장 포함)
 function presentHtml() {
   const all = document.createElement('div'); all.innerHTML = fitted();
-  const L = all.querySelectorAll('.sl'); if (present >= L.length) present = L.length - 1; if (present < 0) present = 0;
+  const L = all.querySelectorAll('.sl'); PRES_N = L.length; if (present >= L.length) present = L.length - 1; if (present < 0) present = 0;
   const k = Math.min(innerWidth / 1280, innerHeight / 720);
   return '<div class="wk-show" data-w="showNext"><div class="stage" style="transform:translate(-50%,-50%) scale(' + k + ')">' + L[present].outerHTML + '</div><div class="hint">← → 넘기기 · Esc 닫기 · ' + (present + 1) + ' / ' + L.length + '</div></div>';
 }
@@ -765,7 +766,7 @@ function onClick(e) {
   if (a === 'tab') { tab = b.dataset.t; redraw(); return; }
   if (a === 'pdf') { if (dirty) save(); const r = document.getElementById('wkPrint'); if (r) r.innerHTML = fitted(); setTimeout(() => window.print(), 50); return; }
   if (a === 'show') { present = 0; redraw(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch (x) {} return; }
-  if (a === 'showNext') { present++; const n = document.createElement('div'); n.innerHTML = slidesHtml(); if (present >= n.querySelectorAll('.sl').length) closeShow(); else redraw(); return; }
+  if (a === 'showNext') { present++; if (present >= PRES_N) closeShow(); else redraw(); return; }
   if (!doc) return;
   if (a === 'ovClear') { delete doc.ov; touch(); redraw(); return; }
   if (a === 'part') { part = b.dataset.p; pickOpen = ''; redraw(); return; }
@@ -812,7 +813,7 @@ function closeShow() { present = null; try { document.fullscreenElement && docum
 function onKey(e) {
   if (present == null) return;
   if (e.key === 'Escape') { e.preventDefault(); closeShow(); }
-  else if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); const n = document.createElement('div'); n.innerHTML = slidesHtml(); present = Math.min(present + 1, n.querySelectorAll('.sl').length - 1); redraw(); }
+  else if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); present = Math.min(present + 1, Math.max(0, PRES_N - 1)); redraw(); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); present = Math.max(0, present - 1); redraw(); }
 }
 window.addEventListener('resize', () => { fitDeck(); if (present != null) redraw(); });
@@ -913,7 +914,7 @@ table.slg tfoot td{background:#14233f;color:#fff;font-weight:700;height:16px}
   @page{size:1280px 720px;margin:0}
   html,body{background:#fff!important;overflow:visible!important}
   body.wk-on>*:not(#wk){display:none!important}
-  body.wk-on{margin:0!important;padding:0!important}body.wk-on>#wk{position:static!important;display:block!important;background:#fff}#wk>*:not(.wk-print){display:none!important}   /* 정비보고서 인쇄 규칙(body>*:not(#pv) 숨김)보다 앞서게 */
+  body.wk-on{margin:0!important;padding:0!important}body.wk-on>#wk{position:static!important;display:block!important;background:#fff}#wk>*:not(.wk-print):not(.wk-off){display:none!important}   /* 정비보고서 인쇄 규칙(body>*:not(#pv) 숨김)보다 앞서게 */
   .wk-print{display:block!important}.wk-print .sl:last-child{page-break-after:auto!important;break-after:auto!important}.wk-print .sl{box-shadow:none;contain:strict;break-inside:avoid;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 `;

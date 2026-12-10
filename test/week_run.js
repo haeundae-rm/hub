@@ -153,6 +153,14 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   ok(bimg.length === 1 && bimg[0][0] === 2400 && Math.abs(bimg[0][0] / bimg[0][1] - 16 / 9) < 0.02, '도면 장 = 정비 지원 앱 출력 16:9 그림 그대로 ' + JSON.stringify(bimg));
   { const z = await p.$$eval('#wk .wk-deck .zf .zin', L => L.map(x => x.style.zoom)), fm = await p.$$eval('#wk .wk-deck table.cmp', L => L.map(x => x.style.getPropertyValue('--fm')));
     ok(z.length && z.every(v => +v > 0) && fm.length && fm.every(Boolean), '보고서 맞추기(fit) 돌아감 — Shift Log 확대 ' + z.join(',') + ' · 업무 표 글자 ' + fm.join(',')); }
+  { // 12/10 업무가 많아 한 장에 안 들어가면 → 아래 줄이 잘리지 않고 「(계속)」 장으로 넘어감
+    const r = await p.evaluate(async () => { const SL = await import(new URL('weekslides.js', ([...document.scripts].find(x => /jbr\/[^/]*\.js/.test(x.src)) || {}).src || location.href).href).catch(e => null);
+      const src = document.querySelector('#wk .wk-deck .cmpw').closest('.sl'), d = document.createElement('div'); d.className = 'wk-off'; document.getElementById('wk').appendChild(d);
+      const sl = src.cloneNode(true); d.appendChild(sl); const tb = sl.querySelector('table.cmp tbody') || sl.querySelector('table.cmp'), R = [...tb.querySelectorAll('tr:not(.hd)')];
+      for (let k = 0; k < 6; k++) R.forEach(x => tb.appendChild(x.cloneNode(true))); const L = tb.querySelectorAll('tr:not(.hd)'); L[L.length - 1].querySelector('td:last-child').insertAdjacentHTML('beforeend', '<div class="m">끝줄표시</div>');
+      return { n0: 1, fitOk: !!(SL && SL.fit) && (SL.fit(d), true), n: d.querySelectorAll('.sl').length, cont: d.querySelectorAll('.sl.cont').length,
+        allFit: [...d.querySelectorAll('.cmpw')].every(w => w.querySelector('table').offsetHeight <= w.clientHeight), last: d.textContent.includes('끝줄표시'), d: d.remove() }; });
+    ok(r.fitOk && r.cont >= 1 && r.allFit && r.last, '업무 많으면 「계속」 장으로 넘김 — ' + r.n + '장, 잘린 줄 없음 '); }
   const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
   const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
   ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);
