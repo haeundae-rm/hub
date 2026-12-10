@@ -96,24 +96,25 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .top,.bar,.hint,.sheets .lbl-p{display:none!important}
   .sheets{padding:0;gap:0;display:block}
   .sheets .page{box-shadow:none;zoom:1!important}
-  body.only1 #p2,body.only2 #p1{display:none!important}
-  body.only1 #p1{page-break-after:auto!important}
+  .sheets .page.pr-hide{display:none!important}
+  .sheets .page.pr-last{page-break-after:auto!important}
 }
 </style>
 </head>
 <body>
 <header class="top">
   <a class="back" href="../#cs" aria-label="허브로">‹</a>
-  <h1>사우나 일일 체크리스트<small>빈 양식 · A4 세로 출력</small></h1>
+  <h1>사우나 일일 체크리스트<small>빈 양식 3종 · A4 세로 출력</small></h1>
 </header>
 <div class="bar">
-  <button data-p="1">🖨 여 사우나 일일 체크리스트</button>
-  <button data-p="2">🖨 사우나(남,여) 일일 체크리스트</button>
-  <button data-p="0" class="all">🖨 두 장 모두 출력</button>
+  <button data-p="p1">🖨 여 사우나 온도 체크리스트</button>
+  <button data-p="p3">🖨 남 사우나 온도 체크리스트</button>
+  <button data-p="p2">🖨 사우나(남,여) 점검 체크리스트</button>
+  <button data-p="" class="all">🖨 세 장 모두 출력</button>
 </div>
 <p class="hint">단추를 누르면 인쇄 창이 떠요. 용지는 A4 · 세로, 여백은 「없음」 또는 「기본」으로 두시면 돼요.</p>
 <div class="sheets">
-<div class="lbl-p">1쪽 · 여 사우나</div>
+<div class="lbl-p">1쪽 · 여 사우나 온도</div>
 <!-- ───────── 1쪽: 여 사우나 일일 체크리스트 ───────── -->
 <section class="page" id="p1">
   <div class="head">
@@ -147,7 +148,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   <div class="foot"><span>해운대 객실과 · 사우나</span><span>여 사우나 일일 체크리스트</span></div>
 </section>
 
-<div class="lbl-p">2쪽 · 사우나(남,여)</div>
+<div class="lbl-p">3쪽 · 사우나(남,여) 점검</div>
 <!-- ───────── 2쪽: 사우나(남,여) 일일 체크리스트 ───────── -->
 <section class="page" id="p2">
   <div class="head">
@@ -173,6 +174,11 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 const tb=document.getElementById('tbody');let h='';
 for(let t=5;t<=20;t++){h+=`<tr><td class="t">${String(t).padStart(2,'0')}:00</td>`+'<td class="c">℃</td>'.repeat(4)+'<td></td></tr>';}
 tb.innerHTML=h;
+// 12/10 소장님: 남 사우나 온도 체크리스트 = 여 사우나 양식 그대로, 제목만 남탕
+{const w=document.getElementById('p1'),m=w.cloneNode(true);m.id='p3';
+ m.querySelector('h1').textContent='남 사우나 일일 체크리스트';m.querySelector('.en').textContent="Men's Sauna · Daily Checklist";
+ m.querySelector('.foot span:last-child').textContent='남 사우나 일일 체크리스트';
+ const lb=document.createElement('div');lb.className='lbl-p';lb.textContent='2쪽 · 남 사우나 온도';w.after(lb,m);}
 // 점검 문항 (원본 그대로)
 const CK=[
  ['출입구',['입구 카페트 청결 상태는 양호한가?','신발장 개폐 및 잠금장치는 잘되는가?']],
@@ -196,10 +202,12 @@ document.getElementById('cbody').innerHTML=o;
 function fit(){const w=Math.min(1,(document.documentElement.clientWidth-28)/794);document.querySelectorAll('.sheets .page').forEach(p=>p.style.zoom=w);}
 addEventListener('resize',fit);fit();
 document.querySelectorAll('.bar button').forEach(b=>b.addEventListener('click',()=>{
-  document.body.classList.remove('only1','only2');const p=b.dataset.p;if(p!=='0')document.body.classList.add('only'+p);
+  const p=b.dataset.p,pg=[...document.querySelectorAll('.sheets .page')];
+  pg.forEach(x=>x.classList.toggle('pr-hide',!!p&&x.id!==p));const v=pg.filter(x=>!x.classList.contains('pr-hide'));
+  pg.forEach(x=>x.classList.toggle('pr-last',x===v[v.length-1]));
   setTimeout(()=>window.print(),50);
 }));
-addEventListener('afterprint',()=>document.body.classList.remove('only1','only2'));
+addEventListener('afterprint',()=>document.querySelectorAll('.sheets .page').forEach(x=>x.classList.remove('pr-hide')));
 </script>
 </body>
 </html>
