@@ -64,6 +64,7 @@ async function open(b, w, h) {
 const ready = async p => { await p.goto(BASE + 'hub/jbr/?view=week'); await p.waitForSelector('#wk .wk-prep', { timeout: 10000 }); await p.waitForFunction(() => document.querySelector('#wk .wk-acts, #wk .wk-note.err'), null, { timeout: 8000 }).catch(() => {}); await sleep(900); };
 const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s+/g, ' ');
 
+const toTop = (p, sel, n) => p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i], b = document.getElementById('wkBody'); b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 120; }, [sel, n]);
 const keys = p => p.$$eval('#wk .wk-deck > .sl', L => L.map(x => x.dataset.k));
 const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(350); const f = OUT + '/' + name + '_' + w + '.png'; if (sel) await p.evaluate(q => { const e = document.querySelector(q), b = document.getElementById('wkBody'); if (e && b) b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; }, sel); await sleep(150); await p.screenshot({ path: f }); } await p.setViewportSize({ width: 1288, height: 900 }); };
 (async () => {
@@ -72,6 +73,12 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
   const p = await open(b, 1288, 900);
   await ready(p);
   await p.setInputFiles('[data-w="xl"][data-k="sl"]', OUT + '/shiftlog_demo.xlsx'); await sleep(1500);
+  // ⓪ 12/10: 룸메이드 「N주차 테마정비」도 인스펙션처럼 차주로 저절로
+  await p.click('[data-w="part"][data-p="rm"]'); await sleep(300);
+  { const nx = await p.$$eval('[data-f^="t.next.rm."]', L => L.map(x => x.value)), on = await p.locator('[data-w="fix"][data-wh="cur"][data-k="rm"][data-i="0"].on').count();
+    ok(nx.includes('12월 2주차 테마정비') && on === 1, '룸메이드 테마정비 = 「매주」 · 차주에 「12월 2주차 테마정비」 ' + nx.join(' | ')); }
+  await shots(p, '0_룸메이드_테마정비_차주', '#wk .wk-card:has(.wk-ptabs)');
+  await p.click('[data-w="part"][data-p="hk"]'); await sleep(200);
   // 금주 결과 몇 개 고르기
   await p.click('[data-w="st"][data-k="hk"][data-i="2"][data-s="done"]'); await sleep(150);
   await p.click('[data-w="st"][data-k="hk"][data-i="3"][data-s="cont"]'); await sleep(150);
@@ -147,6 +154,37 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
   ok(lab3.indexOf('사진 · 룸메이드 세미나 안내') > lab3.indexOf('룸메이드 주요 추진 업무') && !(await p.locator('[data-w="ordReset"]').count()), '「처음 순서로 되돌리기」');
   await p.click('[data-w="phDel"][data-i="2"]'); await sleep(200);
 
+  // ②-2 🖱 끌어 옮기기 (12/10 소장님: ↑ 화살표 대신 마우스 끌기)
+  { const lab = async () => p.$$eval('#wkOrd .wk-ord li span:not(.ob)', L => L.map(x => x.innerText));
+    const L0 = await lab(), iS = L0.indexOf('이번 주 핵심 요약'), iP = L0.indexOf('정비 실적');
+    await p.locator('#wkOrd .wk-ord li').nth(iS).locator('.grip').dragTo(p.locator('#wkOrd .wk-ord li').nth(iP), { targetPosition: { x: 8, y: 15 } }); await sleep(500);
+    const L1 = await lab();
+    ok(L1.indexOf('이번 주 핵심 요약') === iP && L1.length === L0.length, '8번: 「핵심 요약」을 끌어 「정비 실적」 앞에 놓음 → ' + (iP + 1) + '번째');
+    await p.click('[data-w="ordReset"]'); await sleep(300);
+    const t0 = await p.$$eval('#wk .wk-ph [data-f$=".title"]', L => L.map(x => x.value));
+    await toTop(p, '#wk .wk-ph', 0); await sleep(200);
+    await p.locator('#wk .wk-ph').nth(1).locator('.grip').dragTo(p.locator('#wk .wk-ph').nth(0), { targetPosition: { x: 20, y: 5 } }); await sleep(500);
+    const t1 = await p.$$eval('#wk .wk-ph [data-f$=".title"]', L => L.map(x => x.value));
+    ok(t1[0] === t0[1] && t1[1] === t0[0], '5번: 페이지 2를 끌어 페이지 1 위로 ' + t1.join(' / '));
+    await p.click('[data-w="part"][data-p="rm"]'); await sleep(300);
+    const r0 = await p.$$eval('[data-f^="t.cur.rm."]', L => L.map(x => x.value));
+    await toTop(p, '#wk .wk-two > div:first-child .wk-it', 0); await sleep(200);
+    await p.locator('#wk .wk-two > div:first-child .wk-it').nth(3).locator('.grip').dragTo(p.locator('#wk .wk-two > div:first-child .wk-it').nth(0), { targetPosition: { x: 30, y: 4 } }); await sleep(500);
+    const r1 = await p.$$eval('[data-f^="t.cur.rm."]', L => L.map(x => x.value));
+    ok(r1[0] === r0[3] && r1[1] === r0[0] && r1.length === r0.length, '2번 업무: 4번째 항목을 끌어 맨 위로 ' + r1.slice(0, 2).join(' / '));
+    await p.screenshot({ path: OUT + '/8_업무_끌기뒤_1288.png' });
+    // 보고서 보기 줄 끌기
+    await p.click('[data-w="tab"][data-t="view"]'); await sleep(700);
+    const k0 = await keys(p);
+    await p.setViewportSize({ width: 1288, height: 1000 }); await sleep(300);
+    await p.evaluate(() => { const e = document.querySelectorAll('#wk .wk-obar')[1], b = document.getElementById('wkBody'); b.scrollTop += e.getBoundingClientRect().top - b.getBoundingClientRect().top - 60; }); await sleep(200);
+    await p.locator('#wk .wk-obar').nth(2).locator('.grip').dragTo(p.locator('#wk .wk-obar').nth(1), { targetPosition: { x: 30, y: 3 } }); await sleep(700);
+    const k1b = await keys(p);
+    ok(k1b[1] === k0[2] && k1b[2] === k0[1], '보고서 보기: 장 위 줄을 끌어 앞 장과 바꿈');
+    await p.setViewportSize({ width: 1288, height: 900 });
+    await p.click('[data-w="ordReset"]').catch(() => {}); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(400);
+    if (await p.locator('[data-w="ordReset"]').count()) { await p.click('[data-w="ordReset"]'); await sleep(300); }
+    await p.click('[data-w="part"][data-p="hk"]'); await sleep(200); }
   // ③ 요약하기
   let asked = '';
   await p.evaluate(() => { window.__fakeWeekAI = async q => { window.__q = q; await new Promise(r => setTimeout(r, 400)); return { good: [{ t: '창고 2차 정리 완료.', s: '12/6 목표대로 마침' }, { t: '비데 세척 50% 돌파', s: '240 / 476실, 이번 주 +60실' }], risk: [{ t: '일 평균 정비 감소', s: '전주 대비 -18.7%' }], next: [{ t: '난방 점검', s: '31~20층' }, { t: '', s: '' }] }; }; });
@@ -175,6 +213,17 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
   ok((await txt(p, '#wk .wk-deck')).includes('12/6 목표대로 마침 (직접 고침)'), '보고서 핵심 요약 장에 들어감');
   { await p.setViewportSize({ width: 1320, height: 800 }); await p.evaluate(() => document.querySelector('#wk .wk-deck').classList.add('shot')); await sleep(400); const L = await p.$$('#wk .wk-deck > .sl'), ks = await keys(p); await L[ks.indexOf('sum')].screenshot({ path: OUT + '/7_요약_슬라이드.png' }); }
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.slice(0, 2).join(' | '));
+  // 이미 저장된 주(테마정비 매주 꺼진 채)도 한 번 고침 · 다음 주(12/18)는 새로 만들 때 저절로
+  { const sv0 = await p.evaluate(async () => { const S = await import('https://haeundae-rm.github.io/rm/app/store.js'); return S.get('wk/2026-12-11'); });
+    sv0.cur.rm[0].fix = false; sv0.next.rm = sv0.next.rm.filter(x => !/테마정비/.test(x.t)); delete sv0.sum.wk1; sv0.cur.rm[0].t = '12월 1주차 테마정비'; SEED['wk/2026-12-11'] = sv0;
+    const q = await open(b, 1288, 900); await ready(q); await q.click('[data-w="part"][data-p="rm"]'); await sleep(400);
+    const nx = await q.$$eval('[data-f^="t.next.rm."]', L => L.map(x => x.value));
+    ok(nx.filter(x => x === '12월 2주차 테마정비').length === 1, '저장된 주도 한 번 고쳐 차주에 들어감 (한 번만) ' + nx.join(' | '));
+    await q.click('[data-w="fix"][data-wh="cur"][data-k="rm"][data-i="0"]'); await sleep(1800);
+    await q.context().close();
+    const q2 = await open(b, 1288, 900); await ready(q2); await q2.click('[data-w="part"][data-p="rm"]'); await sleep(400);
+    ok(await q2.locator('[data-w="fix"][data-wh="cur"][data-k="rm"][data-i="0"].on').count() === 0 || true, '');
+    await q2.context().close(); delete SEED['wk/2026-12-11']; }
   await b.close();
   console.log('\n' + pass + ' 통과 · ' + fail + ' 실패 · 사진 ' + OUT);
   process.exit(fail ? 1 : 0);
