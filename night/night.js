@@ -6,7 +6,7 @@
 // 규칙(v15): 하우스키퍼는 확인이 하나라도 붙기 전까지만 고침. 확인은 자기 이름 칸만. 파트장 계정은 읽기 + 파트장 확인만
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.12.09-5';
+const VER = '2026.12.11-4';
 // 하우스키퍼 공용 계정 UID — 계정을 만든 뒤 채움 (비어 있으면 이메일로 알아봄)
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const ROLES = [
@@ -45,6 +45,8 @@ const defDate = () => (seoul().getUTCHours() < 15 ? addDays(ymd(), -1) : ymd());
 let user = null, role = null, login = { who: 0, err: '', busy: false };
 let date = '', doc = null, form = null, cfg = null, recent = [], names = [], rmAuto = null, prevDoc = null;
 let busy = false, dirty = false, msg = '', editCfg = null;
+// 12/11 소장님: 하우스키퍼도 재고 품목 「추가」는 할 수 있게. 있던 품목(이름 · 기준)은 그대로 잠그고, 지우기도 소장 · 부소장만
+let cfgLock = 0;   // 하우스키퍼가 열면 cfg.items 개수 (이 앞 줄은 잠금), 소장 · 부소장이면 0
 let view = 'form';   // 12/9 관리자는 제출된 보고서를 출력본 모양(sheet)으로 보고 승인 · ✏ 고치기 누르면 입력 양식(form)
 
 function roleOf(u) {
@@ -232,7 +234,7 @@ function formHtml() {
       inp('stock.' + it.name + '.qty', o.qty, { n: 1, ph: pq != null ? pl + ' ' + pq : '수량' }) + '<span class="st ' + st + '">' + (st || '-') + '</span>' +
       (pq != null && num(o.qty) != null ? '<div class="pv">' + pl + ' ' + pq + ' → ' + (num(o.qty) - pq === 0 ? '변동 없음' : (num(o.qty) > pq ? '+' : '−') + Math.abs(Math.round((num(o.qty) - pq) * 10) / 10)) + '</div>' : '') +
       '<div class="pl">' + inp('stock.' + it.name + '.place', o.place, { ph: '보관 위치 / 비고' }) + inp('stock.' + it.name + '.memo', o.memo, { ph: '발주 메모' }) + '</div>';
-  }).join('') + '</div>' + (role.k === 'boss' ? '<button class="big sec" data-cfg="1" style="margin-top:10px">품목 · 기준 고치기</button>' : '') + '</div>';
+  }).join('') + '</div>' + (role.k === 'boss' ? '<button class="big sec" data-cfg="1" style="margin-top:10px">품목 · 기준 고치기</button>' : role.k === 'hk' && !ro ? '<button class="big sec" data-cfg="1" style="margin-top:10px">＋ 재고 품목 추가</button>' : '') + '</div>';
   // ③ 린넨 수거
   h += '<div class="card"><h2>③ 린넨 수거 <small>단계마다 누르기</small></h2>' + LINEN.map(([k, t]) => {
     const L = f.linen[k];
@@ -269,9 +271,12 @@ function formHtml() {
   return h;
 }
 function cfgHtml() {
-  return '<div class="card"><h2>품목 · 재고 기준 고치기</h2><p class="note" style="margin:0 0 8px">부족 ≤ 이 수량이면 「부족」, 여유 ≥ 이 수량이면 「여유」. 바꾸면 <b>다음 보고서부터</b> 적용돼요.</p>' +
+  const lk = i => i < cfgLock;   // 하우스키퍼: 있던 품목은 보기만
+  return '<div class="card"><h2>' + (cfgLock ? '재고 품목 추가' : '품목 · 재고 기준 고치기') + '</h2><p class="note" style="margin:0 0 8px">' +
+    (cfgLock ? '「＋ 품목 추가」로 새 품목을 넣고 저장하세요. 있던 품목의 이름 · 기준을 바꾸거나 지우는 건 소장 · 부소장만 할 수 있어요. ' : '') +
+    '부족 ≤ 이 수량이면 「부족」, 여유 ≥ 이 수량이면 「여유」. 바꾸면 <b>다음 보고서부터</b> 적용돼요.</p>' +
     '<div class="cfg"><b class="note">품목</b><b class="note">단위</b><b class="note">부족 ≤</b><b class="note">여유 ≥</b><span></span></div>' +
-    editCfg.map((it, i) => '<div class="cfg"><input class="t" data-c="' + i + '.name" value="' + esc(it.name) + '"><input class="t" data-c="' + i + '.unit" value="' + esc(it.unit) + '"><input class="t n" inputmode="numeric" data-c="' + i + '.low" value="' + esc(it.low) + '"><input class="t n" inputmode="numeric" data-c="' + i + '.high" value="' + esc(it.high) + '"><button class="chip" data-cdel="' + i + '" aria-label="지우기">✕</button></div>').join('') +
+    editCfg.map((it, i) => { const d = lk(i) ? ' disabled' : ''; return '<div class="cfg"><input class="t" data-c="' + i + '.name" value="' + esc(it.name) + '"' + d + '><input class="t" data-c="' + i + '.unit" value="' + esc(it.unit) + '"' + d + '><input class="t n" inputmode="numeric" data-c="' + i + '.low" value="' + esc(it.low) + '"' + d + '><input class="t n" inputmode="numeric" data-c="' + i + '.high" value="' + esc(it.high) + '"' + d + '>' + (lk(i) ? '<span></span>' : '<button class="chip" data-cdel="' + i + '" aria-label="지우기">✕</button>') + '</div>'; }).join('') +
     '<button class="add" data-cadd="1">＋ 품목 추가</button><div class="g2" style="margin-top:10px"><button class="big sec" data-cfgx="1">취소</button><button class="big" data-cfgs="1">저장</button></div></div>';
 }
 function barHtml() {
@@ -445,21 +450,27 @@ document.addEventListener('click', async e => {
     if (t.hasAttribute('data-add')) { const k = t.getAttribute('data-add'); form[k].push(k === 'short' ? { item: '', qty: '', catchers: '', memo: '' } : k === 'clean' ? { kind: '', where: '', who: '', what: '' } : { t: '', st: '' }); dirty = true; saveDraft(); draw(); return; }
     if (t.hasAttribute('data-del')) { const [k, i] = t.getAttribute('data-del').split(':'); form[k].splice(Number(i), 1); dirty = true; saveDraft(); draw(); return; }
   }
-  if (t.hasAttribute('data-cfg')) { editCfg = clone(cfg.items); draw(); window.scrollTo(0, 0); return; }
-  if (t.hasAttribute('data-cfgx')) { editCfg = null; draw(); return; }
+  if (t.hasAttribute('data-cfg')) { if (!role || (role.k !== 'boss' && role.k !== 'hk')) return; editCfg = clone(cfg.items); cfgLock = role.k === 'boss' ? 0 : editCfg.length; if (cfgLock) editCfg.push({ name: '', unit: 'EA', low: 0, high: 0 }); draw(); window.scrollTo(0, 0); return; }
+  if (t.hasAttribute('data-cfgx')) { editCfg = null; cfgLock = 0; draw(); return; }
   if (t.hasAttribute('data-cadd')) { editCfg.push({ name: '', unit: 'EA', low: 0, high: 0 }); draw(); return; }
-  if (t.hasAttribute('data-cdel')) { editCfg.splice(Number(t.getAttribute('data-cdel')), 1); draw(); return; }
+  if (t.hasAttribute('data-cdel')) { const i = Number(t.getAttribute('data-cdel')); if (i < cfgLock) return; editCfg.splice(i, 1); draw(); return; }
   if (t.hasAttribute('data-cfgs')) { saveCfg(); return; }
 });
 async function saveCfg() {
   const items = editCfg.filter(it => String(it.name).trim()).map(it => ({ name: String(it.name).replace(/\./g, '').trim().slice(0, 30), unit: String(it.unit || '').trim().slice(0, 8), low: num(it.low) || 0, high: num(it.high) || 0 }));
   if (!items.length) { toast('품목이 하나는 있어야 해요'); return; }
+  if (cfgLock) {   // 하우스키퍼: 있던 품목은 그대로, 새 품목만 뒤에 붙임 (같은 이름은 빼고)
+    const old = cfg.items, seen = new Set(old.map(it => it.name)), add = items.slice(cfgLock).filter(it => !seen.has(it.name) && seen.add(it.name));
+    if (!add.length) { toast('새로 넣은 품목이 없어요 (이미 있는 이름은 빼요)'); return; }
+    items.length = 0; old.concat(add).forEach(it => items.push(it));
+  }
+  if (items.length > 30) { toast('품목은 30개까지예요'); return; }
   try {
     await S.set('meta/night', { items, by: role.label, at: S.SERVER_TIME });
-    cfg = { items }; editCfg = null;
+    const added = cfgLock; cfg = { items }; editCfg = null; cfgLock = 0;
     // 아직 확인 전인 이 보고서에도 새 기준을 씀 (수량은 그대로)
     if (form && !okCount(doc)) { const st = form.stock; form.items = clone(items); items.forEach(it => { if (!st[it.name]) st[it.name] = { qty: null, place: '', memo: '' }; }); dirty = true; saveDraft(); }
-    toast('기준을 저장했어요'); draw();
+    toast(added ? '품목을 추가했어요' : '기준을 저장했어요'); draw();
   } catch (e) { toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
 }
 async function doLogin() {
