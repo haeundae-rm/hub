@@ -6,6 +6,8 @@
 //     {t:'no', names:[…], what:[vip|theme|royal|late|grp|spec|plt]}   그분들께 그 종류 안 줌
 //     {t:'floors', name, only:[층], not:[층], max}                층 제한
 //     {t:'cook', max}                                            (12/3) 오륙도(취사 FOR) 한 분 상한
+//     {t:'royal', name, floor, n}                                 (12/10) 그분께 로얄 먼저 (floor 30|31, 없으면 아무 로얄)
+//     {t:'grpeven'}                                              (12/10) 단체 객실 고르게 나누기
 //   AI 설정은 인스펙션과 같은 meta/insp_ai (model · siteKey · backend · location). 규칙 변경 없음
 // 시험: window.__fakeAsgAI = async (prompt) => ({ rules: [...], unknown: [...] })
 const FB = 'https://www.gstatic.com/firebasejs/12.19.0/';
@@ -18,7 +20,7 @@ export function prompt(text, ctx) {
   const ppl = Object.keys(ctx.ho || {}).map(n => n + ' ' + ctx.ho[n]).join(', ');
   const keys = Object.keys(ctx.aKey || {}).map(Number).sort((a, b) => b - a).map(f => f + 'F A ' + (ctx.aKey[f] || '-') + ' / B ' + ((ctx.bKey || {})[f] || '-')).join('\n');
   return `리조트 하우스키핑 객실 배정 보조입니다. 하우스맨·하우스키퍼가 자동 배정을 돌리기 전에 그날 요청을 글로 적었습니다.
-요청을 아래 다섯 가지 규칙으로만 바꾸세요. 다섯 가지로 못 바꾸는 줄은 unknown 에 그 줄 글자 그대로 넣으세요. 지어내지 마세요.
+요청을 아래 일곱 가지 규칙으로만 바꾸세요. 일곱 가지로 못 바꾸는 줄은 unknown 에 그 줄 글자 그대로 넣으세요. 지어내지 마세요.
 
 오늘 출근자 (이름 인계유닛): ${ppl || '(모름)'}
 층 담당 (A키 / B키):
@@ -37,6 +39,11 @@ ${keys || '(모름)'}
    - only = 이 층만, not = 이 층은 안 됨, max = 최대 층 수 (없는 칸은 빼기)
 5. 취사(오륙도) 상한 {"t":"cook","max":3}
    - "오륙도" = "취사" = "FOR" 객실 (강도 높음). "오륙도 인당 3실", "취사 고르게 3개씩" → max 3. 범위면 큰 수
+6. 로얄 주기 {"t":"royal","name":"홍길동","floor":31}
+   - 로얄 = 3001·3002(30층) · 3101·3102(31층). "홍길동 31층 로얄", "로얄은 홍길동", "3101·3102 홍길동" → royal (층 나누기 floor 규칙은 로얄을 안 줌)
+   - 층이 없으면 floor 빼기. 실 수가 적혀 있으면 "n":1
+7. 단체 고르게 {"t":"grpeven"}
+   - "단체 분산", "단체 골고루", "단체 몰지 말고" 처럼 숫자 없이 고르게 나누라는 말. 숫자(최대 n개)가 있으면 2번 단체 상한
 
 이름은 출근자 목록의 글자 그대로 (띄어쓰기 없이). 목록에 없는 이름이면 적힌 그대로 두기. "000"처럼 이름이 비어 있으면 그 규칙은 unknown 으로.
 JSON 하나만 답하세요: {"rules":[...],"unknown":["..."]}
@@ -61,11 +68,13 @@ export function clean(j, names) {
     else if (q.t === 'grp') { const mx = num(q.max), a = num(q.uMin), b = num(q.uMax); if (mx != null && mx >= 0 && mx <= 15) { r = { t: 'grp', max: Math.round(mx) }; if (a != null) r.uMin = a; if (b != null) r.uMax = b; } }
     else if (q.t === 'no') { const ns = (Array.isArray(q.names) ? q.names : [q.names]).map(nameOf).filter(Boolean), w = (Array.isArray(q.what) ? q.what : [q.what]).map(String).filter(x => WHAT[x]);
       if (ns.length && w.length) r = { t: 'no', names: [...new Set(ns)], what: [...new Set(w)] }; }
+    else if (q.t === 'royal') { const n = nameOf(q.name), f = Number(q.floor), k = num(q.n); if (n) { r = { t: 'royal', name: n }; if (f === 30 || f === 31) r.floor = f; if (k != null && k >= 1 && k <= 4) r.n = Math.round(k); } }
+    else if (q.t === 'grpeven') r = { t: 'grpeven' };
     else if (q.t === 'cook') { const mx = num(q.max); if (mx != null && mx >= 0 && mx <= 15) r = { t: 'cook', max: Math.round(mx) }; }
     else if (q.t === 'floors') { const n = nameOf(q.name), only = fl(q.only), not = fl(q.not), mx = num(q.max);
       if (n && (only.length || not.length || (mx > 0 && mx <= 3))) { r = { t: 'floors', name: n }; if (only.length) r.only = only; if (not.length) r.not = not; if (mx > 0 && mx <= 3) r.max = Math.round(mx); } }
     if (!r) { bad++; return; }
-    const who = r.t === 'floor' ? r.parts.map(p => p.name) : r.t === 'no' ? r.names : r.t === 'floors' ? [r.name] : [];
+    const who = r.t === 'floor' ? r.parts.map(p => p.name) : r.t === 'no' ? r.names : r.t === 'floors' || r.t === 'royal' ? [r.name] : [];
     const off = who.filter(n => !ok.has(n));
     rules.push(Object.assign(r, { on: false, warn: off.length && names ? off.join('·') + ' 님은 오늘 출근자에 없어요' : '' }));
   });
@@ -77,6 +86,8 @@ export function label(r) {
   if (r.t === 'floor') return r.floor + '층: ' + r.parts.map(p => p.name + ' ' + (p.all ? '전부' : p.n + '실')).join(', ') + ' 먼저 · 남는 방은 원래대로';
   if (r.t === 'grp') return '단체 상한: 인계 ' + (r.uMin != null && r.uMax != null ? r.uMin + '~' + r.uMax + '유닛' : r.uMin != null ? r.uMin + '유닛 이상' : r.uMax != null ? r.uMax + '유닛 이하' : '모든') + ' 분은 단체 ' + r.max + '실까지';
   if (r.t === 'no') return r.names.join(', ') + ': ' + r.what.map(w => WHAT[w]).join('·') + ' 빼기';
+  if (r.t === 'royal') return '로얄: ' + [r.name, r.floor ? r.floor + '층' : '', r.n ? r.n + '실' : ''].filter(Boolean).join(' ') + ' 먼저 · 고정';
+  if (r.t === 'grpeven') return '단체: 유닛 비율대로 고르게 나누기 (한 분에게 몰지 않음)';
   if (r.t === 'cook') return '오륙도(취사 FOR): 한 분 ' + r.max + '실까지 · 다 못 지키면 고르게';
   if (r.t === 'floors') return r.name + ': ' + [r.only ? r.only.join('·') + '층만' : '', r.not ? r.not.join('·') + '층 빼기' : '', r.max ? '최대 ' + r.max + '개 층' : ''].filter(Boolean).join(' · ');
   return '';
