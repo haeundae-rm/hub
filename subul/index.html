@@ -329,11 +329,11 @@ function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === cur}">${t}${k === 'flag' && book.flags.length ? `<span class="badge">${book.flags.length}</span>` : ''}</button>`).join('');
 }
 /* ---------- 첫 화면 메뉴: 수불서 · 첨부 서류 5가지 ---------- */
-const MENU_SAUNA = [['sso', '🧴', '소모품', '사우나 소모품 세부결산'], ['sst', '📦', '저장품', '저장품 · 사우나 타올 관리'], ['settle', '📊', '사우나 결산', '재고조사 → 출고 자동 계산'], ['sbuy', '🛒', '사우나 구매신청서', 'A4 인쇄 · PDF · 엑셀']];
+const MENU_SAUNA = [['sso', '🧴', '소모품', '사우나 소모품 세부결산'], ['sst', '📦', '저장품', '저장품 · 사우나 타올 관리'], ['settle', '📊', '사우나 결산', '재고 입력 → 출고 자동 계산'], ['sbuy', '🛒', '사우나 구매신청서', 'A4 인쇄 · PDF · 엑셀']];
 const SAUNA_IDS = MENU_SAUNA.map(m => m[0]);
 /* ---------- 📊 사우나 결산 · 🛒 사우나 구매신청서 — 재고조사 앱(haeundae-rm.github.io/inventory)에서 옮겨 옴 (2026-12-10)
    재고조사 앱의 화면을 그대로 끼워 넣음 (?embed=settle|buy). 같은 주소(github.io)·같은 로그인이라 따로 로그인 안 함. 자료는 재고조사 앱 그대로 (inv_rounds · inv_counts · inv_buy) */
-const INV = { settle: ['settle', '조사한 사우나 재고로 당월출고를 자동 계산해요. 회차(월)는 위에서 고르고, 엑셀은 세부결산 양식으로 받아요.'], sbuy: ['buy', '현재 재고는 이번 재고조사 숫자가 자동으로 들어가요. 구매수량을 적고, 물건이 들어오면 ‘입고 완료’ → 다음 달 결산의 당월입고로 들어가요.'] };
+const INV = { settle: ['settle', '월말에 센 사우나 재고를 ‘당월재고 (입력)’ 칸에 바로 넣으면 당월출고가 자동 계산돼요 (재고조사 앱의 사우나 재고조사는 없앴어요). 회차(월)는 위에서 고르고, 엑셀은 세부결산 양식으로 받아요.'], sbuy: ['buy', '현재 재고는 사우나 결산에 넣은 이번 달 재고가 자동으로 들어가요. 구매수량을 적고, 물건이 들어오면 ‘입고 완료’ → 다음 달 결산의 당월입고로 들어가요.'] };
 function invOpen(k) {
   area = k; pickPlace('sauna'); renderMenu(); updMonth();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
