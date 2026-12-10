@@ -41,20 +41,25 @@ function roomsIn(line) {
 }
 const FILLER = /일자|미정비로?|남겨\s*주세요|남겨|부탁\s*드립니다|부탁드려요|부탁|주세요|부터|까지|기간|진행|예정|입니다|합니다|요\b/g;
 const nameOf = ln => ln.replace(/\(\s*\d+\s*실\s*\)/g, ' ').replace(/\d{1,2}\s*[\/.월]\s*\d{1,2}\s*일?|\d{1,2}\s*[~\-]\s*\d{1,2}\s*일|\d{1,2}\s*일\s*자?/g, ' ')
-  .replace(/\d{3,4}(?:\s*[~\-]\s*\d{1,4})?\s*호?/g, ' ').replace(/\d+\s*(?:층|실|호)/g, ' ').replace(FILLER, ' ').replace(/[\d,./~\-:()·!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+  .replace(/\d{3,4}(?:\s*[~\-]\s*\d{1,4})?\s*호?/g, ' ').replace(/\d+\s*(?:층|실|호)/g, ' ').replace(FILLER, ' ').replace(/[\d,./~\-:()·!?<>_*•▶※]+/g, ' ').replace(/\s+/g, ' ').trim();
 // 11/28: '17호 라인 전체(23,24층 제외)' · '17라인 5~10층' → 그 라인이 있는 층 전부 (제외 층 빼고, 층 범위가 있으면 그 안만)
 function floorNums(t) { const out = []; for (const m of String(t).matchAll(/(\d{1,2})\s*(?:[~\-]\s*(\d{1,2}))?/g)) { const a = +m[1], b = m[2] ? +m[2] : a; for (let f = a; f <= b && f - a <= 40; f++) out.push(f); } return out; }
-function lineRooms(ln) {
+function lineRooms(ln, inh) {
   const m = /(\d{1,2})\s*호?\s*라인/.exec(ln); if (!m) return null;
   const slot = +m[1], ex = new Set(), only = new Set();
   const xm = /((?:\d{1,2}\s*[,·~\-]?\s*)+)층\s*(?:은|는)?\s*(?:제외|빼고|빼)/.exec(ln); if (xm) floorNums(xm[1]).forEach(f => ex.add(f));
   const om = /((?:\d{1,2}\s*[,·~\-]?\s*)+)층(?!\s*(?:은|는)?\s*(?:제외|빼))/.exec(ln.replace(xm ? xm[0] : '\u0000', ' ')); if (om) floorNums(om[1]).forEach(f => only.add(f));
-  return Object.keys(FLOORS).map(Number).sort((a, b) => a - b).filter(f => FLOORS[f].includes(slot) && !ex.has(f) && (!only.size || only.has(f))).map(f => String(f * 100 + slot));
+  // 12/9: '16호 라인도 동일하게' — 층 말이 없으면 바로 위 작업의 제외 · 범위 층을 그대로
+  if (inh && !xm && !om) { (inh.ex || []).forEach(f => ex.add(f)); (inh.only || []).forEach(f => only.add(f)); }
+  const rooms = Object.keys(FLOORS).map(Number).sort((a, b) => a - b).filter(f => FLOORS[f].includes(slot) && !ex.has(f) && (!only.size || only.has(f))).map(f => String(f * 100 + slot));
+  return Object.assign(rooms, { slot, ex: [...ex], only: [...only] });
 }
 // '-일자: …' · '-호실: …' 처럼 머리말로 시작하는 줄은 새 작업이 아니라 바로 위 작업에 붙임
 const LABEL = /^[-•*·▶>\s]*(일자|날짜|기간|일정|호실|객실|대상|위치|범위)\s*[:：]/;
 // '12/18(금)부터 판매가능' 같은 판매 · 오픈 날짜는 작업 날짜가 아님
 const SALE = /\d{1,2}\s*[\/.월]\s*\d{1,2}\s*일?\s*(?:\([^)]*\))?\s*(?:부터|이후)?\s*(?:판매|오픈|입실|사용)\s*가?능?|\d{1,2}\s*일\s*(?:\([^)]*\))?\s*(?:부터|이후)?\s*(?:판매|오픈|입실|사용)\s*가?능?/g;
+// 12/9: '>16호 라인도 동일하게 컴플예방 블럭처리' — 「동일 · 똑같이 · 마찬가지 · 같은 기간」 줄은 바로 위 작업의 기간(과 제외 층)을 이어받음
+const SAME = /동일|똑같|마찬가지|같은\s*(?:기간|날짜|일정)|같이\s*(?:블럭|막|처리|진행)/;
 // 메시지 → [{ name, rooms, want(메시지에 적힌 실 수), bad, from, to }]
 export function parseMsg(text, base) {
   // 날짜: 작업명과 같은 줄이면 그 작업만, 따로 있는 줄이면 날짜가 없는 모든 작업에 (예: 맨 끝 '8일자 미정비 남겨주세요')
@@ -62,15 +67,20 @@ export function parseMsg(text, base) {
   const mk = (ln, word, ds) => { const w = /\(\s*(\d+)\s*실\s*\)/.exec(ln); cur = { name: word.slice(0, 20), rooms: [], want: w ? +w[1] : 0, bad: [], from: ds.length ? ds[0] : '', to: ds.length ? ds[ds.length - 1] : '' }; groups.push(cur); };
   const lines = String(text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   for (const ln0 of lines) {
-    const ln = ln0.replace(SALE, ' '), lab = LABEL.exec(ln), lr = lineRooms(ln);
-    const ds = datesIn(ln, base), { out, bad } = roomsIn(ln), word = nameOf(ln.replace(/\d{1,2}\s*호?\s*라인/g, ' ')), named = !lab && word && !/^[A-Za-z]{0,3}$/.test(word);
-    if (named) mk(ln, word, ds);
+    const ln = ln0.replace(SALE, ' '), lab = LABEL.exec(ln), same = !lab && SAME.test(ln) && groups.length ? groups[groups.length - 1] : null;
+    const lr = lineRooms(ln, same && same.lx);
+    const ds = datesIn(ln, base), { out, bad } = roomsIn(ln);
+    let word = nameOf(ln.replace(/\d{1,2}\s*호?\s*라인\s*(?:도|은|는|과|와|및)?/g, ' '));
+    if (same) word = word.replace(SAME, ' ').replace(/^(?:도|은|는)\s+/, '').replace(/동일하게|똑같이|마찬가지로|같이|으로|하게/g, ' ').replace(/\s*처리\s*$/, '').replace(/\s+/g, ' ').trim();
+    if (same && lr) word = (lr.slot + '호 라인 ' + (word || same.name)).trim();
+    const named = !lab && word && !/^[A-Za-z]{0,3}$/.test(word);
+    if (named) { mk(ln, word, ds); if (same && !ds.length && same.from) { cur.from = same.from; cur.to = same.to; } }
     else if (ds.length) { if (lab && cur) { cur.from = ds[0]; cur.to = ds[ds.length - 1]; } else { from = from || ds[0]; to = ds[ds.length - 1]; } }
-    if (lr) { if (!cur) mk(ln, '보수', []); if (lab || !cur.lr) cur.lr = lr; }   // 호실 줄의 라인(제외 층 반영)이 작업명 줄의 라인보다 먼저
+    if (lr) { if (!cur) mk(ln, '보수', []); if (lab || !cur.lr) { cur.lr = lr; cur.lx = { ex: lr.ex, only: lr.only }; } }   // 호실 줄의 라인(제외 층 반영)이 작업명 줄의 라인보다 먼저
     if (out.length || bad.length) { if (!cur) mk(ln, '보수', []);
       out.forEach(r => { if (!cur.rooms.includes(r)) cur.rooms.push(r); }); cur.bad.push(...bad); }
   }
-  groups.forEach(g => { if (g.lr) g.lr.forEach(r => { if (!g.rooms.includes(r)) g.rooms.push(r); }); delete g.lr; });
+  groups.forEach(g => { if (g.lr) g.lr.forEach(r => { if (!g.rooms.includes(r)) g.rooms.push(r); }); delete g.lr; delete g.lx; });
   const f0 = from || base;
   return groups.filter(g => g.rooms.length || g.bad.length).map(g => { const f = g.from || f0, t = g.to || (g.from ? g.from : to || f0); return Object.assign(g, { from: f, to: t >= f ? t : f, prio: false }); });
 }
