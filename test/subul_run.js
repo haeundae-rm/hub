@@ -359,7 +359,12 @@ async function page(browser, opt = {}) {
     ok(body.includes('못 찾았어요'), '전기포트 → 수불서에서 못 찾음 안내');
     await q.p.click('#invBody [data-ipk="r001"]'); await q.p.selectOption('#invBody [data-iadd="r001"]', '81');
     ok((await q.p.textContent('#invBody')).includes('新필립스 전기 주전자'), '짝 바꾸기 → 新필립스 전기 주전자 줄 고름');
-    await q.p.click('#dlgA button:has-text("반영")'); await q.p.waitForTimeout(1800);
+    ok(/아직 안 센 품목/.test(body) === false, '다 셌으면 미조사 안내 없음');
+    await q.p.click('#dlgA button:has-text("반영")');
+    await q.p.waitForSelector('#dlgT:has-text("저장품관리")', { timeout: 5000 });
+    const mb = await q.p.textContent('#dlgB');
+    ok(/이어서 저장품관리도/.test(mb), '반영 뒤 이어서 저장품관리 채우기 열림');
+    await q.p.click('#dlgA button:has-text("건너뛰기")'); await q.p.waitForTimeout(1800);
     const s1 = await q.p.evaluate(() => JSON.parse(window.__DB['subul/s1'].json));
     const out = id => { for (const sec of s1.sections) for (const r of sec.rows) if (r.id === id) return r.v[4]; };
     ok(out(81) === 20 && out(86) === 5 && out(87) === 0, `출고: 주전자 ${out(81)} (전월+입고 24 − 4) · 新냄비 ${out(86)} · 냄비 ${out(87)} (합산 7 − 2)`);
@@ -368,6 +373,36 @@ async function page(browser, opt = {}) {
     ok(!Object.keys(await q.p.evaluate(() => window.__DB)).some(k => k.startsWith('inv_') && !(k in INV)), '재고조사 자료는 읽기만 (안 씀)');
     await q.p.click('#invLoad'); await q.p.waitForSelector('#invBody table');
     ok((await q.p.textContent('#invBody')).includes('(고른 짝)'), '다시 열면 고른 짝 그대로');
+    await q.ctx.close();
+  }
+  {
+    // 12월: 이월 뒤 (지난달 출고 보관) → 미조사 안내 · 지난달보다 크게 다름 빨간 표시 · 저장품관리 채우기
+    const INV = { 'inv_rounds/2026-12': { status: '진행' },
+      'inv_items/r061': { part: '객실', order: 61, name: '페이스타올', unit: '장', wh: 'b4', use: true },
+      'inv_items/r005': { part: '객실', order: 5, name: '주방 디스펜서', unit: '개', wh: 'w14', use: true },
+      'inv_items/r026': { part: '객실', order: 26, name: '비누', unit: '개', wh: 'b4', use: true },
+      'inv_counts/c1': { round: '2026-12', part: '객실', item: 'r061', qty: 40, clientAt: 1 },
+      'inv_counts/c2': { round: '2026-12', part: '객실', item: 'r026', qty: 5990, clientAt: 1 } };
+    const q = await page(browser, { init: `window.__DB = ${JSON.stringify(INV)};` }); e7 = (e7 || []).concat(q.errs);
+    await q.p.waitForSelector('#sheetwrap tr[data-id]', { timeout: 15000 });
+    await q.p.evaluate(() => { const S = window.Subul; });
+    await q.p.click('#roll'); await q.p.waitForSelector('#dlgA button'); await q.p.click('#dlgA button.pri'); await q.p.waitForTimeout(600);
+    ok((await q.p.textContent('#month')).includes('12월'), '12월로 이월: ' + await q.p.textContent('#month'));
+    await q.p.click('#invLoad'); await q.p.waitForSelector('#invBody table');
+    const body = await q.p.textContent('#invBody');
+    ok(/아직 안 센 품목 1개/.test(body) && /14층 저장품 창고 · 주방 디스펜서/.test(body), '미조사 안내: 14층 저장품 창고 · 주방 디스펜서');
+    ok(await q.p.locator('#invBody tr.odd').count() === 1 && /지난달 출고 9,000 → 이번 10/.test(body), '비누 지난달 9,000 → 이번 10 빨간 표시');
+    ok(/지난달 600/.test(body) && !/지난달 출고 600/.test(body), '페이스타올(600 → 560)은 보통 표시');
+    await q.p.click('#dlgA button:has-text("반영")');
+    await q.p.waitForSelector('#dlgT:has-text("저장품관리")', { timeout: 5000 });
+    const mb = await q.p.textContent('#dlgB');
+    ok(/페이스타올/.test(mb) && /560/.test(mb), '저장품관리: 페이스타올 560 채움 예정');
+    await q.p.click('#dlgA button:has-text("반영")'); await q.p.waitForTimeout(1800);
+    const chk = await q.p.evaluate(() => { const S = window.Subul; return null; });
+    await q.p.click('#tabs button[data-k="sum"]'); await q.p.waitForTimeout(300);
+    const sum = await q.p.textContent('#checks');
+    ok(!/불일치/.test(sum), '요약·검수 7줄 모두 일치' + (/불일치/.test(sum) ? ': ' + sum.slice(0, 300) : ''));
+    ok(await q.p.evaluate(() => !!window.__DB['subul/s3'] && !!window.__DB['subul/s5']), '저장품관리 실재고 · 전산재고 저장');
     await q.ctx.close();
   }
   ({ p } = await page(browser));
