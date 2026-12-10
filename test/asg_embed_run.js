@@ -113,6 +113,14 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   ok(/✅ 정비할 방 \d+유닛 = 출근자 유닛 합/.test(ft), '차이 0 → 자동 배정 켜짐');
   await fr.locator('#asp [data-as="run"]').click(); await sleep(200); await fr.locator('#asp [data-as="askyes"]').click();
   await fr.locator('#asp [data-as="send"]').waitFor({ timeout: 120000 });
+  { // 12/10 💡 방마다 「왜 이분께」 한 줄
+    await fr.locator('#asp .asg-m').first().click(); await sleep(150);
+    const li = await fr.locator('#asp .asg-rw li').allInnerTexts();
+    ok(li.length > 0 && li.every(t => /^\d{3,4}\s+\S/.test(t.trim())), '메이드를 누르면 방마다 이유 한 줄 (' + li.length + '실 · 예: ' + (li[0] || '').trim() + ')');
+    await fr.locator('#asp .asg-chip').first().click(); await sleep(150);
+    ok(/이분께 간 이유: \S/.test(await fr.locator('#asp .asg-y').innerText().catch(() => '')), '방을 누르면 「💡 이분께 간 이유」');
+    await p.screenshot({ path: SHOT + '/why_방이유_' + (process.env.W || 1500) + '.png' });
+    await fr.locator('#asp [data-as="mvx"]').click(); await sleep(100); await fr.locator('#asp .asg-m').first().click(); await sleep(100); }
   await fr.locator('#asp [data-as="send"]').click(); await sleep(1500);
   const d = await doc(p, 'jbr/' + T1); const named = Object.keys(d.r).filter(k => d.r[k][1]);
   ok(picked.every(k => /미정비/.test(d.r[k][3]) && !d.r[k][1]) && !/미정비/.test(d.r['403'][3] + d.r['404'][3]), '직접 고른 방 = 메모 「미정비」 · 이름 없음 · 403 · 404 는 미정비 아님');
