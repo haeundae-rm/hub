@@ -231,9 +231,9 @@ export function fit(root) {
   root.querySelectorAll('.cmpw').forEach(w => {
     const t = w.querySelector('table'); if (!t) return;
     // PPT 그대로(본문 12pt · 세부 11pt · 줄 간격 1.3) → 넘치면 항목 사이 → 줄 간격 → 세부 글자 → 본문 글자 순으로 조금씩
-    let m = 12, s = 11, lh = 1.3, gap = 6; const set = () => { t.style.setProperty('--fm', P(m) + 'px'); t.style.setProperty('--fs', P(s) + 'px'); t.style.setProperty('--lh', lh); t.style.setProperty('--gap', gap + 'px'); };
+    let m = 12, s = 11, lh = 1.3, gap = 16;   // 12/10 소장님: ✓ 항목 사이 한 칸(한 줄쯤) 띄움 — 넘치면 이 간격부터 16 → 10 → 6 → 2 로 줄임 const set = () => { t.style.setProperty('--fm', P(m) + 'px'); t.style.setProperty('--fs', P(s) + 'px'); t.style.setProperty('--lh', lh); t.style.setProperty('--gap', gap + 'px'); };
     set();
-    for (let k = 0; k < 16 && t.offsetHeight > w.clientHeight; k++) { if (gap > 2) gap = 2; else if (lh > 1.2) lh = 1.2; else if (s > 10) s -= 0.5; else if (lh > 1.1) lh = 1.1; else if (m > 10) { m -= 0.5; s = Math.max(9, s - 0.5); } else if (s > 9) s -= 0.5; else break; set(); }
+    for (let k = 0; k < 16 && t.offsetHeight > w.clientHeight; k++) { if (gap > 10) gap = 10; else if (gap > 6) gap = 6; else if (gap > 2) gap = 2; else if (lh > 1.2) lh = 1.2; else if (s > 10) s -= 0.5; else if (lh > 1.1) lh = 1.1; else if (m > 10) { m -= 0.5; s = Math.max(9, s - 0.5); } else if (s > 9) s -= 0.5; else break; set(); }
     // 남는 아래 여백은 칸마다 조금씩 나눠 PPT 처럼 표가 아래로 넉넉하게 (칸당 최대 18px)
     if (t.offsetHeight < w.clientHeight * 0.9) { const rows = t.querySelectorAll('tr').length - 1, pb = Math.min(18, Math.floor((w.clientHeight * 0.9 - t.offsetHeight) / Math.max(1, rows))); if (pb > 2) t.style.setProperty('--pb', pb + 'px'); }
   });
@@ -253,7 +253,7 @@ export const CSS = `
 .sl table.dt th{background:#0B2A4A;color:#fff;font-weight:700}.sl table.dt tr.z td{background:#EEF3F7}
 .sl table.dt td.grp{background:#081D33!important;color:#fff;font-weight:700}.sl table.dt td.sb{font-weight:700}.sl table.dt td.av{background:#F6EFE3!important;color:#96702F;font-weight:700}
 .sl .cmpw{overflow:hidden}
-.sl table.cmp{width:100%;--fm:16px;--fs:14.67px;--lh:1.3;--gap:6px;--pb:2px}.sl table.cmp th,.sl table.cmp td{border:1px solid #DCE4EC}
+.sl table.cmp{width:100%;--fm:16px;--fs:14.67px;--lh:1.3;--gap:16px;--pb:2px}.sl table.cmp th,.sl table.cmp td{border:1px solid #DCE4EC}
 .sl table.cmp th{background:#0B2A4A;color:#fff;font-weight:700;font-size:14.67px;text-align:center;vertical-align:middle;padding:2px 5px}
 .sl table.cmp td.pt{background:#081D33;color:#fff;font-weight:700;font-size:14.67px;text-align:center;vertical-align:middle;padding:0;white-space:nowrap;letter-spacing:-.5px}
 .sl table.cmp td.lb{background:#fff;color:#27313D;font-weight:700;font-size:14.67px;text-align:center;vertical-align:middle;padding:2px 5px;word-break:keep-all}
