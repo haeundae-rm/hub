@@ -61,7 +61,7 @@ async function route(ctx) {
 async function open(b, w, h) {
   const ctx = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: h || 900 } });
   await ctx.addInitScript(([s, u]) => { window.__seed = s; window.__live = 1; window.__hubFast = 1; sessionStorage.setItem('fu', JSON.stringify(u)); }, [SEED, BOSS]); await route(ctx);
-  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (/Error/.test(m.text()) && /warn|error/.test(m.type())) p.errs.push(m.text().slice(0, 160)); });   // 12/10: fit() 안 오류는 console.warn 으로만 나와서 여기서 잡음
   await p.clock.setFixedTime(new Date(NOW));
   return p;
 }
@@ -151,6 +151,8 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.waitForSelector('#wk .wk-deck .bdimg img', { timeout: 30000 }).catch(() => {});
   const bimg = await p.$$eval('#wk .wk-deck .bdimg img', L => L.map(x => [x.naturalWidth, x.naturalHeight]));
   ok(bimg.length === 1 && bimg[0][0] === 2400 && Math.abs(bimg[0][0] / bimg[0][1] - 16 / 9) < 0.02, '도면 장 = 정비 지원 앱 출력 16:9 그림 그대로 ' + JSON.stringify(bimg));
+  { const z = await p.$$eval('#wk .wk-deck .zf .zin', L => L.map(x => x.style.zoom)), fm = await p.$$eval('#wk .wk-deck table.cmp', L => L.map(x => x.style.getPropertyValue('--fm')));
+    ok(z.length && z.every(v => +v > 0) && fm.length && fm.every(Boolean), '보고서 맞추기(fit) 돌아감 — Shift Log 확대 ' + z.join(',') + ' · 업무 표 글자 ' + fm.join(',')); }
   const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
   const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
   ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);
