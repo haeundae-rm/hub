@@ -13,6 +13,7 @@ export function onUser(cb) { setTimeout(() => cb(window.__USER === undefined ? {
 export async function signInAnon() {} export async function signInEmail() {} export async function signOut() {} export async function idToken() { return ''; }
 export async function get(p) { return cp(D[p]); }
 export async function set(p, d) { window.__writes = (window.__writes || 0) + 1; D[p] = cp(d); }
+export async function getQuery(c, w) { return Object.keys(D).filter(k => k.startsWith(c + '/') && k.split('/').length === 2 && (w || []).every(([f, , v]) => D[k][f] === v)).map(k => ({ id: k.split('/')[1], data: cp(D[k]) })); }
 `;
 const EXCELJS = process.env.EXCELJS || '/home/claude/work/nodetest/node_modules/exceljs/dist/exceljs.min.js';
 
@@ -337,6 +338,40 @@ async function page(browser, opt = {}) {
   } else ok(true, '(글자인식 파일 없음 — 사진 시험 건너뜀)');
   await p.click('#menu button[data-m="subul"]').catch(() => {});
 
+  console.log('7-9) 📥 재고조사 불러오기 → 출고 = 전월 + 입고 − 현재고 (근무자 입력은 재고조사 앱 그대로)');
+  await p.context().close();
+  {
+    const INV = { 'inv_rounds/2026-11': { status: '진행' },
+      'inv_items/r001': { part: '객실', order: 1, name: '전기포트', unit: '개', wh: 'w14', use: true },
+      'inv_items/r015': { part: '객실', order: 15, name: '냄비 (대)', unit: '개', wh: 'w14', use: true },
+      'inv_items/r099': { part: '객실', order: 99, name: '안쓰는품목', unit: '개', wh: 'skip', use: true },
+      'inv_items/s01': { part: '사우나', order: 1, name: '냄비 (대)', unit: 'EA', use: true },
+      'inv_counts/c1': { round: '2026-11', part: '객실', item: 'r015', qty: 3, clientAt: 1 },
+      'inv_counts/c2': { round: '2026-11', part: '객실', item: 'r015', qty: 2, clientAt: 2 },
+      'inv_counts/c3': { round: '2026-11', part: '객실', item: 'r001', qty: 4, clientAt: 1 },
+      'inv_counts/c4': { round: '2026-10', part: '객실', item: 'r001', qty: 99, clientAt: 3 } };
+    const q = await page(browser, { init: `window.__DB = ${JSON.stringify(INV)};` }); e7 = (e7 || []).concat(q.errs);
+    await q.p.waitForSelector('#sheetwrap tr[data-id]', { timeout: 15000 });
+    await q.p.click('#invLoad'); await q.p.waitForSelector('#invBody table');
+    const body = await q.p.textContent('#invBody');
+    ok(body.includes('조사된 품목 2/2') && body.includes('냄비 (대) 2개'), '마지막 입력값(2)으로 · 미조사(skip) 품목 뺌: ' + body.slice(0, 60));
+    ok(body.includes('新 리조트-냄비(대)') && body.includes('냄비(대) · 35,400원'), '이름이 같은 소모품 줄 2개(新 · 옛 단가)를 묶어 계산');
+    ok(body.includes('못 찾았어요'), '전기포트 → 수불서에서 못 찾음 안내');
+    await q.p.click('#invBody [data-ipk="r001"]'); await q.p.selectOption('#invBody [data-iadd="r001"]', '81');
+    ok((await q.p.textContent('#invBody')).includes('新필립스 전기 주전자'), '짝 바꾸기 → 新필립스 전기 주전자 줄 고름');
+    await q.p.click('#dlgA button:has-text("반영")'); await q.p.waitForTimeout(1800);
+    const s1 = await q.p.evaluate(() => JSON.parse(window.__DB['subul/s1'].json));
+    const out = id => { for (const sec of s1.sections) for (const r of sec.rows) if (r.id === id) return r.v[4]; };
+    ok(out(81) === 20 && out(86) === 5 && out(87) === 0, `출고: 주전자 ${out(81)} (전월+입고 24 − 4) · 新냄비 ${out(86)} · 냄비 ${out(87)} (합산 7 − 2)`);
+    ok(s1.invMap && s1.invMap.r001 && s1.invMap.r001.rows.includes(81) && !s1.invMap.r015, '직접 고른 짝만 소모품 시트에 남음 (다음 달에도)');
+    ok(Object.keys(await q.p.evaluate(() => window.__DB['subul/meta'])).every(k => ['month', 'open', 'nextId', 'erp', 'log', 'flags', 'by', 'at'].includes(k)), 'meta 칸은 그대로 (규칙 v46 안 바꿔도 됨)');
+    ok(!Object.keys(await q.p.evaluate(() => window.__DB)).some(k => k.startsWith('inv_') && !(k in INV)), '재고조사 자료는 읽기만 (안 씀)');
+    await q.p.click('#invLoad'); await q.p.waitForSelector('#invBody table');
+    ok((await q.p.textContent('#invBody')).includes('(고른 짝)'), '다시 열면 고른 짝 그대로');
+    await q.ctx.close();
+  }
+  ({ p } = await page(browser));
+  await p.waitForSelector('#sheetwrap tr[data-id]', { timeout: 15000 });
   console.log('8) 하우스키퍼 계정은 못 들어감');
   await p.context().close();
   ({ p } = await page(browser, { init: `window.__USER = { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', email: 'unieshaeundae+hk@gmail.com', anon: false };` }));
