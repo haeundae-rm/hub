@@ -99,7 +99,7 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
   await p.click('[data-w="phDel"][data-i="2"]'); await sleep(300);
   ok(await p.locator('#wk .wk-ph').count() === 2, '페이지 빼기');
   await p.evaluate(() => document.activeElement && document.activeElement.blur()); await sleep(1600);
-  await shots(p, '1_사진내용페이지', '#wk .wk-card:has(.wk-ph)');
+  await shots(p, '1_사진내용페이지', '#wk .wk-phg');
 
   // ② 페이지 순서 (준비 화면)
   const lab0 = await p.$$eval('#wkOrd .wk-ord li span:not(.ob)', L => L.map(x => x.innerText));
@@ -185,6 +185,31 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
     await p.click('[data-w="ordReset"]').catch(() => {}); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(400);
     if (await p.locator('[data-w="ordReset"]').count()) { await p.click('[data-w="ordReset"]'); await sleep(300); }
     await p.click('[data-w="part"][data-p="hk"]'); await sleep(200); }
+  // ②-3 「사진 · 내용 페이지」 칸 하나 더 (12/10 소장님)
+  { await p.click('[data-w="phgAdd"]'); await sleep(400);
+    ok(await p.locator('#wk .wk-phg').count() === 2 && (await txt(p, '#wk .wk-phg >> nth=1')).startsWith('5-2 사진 · 내용 페이지'), '「＋ 칸 하나 더 만들기」 → 5-2 칸 생김');
+    await p.locator('[data-f="phg.1"]').fill('미화 · 사우나 사진'); await sleep(200);
+    await p.click('#wk .wk-phg >> nth=1 >> [data-w="phAdd"]'); await sleep(400);
+    const nPh = await p.locator('#wk .wk-ph').count();
+    await p.locator('#wk .wk-phg >> nth=1 >> [data-f$=".title"]').fill('사우나 탕 물때 제거'); await p.locator('#wk .wk-phg >> nth=1 >> [data-f^="phb."]').fill('입식 · 좌식 샤워대 칸막이 세정'); await sleep(700);
+    ok(/페이지 1 \/ 1/.test(await txt(p, '#wk .wk-phg >> nth=1 >> .pgn')) && /페이지 2 \/ 2/.test(await txt(p, '#wk .wk-phg >> nth=0 >> .wk-ph >> nth=1')), '칸마다 페이지 번호 따로 (5번 1~2 · 5-2번 1)');
+    ok(await p.locator('#wk .wk-phg >> nth=1 >> [data-w="phgDel"]').isDisabled(), '페이지가 있는 칸은 못 뺌');
+    // 5번 페이지 1을 5-2 칸으로 끌어 옮기기
+    await toTop(p, '#wk .wk-phg >> nth=1', 0).catch(() => {});
+    await p.evaluate(() => { const C = document.querySelectorAll('#wk .wk-phg'), b = document.getElementById('wkBody'); b.scrollTop += C[0].querySelectorAll('.wk-ph')[1].getBoundingClientRect().top - b.getBoundingClientRect().top - 60; }); await sleep(200);
+    await p.locator('#wk .wk-phg >> nth=0 >> .wk-ph >> nth=1 >> .grip').dragTo(p.locator('#wk .wk-phg >> nth=1 >> .wk-ph >> nth=0'), { targetPosition: { x: 30, y: 20 } }); await sleep(600);
+    ok(await p.locator('#wk .wk-phg >> nth=0 >> .wk-ph').count() === 1 && await p.locator('#wk .wk-phg >> nth=1 >> .wk-ph').count() === 2, '페이지를 다른 칸으로 끌어 옮김');
+    await shots(p, '9_칸_하나더', '#wk .wk-phg:nth-of-type(n) ~ .wk-phg');
+    await sleep(1500);
+    const sv3 = await p.evaluate(async () => { const S = await import('https://haeundae-rm.github.io/rm/app/store.js'); return S.get('wk/2026-12-11'); });
+    ok(sv3 && sv3.sum.phg.length === 2 && sv3.sum.phg[1].name === '미화 · 사우나 사진' && sv3.photos.filter(x => x.g === sv3.sum.phg[1].id).length === 2, '칸 · 칸 이름 · 페이지 칸 저장 (sum.phg · photos.g, 규칙 그대로)');
+    await p.click('[data-w="tab"][data-t="view"]'); await sleep(700);
+    ok((await txt(p, '#wk .wk-deck')).includes('입식 · 좌식 샤워대 칸막이 세정'), '5-2 칸 페이지도 보고서에');
+    await p.click('[data-w="tab"][data-t="prep"]'); await sleep(400);
+    // 5-2 페이지 다 빼면 칸도 뺄 수 있음
+    while (await p.locator('#wk .wk-phg >> nth=1 >> [data-w="phDel"]').count()) { await p.click('#wk .wk-phg >> nth=1 >> [data-w="phDel"] >> nth=0'); await sleep(250); }
+    await p.click('#wk .wk-phg >> nth=1 >> [data-w="phgDel"]'); await sleep(300);
+    ok(await p.locator('#wk .wk-phg').count() === 1, '빈 칸 빼기'); }
   // ③ 요약하기
   let asked = '';
   await p.evaluate(() => { window.__fakeWeekAI = async q => { window.__q = q; await new Promise(r => setTimeout(r, 400)); return { good: [{ t: '창고 2차 정리 완료.', s: '12/6 목표대로 마침' }, { t: '비데 세척 50% 돌파', s: '240 / 476실, 이번 주 +60실' }], risk: [{ t: '일 평균 정비 감소', s: '전주 대비 -18.7%' }], next: [{ t: '난방 점검', s: '31~20층' }, { t: '', s: '' }] }; }; });
