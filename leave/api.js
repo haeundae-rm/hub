@@ -12,13 +12,15 @@
 //   hk_leave/{SHA-256('hkleave|이름|4자리')} 하우스키퍼 연차 현황 한 사람 (입사일 · 첫해 빼기 · 달마다 사용) — 허브 '하우스키퍼 → 연차 현황'이 이름+4자리로 한 장만 읽음
 //   close_rec/ledger_{rm|hk}_{YYYY-MM} (12/1 소장님 「확정한 내용은 앱에 기록」) 연차관리대장 월 확정본 — 그때 대장 모양(html) 그대로 + 사람별 합계. 다시 확정하면 덮어쓰고 hist 에 남김 (규칙 v33 close_rec, 소장 · 부소장만)
 //   meta/hk_leave       { names: 하우스키퍼 이름 목록, sig } — 고를 이름 목록. 관리자가 연차 관리를 열거나 저장할 때 바뀐 게 있으면 다시 씀
+//   (12/10 소장님 「입사일은 입퇴사 앱에서 가져오고, 사직서 쓰면 빼 줘」) staff/{id} (입퇴사 서류 HrStaff 가 1시간마다 보냄, 룸메이드만 읽음) →
+//     정비 배정에 처음 보는 이름이 입퇴사 서류에 있으면 입사일 그대로 자동 등록 · 명단 입사일 빈칸 채움 · 사직서 퇴사일 → quit (quitSrc 'hr' = 서류가 넣음 → 서류 정정도 따라감)
 // 읽기 아끼기: 연차기록·신청서는 휴대폰(이 PC)에 보관해 두고 바뀐 것만 받음 (at · upd 시각 기준)
 import * as S from '../../rm/app/store.js';
 import * as L from '../../rm/app/leave.js';
 
 const ADMINS = ['iw2orXgIgPgTbLUQa0b41XJ9Dvd2', 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2', 'wytSL9o4vvN4U2G3z6R64hafC9t2'];
 const LS = 'lv_cache_v1';
-let me = null, people = [], recs = {}, apps = {}, devs = [], dev = {}, teams = {}, unknown = [], loadedAt = 0;
+let me = null, people = [], recs = {}, apps = {}, devs = [], dev = {}, teams = {}, unknown = [], unkHr = {}, hrOk = false, hrLast = null, hrIdx = null, loadedAt = 0;
 
 export function user() { return me; }
 export function isAdmin() { return !!(me && ADMINS.indexOf(me.uid) >= 0); }
@@ -39,14 +41,15 @@ async function fetchAll() {
   const since = (o, k) => { const t = maxOf(o, k); return t ? [[k, '>', new Date(t - 5 * 60e3)]] : []; };
   const today = L.today();
   const days = []; for (let i = 0; i < 14; i++) days.push(L.addDays(today, -i));
-  const [P, R, A, D, Dv, T, dayDocs] = await Promise.all([
+  const [P, R, A, D, Dv, T, dayDocs, St] = await Promise.all([
     S.getQuery('leave_people', []),
     S.getQuery('leave_recs', since(recs, 'at')),
     S.getQuery('leave_apps', since(apps, 'upd')),
     S.getQuery('leave_dev', []),
     S.getQuery('devices', []),
     S.get('meta/teams'),
-    Promise.all(days.map(d => S.get('days/' + d).catch(() => null)))
+    Promise.all(days.map(d => S.get('days/' + d).catch(() => null))),
+    S.getQuery('staff', [['job', '==', '룸메이드']]).catch(e => { console.warn('입퇴사 서류 못 읽음', e); return null; })
   ]);
   people = P.map(x => Object.assign({ pid: x.id }, x.data));
   R.forEach(x => { recs[x.id] = x.data; });
@@ -56,8 +59,55 @@ async function fetchAll() {
   teams = (T && T.mate) || {};
   const seen = {};
   dayDocs.forEach(d => ((d && d.maids) || []).forEach(n => { n = cleanName(n); if (n) seen[n] = 1; }));
+  const hr = hrMap(St); hrOk = !!hr; hrIdx = hr;
+  if (hr && people.length) { const r = await hrSync(hr, Object.keys(seen).filter(n => !personOf(n))); if (r.added.length || r.hire.length || r.quit.length || r.back.length) hrLast = r; }
   unknown = Object.keys(seen).filter(n => !personOf(n)).sort();
+  unkHr = {}; unknown.forEach(n => { const h = hr && hr[n]; unkHr[n] = !hr ? '' : !h ? 'none' : h.dup ? 'dup' : !h.hire ? 'nohire' : ''; });
   lsSave(); loadedAt = Date.now();
+}
+// ---------- 🧾 입퇴사 서류 → 연차 명단 (12/10)
+const d10 = v => { const x = /^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(v || '')); return x ? x[1] + '-' + ('0' + x[2]).slice(-2) + '-' + ('0' + x[3]).slice(-2) : ''; };
+// 이름(띄어쓰기 뺌) → { name, hire, quit, st } · 같은 이름이 둘인데 날짜가 다르면 { dup } (자동으로 안 넣음)
+export function hrMap(St) {
+  if (!St) return null;
+  const hr = {};
+  St.forEach(x => { const d = x.data || {}, k = cleanName(d.name); if (!k) return;
+    const v = { name: k, hire: d10(d.hired), quit: d10(d.left), st: String(d.status || '') };
+    const o = hr[k]; if (o && (o.dup || o.hire !== v.hire || o.quit !== v.quit)) { hr[k] = { dup: true, name: k }; return; } hr[k] = v; });
+  return hr;
+}
+const hrOf = (hr, p) => { if (!hr) return null; const h = [p.name].concat(p.alias || []).map(n => hr[cleanName(n)]).filter(Boolean)[0]; return h && !h.dup ? h : null; };
+// 바뀔 것 계산 (화면 시험용으로 따로) — 룸메이드만 (하우스키핑은 입퇴사 서류에 룸메이드만 옴)
+export function hrPlan(people, hr, unk) {
+  const out = { add: [], set: [] };
+  people.forEach(p => {
+    if (p.grp === 'hk') return; const h = hrOf(hr, p); if (!h) return;
+    const ch = {};
+    if (!p.hire && h.hire && p.target !== false) ch.hire = h.hire;
+    if (h.quit && (!p.quit || (p.quitSrc === 'hr' && p.quit !== h.quit))) { ch.quit = h.quit; ch.quitSrc = 'hr'; }
+    else if (!h.quit && p.quitSrc === 'hr' && p.quit && h.st !== '퇴사') { ch.quit = ''; ch.quitSrc = ''; }   // 사직 취소 (서류에서 퇴사일이 없어짐)
+    if (Object.keys(ch).length) out.set.push({ p, ch });
+  });
+  (unk || []).forEach(n => { const h = hr[cleanName(n)]; if (!h || h.dup || !h.hire) return;
+    if (people.some(p => p.name === h.name)) return;
+    out.add.push({ name: cleanName(n), hire: h.hire, quit: h.quit }); });
+  return out;
+}
+async function hrSync(hr, unk) {
+  const r = { added: [], hire: [], quit: [], back: [] }, pl = hrPlan(people, hr, unk);
+  for (const x of pl.set) {
+    try { await S.merge('leave_people/' + x.p.pid, Object.assign({}, x.ch, { upd: S.SERVER_TIME, by: '자동 (입퇴사 서류)' })); } catch (e) { console.warn('입퇴사 서류 반영 실패', x.p.name, e); continue; }
+    Object.assign(x.p, x.ch);
+    if (x.ch.hire) r.hire.push(x.p.name);
+    if (x.ch.quit) r.quit.push(x.p.name + ' ' + x.ch.quit); else if ('quit' in x.ch) r.back.push(x.p.name);
+  }
+  for (const a of pl.add) {
+    const pid = newPid(), doc = { name: a.name, hire: a.hire, pre: false, target: true, quit: a.quit || '', quitSrc: a.quit ? 'hr' : '', alias: [], emp: '', birth: '', phone: '', minus: 0,
+      memo: '입퇴사 서류에서 자동 등록', grp: '', part: '', hkPin: '', src: 'hr', upd: S.SERVER_TIME, by: '자동 (입퇴사 서류)' };
+    try { await S.set('leave_people/' + pid, doc); } catch (e) { console.warn('자동 등록 실패', a.name, e); continue; }
+    people.push(Object.assign({ pid }, doc)); r.added.push(a.name);
+  }
+  return r;
 }
 function personOf(n) { n = cleanName(n); return people.filter(p => p.name === n || (p.alias || []).indexOf(n) >= 0)[0] || null; }
 const byPid = pid => people.filter(p => p.pid === pid)[0] || null;
@@ -83,13 +133,15 @@ function data(asOf) {
     const b = L.balance(p, rs, day);
     const notes = rs.filter(x => x.kind === '지급' || x.kind === '조정' || (x.memo && x.memo !== '월 입력' && x.memo !== '대장에서 가져옴')).slice(-30);
     const pd = Object.keys(dev).filter(u => (dev[u].pids || []).indexOf(p.pid) >= 0).map(u => ({ uid: u, name: dev[u].name, at: dev[u].at || 0, mate: dev[u].pids[0] !== p.pid }));
-    return Object.assign({}, p, { alias: p.alias || [], emp: p.emp || '', birth: p.birth || '', phone: p.phone || '', quit: p.quit || '', memo: p.memo || '', minus: p.minus || 0,
+    const h = p.grp === 'hk' ? null : hrOf(hrIdx, p);
+    return Object.assign({}, p, { hrHire: (h && h.hire) || '', hrQuit: (h && h.quit) || '', quitSrc: p.quitSrc || '', alias: p.alias || [], emp: p.emp || '', birth: p.birth || '', phone: p.phone || '', quit: p.quit || '', memo: p.memo || '', minus: p.minus || 0,
       gen: b.gen, monthly: b.monthly, annual: b.annual, years: b.years, next: b.next, used: b.used, unpaid: b.unpaid, paid: b.paid, remain: b.remain,
       months: b.months, notes, appMonths: apm[p.pid] || {}, devs: pd });
   });
   const from = L.addDays(day, -400);
   const list = all.filter(a => a.status === '대기' || a.end >= from).sort((a, b) => (a.at || 0) - (b.at || 0)).map(pub);
-  return { asOf: day, today: L.today(), people: out, unknown, empty: !people.length, apps: list, pending: list.filter(a => a.status === '대기').length,
+  const last = hrLast; hrLast = null;   // 자동 반영 알림은 한 번만
+  return { asOf: day, today: L.today(), people: out, unknown, unkHr, hrOk, hrAuto: last, empty: !people.length, apps: list, pending: list.filter(a => a.status === '대기').length,
     rank: L.RANK, busyMin: L.BUSY, devices: devList() };
 }
 function pub(a) {
@@ -174,7 +226,8 @@ async function savePerson(p, orig, asOf) {
   if (hkPin && people.some(x => x !== cur && x.grp === 'hk' && x.hkPin === hkPin)) throw new Error('다른 하우스키퍼와 같은 비밀번호예요. 다른 4자리로 정해 주세요.');
   await S.set('leave_people/' + pid, { name, hire, pre: !!p.pre, target, quit: L.ymd(p.quit), alias, emp: String(p.emp || '').trim().slice(0, 30),
     birth: L.ymd(p.birth) || String(p.birth || '').trim().slice(0, 20), phone: String(p.phone || '').trim().slice(0, 20), minus: Number(p.minus) || 0,
-    memo: String(p.memo || '').trim().slice(0, 200), grp, part, hkPin, upd: S.SERVER_TIME, by: who() });
+    memo: String(p.memo || '').trim().slice(0, 200), grp, part, hkPin, upd: S.SERVER_TIME, by: who(),
+    quitSrc: cur && cur.quitSrc && cur.quit === L.ymd(p.quit) ? cur.quitSrc : '', src: (cur && cur.src) || '' });   // 12/10 서류가 넣은 퇴사일은 손으로 안 바꾸면 계속 서류를 따라감
   return after(asOf);
 }
 function addRec(pid, name, ym, days, kind, memo, by) {
