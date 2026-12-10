@@ -291,6 +291,17 @@ function slLabels(txt, cat) {
   if (cat === '시설하자' && !out.includes('시설 하자')) out = ['시설 하자'].concat(out);
   return out.length ? out : ['기타'];
 }
+// 🧺 비품 대여 → 구체 비품명 (12/10 소장님: 「비품대여」만 말고 무슨 비품인지 · 비품별 요청 순위). 분류(건수)는 위 규칙 그대로, 이름만 뽑음
+//   긴 말 먼저(와인잔 > 와인, 종이컵은 비품 아님). 이름 = 맞은 글자(띄어쓰기 뺌) · 온매 → 온수매트 · 씽크대 → 싱크대
+const EQ_RX = new RegExp(['와인\\s?잔', '와인\\s?오프너', '커피\\s?포트', '온수\\s?매트', '온매', '[싱씽]크대\\s?(?:마개|망|중간)', '과일\\s?바구니', '치즈\\s?플레이트', '후라이\\s?팬', '멀티\\s?(?:탭|쿠커)?', '종이컵', '소주잔', '티포크', '티스푼', '와인',
+  '돌돌이', '랜턴', '뚫어뻥', '뒤집개', '국자', '체온계', '방비', '뽁뽁이', '냄비', '수세미', '밥그릇', '밥솥', '주걱', '밀대', '받침대', '수저', '찬기', '종이', '펜', '파우치', '주콘마', '과도', '건조대', '제습기', '냉온조', '드라이기', '가위', '옷걸이', '청소기', '의자', '건전지', '오프너', '컵', '접시', '젓가락', '숟가락', '칼', '도마', '다리미', '담요', '가습기', '선풍기', '우산'].join('|'), 'g');
+function eqNames(txt) {
+  const out = new Set();
+  (String(txt).match(EQ_RX) || []).forEach(m => { let n = m.replace(/\s/g, '').replace(/^씽/, '싱'); if (n === '종이컵') return; if (n === '온매') n = '온수매트'; out.add(n); });
+  KW.filter(k => k && k.l === '비품 대여' && k.w && String(txt).includes(k.w)).forEach(k => out.add(String(k.w).trim()));
+  return [...out];
+}
+const EQ_L = '비품 대여', eqLab = (l, names) => l === EQ_L && names && names.length ? l + ' (' + names.join('·') + ')' : l;
 function soName(x) {
   x = String(x).replace(/^\d+\s*x\s*/, '').trim();
   if (x.includes('퇴실')) return '퇴실 시간 연장';
@@ -326,7 +337,7 @@ function tally(kind, rows, f, file) {
     const hd = rows[0] || [], ci = n => hd.findIndex(h => String(h).replace(/\s/g, '') === n);
     const iT = ci('작성일') >= 0 ? ci('작성일') : 0, iC = ci('카테고리') >= 0 ? ci('카테고리') : 2, iX = ci('내용') >= 0 ? ci('내용') : 3;
     rows.slice(1).forEach(r => { const t = toTime(r[iT]); if (!t || t.ds < d0 || t.ds > d1) return; raw++; const cat = String(r[iC] || '').trim();
-      if (cat === '시설하자') { fac++; return; } const txt = String(r[iX] || ''); recs.push({ ds: t.ds, h: t.h, lab: slLabels(txt, cat), txt }); });
+      if (cat === '시설하자') { fac++; return; } const txt = String(r[iX] || ''); const lab = slLabels(txt, cat); recs.push({ ds: t.ds, h: t.h, lab, txt, eq: lab.includes(EQ_L) ? eqNames(txt) : [] }); });
   } else {
     const h = rows.findIndex(r => String(r[0] || '').trim() === '상태'); if (h < 0) throw new Error('「상태」로 시작하는 머리 줄을 못 찾았어요 — 스마트오더 주문 내역 엑셀이 맞나요?');
     const hd = rows[h].map(x => String(x).trim()), ci = n => hd.indexOf(n);
@@ -343,8 +354,11 @@ function tally(kind, rows, f, file) {
   const top3 = Array.from({ length: 24 }, (_, h) => { const c = {}; recs.filter(x => x.h === h).forEach(x => x.lab.forEach(l => { if (!exc.has(l)) c[l] = (c[l] || 0) + 1; }));
     return Object.entries(c).sort((a, b) => b[1] - a[1] || (allc[b[0]] || 0) - (allc[a[0]] || 0)).slice(0, 3); });
   const top5 = Object.entries(allc).filter(([l]) => !exc.has(l)).sort((a, b) => b[1] - a[1] || 0).slice(0, 5);
+  // 🧺 비품별 요청 순위(기간 전체) · 시간대별 많이 나온 비품 2개
+  const rankEq = L => { const c = {}; L.forEach(x => (x.eq || []).forEach(n => { c[n] = (c[n] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')); };
+  const eq = rankEq(recs).slice(0, 10), eqh = Array.from({ length: 24 }, (_, h) => rankEq(recs.filter(x => x.h === h)).slice(0, 2).map(x => x[0]));
   const un = kind === 'sl' ? recs.filter(x => x.lab.length === 1 && x.lab[0] === '기타').map(x => x.txt) : [];
-  return { kind, from: d0, to: d1, days: dsL, missing, grid, top3, top5, total: recs.length, raw, fac, cancel, form, file: String(file || '').slice(0, 80), at: Date.now(), unN: un.length, _un: un };
+  return { kind, from: d0, to: d1, days: dsL, missing, grid, top3, top5, total: recs.length, raw, fac, cancel, form, file: String(file || '').slice(0, 80), at: Date.now(), unN: un.length, _un: un, eq, eqh };
 }
 async function upload(kind, file) {
   try {
@@ -420,7 +434,8 @@ function prep() {
       return '<div class="wk-up"><b>' + nm + '</b> <small class="mu">' + hint + '</small>' +
         (r ? '<p>✓ <b>' + n0(r.total) + '건</b> · ' + r.days.length + '일' + (k === 'sl' ? ' · 시설하자 ' + r.fac + '건 뺌' : ' · 취소 ' + r.cancel + '건 뺌 · ' + r.form) + ' <small class="mu">' + esc(r.file) + '</small></p>' +
           (r.missing && r.missing.length ? '<p class="warn">원본에 없는 날: ' + r.missing.map(md).join(', ') + ' — 있는 날만으로 만들었어요</p>' : '') +
-          '<p class="mu">TOP 5 · ' + r.top5.map((x, i) => (i + 1) + ' ' + esc(x[0]) + ' ' + x[1]).join(' · ') + '</p>' : '<p class="mu">아직 안 올렸어요</p>') +
+          '<p class="mu">TOP 5 · ' + r.top5.map((x, i) => (i + 1) + ' ' + esc(eqLab(x[0], (r.eq || []).slice(0, 3).map(y => y[0]))) + ' ' + x[1]).join(' · ') + '</p>' +
+          (r.eq && r.eq.length ? '<p class="mu">비품 대여 순위 · ' + r.eq.slice(0, 8).map((x, i) => (i + 1) + ' ' + esc(x[0]) + ' ' + x[1]).join(' · ') + '</p>' : '') : '<p class="mu">아직 안 올렸어요</p>') +
         '<label class="wb2">엑셀 ' + (r ? '다시 ' : '') + '올리기<input type="file" accept=".xlsx,.xls" data-w="xl" data-k="' + k + '" hidden></label>' +
         (r ? ' <button class="wb2 sec" data-w="xlOff" data-k="' + k + '">빼기</button>' : '') +
         (k === 'sl' && r ? unmatched(r) : '') + '</div>'; }).join('') + '</div></section>';
@@ -673,15 +688,16 @@ function shiftSlide(k) {
   const bands = [[0, 7, '심야·새벽'], [7, 12, '오전'], [12, 18, '오후'], [18, 24, '저녁·야간']], bt = bands.map(([a, b]) => rt.slice(a, b).reduce((x, y) => x + y, 0)), bi = bt.indexOf(Math.max(...bt));
   const peak = rt.indexOf(Math.max(...rt)), pd = ct.indexOf(Math.max(...ct));
   const cell = v => v ? '<td class="nz" style="background:rgba(214,98,36,' + (0.08 + 0.55 * v / mx).toFixed(2) + ')">' + v + '</td>' : '<td class="z">0</td>';
-  const rk = (t, i) => t[i] ? '<td class="rk r' + (i + 1) + '">' + esc(t[i][0]) + '<b>' + t[i][1] + '</b></td>' : '<td class="rk e">–</td>';
+  const eqT = (r.eq || []).slice(0, 3).map(x => x[0]), rk = (t, i, h) => t[i] ? '<td class="rk r' + (i + 1) + '">' + esc(eqLab(t[i][0], (r.eqh || [])[h])) + '<b>' + t[i][1] + '</b></td>' : '<td class="rk e">–</td>';
   let body = '';
   bands.forEach(([a, b, nm], bI) => { for (let h = a; h < b; h++) body += '<tr class="' + (h === a && bI ? 'bs' : '') + '">' + (h === a ? '<td class="band" rowspan="' + (b - a) + '">' + nm + '<em>' + bt[bI] + '건</em></td>' : '') + '<td class="tm">' + String(h).padStart(2, '0') + '–' + String(h + 1).padStart(2, '0') + '시</td>' + r.grid[h].map(cell).join('') +
-    '<td class="tot"><i class="br"><i style="width:' + Math.round(rt[h] / mxr * 100) + '%"></i></i>' + rt[h] + '</td>' + rk(r.top3[h], 0) + rk(r.top3[h], 1) + rk(r.top3[h], 2) + '</tr>'; });
+    '<td class="tot"><i class="br"><i style="width:' + Math.round(rt[h] / mxr * 100) + '%"></i></i>' + rt[h] + '</td>' + rk(r.top3[h], 0, h) + rk(r.top3[h], 1, h) + rk(r.top3[h], 2, h) + '</tr>'; });
   return { h: '<div class="kk">HANWHA RESORT HAEUNDAE · 객실과 운영 보고</div><h1 class="sm">' + (sl ? 'Shift Log 시간대별 접수 현황 및 요청 내용 분석' : '스마트오더 시간대별 고객 요청 분석') + '</h1>' +
     '<div class="slb">집계 기간 <b>' + r.from.replace(/-/g, '. ').slice(0) + '.(' + WD[dow(r.from)] + ') ~ ' + md(r.to).replace('/', '. ') + '.(' + WD[dow(r.to)] + ')</b><br>' + (sl ? 'Shift Log 전체 접수 기준 (객실오더·이슈)' : '하우스맨 태블릿 접수 기준') + '</div>' +
     '<div class="slk">' + [['총 접수', n0(r.total), '건'], ['일평균', f1(r.total / (r.days.length || 1)), '건 / 일'], ['최다 시간대', String(peak).padStart(2, '0') + '–' + String(peak + 1).padStart(2, '0') + '시', rt[peak] + '건', 1], ['최다 일자', mdw(r.days[pd]), ct[pd] + '건', 1], [['심야·새벽 (00–07시)', '오전 (07–12시)', '오후 (12–18시)', '저녁·야간 (18–24시)'][bi] + ' 비중', Math.round(bt[bi] / r.total * 100), '% · ' + bt[bi] + '건', 1]]
       .map(x => '<div' + (x[3] ? ' class="acc"' : '') + '><small>' + x[0] + '</small><b>' + x[1] + '<em>' + x[2] + '</em></b></div>').join('') + '</div>' +
-    '<div class="slt">' + (sl ? '기간 전체 요청 TOP 5' : '기간 전체 요청 아이템 TOP 5') + ' ' + r.top5.map((x, i) => '<span class="chip2"><i>' + (i + 1) + '</i>' + esc(x[0]) + ' <b>' + x[1] + '</b></span>').join('') + '</div>' +
+    '<div class="slt">' + (sl ? '기간 전체 요청 TOP 5' : '기간 전체 요청 아이템 TOP 5') + ' ' + r.top5.map((x, i) => '<span class="chip2"><i>' + (i + 1) + '</i>' + esc(eqLab(x[0], eqT)) + ' <b>' + x[1] + '</b></span>').join('') + '</div>' +
+    (sl && r.eq && r.eq.length ? '<div class="slt eqr">비품 대여 요청 순위 ' + r.eq.slice(0, 8).map((x, i) => '<span class="chip2"><i>' + (i + 1) + '</i>' + esc(x[0]) + ' <b>' + x[1] + '</b></span>').join('') + '</div>' : '') +
     '<table class="slg"><colgroup><col style="width:62px"><col style="width:62px">' + r.days.map(() => '<col style="width:44px">').join('') + '<col style="width:92px"><col><col><col></colgroup><thead><tr><th>구분</th><th>시간대</th>' + r.days.map(d => '<th>' + md(d) + '<small>(' + WD[dow(d)] + ')</small></th>').join('') + '<th>합계</th><th class="rh">1위</th><th class="rh">2위</th><th class="rh">3위</th></tr></thead><tbody>' + body + '</tbody>' +
     '<tfoot><tr><td colspan="2">일자별 합계</td>' + ct.map(c => '<td>' + c + '</td>').join('') + '<td>' + n0(r.total) + '건</td><td colspan="3"></td></tr></tfoot></table>', slg: 1 };
 }
@@ -877,7 +893,7 @@ table.slg td.z{color:#c3c8d1}table.slg td.nz{color:#7a2e08;font-weight:700}table
 table.slg td.band{background:#f3f5f9;border-right:1px solid #dfe3ea;color:#14233f;font-weight:700;font-size:11px;white-space:normal;line-height:1.3}table.slg td.band em{display:block;font-style:normal;font-weight:400;color:#6b7383;font-size:10px}
 table.slg tr.bs td{border-top:1.5px solid #14233f}table.slg td.tot{text-align:left;font-weight:700;color:#14233f}
 .br{display:inline-block;width:44px;height:6px;background:#eef1f5;vertical-align:middle;margin-right:4px}.br>i{display:block;height:6px;background:#14233f}
-table.slg td.rk{text-align:left;padding:0 7px;border-left:1px solid #edf0f4}table.slg td.rk b{float:right;color:#6b7383;font-size:10.5px}table.slg td.r1{font-weight:700;color:#14233f;background:#fbf6ec}table.slg td.r1 b{color:#b8862b}table.slg td.r3{color:#5d6676}table.slg td.e{color:#c3c8d1;text-align:center}
+table.slg td.rk{text-align:left;padding:0 7px;text-overflow:ellipsis;border-left:1px solid #edf0f4}table.slg td.rk b{float:right;color:#6b7383;font-size:10.5px}table.slg td.r1{font-weight:700;color:#14233f;background:#fbf6ec}table.slg td.r1 b{color:#b8862b}table.slg td.r3{color:#5d6676}table.slg td.e{color:#c3c8d1;text-align:center}
 table.slg tfoot td{background:#14233f;color:#fff;font-weight:700;height:16px}
 .wk-show{position:fixed;inset:0;z-index:90;background:#000;cursor:pointer}.wk-show .stage{position:absolute;left:50%;top:50%;transform-origin:center}.wk-show .sl{box-shadow:none}
 .wk-show .hint{position:absolute;right:14px;bottom:10px;color:#ffffff55;font-size:12px}
