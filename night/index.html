@@ -106,7 +106,9 @@ input.t::placeholder{color:#A9B1BC;font-weight:500}
 .list a:last-child{border-bottom:0}
 .lock{background:var(--wait-soft);color:var(--wait);font-weight:700;border-radius:12px;padding:10px 12px;font-size:14px}
 .cfg{display:grid;grid-template-columns:1fr 64px 64px 64px 36px;gap:6px;align-items:center;margin:0 0 6px}
-.cfg input{min-height:40px}
+.cfg input{min-height:40px;min-width:0}
+.cfg input:disabled{background:#EEF1F5;color:#5A6472;border-color:transparent}
+@media(max-width:560px){.cfg{grid-template-columns:1fr 1fr 1fr 40px;margin-bottom:12px}.cfg>:first-child{grid-column:1/-1}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:90%}
 #print{display:none}
 /* 12/9 출력본 보기 (관리자 승인용) */
@@ -151,6 +153,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <div id="print"></div>
 <script src="../ui/dlg.js?v=1"></script>
-<script type="module" src="./night.js?v=2026.12.09-5"></script>
+<script type="module" src="./night.js?v=2026.12.11-4"></script>
 </body>
 </html>
