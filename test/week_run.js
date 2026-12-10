@@ -161,6 +161,12 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
       return { n0: 1, fitOk: !!(SL && SL.fit) && (SL.fit(d), true), n: d.querySelectorAll('.sl').length, cont: d.querySelectorAll('.sl.cont').length,
         allFit: [...d.querySelectorAll('.cmpw')].every(w => w.querySelector('table').offsetHeight <= w.clientHeight), last: d.textContent.includes('끝줄표시'), d: d.remove() }; });
     ok(r.fitOk && r.cont >= 1 && r.allFit && r.last, '업무 많으면 「계속」 장으로 넘김 — ' + r.n + '장, 잘린 줄 없음 '); }
+  { // 12/10 화면을 연 뒤 활동판에 들어온 체크도 보고서 보기로 가면 반영 (1분 지난 뒤)
+    await p.evaluate(() => { window.__actsT = Date.now; Date.now = () => window.__actsT() + 120000;
+      const D = window.__seed, R = (window.JBR.data() || {}).rooms || []; R.slice(240, 270).forEach(r => { D['acts/A1/marks/' + r] = { s: '완료', at: Date.parse('2026-12-09T10:00:00+09:00') }; }); });
+    await p.click('[data-w="tab"][data-t="prep"]'); await sleep(200); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
+    await p.evaluate(() => { Date.now = window.__actsT; }); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(300); const t = await txt(p, '#wk .wk-acts');
+    ok(/270 \/ 476/.test(t), '보고서 보기로 다시 오면 활동판 새 체크 반영 (270 / 476실)'); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800); }
   const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
   const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
   ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);

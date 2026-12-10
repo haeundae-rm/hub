@@ -96,7 +96,9 @@ export function deck(D) {
       if (j >= 0) used.add(j);
       rows.push([g, j >= 0 ? gn[j] : null]);
     });
-    gn.forEach((h, i) => { if (!used.has(i)) rows.push([null, h]); });
+    // 12/10 소장님 「칸을 메우게」: 짝 없는 차주 업무는 (차주 칸 순서대로) 오른쪽이 빈 줄부터 채우고, 남는 것만 아래에 — 빈칸 없이
+    const left = gn.filter((h, i) => !used.has(i)); rows.forEach(r => { if (!r[1] && left.length) r[1] = left.shift(); });
+    left.forEach(h => rows.push([null, h]));
     return rows;
   }
   const cell = (g, plain) => !g ? '' : linesOf(g.items, plain).map(([c, t]) => '<div class="' + c + '"><i>' + { m: '✓', s: '•', d: '◆', p: '•' }[c] + '</i>' + esc(t) + '</div>').join('');
