@@ -88,7 +88,7 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
   await p.click('[data-w="phAdd"]'); await sleep(300);
   ok(await p.locator('#wk .wk-ph').count() === 1 && /페이지 1/.test(await txt(p, '#wk .wk-ph .pgn')), '누르면 페이지 1 생김');
   await p.locator('[data-f="ph.0.title"]').fill('지하층 고객 엘리베이터 홀 전기마루 세척 (완료)');
-  await p.locator('[data-f="phb.0"]').fill('작업 기간 12/2 ~ 12/5\n- 범위 지하 1층 ~ 3층\n- 야간조 2명 투입');
+  await p.locator('[data-f="phb.0"]').fill('[작업 기간 12/2 ~ 12/5]\n\n- 범위 지하 1층 ~ 3층,  야간조\n- 야간조 2명 투입');
   await p.setInputFiles('[data-w="phFile"][data-i="0"]', [path.join(ROOT.hub, 'og.png'), path.join(ROOT.hub, 'icon-512.png')]); await sleep(1500);
   await p.click('[data-w="phAdd"]'); await sleep(300);
   await p.selectOption('[data-w="phPart"][data-i="1"]', 'ROOM MAID');
@@ -118,6 +118,9 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
 
   // 보고서 보기
   await p.click('[data-w="tab"][data-t="view"]'); await sleep(900);
+  { const B = await p.$$eval('#wk .wk-deck .pbody .tx', L => L.map(x => [...x.children].map(d => d.className === 'gap' ? '' : d.textContent)));
+    const b0 = B.find(x => x[0] === '[작업 기간 12/2 ~ 12/5]');
+    ok(b0 && b0[1] === '' && b0[2] === '- 범위 지하 1층 ~ 3층,  야간조', '페이지 메모 띄어쓰기 · 빈 줄 · 줄 바꿈 그대로'); await p.locator('#wk .wk-deck .sl', { has: p.locator('.pbody') }).first().screenshot({ path: OUT + '/4_페이지메모_슬라이드.png' }); }
   const k1 = await keys(p), bars = await p.$$eval('#wk .wk-obar span:not(.ob)', L => L.map(x => x.innerText));
   ok(JSON.stringify(bars) === JSON.stringify(lab1), '보고서 보기 = 같은 순서 · 장마다 위에 이름 · ▲▼ 줄');
   const sTxt = await p.$$eval('#wk .wk-deck > .sl', L => L.map(x => x.innerText));

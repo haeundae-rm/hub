@@ -122,7 +122,7 @@ export function deck(D) {
   const photos = part => (doc.photos || []).filter(s => pgOn(s) && partOf(s) === part).forEach(s => {
     tag('ph.' + s.id, '사진 · ' + ((s.title || '').trim() || '제목 없음'));
     s = Object.assign({}, s, { items: s.items || [] });
-    const has = !!(s.title || '').trim(), cap = s.items.some(p => p.cap), body = (s.body || '').trim(), n0p = !s.items.length;
+    const has = !!(s.title || '').trim(), cap = s.items.some(p => p.cap), body = (s.body || '').replace(/^(\s*\n)+/, '').replace(/\s+$/, ''), n0p = !s.items.length;
     const BW = body ? (n0p ? 12.33 : 4.1) : 0, BG = body && !n0p ? 0.3 : 0;
     const y0 = has ? 1.35 : 0.3, H = (has ? 7.05 - 1.35 : 6.75) - (cap ? 0.3 : 0), Wd = 12.33 - BW - BG, pad = 0.08, gap = 0.4;
     const R = s.items.map(p => (p.w || 4) / (p.h || 3));
@@ -135,7 +135,7 @@ export function deck(D) {
     let y = has && !body ? y0 : y0 + Math.max(0, H - totH) / 2, h = has ? header(s.kick || '', s.title || '') : '';   // 내용 상자가 옆에 있으면 사진을 가운데 높이로
     if (body) { const bx = 0.5 + Wd + BG, by = y0, bh = (has ? 7.02 : 7.05) - y0;
       h += '<i class="ov" style="' + box(bx, by, BW, bh, 'border-radius:' + I(0.07) + 'px;background:' + C.TINT + ';border:1px solid ' + C.BORDER + ';border-left:' + I(0.05) + 'px solid ' + C.GOLD + ';box-sizing:border-box') + '"></i>' +
-        '<div class="t pbody" style="' + box(bx + 0.25, by + 0.2, BW - 0.45, bh - 0.4, 'font-size:' + P(n0p ? 15 : 13) + 'px;color:' + C.TXT + ';line-height:1.6') + '"><div class="tx">' + body.split('\n').map(l => l.trim()).filter(Boolean).map(l => /^[-·•*]\s*/.test(l) ? '<div class="bl"><i>·</i>' + esc(l.replace(/^[-·•*]\s*/, '')) + '</div>' : '<div>' + esc(l) + '</div>').join('') + '</div></div>';
+        '<div class="t pbody" style="' + box(bx + 0.25, by + 0.2, BW - 0.45, bh - 0.4, 'font-size:' + P(n0p ? 15 : 13) + 'px;color:' + C.TXT + ';line-height:1.6') + '"><div class="tx">' + body.replace(/\r/g, '').split('\n').map(l => l.trim() ? '<div>' + esc(l.replace(/\s+$/, '')) + '</div>' : '<div class="gap"></div>').join('') + '</div></div>';
       if (n0p) { add(h); return; } }
     best.forEach(([ix, rh]) => {
       const ws = ix.map(i => (rh - pad * 2) * R[i] + pad * 2), tw = ws.reduce((a, b) => a + b, 0) + gap * (ix.length - 1);
@@ -290,7 +290,7 @@ export const CSS = `
 .sl table.cmp td.c>div.s,.sl table.cmp td.c>div.p{padding-left:14px}.sl table.cmp td.c>div.s>i,.sl table.cmp td.c>div.p>i{left:1px}   /* 12/10 소장님: 세부 줄 「–」 → 「•」, 자리 줄임 (35px → 14px) */
 .sl .card{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:8px;overflow:hidden}
 .sl .zf{display:flex;align-items:center;justify-content:center;padding:26px 34px}.sl .zin{width:1180px;flex:none}
-.sl .pbody .bl{display:flex;gap:8px}.sl .pbody .bl i{font-style:normal;color:#B8894A;font-weight:700}.sl .pbody .tx>div+div{margin-top:4px}
+.sl .pbody .bl{display:flex;gap:8px}.sl .pbody .bl i{font-style:normal;color:#B8894A;font-weight:700}.sl .pbody .tx>div{white-space:pre-wrap}.sl .pbody .tx>div+div{margin-top:4px}.sl .pbody .tx>div.gap{height:1em}   /* 12/10 소장님: 메모의 띄어쓰기, 빈 줄, 줄 바꿈 그대로 */
 .sl .pc2{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:${I(0.08)}px}
 .sl .pc2 img{width:100%;height:100%;display:block;object-fit:fill}.sl .pc2.bdimg img{object-fit:contain}.sl .pc2.bdimg{padding:22px 28px}   /* 12/10 소장님: 액자 안 그림이 답답 → 안쪽 여백 */
 .sl .pc2 .tg{position:absolute;left:${I(0.08) + 8}px;top:${I(0.08) + 8}px;font:700 14px inherit;color:#fff;padding:3px 10px;border-radius:99px;font-style:normal;background:#0B2A4A}.sl .pc2 .tg.rd{background:#9B3B3B}.sl .pc2 .tg.ok{background:#1E7A55}
