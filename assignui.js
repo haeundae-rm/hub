@@ -3,13 +3,13 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.09-4';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.10-7';
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.09-4';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.10-7';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
 
-const VER = '2026.12.09-4';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.10-7';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -1010,7 +1010,7 @@ function resultHtml() {
     (s.down.length ? '<br>유닛 다운: ' + esc(s.down.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.up.length ? '<br>+1: ' + esc(s.up.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.bMove && s.bMove.length ? '<br>B키 옮기기: ' + esc(s.bMove.map(m => m.b + ' ' + m.from.join('·') + 'F B ' + m.rooms.length + '실 → ' + m.a.join('·') + ((m.shared || []).length ? '(옆 분 ' + m.shared.length + '실)' : '') + ' / ' + m.b + ' 님은 ' + ((m.bFloors || []).length ? m.bFloors.join('·') + 'F' : m.to + 'F')).join(', ')) : '') +
-    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + ((s.fixed || []).length ? '<br>✋ 손으로 고친 <b>' + s.fixed.length + '실</b>은 그대로 두고 나머지만 다시 나눴어요' : '') + ((s.royal3 || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 3실: ' + esc(s.royal3.join(', ')) + ' — 로얄 가능자가 모자라서예요 (한 분 최대 2실이 원칙)</span>' : '') + ((s.royalExt || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 가능자가 아닌 분이 로얄을 받았어요: ' + esc(s.royalExt.join(', ')) + ' — 오늘 로얄 가능자가 모자라요. 바꿀 분이 있으면 격자에서 고쳐 주세요</span>' : '') + ((s.ownNone || []).length ? '<br><span style="color:var(--warn)">본인 층을 못 받은 분: ' + esc(s.ownNone.join(', ')) + ' (그 층 방이 너무 적거나 유닛이 모자람)</span>' : '') + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
+    (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + ((s.fixed || []).length ? '<br>✋ 손으로 고친 <b>' + s.fixed.length + '실</b>은 그대로 두고 나머지만 다시 나눴어요' : '') + ((s.royal2f || []).length ? '<br><span style="color:var(--warn)">👑 로얄 30·31층 나눠 받음: ' + esc(s.royal2f.join(', ')) + ' (한 층으로 못 맞춘 날)</span>' : '') + ((s.royal3 || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 3실: ' + esc(s.royal3.join(', ')) + ' — 로얄 가능자가 모자라서예요 (한 분 최대 2실이 원칙)</span>' : '') + ((s.royalExt || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 가능자가 아닌 분이 로얄을 받았어요: ' + esc(s.royalExt.join(', ')) + ' — 오늘 로얄 가능자가 모자라요. 바꿀 분이 있으면 격자에서 고쳐 주세요</span>' : '') + ((s.ownNone || []).length ? '<br><span style="color:var(--warn)">본인 층을 못 받은 분: ' + esc(s.ownNone.join(', ')) + ' (그 층 방이 너무 적거나 유닛이 모자람)</span>' : '') + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
     (A.edits && A.edits.length ? '<p class="note">✏️ 고친 것 ' + A.edits.length + '건: ' + esc(A.edits.slice(-5).join(' / ')) + (A.edits.length > 5 ? ' …' : '') + '</p>' : '') +
     '<button class="big-btn sec" style="margin-top:8px" data-as="note">📝 배정 의견 남기기 (이 결과와 같이 저장)</button>' +
     (A.done ? '<p class="note">완성본으로 대조하는 중이라 앱에는 올리지 않아요. 초안을 넣으면 확정 버튼이 생겨요.</p>'
