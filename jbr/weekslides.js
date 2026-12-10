@@ -99,7 +99,7 @@ export function deck(D) {
     gn.forEach((h, i) => { if (!used.has(i)) rows.push([null, h]); });
     return rows;
   }
-  const cell = (g, plain) => !g ? '' : linesOf(g.items, plain).map(([c, t]) => '<div class="' + c + '"><i>' + { m: '✓', s: '–', d: '◆', p: '–' }[c] + '</i>' + esc(t) + '</div>').join('');
+  const cell = (g, plain) => !g ? '' : linesOf(g.items, plain).map(([c, t]) => '<div class="' + c + '"><i>' + { m: '✓', s: '•', d: '◆', p: '•' }[c] + '</i>' + esc(t) + '</div>').join('');
   function cmpSlide(kick, title, heads, parts, plain) {
     tag('cmp.' + parts.map(x => x[0]).join(''), title);
     const all = []; parts.forEach(([k, lab]) => { const R = rowsOf(k, plain); R.forEach((r, i) => all.push({ k, lab, r, first: i === 0, n: R.length })); });
@@ -261,6 +261,7 @@ export const CSS = `
 .sl table.cmp td.c>div{position:relative;padding-left:35px;line-height:var(--lh);word-break:keep-all}.sl table.cmp td.c>div>i{position:absolute;left:0;font-style:normal}.sl table.cmp td.c>div.m:not(:first-child),.sl table.cmp td.c>div.d:not(:first-child){margin-top:var(--gap)}
 .sl table.cmp .m{font-size:var(--fm);font-weight:700;color:#0B2A4A}.sl table.cmp .d{font-size:var(--fm);font-weight:700;color:#96702F}
 .sl table.cmp .s{font-size:var(--fs);color:#6B7A8C;margin-left:35px}.sl table.cmp .p{font-size:var(--fs);color:#6B7A8C}
+.sl table.cmp td.c>div.s,.sl table.cmp td.c>div.p{padding-left:14px}.sl table.cmp td.c>div.s>i,.sl table.cmp td.c>div.p>i{left:1px}   /* 12/10 소장님: 세부 줄 「–」 → 「•」, 자리 줄임 (35px → 14px) */
 .sl .card{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:8px;overflow:hidden}
 .sl .zf{display:flex;align-items:center;justify-content:center}.sl .zin{width:1180px;flex:none}
 .sl .pbody .bl{display:flex;gap:8px}.sl .pbody .bl i{font-style:normal;color:#B8894A;font-weight:700}.sl .pbody .tx>div+div{margin-top:4px}
