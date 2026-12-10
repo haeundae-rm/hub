@@ -231,7 +231,8 @@ export function fit(root) {
   root.querySelectorAll('.cmpw').forEach(w => {
     const t = w.querySelector('table'); if (!t) return;
     // PPT 그대로(본문 12pt · 세부 11pt · 줄 간격 1.3) → 넘치면 항목 사이 → 줄 간격 → 세부 글자 → 본문 글자 순으로 조금씩
-    let m = 12, s = 11, lh = 1.3, gap = 16;   // 12/10 소장님: ✓ 항목 사이 한 칸(한 줄쯤) 띄움 — 넘치면 이 간격부터 16 → 10 → 6 → 2 로 줄임 const set = () => { t.style.setProperty('--fm', P(m) + 'px'); t.style.setProperty('--fs', P(s) + 'px'); t.style.setProperty('--lh', lh); t.style.setProperty('--gap', gap + 'px'); };
+    // 12/10 소장님: ✓ 항목 사이 한 칸(한 줄쯤) 띄움 — 넘치면 이 간격부터 16 → 10 → 6 → 2 로 줄임
+    let m = 12, s = 11, lh = 1.3, gap = 16; const set = () => { t.style.setProperty('--fm', P(m) + 'px'); t.style.setProperty('--fs', P(s) + 'px'); t.style.setProperty('--lh', lh); t.style.setProperty('--gap', gap + 'px'); };
     set();
     for (let k = 0; k < 16 && t.offsetHeight > w.clientHeight; k++) { if (gap > 10) gap = 10; else if (gap > 6) gap = 6; else if (gap > 2) gap = 2; else if (lh > 1.2) lh = 1.2; else if (s > 10) s -= 0.5; else if (lh > 1.1) lh = 1.1; else if (m > 10) { m -= 0.5; s = Math.max(9, s - 0.5); } else if (s > 9) s -= 0.5; else break; set(); }
     // 남는 아래 여백은 칸마다 조금씩 나눠 PPT 처럼 표가 아래로 넉넉하게 (칸당 최대 18px)
@@ -239,7 +240,8 @@ export function fit(root) {
   });
   root.querySelectorAll('.zf').forEach(c => {
     const z = c.querySelector('.zin'); if (!z) return; z.style.zoom = 1;
-    const k = Math.min((c.clientWidth - 16) / z.scrollWidth, (c.clientHeight - 16) / z.scrollHeight); z.style.zoom = Math.max(0.5, Math.min(1.6, k)).toFixed(3);
+    const cs = getComputedStyle(c), pw = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), ph = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);   // 12/10 소장님: 액자 안 여백만큼 빼고 맞춤
+    const k = Math.min((c.clientWidth - pw) / z.scrollWidth, (c.clientHeight - ph) / z.scrollHeight); z.style.zoom = Math.max(0.5, Math.min(1.6, k)).toFixed(3);
   });
 }
 
@@ -263,10 +265,10 @@ export const CSS = `
 .sl table.cmp .s{font-size:var(--fs);color:#6B7A8C;margin-left:35px}.sl table.cmp .p{font-size:var(--fs);color:#6B7A8C}
 .sl table.cmp td.c>div.s,.sl table.cmp td.c>div.p{padding-left:14px}.sl table.cmp td.c>div.s>i,.sl table.cmp td.c>div.p>i{left:1px}   /* 12/10 소장님: 세부 줄 「–」 → 「•」, 자리 줄임 (35px → 14px) */
 .sl .card{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:8px;overflow:hidden}
-.sl .zf{display:flex;align-items:center;justify-content:center}.sl .zin{width:1180px;flex:none}
+.sl .zf{display:flex;align-items:center;justify-content:center;padding:26px 34px}.sl .zin{width:1180px;flex:none}
 .sl .pbody .bl{display:flex;gap:8px}.sl .pbody .bl i{font-style:normal;color:#B8894A;font-weight:700}.sl .pbody .tx>div+div{margin-top:4px}
 .sl .pc2{position:absolute;background:#fff;border:1px solid #DCE4EC;box-shadow:0 2px 10px rgba(27,42,64,.17);box-sizing:border-box;padding:${I(0.08)}px}
-.sl .pc2 img{width:100%;height:100%;display:block;object-fit:fill}.sl .pc2.bdimg img{object-fit:contain}
+.sl .pc2 img{width:100%;height:100%;display:block;object-fit:fill}.sl .pc2.bdimg img{object-fit:contain}.sl .pc2.bdimg{padding:22px 28px}   /* 12/10 소장님: 액자 안 그림이 답답 → 안쪽 여백 */
 .sl .pc2 .tg{position:absolute;left:${I(0.08) + 8}px;top:${I(0.08) + 8}px;font:700 14px inherit;color:#fff;padding:3px 10px;border-radius:99px;font-style:normal;background:#0B2A4A}.sl .pc2 .tg.rd{background:#9B3B3B}.sl .pc2 .tg.ok{background:#1E7A55}
 .sl .bd{display:flex;flex-direction:column;padding:12px 16px 10px}
 .sl .bd .bh{display:grid;grid-template-columns:1fr auto;align-items:end;margin-bottom:8px}.sl .bd .bh small{grid-column:1/-1;font-size:11px;color:#6B7A8C}
