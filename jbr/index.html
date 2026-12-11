@@ -716,6 +716,15 @@ function ktPlan(T) {
   const st = T.cal[0], off = L.ppl.filter(p => p.pre && !p.out && !by[p.pid] && p.hire && p.hire.slice(0, 7) <= T.m && (!p.quit || p.quit >= st)).map(p => ({ name: p.name, cur: L.used[p.pid] || 0 }));
   return { rows, miss: miss.filter(x => x.a), out, off, ch: rows.filter(x => x.v !== x.cur) };
 }
+// 📊 메이드 「내 근무」 OT = 결산 연장근로 (12/11 소장님 「결산을 따라가게」): 결산을 그리면 3초 뒤 사람별 날짜별 숫자를 올림 (jbr.js otPub · 바뀐 사람만)
+let otPubT = null;
+function otPubLater(m, ds, ns, dayOf) {
+  if (!(window.JBR && window.JBR.otPub) || !ds.length) return;
+  const r2 = v => Math.round(v * 100) / 100, rows = ns.filter(n => n && n !== TRAINEE).map(n => { const L = dayOf(n), days = {}; let tot = 0;
+    ds.forEach((x, k) => { const u = r2(L[k].u), o = r2(L[k].ot); if (u || o) days[x] = { u, ot: o }; tot += o; }); return { n, days, tot: r2(tot) }; });
+  const upto = ds.slice().sort().pop();
+  clearTimeout(otPubT); otPubT = setTimeout(() => window.JBR.otPub(m, rows, upto).catch(() => {}), 3000);
+}
 function klvRun(m, why) {   // 차례대로 (빨리 두 번 고쳐도 겹쳐 쓰지 않게)
   const go = async () => { const T = ktLast; if (!T || T.m !== m) return; await klvLoad(m, true); const P = ktPlan(T); if (!P) return;
     if (why === 'auto' && !P.ch.length) return;
@@ -1910,6 +1919,7 @@ function drawClose(only) {
   supLoad(m); const EX = excCalc(m, ds, C, cnt); html.exc = excHtml(EX); badOf.exc = 0;   // 📈 초과정비수 (12/1)
   const S = tot.reduce((a, b) => a + b, 0), OT = names.reduce((a, n) => a + per(n).map(otv).reduce((p, q) => p + q, 0), 0) + AS.refS, OT0 = names.reduce((a, n) => a + per(n).map((v, k) => otv(v + dedOf(n)[k])).reduce((p, q) => p + q, 0), 0);   // 🔀 시상으로 옮긴 교육생 유닛 중 초과정비에 반영된 만큼
   if (only) return { m, html, KT, EX, S, OT, trS, ds, names, C, per, perShow, AS, awRest, tot, cnt, otv, fam: C.reduce((a, c) => a + c.fam, 0), roy: C.reduce((a, c) => a + c.roy, 0) };   // ⬇ 엑셀 (화면과 같은 숫자)
+  otPubLater(m, ds, names.concat(AS.order.filter(n => !names.includes(n))), n => per(n).map((v, k) => ({ u: v + mvOf(n)[k], ot: otv(v) + refOf(n)[k] })));   // 📊 메이드 「내 근무」 OT = 이 연장근로 (12/11)
   let h = '<div class="kpis">';
   h += '<div class="kpi"><small>' + (+m.slice(5)) + '월 정비수 (청구 기준)</small><b class="num">' + S.toLocaleString() + '</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S, X.bill['합계']) ? '엑셀과 같음 ✓' : eq(S - trS, X.bill['합계']) ? '엑셀 ' + X.bill['합계'].toLocaleString() + ' + 교육생 ' + trS + ' (엑셀이 뺌)' : '엑셀 ' + X.bill['합계'].toLocaleString()) + '</span></div>';
   h += '<div class="kpi"><small>청구 금액 (× ' + OPT.rate.toLocaleString() + '원)</small><b class="num">' + (S * OPT.rate).toLocaleString() + '원</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S * OPT.rate, X.bill['금액합']) ? '엑셀과 같음 ✓' : eq((S - trS) * OPT.rate, X.bill['금액합']) ? '엑셀보다 ' + (trS * OPT.rate).toLocaleString() + '원 많음 (교육생 몫)' : '엑셀 ' + X.bill['금액합'].toLocaleString() + '원') + '</span></div>';
@@ -2573,7 +2583,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.11-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.11-12'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2690,8 +2700,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.11-7"></script>
+<script src="kplt.js?v=2026.12.11-12"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.11-7"></script>
+<script type="module" src="jbr.js?v=2026.12.11-12"></script>
 </body>
 </html>
