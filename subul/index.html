@@ -748,7 +748,32 @@ addEventListener('resize', () => {
 $('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 $('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 function attCell(td) { const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]]; return [bk, s, td.dataset.a, s.cells[td.dataset.a]]; }
-function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); }
+function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); amenInsp(bk, s, a); }
+// 12/11 부소장: 어메니티 월 시트에 입고 · 출고(F~K)를 손으로 적으면 검수자(O) 자동 — 그날 하우스맨 근무 스케줄(hksched/{YYYY-MM})의 C 근무자 중 두 번째(명단 순서)
+//   검수자 칸이 비어 있을 때만 채움 (손으로 적은 이름은 그대로) · 입출고를 다 지우면 자동으로 넣은 이름도 지움 · 하우스맨 스케줄은 읽기만
+const hkC = {};
+async function hkSecondC(ds) {
+  const m = ds.slice(0, 7);
+  if (!(m in hkC)) { try { hkC[m] = await DB.get('hksched/' + m); } catch (e) { hkC[m] = null; } }
+  const d = hkC[m], i = +ds.slice(8) - 1; if (!d || !d.grid) return { name: '', why: (+m.slice(5)) + '월 하우스맨 근무 스케줄이 없어요' };
+  const names = (d.staff || []).map(x => x.name).filter(n => d.grid[n] && d.grid[n][i] === 'C');
+  return names.length >= 2 ? { name: names[1] } : { name: '', why: `${+m.slice(5)}/${+ds.slice(8)} C 근무자가 ${names.length}명이라 두 번째 근무자가 없어요` };
+}
+async function amenInsp(bk, s, a) {
+  if (att.id !== 'amen' || !/^\d+월$/.test(s.name)) return;
+  const m = /^([F-K])(\d+)$/.exec(a); if (!m) return; const r = +m[2]; if (r < 4 || r > 34) return;
+  const ds = String(bk.get(s.name, 'B' + r) || ''); if (!/^\d{4}-\d\d-\d\d$/.test(ds)) return;
+  const has = ['F', 'G', 'H', 'I', 'J', 'K'].some(c => { const x = bk.raw(s.name, c + r); return x != null && x !== '' && +x !== 0; });
+  const cur = String(bk.raw(s.name, 'O' + r) ?? '').trim();
+  const { name, why } = await hkSecondC(ds);
+  if (att.bk.amen !== bk) return;
+  if (has && !cur) {
+    if (!name) { banner('검수자를 자동으로 못 넣었어요 — ' + why + '. 직접 적어 주세요.'); return; }
+    AT.setVal(bk, s.name, 'O' + r, name); attDirty(); if (att.id === 'amen' && att.sheet.amen === s.name && !$('#attWrap input')) attRender();
+  } else if (!has && cur && cur === name) {
+    AT.setVal(bk, s.name, 'O' + r, null); attDirty(); if (att.id === 'amen' && att.sheet.amen === s.name && !$('#attWrap input')) attRender();
+  }
+}
 // 모든 칸을 눌러 직접 고칠 수 있음 (수불서처럼). 계산 칸을 고치면 그 값으로 고정(주황 표시), 비우면 다시 자동 계산
 $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
