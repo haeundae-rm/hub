@@ -5,7 +5,7 @@
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
 import { openBlockPick } from './blockpick.js?v=2026.11.25-8';   // 🗺 작업객실 도면 (11/25)
-import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse } from '../blocks.js?v=2026.11.28-29';
+import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.11-7';
 {
 const C = window.RMCore, $ = id => document.getElementById(id);
 const { DAYS, STATUSES, OFF, isNum, num, addDays, md } = C;
@@ -50,16 +50,39 @@ function syncWork() {
   const before = JSON.stringify(S.w.work), ds = wkDays(), lo = ds[0], hi = ds[6], by = {};
   S.blocks.forEach(b => { by[b.id] = b; });
   const on = b => b && b.from <= hi && b.to >= lo;
+  // 12/11: 겹쳐서 합쳐진(지워진) 블럭 줄 → 남은 블럭 줄로 (남은 블럭 줄이 이미 있으면 뺌)
+  S.w.work = S.w.work.filter(x => {
+    if (!x.bid || by[x.bid]) return true;
+    const k = bkAlias(S.blocks, x.bid); if (!k) return true;
+    if (S.w.work.some(y => y !== x && y.bid === k.id)) return false;
+    x.bid = k.id; return true;
+  });
   S.w.work = S.w.work.filter(x => !x.bid || on(by[x.bid]) || !by[x.bid]);   // 다른 주로 옮겨진 블럭 줄은 이 주에서 뺌
   S.w.work.forEach(x => { if (x.bid) { if (by[x.bid]) blockRow(by[x.bid], x); else { delete x.bid; delete x.n; } } });   // 블럭이 지워졌으면 손으로 적는 줄로
   S.blocks.filter(b => on(b) && !S.w.work.some(x => x.bid === b.id)).forEach(b => S.w.work.push(blockRow(b, { name: '', d: Array(7).fill(null), resume: '' })));
   const ch = JSON.stringify(S.w.work) !== before; if (ch) saveW(); return ch;
 }
-async function putBlock(blk, del) {
+// merge: 새로 넣는 블럭이 이미 있는 같은 작업이면 새로 만들지 않고 그 블럭 기간만 넓힘 (12/11) → 합쳐진 블럭을 돌려줌 (없으면 null)
+async function putBlock(blk, del, merge) {
   const cur = ((await DB.get('meta/blocks')) || {}).list || [];
-  const list = bkPrune(cur.filter(y => y.id !== (blk && blk.id) && y.id !== del).concat(blk ? [blk] : []), today());
+  let list = cur.filter(y => y.id !== del), hit = null;
+  if (blk && merge) { const r = bkAdd(list, blk); list = r.list; hit = r.hit; }
+  else list = list.filter(y => y.id !== (blk && blk.id)).concat(blk ? [blk] : []);
+  list = bkPrune(list, today());
   await DB.set('meta/blocks', { list, at: DB.SERVER_TIME, by: S.by || '' });
   S.blocks = list;
+  return hit;
+}
+// 12/11: 이미 겹쳐 들어간 블럭 정리 — 같은 작업(기간 겹침 + 객실 80% 이상 같음)은 먼저 넣은 것 하나로 합침
+async function dedupeWork() {
+  await loadBlocks();
+  const d = bkDedupe(S.blocks); if (!d.n) { toast('겹친 작업이 없어요'); syncWork(); draw(); return; }
+  if (!(await ask(`같은 작업이 겹쳐 있어요: ${d.names.join(' · ')}. 하나로 합칠까요? 먼저 넣은 작업을 남기고 기간만 합쳐요 (자동 배정 🚧 장기 미정비 · 다른 주차도 같이).`, '합치기'))) return;
+  setSave('저장 중…');
+  try { const cur = ((await DB.get('meta/blocks')) || {}).list || [], r = bkDedupe(cur); await DB.set('meta/blocks', { list: bkPrune(r.list, today()), at: DB.SERVER_TIME, by: S.by || '' }); S.blocks = bkPrune(r.list, today()); }
+  catch (e) { setSave('저장 실패'); toast('정리하지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+  S.undo.push(JSON.stringify(S.w)); syncWork(); saveW(); draw();
+  toast(`겹친 작업 ${d.n}건을 합쳤어요`);
 }
 async function editWorkMap(i) {
   await loadBlocks();
@@ -71,7 +94,12 @@ async function editWorkMap(i) {
   if (!res) return;
   const blk = Object.assign({}, b || {}, res, { id: b ? b.id : bkNewId(), memo: (b && b.memo) || '룸메이드 스케줄에서', by: S.by || '', at: Date.now() });
   setSave('저장 중…');
-  try { await putBlock(blk); } catch (e) { setSave('저장 실패'); toast('블럭을 저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+  let hit = null;
+  try { hit = await putBlock(blk, null, !b); } catch (e) { setSave('저장 실패'); toast('블럭을 저장하지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+  if (hit) {   // 12/11: 이미 있는 같은 작업 → 새 줄을 만들지 않고 그 작업 기간만 넓힘
+    change(w => { if (i >= 0 && w.work[i] && !w.work.some((y, j) => j !== i && y.bid === hit.id)) w.work[i].bid = hit.id; else if (i >= 0) w.work.splice(i, 1); });
+    syncWork(); draw(); toast(`이미 있는 '${hit.name}' 작업과 같아서 새로 만들지 않고 기간만 합쳤어요 (${md(hit.from)}~${md(hit.to)})`); return;
+  }
   change(w => { let row = i >= 0 ? w.work[i] : null; if (!row) { row = { name: '', d: Array(7).fill(null), resume: '' }; w.work.push(row); } row.bid = blk.id; });
   syncWork(); draw();
   toast('🗺 ' + blk.name + ' ' + blk.rooms.length + '실 · ' + md(blk.from) + '~' + md(blk.to) + ' — 자동 배정에서도 빠져요');
@@ -390,9 +418,10 @@ function workHtml() {
       <td class="calc">${x.d.reduce((a, v) => a + (isNum(v) ? v : 0), 0)}</td><td class="calc" title="블럭 끝 다음 날">${esc(x.resume)}</td><td><button data-wkdel="${i}" class="dan" aria-label="지우기" style="min-height:32px;padding:2px 8px">✕</button></td></tr>`
     : `<tr><td class="rh"><input type="text" data-wk="${i}" data-f="name" value="${esc(x.name)}" style="min-width:150px;text-align:left" aria-label="작업 내용"><button data-wkmap="${i}" class="wkmap" title="도면에서 객실 고르기 → 자동 배정에도">🗺 도면</button></td>${x.d.map((v, d) => `<td><input type="number" data-wk="${i}" data-d="${d}" value="${nv(v)}"></td>`).join('')}
       <td class="calc">${x.d.reduce((a, v) => a + (isNum(v) ? v : 0), 0)}</td><td><input type="text" data-wk="${i}" data-f="resume" value="${esc(x.resume)}" style="min-width:90px"></td><td><button data-wkdel="${i}" class="dan" aria-label="지우기" style="min-height:32px;padding:2px 8px">✕</button></td></tr>`;
-  return `<div class="card"><h3>작업객실 미판매 현황 <small>시설작업 · 미정비 객실 수 · 🗺 도면으로 고른 줄은 자동 배정 🚧 장기 미정비와 같이 쓰여요 (날짜별 수 자동)</small></h3><div class="scroll"><table class="sum wktab"><tr><th class="rh">작업 내용</th>${DAYS.map((d, k) => `<th>${d}<br>${md(addDays(w.mon, k))}</th>`).join('')}<th>계</th><th>판매 재개</th><th></th></tr>
+  const dupN = S.blocks ? bkDedupe(S.blocks.filter(b => w.work.some(x => x.bid === b.id))).n : 0;   // 12/11: 이 주 줄 가운데 같은 작업이 겹친 수
+  return `<div class="card"><h3>작업객실 미판매 현황 ${dupN ? `<span class="neg" style="font-size:14px">⚠ 같은 작업이 ${dupN}건 겹쳐 있어요</span> ` : ''}<small>시설작업 · 미정비 객실 수 · 🗺 도면으로 고른 줄은 자동 배정 🚧 장기 미정비와 같이 쓰여요 (날짜별 수 자동)</small></h3><div class="scroll"><table class="sum wktab"><tr><th class="rh">작업 내용</th>${DAYS.map((d, k) => `<th>${d}<br>${md(addDays(w.mon, k))}</th>`).join('')}<th>계</th><th>판매 재개</th><th></th></tr>
     ${w.work.map(row).join('')}
-    </table></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="workImg" class="pri">📷 사진으로 작업 넣기</button><button id="addWorkMap">🗺 도면으로 작업 추가</button><button id="addWork">＋ 숫자만 적기</button></div>
+    </table></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="workImg" class="pri">📷 사진으로 작업 넣기</button><button id="addWorkMap">🗺 도면으로 작업 추가</button><button id="addWork">＋ 숫자만 적기</button>${dupN ? `<button id="wkDedupe" class="dan">⚠ 겹친 작업 ${dupN}건 정리</button>` : ''}</div>
     <style>.wkmap{margin-left:6px;min-height:32px;padding:2px 10px;border-radius:8px;border:1.5px solid #F2B48A;background:#FFF4EC;color:#9A3412;font-weight:800;cursor:pointer;white-space:nowrap}.wkmap.on{background:#F97316;border-color:#C2410C;color:#fff}.wkb td.calc{font-weight:800}.wktab td.rh{white-space:nowrap;min-width:250px}.wktab td.rh input{min-width:140px!important;width:150px}</style></div>`;
 }
 function helperHtml() {
@@ -558,6 +587,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'workImg') { workImgDlg(); return; }
     if (b.id === 'addWork') { change(w => w.work.push({ name: '', d: Array(7).fill(null), resume: '' })); return; }
     if (b.id === 'addWorkMap') { editWorkMap(-1); return; }
+    if (b.id === 'wkDedupe') { dedupeWork(); return; }
     if (b.dataset.wkmap != null) { editWorkMap(+b.dataset.wkmap); return; }
     if (b.dataset.wkdel != null) {
       const k = +b.dataset.wkdel, x = S.w.work[k];
@@ -894,14 +924,13 @@ function workImgDlg() {
 }
 async function workPreview(items) {
   await loadBlocks();
-  const lo = S.w.mon, hi = addDays(S.w.mon, 6), key = b => b.from + '|' + b.to + '|' + b.rooms.slice().sort().join(',');
-  const have = new Set(S.blocks.map(key));
+  const lo = S.w.mon, hi = addDays(S.w.mon, 6);
   const rows = items.map((it, i) => {
-    const dup = have.has(key(it)), inWk = it.from <= hi && it.to >= lo;
+    const dupB = S.blocks.find(b => bkSame(b, it)) || items.slice(0, i).find(o => bkSame(o, it)), dup = !!dupB, inWk = it.from <= hi && it.to >= lo;
     return `<tr><td><input type="checkbox" data-wi="${i}" ${dup ? '' : 'checked'} style="width:20px;height:20px"></td>
       <td class="rh"><input type="text" data-wn="${i}" value="${esc(it.name)}" style="min-width:190px;text-align:left"></td>
       <td style="white-space:nowrap"><input type="date" data-wf="${i}" value="${it.from}" style="width:140px"> ~<br><input type="date" data-wt="${i}" value="${it.to}" style="width:140px"><br><small class="lbl">${inWk ? '이번 주에 걸려요' : '다른 주 (그 주차에서 나와요)'}</small></td>
-      <td style="text-align:left;font-size:13px;max-width:320px"><b>${it.rooms.length}실</b> · ${esc(it.rooms.slice(0, 12).join(', '))}${it.rooms.length > 12 ? ' …' : ''}${it.bad && it.bad.length ? `<br><span class="neg">없는 객실 번호는 뺐어요: ${esc(it.bad.join(', '))}</span>` : ''}${dup ? '<br><span class="neg">이미 같은 작업이 있어요</span>' : ''}${it.text ? `<br><small class="lbl">${esc(it.text)}</small>` : ''}</td></tr>`;
+      <td style="text-align:left;font-size:13px;max-width:320px"><b>${it.rooms.length}실</b> · ${esc(it.rooms.slice(0, 12).join(', '))}${it.rooms.length > 12 ? ' …' : ''}${it.bad && it.bad.length ? `<br><span class="neg">없는 객실 번호는 뺐어요: ${esc(it.bad.join(', '))}</span>` : ''}${dup ? `<br><span class="neg">이미 같은 작업이 있어요${dupB.name ? ` ('${esc(dupB.name)}' ${md(dupB.from)}~${md(dupB.to)})` : ''} — 체크해도 새로 만들지 않고 기간만 합쳐요</span>` : ''}${it.text ? `<br><small class="lbl">${esc(it.text)}</small>` : ''}</td></tr>`;
   }).join('');
   const m = dlg(`<h3>읽은 시설작업 ${items.length}건</h3>
     <div class="scroll" style="max-height:52vh"><table class="sum"><tr><th></th><th class="rh">작업 이름</th><th>미정비 기간 (고칠 수 있어요)</th><th>객실</th></tr>${rows}</table></div>
@@ -914,14 +943,14 @@ async function workPreview(items) {
     if (!pick.length) { toast('저장할 작업을 골라 주세요'); return; }
     if (pick.some(it => it.to < it.from)) { toast('끝 날짜가 시작 날짜보다 빨라요'); return; }
     e.target.disabled = true; setSave('저장 중…');
-    let n = 0;
+    let n = 0, mg = 0;
     for (const it of pick) {
       const blk = { id: bkNewId(), name: it.name, rooms: it.rooms, from: it.from, to: it.to, prio: false, memo: '룸메이드 스케줄 · 사진으로', by: S.by || '', at: Date.now() };
-      try { await putBlock(blk); n++; } catch (err) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); break; }
+      try { if (await putBlock(blk, null, true)) mg++; else n++; } catch (err) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); break; }
     }
     closeDlg(); syncWork(); saveW(); draw();
     const wk = pick.filter(it => it.from <= hi && it.to >= lo).length;
-    toast(`시설작업 ${n}건 저장 · 이번 주 ${wk}건 · 자동 배정에서도 빠져요`);
+    toast(`시설작업 ${n}건 저장${mg ? ` · ${mg}건은 이미 있는 작업이라 기간만 합침` : ''} · 이번 주 ${wk}건 · 자동 배정에서도 빠져요`);
   };
 }
 

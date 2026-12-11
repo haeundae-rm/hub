@@ -82,4 +82,33 @@ export function releasedPrio(list, date) { const d = new Date(date + 'T00:00:00'
 export function newId() { return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 // 끝난 지 30일 넘은 블럭은 지움 (문서 크기)
 export function prune(list, today) { const d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() - 30); const cut = ymdOf(d); return (list || []).filter(b => b.to >= cut); }
+// ---------- 같은 작업 겹침 (12/11 소장님: 같은 시설작업 공지를 두 번 넣어 작업객실 줄 · 블럭이 겹치던 것)
+//   같은 작업 = 기간이 겹치거나 바로 이어지고(하루 차이까지), 객실이 작은 쪽의 80% 이상 같음
+//   합칠 때: 먼저 넣은 블럭을 남기고(객실 그대로) 기간만 넓힘 · 지운 블럭 id 는 alias 에 남겨 작업객실 줄이 따라오게
+const dnext = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymdOf(d); };
+export function sameWork(a, b) {
+  if (!a || !b || !a.rooms || !b.rooms || !a.rooms.length || !b.rooms.length) return false;
+  if (!(a.from <= dnext(b.to, 1) && b.from <= dnext(a.to, 1))) return false;
+  const sb = new Set(b.rooms); let c = 0; a.rooms.forEach(r => { if (sb.has(r)) c++; });
+  return c >= Math.max(1, Math.ceil(0.8 * Math.min(a.rooms.length, b.rooms.length)));
+}
+function absorb(k, b) {
+  const al = new Set([...(k.alias || []), b.id, ...(b.alias || [])].filter(Boolean)); al.delete(k.id);
+  return Object.assign({}, k, { from: b.from < k.from ? b.from : k.from, to: b.to > k.to ? b.to : k.to, prio: !!(k.prio || b.prio), alias: [...al] });
+}
+// 새 블럭 nb 를 넣을 때: 같은 작업이 있으면 그 블럭 기간만 넓힘 → { list, hit: 합쳐진 블럭(없으면 null) }
+export function addBlock(list, nb) {
+  list = list || []; const i = list.findIndex(b => b.id !== nb.id && sameWork(b, nb));
+  if (i < 0) return { list: list.filter(b => b.id !== nb.id).concat([nb]), hit: null };
+  const k = absorb(list[i], nb); return { list: list.map((b, j) => (j === i ? k : b)).filter(b => b.id !== nb.id), hit: k };
+}
+// 이미 겹친 블럭 정리 → { list, n: 합친 수, names: ['17호라인 침대증설 ×3', …] }
+export function dedupe(list) {
+  const out = [], cnt = {};
+  (list || []).forEach(b => { const i = out.findIndex(k => sameWork(k, b)); if (i < 0) { out.push(b); return; } out[i] = absorb(out[i], b); cnt[out[i].id] = (cnt[out[i].id] || 1) + 1; });
+  const names = out.filter(k => cnt[k.id]).map(k => k.name + ' ×' + cnt[k.id]);
+  return { list: out, n: (list || []).length - out.length, names };
+}
+// 지워져 합쳐진 블럭 id → 남은 블럭
+export function aliasOf(list, id) { return (list || []).find(b => (b.alias || []).includes(id)) || null; }
 export const COLORS = ['#E8590C', '#7048E8', '#1C7ED6', '#2B8A3E', '#C2255C', '#E67700', '#0B7285', '#5F3DC4'];

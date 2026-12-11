@@ -7,7 +7,7 @@ import { DEF_CFG, compare } from './assign.js?v=2026.12.11-6';
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.11-6';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
-import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS } from './blocks.js?v=2026.11.28-29';
+import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.11-7';
 
 const VER = '2026.12.11-6';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
@@ -898,7 +898,8 @@ function blocksHtml() {
     '<div class="btn2"><button class="big-btn sec" data-as="bkclr"' + (B.sel.size ? '' : ' disabled') + '>선택 지우기</button><button class="big-btn" data-as="bknew"' + (B.sel.size ? '' : ' disabled') + '>선택 ' + B.sel.size + '실로 새 블럭</button></div></div>';
   // 3 목록
   const list = A.blocks.filter(b => b.to >= today).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.name < b.name ? -1 : 1));
-  h += '<div class="card"><h2>목록 <small>지금·앞으로 ' + list.length + '건</small></h2>' + (list.length ? '' : '<p class="note ds-empty">지금 · 앞으로 잡힌 것이 없어요.</p>') + '<div class="asg-list">' +
+  const dd = dedupe(A.blocks);   // 12/11: 같은 작업이 겹쳐 들어간 것
+  h += '<div class="card"><h2>목록 <small>지금·앞으로 ' + list.length + '건</small></h2>' + (dd.n ? '<p class="err" style="margin:0 0 8px">⚠ 같은 작업이 ' + dd.n + '건 겹쳐 있어요: ' + esc(dd.names.join(' · ')) + ' <button class="big-btn sec" data-as="bkdedupe" style="margin-top:6px">겹친 작업 정리</button></p>' : '') + (list.length ? '' : '<p class="note ds-empty">지금 · 앞으로 잡힌 것이 없어요.</p>') + '<div class="asg-list">' +
     list.map(b => { const op = B.open[b.id], live2 = b.from <= today;
       return '<button class="asg-m" data-as="bkopen" data-v="' + b.id + '"><span class="n"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + bcolor(b) + '"></i> <b>' + esc(b.name) + '</b> <small>' + b.rooms.length + '실' + (b.prio ? ' · 끝나면 우선' : '') + '</small></span><span class="f">' + md2(b.from) + (b.to !== b.from ? '~' + md2(b.to) : '') + (live2 ? '<small>진행 중</small>' : '') + '</span></button>' +
         (op ? '<div class="asg-why"><div class="asg-chips">' + b.rooms.slice().sort((p, q) => p - q).map(r => '<button class="asg-chip" data-as="bkrm" data-v="' + b.id + ':' + r + '">' + r + '</button>').join('') + '</div>' +
@@ -1072,7 +1073,13 @@ async function bkClick(a, v) {
   if (a === 'bksave') { const gs = (B.draft || []).filter(g => g.rooms.length);
     for (const g of gs) { if (!g.name) { B.err = '작업명을 적어 주세요.'; draw(); return; } if (!g.from || !g.to || g.to < g.from) { B.err = g.name + ' 날짜를 확인해 주세요.'; draw(); return; } }
     const add = gs.map(g => ({ id: newId(), name: g.name, rooms: g.rooms.slice(), from: g.from, to: g.to, prio: !!g.prio, memo: '', by: H.admin().label }));
-    B.draft = null; B.msg = ''; B.sel = new Set(); if (add.length) B.day = add[0].from; bkSave(A.blocks.concat(add), add.map(b => b.name + ' ' + b.rooms.length + '실 (' + md2(b.from) + (b.to !== b.from ? '~' + md2(b.to) : '') + ')').join(', ') + ' 저장했어요. 그 날짜 자동 배정에서 빠져요.'); return; }
+    // 12/11: 이미 있는 같은 작업(기간 겹침 + 객실 80% 이상 같음)이면 새로 만들지 않고 그 블럭 기간만 넓힘 — 같은 공지를 두 번 넣어 겹치던 것
+    let list = A.blocks.slice(); const fresh = [], merged = [];
+    add.forEach(b => { const r = addBlock(list, b); list = r.list; (r.hit ? merged : fresh).push(r.hit ? r.hit.name : b); });
+    const say = b => b.name + ' ' + b.rooms.length + '실 (' + md2(b.from) + (b.to !== b.from ? '~' + md2(b.to) : '') + ')';
+    B.draft = null; B.msg = ''; B.sel = new Set(); if (add.length) B.day = add[0].from;
+    bkSave(list, [fresh.length ? fresh.map(say).join(', ') + ' 저장했어요. 그 날짜 자동 배정에서 빠져요.' : '', merged.length ? merged.join(', ') + '은(는) 이미 있는 작업이라 새로 만들지 않고 기간만 합쳤어요.' : ''].filter(Boolean).join(' ')); return; }
+  if (a === 'bkdedupe') { const d = dedupe(A.blocks); if (!d.n) { B.ok = '겹친 작업이 없어요.'; draw(); return; } if (!(await UI.ask('같은 작업이 겹쳐 있어요: ' + d.names.join(' · ') + '. 하나로 합칠까요? (먼저 넣은 작업을 남기고 기간만 합쳐요)'))) return; bkSave(d.list, '겹친 작업 ' + d.n + '건을 합쳤어요.'); return; }
   if (a === 'bkdd') { const d = new Date(B.day + 'T00:00:00'); d.setDate(d.getDate() + Number(v)); B.day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); draw(); return; }
   if (a === 'bkcell') { if (B.skipClick) { B.skipClick = false; return; } B.sel.has(v) ? B.sel.delete(v) : B.sel.add(v); draw(); return; }
   if (a === 'bkfl') { const rs = FLOORS[v].map(s2 => String(v * 100 + s2)); const all = rs.every(r => B.sel.has(r)); rs.forEach(r => (all ? B.sel.delete(r) : B.sel.add(r))); draw(); return; }
