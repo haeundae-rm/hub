@@ -1057,6 +1057,14 @@ const tcode = r => RTYPE[r] || ((s => s <= 4 ? 'FAQ' : s >= 12 ? 'FOR' : 'HTL')(
 // 12/5 소장님: 입력 칸 순서 = 한화 전산 「정비현황」 탭 순서 그대로 (위에서 아래로 보며 옮겨 적기 편하게) · 특수 타입은 따로 셈
 const ATY0 = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'];
 const atypes = () => { const L = ATY0.slice(); P.rooms.forEach(r => { const t = tcode(r); if (!L.includes(t)) L.push(t); }); return L; };
+// 🚪 유형별 미정비 객실 (12/11 사용자): 요약 '미정비' 숫자와 같은 기준(퇴실·이월 · 앱 날은 퇴실 예정도 · 배정 없음 · 2901 제외)을
+//   417객실 타입기준표 약자(tcode)로 나눠 생수 표 아래 별도 표로 (인쇄 4쪽 · 생수 ▾ 창 · 엑셀). 실수 많은 순 · 같으면 전산 탭 순서. 없으면 표 안 나옴
+function mijTypes(ds) {
+  const d = dayData(ds), appDay = appOwn(ds) || ((P.days[ds] || {}).src === 'app' && (d.xl || {})['미정비'] == null), m = {};
+  d.rooms.forEach((x, i) => { if (!x || x.nm) return; const r = P.rooms[i]; if (r !== '2901' && (x.st === '1' || x.st === '3' || (x.st === '4' && appDay))) (m[tcode(r)] = m[tcode(r)] || []).push(r); });
+  const L = atypes(), rows = Object.keys(m).map(t => [t, m[t]]).sort((a, b) => b[1].length - a[1].length || L.indexOf(a[0]) - L.indexOf(b[0]));
+  return { rows, total: rows.reduce((a, x) => a + x[1].length, 0) };
+}
 // 12/5 소장님: 전산 표 3칸 그대로 — 도착 예정 · 공실(정비 끝난 빈 방) · 지시(정비 안 된 방). 앱은 전산 입실(재실 전환)을 모르므로
 //   부족 = 도착 − (넣을 때 전산 공실 + 그 뒤 앱에서 새로 정비 완료된 그 타입 방). 오후에 다시 넣으면 그 숫자로 덮어씀
 //   저장 s = 'FAQ:64/4/11,FOR:83/29/10' (도착/공실/지시) · b = 넣을 때 이미 완료였던 방 (그 뒤 완료만 세려고). 옛 'FAQ:52' = 도착만
@@ -1207,7 +1215,8 @@ function drawGrid() {
   if (jaeOpen) h += jaeHtml(d);
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
     WTYPES.map(t => { const no = t[0] === 'RYL' || t[0] === 'PLT'; return '<tr' + (d.rooms.length && !wa.n[t[0]] ? ' class="z"' : '') + '><td><b>' + t[1] + '</b> <small>' + t[0] + ' · ' + t[2] + '</small></td><td class="r">' + wa.n[t[0]] + '</td><td class="r">' + wa.f[t[0]] + '</td><td class="r">' + (no ? '<small>제외</small>' : wa.n[t[0]] * WATER_PER) + '</td></tr>'; }).join('') +
-    '</tbody></table><div class="wsum"><span>생수 사용<b>' + wa.total + '병</b></span><span>아직 정비 안 한 방<b>' + wa.left + '병</b></span></div><p class="hint">객실당 ' + WATER_PER + '병 · 로얄 · PLT 는 빼고 계산 (엑셀 정비보고서 표와 같은 기준)</p></div>';
+    '</tbody></table><div class="wsum"><span>생수 사용<b>' + wa.total + '병</b></span><span>아직 정비 안 한 방<b>' + wa.left + '병</b></span></div><p class="hint">객실당 ' + WATER_PER + '병 · 로얄 · PLT 는 빼고 계산 (엑셀 정비보고서 표와 같은 기준)</p>' +
+    (mt => mt.total ? '<div class="wh" style="margin-top:10px"><b>🚪 유형별 미정비 객실 <span style="color:#D62828">' + mt.total + '실</span></b></div><table><thead><tr><th>유형</th><th>실수</th><th style="text-align:left">객실</th></tr></thead><tbody>' + mt.rows.map(([t, L]) => '<tr><td><b>' + t + '</b></td><td class="r" style="color:#D62828;font-weight:800">' + L.length + '</td><td>' + L.join(', ') + '</td></tr>').join('') + '</tbody></table>' : '')(mijTypes(day)) + '</div>';
   h += arrBar();
   if (!c.asg) h += '<div class="check"><span class="warn">아직 입력 전인 날이에요</span> — 배정이 들어오면 계산이 바로 나와요</div>';
   else if (!xc && !d.edited) { if (typos.length) h += '<div class="check"><a data-typos="1">⚠ 명단에 없는 이름 ' + typos.length + '실 (' + esc([...new Set(typos.flatMap(([r, x]) => typoOf(r, x)))].join(', ')) + ') — 눌러서 고르기</a></div>'; }
@@ -2245,6 +2254,7 @@ function buildReport() {
     return '<tr><td class="qr">' + (k + 1) + '</td><td><b>' + esc(n) + '</b>' + (card && card.in ? ' <small>IN</small>' : '') + (!card ? ' <small style="color:#B23A48">카드 없음</small>' : '') + '</td><td class="qr">' + esc(card ? card.u : '') + '</td><td class="qr"><b>' + (c.per[n] || 0) + '</b></td><td class="qr">' + L.length + '</td><td class="qr">' + fin + '</td><td>' + esc(compress(L.map(i => P.rooms[i]))) + '</td></tr>'; }).join('');
   let p3 = '<div class="qpg">' + head('4/4 · 메이드별 배정') + '<table class="qt"><thead><tr><th>#</th><th>이름</th><th>카드</th><th>유닛</th><th>객실</th><th>완료</th><th>배정 객실</th></tr></thead><tbody>' + rows + '</tbody></table>';
   { const wa = waterOf(day); p3 += '<h3>객실 유형별 수량 · 생수 사용</h3><table class="qt" style="width:auto"><thead><tr>' + WTYPES.map(t => '<th>' + t[1] + ' <small>' + t[2] + '</small></th>').join('') + '<th>생수 사용</th></tr></thead><tbody><tr>' + WTYPES.map(t => '<td class="qr" style="text-align:center">' + wa.n[t[0]] + '</td>').join('') + '<td class="qr" style="text-align:center"><b>' + wa.total + '병</b></td></tr></tbody></table>'; }
+  { const mt = mijTypes(day); if (mt.total) p3 += '<h3>유형별 미정비 객실 <span style="color:#D62828">' + mt.total + '실</span></h3><table class="qt"><thead><tr><th style="width:16mm;text-align:center">유형</th><th style="width:12mm;text-align:center">실수</th><th>객실</th></tr></thead><tbody>' + mt.rows.map(([t, L]) => '<tr><td style="text-align:center"><b>' + t + '</b></td><td class="qr" style="text-align:center;color:#D62828;font-weight:800">' + L.length + '</td><td>' + L.join(', ') + '</td></tr>').join('') + '</tbody></table>'; }
   p3 += '<div class="qcutl"></div>';   // 12/3 칸에 다 못 쓴 메모 전문 (fitReport 가 채움)
   if (d.groups.length) p3 += '<h3>단체</h3><table class="qt"><thead><tr><th>단체</th><th>입실 · 안내</th><th>실수</th><th>객실</th></tr></thead><tbody>' + d.groups.map((g, k) => '<tr><td><i style="display:inline-block;width:3mm;height:3mm;background:' + GCOL[k % 10] + ';margin-right:1.5mm"></i><b>' + esc(g.name) + '</b></td><td>' + esc(g.time) + '</td><td class="qr">' + g.rooms.length + '</td><td>' + esc(compress(g.rooms)) + '</td></tr>').join('') + '</tbody></table>';
   if (off.length || gone.length) p3 += '<h3>휴무 · 퇴사</h3><div style="font-size:8.5pt">' + (off.length ? '휴무 ' + off.length + '명: ' + esc(off.join(', ')) : '') + (gone.length ? (off.length ? '<br>' : '') + '퇴사: ' + esc(gone.join(', ')) : '') + '</div>';
@@ -2382,6 +2392,8 @@ function gridSheet(ds, name) {
   const sec = t => { const ri = rows.length; rows.push([], [{ v: t, s: { b: 1, sz: 10.5, c: XC.navy } }]); put(ri, 8); put(ri + 1, 18); };
   sec('객실 유형별 수량 · 생수 사용');
   table(WTYPES.map((t, k) => [t[1] + ' (' + t[2] + ')', 1 + k * 2, 2 + k * 2]).concat([['생수 사용', 15, 16, { b: 1 }]]), [WTYPES.map(t => wa.n[t[0]]).concat([wa.total + '병'])]);
+  { const mt = mijTypes(ds); if (mt.total) { sec('유형별 미정비 객실 ' + mt.total + '실');
+    table([['유형', 0, 1, { b: 1 }], ['실수', 2, 2, { b: 1, c: '#D62828' }], ['객실', 3, W - 1, { h: 'left', wrap: 1, ind: 1 }]], mt.rows.map(([t, L]) => [t, L.length, L.join(', ')])); } }
   if (cutX.length) { sec('객실 메모 전문 (1~3쪽 칸에 다 못 쓴 메모 ' + cutX.length + '실)');   // 12/3 🖨 인쇄 4쪽과 같은 표
     table([['호실', 0, 1, { b: 1 }], ['정비자', 2, 3], ['메모', 4, W - 1, { h: 'left', wrap: 1, ind: 1 }]], cutX); }
   if (d.groups.length) { sec('단체');
