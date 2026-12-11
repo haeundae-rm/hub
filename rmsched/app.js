@@ -700,6 +700,34 @@ async function prevDlg(r) {
   m.querySelector('.acts').onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a) save(a); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') save('ok'); });
 }
+// 12/11 사용자 요청: 특이사항 메모 실시간 동기화 — 메모를 고치면 이번 주(오늘 기준) 이후로 이미 만들어 둔 다른 주차의 같은 사람 메모도 같이 바꿈
+//   (지난 주차 기록은 그대로 · 새 주차를 만들 때는 원래대로 지난 주차 메모를 이어받음)
+//   그 주차 메모가 고치기 전 메모와 같으면 새 메모로 · 고치기 전 메모를 포함하면 그 부분만 바꿈 · 비어 있었으면 덧붙임 · 따로 다르게 적힌 건 건드리지 않음
+function memoMerge(t, old, nw) {
+  t = t || '';
+  if (t === old || t === nw) return nw;
+  if (old && t.includes(old)) return t.replace(old, nw).replace(/^\s*\/\s*|\s*\/\s*$/g, '').replace(/\s*\/\s*\/\s*/g, ' / ').trim();
+  if (!old) return t ? (t.includes(nw) ? t : t + ' / ' + nw) : nw;
+  if (!t) return nw;
+  return null;   // 따로 다르게 적힌 메모 — 그대로 둠
+}
+async function syncMemo(name, old, nw) {
+  if (!name || !S.w) return;
+  const cur = S.w.mon, from = C.mondayOf(today());
+  const mons = S.weeks.filter(m => m !== cur && m >= from);
+  if (!mons.length) return;
+  let done = [], skip = [];
+  for (const m of mons) {
+    let w = null; try { w = await Store.getWeek(m); } catch (e) { continue; }
+    const r = w && w.rows.find(x => x.name === name); if (!r) continue;
+    const v = memoMerge(r.memo, old, nw);
+    if (v == null) { skip.push(md(m)); continue; }
+    if (v === (r.memo || '')) continue;
+    r.memo = v; w.at = Date.now();
+    try { await Store.setWeek(w); done.push(md(m)); pushHk(clone(w)); } catch (e) { toast('다른 주차 메모를 맞추지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+  }
+  if (done.length || skip.length) toast([done.length ? `${name} 메모를 ${done.join(' · ')} 주차에도 맞췄어요` : '', skip.length ? `${skip.join(' · ')} 주차는 메모가 따로 달라서 그대로 뒀어요` : ''].filter(Boolean).join(' / '));
+}
 function rowDlg(r, focus, afterId) {
   const isNew = !r, after = afterId ? S.w.rows.find(x => x.id === afterId) : null;
   r = r || C.newRow({ u: Array(7).fill(8), group: after ? after.group : '' });
@@ -724,6 +752,7 @@ function rowDlg(r, focus, afterId) {
     const name = m.querySelector('#rN').value.trim(); if (!name) { toast('이름을 적어 주세요'); return; }
     const vals = { name, group: m.querySelector('#rG').value, joined: m.querySelector('#rJ').value, ord: num(m.querySelector('#rO').value), early: m.querySelector('#rE').checked, prev: num(m.querySelector('#rP').value), memo: m.querySelector('#rM').value.trim() };
     const u = num(m.querySelector('#rU').value);
+    const memo0 = r.memo || '', name0 = r.name;   // 12/11: 메모 실시간 동기화용 (고치기 전 값)
     const addRos = isNew && m.querySelector('#rRos').checked, pos = isNew ? m.querySelector('#rPos').value : '';
     closeDlg();
     change(w => {
@@ -736,6 +765,7 @@ function rowDlg(r, focus, afterId) {
         w.rows.splice(at, 0, row);
       } else { const x = w.rows.find(y => y.id === r.id), e0 = !!x.early; if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); if (vals.early && !e0) x.ord = null; if (vals.early && !isNum(x.ord)) C.ordAdd(w, [{ r: x, early: true }]); else if (vals.early !== e0) C.ordAdd(w, []); }
     });
+    if (!isNew && vals.memo !== memo0) syncMemo(name0 || name, memo0, vals.memo);
     if (addRos && !S.cfg.roster.some(b => b.name === name)) {   // 기본 명단도 이번 주 표와 같은 자리에 (바로 앞 사람 다음)
       const k = S.w.rows.findIndex(x => x.name === name), prevName = k > 0 ? S.w.rows[k - 1].name : null, j = prevName ? S.cfg.roster.findIndex(b => b.name === prevName) : -1;
       const nb = { name, group: vals.group, base: Array(7).fill(u), off: Array(7).fill('') };
