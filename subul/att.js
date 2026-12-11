@@ -114,9 +114,29 @@
     if (extra) o.push(extra);
     return o.join(';');
   }
-  function mergeMap(s) {
+  // 12/11 부소장: 칸 합치기 · 나누기 — bk.mg[시트] 가 있으면 틀의 병합 대신 그 목록을 씀 (저장 json 의 g)
+  function mergesOf(bk, s) { return bk && bk.mg && Array.isArray(bk.mg[s.name]) ? bk.mg[s.name] : s.merges; }
+  const rangeOf = m => { const [a, b] = m.split(':'); const [c1, r1] = split(a), [c2, r2] = split(b || a); return [Math.min(c1, c2), Math.min(r1, r2), Math.max(c1, c2), Math.max(r1, r2)]; };
+  const hits = (p, q) => p[0] <= q[2] && q[0] <= p[2] && p[1] <= q[3] && q[1] <= p[3];
+  // 고른 범위(a1:a2)를 합침 — 걸친 병합은 먼저 풀고, 걸친 병합까지 넓혀서 합침
+  function mergeRange(bk, sheet, a1, a2) {
+    const s = bk.sh[sheet]; let R = rangeOf(a1 + ':' + a2), list = mergesOf(bk, s).slice(), grew = true;
+    while (grew) { grew = false; for (const m of list) { const q = rangeOf(m); if (hits(R, q) && !(q[0] >= R[0] && q[1] >= R[1] && q[2] <= R[2] && q[3] <= R[3])) { R = [Math.min(R[0], q[0]), Math.min(R[1], q[1]), Math.max(R[2], q[2]), Math.max(R[3], q[3])]; grew = true; } } }
+    if (R[0] === R[2] && R[1] === R[3]) return null;
+    list = list.filter(m => !hits(R, rangeOf(m))).concat([addr(R[0], R[1]) + ':' + addr(R[2], R[3])]);
+    (bk.mg = bk.mg || {})[sheet] = list; return addr(R[0], R[1]) + ':' + addr(R[2], R[3]);
+  }
+  // 고른 범위에 걸친 병합을 모두 나눔 → 나눈 병합 수
+  function splitRange(bk, sheet, a1, a2) {
+    const s = bk.sh[sheet], R = rangeOf(a1 + ':' + a2), list = mergesOf(bk, s), keep = list.filter(m => !hits(R, rangeOf(m)));
+    if (keep.length === list.length) return 0;
+    (bk.mg = bk.mg || {})[sheet] = keep; return list.length - keep.length;
+  }
+  // 그 칸이 들어 있는 병합 범위 (없으면 null)
+  function mergeAt(bk, sheet, a) { const s = bk.sh[sheet], p = rangeOf(a); return mergesOf(bk, s).find(m => hits(p, rangeOf(m))) || null; }
+  function mergeMap(s, bk) {
     const top = {}, hid = new Set();
-    for (const m of s.merges) {
+    for (const m of mergesOf(bk, s)) {
       const [a, b] = m.split(':'); const [c1, r1] = split(a), [c2, r2] = split(b);
       top[a] = [c2 - c1 + 1, r2 - r1 + 1];
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (r !== r1 || c !== c1) hid.add(addr(c, r));
@@ -130,7 +150,7 @@
   }
   function renderSheet(bk, sheetName, opt) {
     const s = bk.sh[sheetName]; bk.reset();
-    const mm = mergeMap(s); const W = c => Math.round(((s.w[c] || 8.43) * 7 + 5) * (opt && opt.zoom || 1.15));
+    const mm = mergeMap(s, bk); const W = c => Math.round(((s.w[c] || 8.43) * 7 + 5) * (opt && opt.zoom || 1.15));
     let h = `<table class="att" data-sheet="${esc(s.name)}"><colgroup>`;
     for (let c = 1; c <= s.cols; c++) h += `<col style="width:${W(c)}px">`;
     h += '</colgroup>';
@@ -206,7 +226,7 @@
           if (bo.top || bo.bottom || bo.left || bo.right || bo.diagonal) xc.border = bo;
         }
       }
-      for (const m of s.merges) ws.mergeCells(m);
+      for (const m of mergesOf(bk, s)) ws.mergeCells(m);
     }
     return wb.xlsx.writeBuffer();
   }
@@ -273,5 +293,5 @@
     return out;
   }
 
-  window.SubulAtt = { Book: (t, v, m, c) => new Book(t, v, m, c).bind(), fillOf, setFill, renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf, unset };
+  window.SubulAtt = { mergesOf, mergeRange, splitRange, mergeAt, rangeOf, Book: (t, v, m, c) => new Book(t, v, m, c).bind(), fillOf, setFill, renderSheet, exportXlsx, importXlsx, setVal, diff, fmtNum, compile, split, addr, isMarked, rollover, monthOf, unset };
 })();

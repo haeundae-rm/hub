@@ -249,8 +249,9 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 </style>
   <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <div class="paint" id="attPal" hidden></div>
+  <div class="paint" id="attMgBar" hidden></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
   <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
@@ -283,7 +284,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.11-3"></script>
-<script src="att.js?v=2026.12.10-2"></script>
+<script src="att.js?v=2026.12.11-1"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -629,6 +630,7 @@ function paintOff(k) { if (paint[k].on) { paint[k].on = false; paintRender(k); }
 ['sh', 'att'].forEach(k => {
   $('#' + paint[k].btn).onclick = () => {
     paint[k].on = !paint[k].on;
+    if (k === 'att' && paint.att.on && mgm.on) { mgm.on = false; mgClear(); }
     if (k === 'sh' && paint.sh.on && view === 'card') setView('table');   // 카드 보기에선 칸이 없어 표로 바꿈
     paintRender(k);
   };
@@ -685,6 +687,7 @@ function paintAttCells(keys) {
 const AT = window.SubulAtt;
 const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산']];
 const att = { id: null, sheet: {}, bk: {}, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
+const mgm = { on: false, a: null, b: null };   // ⊞ 칸 합치기 · 나누기 고르는 중 (12/11)
 function attDefaultSheet(t) {
   const m = book && book.month ? +book.month.split('-')[1] + '월' : null;
   return t.sheets.some(s => s.name === m) ? m : t.sheets[0].name;
@@ -692,16 +695,16 @@ function attDefaultSheet(t) {
 async function attLoad(id) {
   if (att.bk[id]) return att.bk[id];
   $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.10-2`)).json();
+  const t = await (await fetch(`att/${id}.json?v=2026.12.11-1`)).json();
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
-  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {});
+  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {};
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
-const attSnap = bk => JSON.stringify({ v: AT.diff(bk), m: bk.marks, c: bk.fills });
-function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
+const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}));   // g = 칸 합치기 · 나누기 (12/11)
+function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {} })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
 function attDirty() {
   const id = att.id;
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
@@ -736,9 +739,10 @@ function attRender() {
   const fit = Math.min(1.8, Math.max(1, (wrap.clientWidth - 24) / tb.offsetWidth));
   tb.style.zoom = Math.round(fit * att.zoom * 100) / 100;
   wrap.scrollLeft = sl;
+  mgShow();
 }
-$('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) attOpen(b.dataset.d); });
-$('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { att.sheet[att.id] = b.dataset.s; attRender(); } });
+$('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) { mgClear(); attOpen(b.dataset.d); } });
+$('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { mgClear(); att.sheet[att.id] = b.dataset.s; attRender(); } });
 // 화면 폭이 바뀔 때만 표 크기 다시 맞춤 — 휴대폰은 글자판이 올라올 때 높이만 바뀌는데, 그때 다시 그리면 입력 칸이 사라져 고칠 수 없었음
 let attRz = null, attW = innerWidth;
 addEventListener('resize', () => {
@@ -779,6 +783,7 @@ $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
+  if (mgm.on) { mgPick(td.dataset.a); return; }   // ⊞ 칸 합치기 · 나누기 (12/11)
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
   const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
   const over = isF && bk.vals[s.name] && a in bk.vals[s.name];
@@ -877,9 +882,49 @@ addEventListener('keydown', e => {
   const btn = $('#v-att').classList.contains('on') ? $('#attUndo') : (area === 'subul' ? $('#undo') : null);
   if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
 });
+/* ---------- ⊞ 칸 합치기 · 나누기 (12/11 부소장): 첨부 서류 표에서 첫 칸 → 끝 칸을 누르고 [합치기] · [나누기]
+   합친 칸에는 첫 칸(왼쪽 위) 값만 보여요 (엑셀과 같음) · 되돌리기 · 엑셀 받기에도 그대로 */
+function mgRange() { if (!mgm.a) return null; const [c1, r1] = AT.split(mgm.a), [c2, r2] = AT.split(mgm.b || mgm.a); return [Math.min(c1, c2), Math.min(r1, r2), Math.max(c1, c2), Math.max(r1, r2)]; }
+function mgClear() { mgm.a = mgm.b = null; mgBar(); }
+function mgBar() {
+  const el = $('#attMgBar'); el.hidden = !mgm.on; $('#attMg').setAttribute('aria-pressed', mgm.on); if (!mgm.on) return;
+  const R = mgRange(), lab = R ? AT.addr(R[0], R[1]) + (R[2] > R[0] || R[3] > R[1] ? ' ~ ' + AT.addr(R[2], R[3]) : '') : '';
+  const hasM = R && AT.mergesOf(att.bk[att.id], att.bk[att.id].sh[att.sheet[att.id]]).some(m => { const q = AT.rangeOf(m); return R[0] <= q[2] && q[0] <= R[2] && R[1] <= q[3] && q[1] <= R[3]; });
+  el.innerHTML = `<span class="hint">${!mgm.a ? '합치거나 나눌 <b>첫 칸</b>을 누르세요 (합쳐진 칸을 누르면 그 칸 전체)' : !mgm.b ? `<b>${lab}</b> 골랐어요 — 합칠 <b>끝 칸</b>을 누르거나, 바로 [나누기]` : `<b>${lab}</b> 골랐어요`}</span>
+    <button class="btn pri" data-mg="join" ${R && (R[2] > R[0] || R[3] > R[1]) ? '' : 'disabled'}>⊞ 합치기</button><button class="btn" data-mg="split" ${hasM ? '' : 'disabled'}>⊟ 나누기</button><button class="btn" data-mg="clr" ${mgm.a ? '' : 'disabled'}>다시 고르기</button><button class="btn" data-mg="end">끝</button>`;
+}
+function mgShow() {
+  const R = mgm.on ? mgRange() : null; if (!R) return;
+  $('#attWrap').querySelectorAll('td[data-a]').forEach(td => { const [c, r] = AT.split(td.dataset.a); if (c >= R[0] && c <= R[2] && r >= R[1] && r <= R[3]) { td.style.outline = '3px solid #1F5FD0'; td.style.outlineOffset = '-3px'; td.style.background = '#DCE8FF'; } });
+}
+function mgPick(a) {
+  const bk = att.bk[att.id], sh = att.sheet[att.id], m = AT.mergeAt(bk, sh, a);
+  const [p, q] = m ? m.split(':') : [a, a];
+  if (!mgm.a || mgm.b) { mgm.a = p; mgm.b = m ? q : null; }
+  else { const R0 = mgRange(), [c, r] = AT.split(q), [c0, r0] = AT.split(p); mgm.b = AT.addr(Math.max(R0[2], c), Math.max(R0[3], r)); mgm.a = AT.addr(Math.min(R0[0], c0), Math.min(R0[1], r0)); }
+  mgBar(); attRender();
+}
+$('#attMg').onclick = () => { mgm.on = !mgm.on; if (mgm.on) paintOff('att'); mgClear(); attRender(); };
+$('#attMgBar').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-mg]'); if (!b) return;
+  const k = b.dataset.mg, bk = att.bk[att.id], sh = att.sheet[att.id], R = mgRange();
+  if (k === 'end') { mgm.on = false; mgClear(); attRender(); return; }
+  if (k === 'clr' || !R) { mgClear(); attRender(); return; }
+  const a1 = AT.addr(R[0], R[1]), a2 = AT.addr(R[2], R[3]);
+  if (k === 'join') {
+    const lost = []; for (let r = R[1]; r <= R[3]; r++) for (let c = R[0]; c <= R[2]; c++) { const a = AT.addr(c, r); if (a === a1) continue; const v = bk.raw(sh, a); if (v != null && v !== '' && !(typeof v === 'string' && v[0] === '=')) lost.push(a + ' ' + v); }
+    const doJoin = () => { attPush(bk); const got = AT.mergeRange(bk, sh, a1, a2); if (!got) { att.undo[att.id].pop(); return; }
+      mgClear(); attDirty(); attRender(); banner(got.replace(':', ' ~ ') + ' 칸을 합쳤어요. 되돌리기로 취소할 수 있어요.'); };
+    if (!lost.length) { doJoin(); return; }
+    dialog('칸 합치기', `<p>합치면 첫 칸(${a1}) 값만 보이고, 다른 칸 값은 가려져요 (나누면 다시 보여요).</p><p class="muted">${lost.slice(0, 6).map(esc).join('<br>')}${lost.length > 6 ? '<br>…' : ''}</p>`, [['취소', ''], ['합치기', 'pri', doJoin]]);
+  } else if (k === 'split') {
+    attPush(bk); const n = AT.splitRange(bk, sh, a1, a2); if (!n) { att.undo[att.id].pop(); return; }
+    mgClear(); attDirty(); attRender(); banner(`합쳐진 칸 ${n}곳을 나눴어요. 되돌리기로 취소할 수 있어요.`);
+  }
+});
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
-  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.reset(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
 };
 $('#attDl').onclick = async () => {
   const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';
