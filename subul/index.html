@@ -245,6 +245,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .paint .hint{flex:1 1 220px;font-size:13px;color:var(--sub)}
 .painting td{cursor:copy!important}
 .painting{touch-action:none;user-select:none;-webkit-user-select:none}
+.mgsel{touch-action:none;user-select:none;-webkit-user-select:none}.mgsel td{cursor:cell!important}
 .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
   <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
@@ -783,7 +784,7 @@ $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
-  if (mgm.on) { mgPick(td.dataset.a); return; }   // ⊞ 칸 합치기 · 나누기 (12/11)
+  if (mgm.on) return;   // ⊞ 칸 합치기 · 나누기 — 끌기 · 누르기는 아래 pointer 에서 (12/11)
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
   const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
   const over = isF && bk.vals[s.name] && a in bk.vals[s.name];
@@ -887,23 +888,44 @@ addEventListener('keydown', e => {
 function mgRange() { if (!mgm.a) return null; const [c1, r1] = AT.split(mgm.a), [c2, r2] = AT.split(mgm.b || mgm.a); return [Math.min(c1, c2), Math.min(r1, r2), Math.max(c1, c2), Math.max(r1, r2)]; }
 function mgClear() { mgm.a = mgm.b = null; mgBar(); }
 function mgBar() {
-  const el = $('#attMgBar'); el.hidden = !mgm.on; $('#attMg').setAttribute('aria-pressed', mgm.on); if (!mgm.on) return;
+  const el = $('#attMgBar'); el.hidden = !mgm.on; $('#attMg').setAttribute('aria-pressed', mgm.on); $('#attWrap').classList.toggle('mgsel', mgm.on); if (!mgm.on) return;
   const R = mgRange(), lab = R ? AT.addr(R[0], R[1]) + (R[2] > R[0] || R[3] > R[1] ? ' ~ ' + AT.addr(R[2], R[3]) : '') : '';
   const hasM = R && AT.mergesOf(att.bk[att.id], att.bk[att.id].sh[att.sheet[att.id]]).some(m => { const q = AT.rangeOf(m); return R[0] <= q[2] && q[0] <= R[2] && R[1] <= q[3] && q[1] <= R[3]; });
-  el.innerHTML = `<span class="hint">${!mgm.a ? '합치거나 나눌 <b>첫 칸</b>을 누르세요 (합쳐진 칸을 누르면 그 칸 전체)' : !mgm.b ? `<b>${lab}</b> 골랐어요 — 합칠 <b>끝 칸</b>을 누르거나, 바로 [나누기]` : `<b>${lab}</b> 골랐어요`}</span>
+  el.innerHTML = `<span class="hint">${!mgm.a ? '합칠 칸들을 <b>끌어서</b> 고르세요 (누르면 한 칸씩 넓어져요 · 합쳐진 칸을 누르면 그 칸 전체)' : !mgm.b ? `<b>${lab}</b> 골랐어요 — 더 끌거나 눌러서 넓히거나, 바로 [나누기]` : `<b>${lab}</b> 골랐어요 — 더 넓히려면 끌거나 누르세요 · 처음부터는 [다시 고르기]`}</span>
     <button class="btn pri" data-mg="join" ${R && (R[2] > R[0] || R[3] > R[1]) ? '' : 'disabled'}>⊞ 합치기</button><button class="btn" data-mg="split" ${hasM ? '' : 'disabled'}>⊟ 나누기</button><button class="btn" data-mg="clr" ${mgm.a ? '' : 'disabled'}>다시 고르기</button><button class="btn" data-mg="end">끝</button>`;
 }
 function mgShow() {
   const R = mgm.on ? mgRange() : null; if (!R) return;
   $('#attWrap').querySelectorAll('td[data-a]').forEach(td => { const [c, r] = AT.split(td.dataset.a); if (c >= R[0] && c <= R[2] && r >= R[1] && r <= R[3]) { td.style.outline = '3px solid #1F5FD0'; td.style.outlineOffset = '-3px'; td.style.background = '#DCE8FF'; } });
 }
-function mgPick(a) {
-  const bk = att.bk[att.id], sh = att.sheet[att.id], m = AT.mergeAt(bk, sh, a);
-  const [p, q] = m ? m.split(':') : [a, a];
-  if (!mgm.a || mgm.b) { mgm.a = p; mgm.b = m ? q : null; }
-  else { const R0 = mgRange(), [c, r] = AT.split(q), [c0, r0] = AT.split(p); mgm.b = AT.addr(Math.max(R0[2], c), Math.max(R0[3], r)); mgm.a = AT.addr(Math.min(R0[0], c0), Math.min(R0[1], r0)); }
-  mgBar(); attRender();
+// 12/11 부소장 「두 칸 고르고 세 번째를 누르니 풀려요 → 끌어서 고르게」
+//   끌기: 누른 칸부터 손가락 · 마우스를 뗀 칸까지 한 번에 · 누르기: 고른 범위에 그 칸까지 넓힘 (처음부터는 [다시 고르기])
+const cellR = a => { const bk = att.bk[att.id], m = AT.mergeAt(bk, att.sheet[att.id], a); if (m) return AT.rangeOf(m); const [c, r] = AT.split(a); return [c, r, c, r]; };
+const uni = (p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])];
+function mgSet(R) {
+  const a = AT.addr(R[0], R[1]), b = AT.addr(R[2], R[3]);
+  if (mgm.a === a && (mgm.b || a) === b) return false;
+  mgm.a = a; mgm.b = b === a ? null : b; return true;
 }
+const mgTd = el => el && el.closest ? el.closest('#attWrap td[data-a]') : null;
+$('#attWrap').addEventListener('pointerdown', e => {
+  if (!mgm.on || (e.button && e.button !== 0)) return;
+  const td = mgTd(e.target); if (!td) return;
+  e.preventDefault(); const st = cellR(td.dataset.a);
+  mgm.d = { st, base: mgRange(), moved: false, last: td.dataset.a };
+});
+$('#attWrap').addEventListener('pointermove', e => {
+  if (!mgm.d) return;
+  const td = mgTd(document.elementFromPoint(e.clientX, e.clientY)); if (!td || td.dataset.a === mgm.d.last) return;
+  mgm.d.last = td.dataset.a; mgm.d.moved = true;
+  if (mgSet(uni(mgm.d.st, cellR(td.dataset.a)))) { attRender(); mgBar(); }
+});
+const mgUp = () => {
+  const d = mgm.d; if (!d) return; mgm.d = null;
+  if (!d.moved) mgSet(d.base ? uni(d.base, d.st) : d.st);
+  attRender(); mgBar();
+};
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, mgUp));
 $('#attMg').onclick = () => { mgm.on = !mgm.on; if (mgm.on) paintOff('att'); mgClear(); attRender(); };
 $('#attMgBar').addEventListener('click', async e => {
   const b = e.target.closest('button[data-mg]'); if (!b) return;
