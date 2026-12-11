@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.11-7';
+const VER = '2026.12.11-12';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -212,6 +212,21 @@ async function ktLvSave(m, plan, why) {
   return { n: ch.length, ch, ktc };
 }
 
+// 📊 메이드 「내 근무」 OT = 결산 연장근로 (12/11 소장님 「결산을 따라가게 · 오해 소지」)
+//   소장 · 부소장이 결산을 열면 그 달 사람별 날짜별 { u: 결산 유닛(간단 0.5 · VOC 차감 뒤), ot: 그날 연장(9.5 이상 − 9 + 시상으로 옮긴 유닛 반영분) } 을
+//   leave_work/ot_{pid}_{YYYY-MM} 에 올림 (규칙 그대로: 쓰기 isBoss · 읽기 본인 휴대폰 lvMine) → rm leave_my.js 가 읽어 OT 로 보여 줌. 바뀐 사람만 씀
+const OT_PUB = {};
+async function otPub(m, rows, upto) {
+  if (!role || !/^(소장|부소장)$/.test(role.label) || meta.fromCache) return { n: 0, skip: true };
+  const L = await ktLv(m); if (!L.ok) return { n: 0, err: L.err };
+  const nm = v => String(v || '').replace(/\s+/g, ''), find = n => L.ppl.find(p => p.name === nm(n) || p.alias.includes(nm(n))), ops = [], miss = [];
+  rows.forEach(r => { const p = find(r.n); if (!p) { if (r.tot) miss.push(r.n); return; }
+    const data = { pid: p.pid, ym: m, kind: 'ot', name: String(p.name).slice(0, 20), upto, days: r.days, tot: r.tot }, h = JSON.stringify(data), k = p.pid + '_' + m;
+    if (OT_PUB[k] === h) return; ops.push({ k, h, op: 'set', path: 'leave_work/ot_' + k, data: Object.assign({}, data, { at: Date.now(), by: by() }) }); });
+  if (ops.length) { await S.batch(ops.map(o => ({ op: o.op, path: o.path, data: o.data }))); ops.forEach(o => { OT_PUB[o.k] = o.h; }); }
+  return { n: ops.length, miss };
+}
+
 // 12/4 소장님 「엑셀 시절 흔적 전부 제거」: 📥 엑셀로 채우기 · 📥 이 날 엑셀 → 앱 원본 · 🛟 복구(엑셀 파일 + 기록) 뺌 — 실수는 ⏪ 변경 기록 「이 전으로」
 
 // ---------- 💾 실제 저장
@@ -394,7 +409,7 @@ const PRIOS = {
 };
 if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FROM, base: () => KPB, old: () => KPO, pltOk: kpPltOk, kidsEx: () => { const c = FLC || {}, a = c.aKey || DEF_CFG.aKey || {}, n = String(a[18] || a['18'] || '').replace(/\s+/g, ''); return n ? [n] : []; } };   // 12/4 소장님: 키즈 18층 담당(층별 담당표 A키)은 키즈 횟수에서 뺌 — 따로 수당 · 매일 최대 3실 window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
-window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
+window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.otPub = otPub; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 // 🛬 타입별 도착 예정 (12/4 소장님): 오전 오더테이커가 한화 전산 보고 타입별 도착 예정 수를 넣음 → 정비보고서 위 띠에 타입별 부족 수
 //   meta/arrive { d:{ 'YYYY-MM-DD': { s:'FAQ:64/4/11,FOR:83/29/10' (도착/공실/지시, 12/5), b:'넣을 때 이미 완료였던 방들', at, by } } } (규칙 meta/* 관리자 쓰기 그대로 · jbr/ 날 문서는 안 건드림 → 서버 연동 영향 없음)
 let ARR = {};
