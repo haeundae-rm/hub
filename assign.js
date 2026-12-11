@@ -96,6 +96,8 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const vipN = n => W[n].rooms.filter(r => TX[r] && TX[r].vip).length;
   const specN = n => W[n].rooms.filter(r => TX[r] && (TX[r].floor === 23 || TX[r].floor === 24)).length;
   const SV_ON = opts.specVip !== false, SPEC_VIP = opts.specVipPen != null ? opts.specVipPen : 120;
+  // 12/11 (하우스키퍼 의견): 특화(23·24F)는 가능자가 더 있으면 한 분이 두 층 다 받지 않게 (SPEC_BOTH) · 특화 받은 분은 다른 층 1개까지 (3개 층이면 SPEC_3F 더)
+  const SPEC_BOTH = opts.specBoth != null ? opts.specBoth : 200, SPEC_3F = opts.spec3f != null ? opts.spec3f : 200;
   const grpOf = n => { let t = 0, g = 0, h = 99; W[n].rooms.forEach(r => { const x = TX[r]; if (!x || r === '2901') return; t++; if (x.grp) { g++; h = Math.min(h, x.grp); } }); return { t, g, h }; };
   const grpShort = n => { const o = grpOf(n); if (o.g < 3) return 0; return Math.max(0, Math.ceil(o.t * GRP_RATIO - 1e-9) - (o.t - o.g)); };
   // 11/19 (11/16 의견 1·2번) 교육생: opts.trainees = { 이름: { floors: [층…](빈 배열 = 아무 층), max: 최대 층 수 } } — 가능 층 · 최대 층 수 지킴, VIP · 우선정비는 피함
@@ -320,6 +322,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const capF = Object.fromEntries(Object.keys(W).map(n => [n, W[n].cap]));
   const GEVEN_T = T.filter(x => x.grp && x.room !== '2901').length, GEVEN_CAP = Object.values(capF).reduce((a, b) => a + b, 0) || 1;   // 단체 분산 몫
   const stageBad = r => V2 ? ROYAL.includes(r) : (TX[r] && TX[r].floor >= 30);
+  const SPEC_N = Object.keys(W).filter(n => !isTr(n) && (!SPEC_ON || SPEC.has(n) || [23, 24].some(f => A_KEY[f] === n || B_KEY[f] === n))).length;
   function costOf(n) {
     const w = W[n], m = MATE[n]; let c = 0;
     if (!m) { const fs = floors(n), k = fs.size;
@@ -351,6 +354,9 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
         const real = (z === 'A' ? A_KEY : B_KEY)[f] === n || (MATE[n] && (z === 'A' ? A_KEY : B_KEY)[f] === MATE[n]);
         if (!real && mine.size < all.length) mixF[f] = (mixF[f] || 0) + 1; });
       Object.values(mixF).forEach(k => { if (k >= 2) c += HELP_MIX; }); }
+    if (SPEC_BOTH || SPEC_3F) { const fs = floors(n), s23 = fs.has(23), s24 = fs.has(24), kf = m ? new Set([...fs, ...floors(m)]).size : fs.size;
+      if (s23 && s24 && SPEC_N > 1 && !((A_KEY[23] === n || B_KEY[23] === n) && (A_KEY[24] === n || B_KEY[24] === n))) c += SPEC_BOTH;
+      if ((s23 || s24) && kf >= 3) c += SPEC_3F; }
     if (VIP_ON) { const v = vipN(n); if (v >= 2) c += VIP2; if (v >= 3) c += (v - 2) * VIP3; if (v && VIP_NO.has(n)) c += v * VIP_NEW; }
     if (GRP_ON) { const sh = grpShort(n); if (sh) { const h = grpOf(n).h; c += sh * GRP_SHORT * (h <= 15 ? 1.5 : h <= 16 ? 1.25 : 1); } }
     // 11/15 로얄(14시까지 우선) 맡은 분은 테마·VIP·14시 같은 다른 우선정비를 가급적 안 받음
@@ -460,6 +466,20 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
           if (need < 1e-9 && pc(a, b) < c0 - 1e-9) { done = true; break; }
           back.reverse().forEach(s2 => mv(s2, a, b)); mv(r, b, a); }
         if (!W[a].rooms.includes(r)) break; } }
+    if (!done) break; }
+  // 12/11 (하우스키퍼 의견): 특화 두 층 마무리 — 23·24층을 같이 가진 분은 한 층 방을 다른 가능자에게 통째로 넘기고 그분 일반 방을 받아 옴 (비용이 줄면)
+  if (SPEC_BOTH) for (let it = 0; it < 3; it++) { let done = false;
+    for (const a of names) { const fs = floors(a); if (!(fs.has(23) && fs.has(24))) continue;
+      for (const F of [24, 23]) { const RA = W[a].rooms.filter(r => TX[r] && TX[r].floor === F && movable(r)); if (!RA.length) continue;
+        let best = null;
+        for (const b of names) { if (b === a || isTr(b) || !specOk(b, F) || RA.some(r => !okRoyal(b, r))) continue;
+          const c0 = pc(a, b); RA.forEach(r => mv(r, a, b)); const back = []; let need = RA.reduce((t, r) => t + TX[r].w, 0);
+          while (need > 1e-9) { let bb = null;
+            for (const s2 of W[b].rooms) { if (RA.includes(s2) || !movable(s2) || TX[s2].w > need + 1e-9 || !okRoyal(a, s2) || isSpecF(TX[s2].floor)) continue; mv(s2, b, a); const c = pc(a, b); mv(s2, a, b); if (!bb || c < bb.c) bb = { s2, c }; }
+            if (!bb) break; mv(bb.s2, b, a); back.push(bb.s2); need -= TX[bb.s2].w; }
+          const d = pc(a, b) - c0; if (!best || d < best.d) best = { b, d, back: back.slice() };
+          back.slice().reverse().forEach(s2 => mv(s2, a, b)); RA.forEach(r => mv(r, b, a)); }
+        if (best && best.d < -1e-9) { RA.forEach(r => mv(r, a, best.b)); best.back.forEach(s2 => mv(s2, best.b, a)); done = true; break; } } }
     if (!done) break; }
   for (const n of names) { const w = W[n]; const keep = w.why.filter(t => /^2901|로얄/.test(t));
     w.why = keep.concat(w.rooms.filter(r => r !== '2901' && !ROYAL.includes(r)).map(r => { const x = TX[r], ko = keyOf(x); return r + (PINQ.has(r) ? ' 오늘 요청' : ko === n ? (OVR_WHY[r] ? ' ' + OVR_WHY[r] : ' 담당') : ' 보충'); }));
