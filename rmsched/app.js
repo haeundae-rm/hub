@@ -405,7 +405,6 @@ function sumHtml() {
     ${calRow('정비수', x => `<td class="calc">${x.jb}</td>`)}${calRow('출근인원', x => `<td class="calc">${x.ppl}</td>`)}
     ${calRow('C/O - 필요재입', x => `<td class="calc ${x.coRe < 0 ? 'neg' : ''}">${x.coRe == null ? '' : x.coRe < 0 ? '(' + -x.coRe + ')' : x.coRe}</td>`)}
     ${calRow('인당정비수', x => `<td class="calc">${f1(x.per)}</td>`)}
-    ${calRow('작업객실 미정비', x => `<td class="calc">${x.work || ''}</td>`)}
     ${calRow('정비보조 출근', x => `<td class="calc">${x.helpers}</td>`)}
     <tr><td class="rh">오버부킹 정비수<br><small class="lbl">전일 예약 − 당일 유숙</small></td>${Cd.map(x => `<td class="calc">${nv(x.ob)}</td>`).join('')}<td></td></tr>
     </table></div><p class="lbl" style="margin:8px 2px 0">미정비 가능수 = 총 객실수(${w.rooms}) − 예약 − 여유공실 · 마이너스면 "-" · 오버부킹 월요일 계산용 지난주 일요일 예약
