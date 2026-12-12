@@ -71,11 +71,13 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const fakN = n => W[n].rooms.filter(r => FAK.includes(r)).length;
   const royalN = n => W[n].rooms.filter(r => ROYAL.includes(r)).length;
   // 11/14 사용자 규칙 — VIP 분산 · 단체와 일반 섞기 (금지 아님, 비용으로 우선순위)
+  //   12/12 (하우스키퍼 의견 · 소장님 결정): 그날 VIP·르씨엘이 VIP_LOT(10)실 미만이면 1인 1실 우선 — A키 자기 층 VIP라도 2실째는 다른 분께 (VIP2 400 — KEY_A 250 + 헬퍼 층 비용보다 큼)
+  //     10실 이상(많은 날)은 예전대로 VIP2 30
   //   VIP: 1명 1실이 좋음. 동선이 크게 나빠지면 2실까지 (2실째 벌점 VIP2), 3실부터는 큰 벌점 (VIP3)
   //   단체: 한 사람 단체 최대 8 : 일반 2 — 일반이 모자란 방 수 × GRP_SHORT (입실 15시 ×1.5, 16시 ×1.25)
   //         단체만 받는 것도 틀린 건 아님 → 금지 없이 층 하나 더 붙이는 비용과 견줌. opts.vip / opts.grpMix === false 면 끔
   const VIP_ON = opts.vip !== false, GRP_ON = opts.grpMix !== false;
-  const VIP2 = opts.vip2 != null ? opts.vip2 : 30, VIP3 = opts.vip3 != null ? opts.vip3 : 90;
+  const VIP_LOT = opts.vipLot != null ? opts.vipLot : 10, VIP2 = opts.vip2 != null ? opts.vip2 : (T.filter(x => x.vip).length < VIP_LOT ? 400 : 30), VIP3 = opts.vip3 != null ? opts.vip3 : 90;
   const GRP_SHORT = opts.grpShort != null ? opts.grpShort : 24, GRP_RATIO = 0.2;
   //   신입(입사 3개월 미만 = opts.vipNo, 정량 8 미만 신입 포함)은 VIP 가급적 안 줌 — VIP 1실마다 VIP_NEW 벌점 (11/14 사용자)
   const VIP_NO = new Set([...(opts.vipNo || []), ...STAGE, ...Object.keys(opts.trainees || {})]), VIP_NEW = opts.vipNew != null ? opts.vipNew : 120;
