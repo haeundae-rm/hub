@@ -36,7 +36,7 @@ async function open(browser, seed) {
   });
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load|404/.test(m.text())) p.errs.push(m.text()); });
-  p.on('dialog', x => x.accept());
+  p.on('dialog', x => { if (/새로고침할까요/.test(x.message())) { p.asked = x.message(); return x.dismiss(); } return x.accept(); });   // 12/12: 새로고침 물음은 「취소」(시험 계속)
   await p.goto(BASE + 'hub/jbr/');
   await p.waitForSelector('[data-jlogin]'); await p.click('[data-jwho="0"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');
   await p.waitForSelector('.c[data-i]', { timeout: 8000 });
@@ -110,6 +110,17 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   ok(/저장 실패 1건/.test(await p.innerText('#svst')), '「저장 실패 1건」: ' + (await p.innerText('#svst')).slice(0, 40));
   ok(!(await logs(p, D)).some(x => x.ch && x.ch['1205']), '거부된 수정은 기록에도 안 남음 (묶음)');
   await p.evaluate(() => { window.__deny = null; });
+
+  console.log('⑧-2 Firestore 안쪽 꼬임(b815) → 영어 대신 새로고침 안내 (12/12)');
+  await p.evaluate(() => { window.__boom = "FIRESTORE (12.19.0) INTERNAL ASSERTION FAILED: Unexpected state (ID: b815) CONTEXT: {\"tl\":\"TypeError: Cannot read properties of undefined (reading 'view')\"}"; });
+  await pick(p, '1206'); await p.keyboard.press('2'); await sleep(400);
+  const st = await p.innerText('#svst');
+  ok(/연결이 꼬였어요/.test(st) && /F5/.test(st) && !/ASSERTION/.test(st), '상태 줄: ' + st.slice(0, 60));
+  ok(/새로고침할까요/.test(p.asked || ''), '새로고침 물어봄: ' + String(p.asked || '').split('\n')[0]);
+  ok(await p.$('#svst button'), '🔄 새로고침 단추');
+  for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(150); await p.screenshot({ path: OUT + '/8_broken_' + w + '.png' }); }
+  await p.setViewportSize({ width: 1600, height: 950 });
+  await p.evaluate(() => { window.__boom = null; window.__jbr.sv.broken = false; window.__jbr.sv.fail = 0; });
 
   console.log('⑨ 단체 저장');
   await p.evaluate(() => window.JBR.sv.groups('2026-11-25', [{ name: '시험단체', time: '15:00', rooms: ['1201', '1202', '1203'] }]));

@@ -43,6 +43,7 @@ export function set(p, d) { if (window.__deny && window.__deny(p, d)) return ack
 export function merge(p, d) { if (window.__deny && window.__deny(p)) return ack(p); if (ruleNo(p, d)) return denied(); D[p] = deep(D[p], val(d)); keepFx(p); fire(); return ack(p); }
 export function add(c, d) { const id = 'a' + Math.random().toString(36).slice(2); return { id, done: set(c + '/' + id, d) }; }
 export function batch(ops) {   // 묶음: 하나라도 거부면 아무것도 안 씀
+  if (window.__boom) return Promise.reject(new Error(window.__boom));   // 12/12: Firestore 안쪽 오류 흉내 (INTERNAL ASSERTION FAILED)
   if (window.__deny && ops.some(o => window.__deny(o.path))) return Promise.reject(Object.assign(new Error('permission-denied'), { code: 'permission-denied' }));
   ops.forEach(o => noNest(o.data, false));
   if (ops.some(o => ruleNo(o.op === 'add' ? o.path + '/new' : o.path, o.data))) return denied();

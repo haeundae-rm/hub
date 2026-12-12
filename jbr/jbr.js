@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.11-12';
+const VER = '2026.12.12-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -236,6 +236,7 @@ const clip = a => a.map((v, i) => (i < 4 ? String(v == null ? '' : v).slice(0, 2
 function svStatus() {
   const off = !navigator.onLine || meta.fromCache;
   if (sv.pend) return '<b style="color:#B26A00">⏳ 저장 대기 ' + sv.pend + '건</b>' + (off ? ' — 인터넷이 끊겨 있어요. 이 PC에 보관했다가 연결되면 자동으로 저장돼요 (창을 닫지 마세요)' : ' — 보내는 중');
+  if (sv.broken) return '<b style="color:#B23A48">⚠ 연결이 꼬였어요 — F5(새로고침)를 눌러 주세요</b> · 새로고침 뒤 방금 바꾼 방이 그대로인지 확인해 주세요 <button type="button" onclick="location.reload()" style="margin-left:6px">🔄 새로고침</button>';
   if (sv.fail) return '<b style="color:#B23A48">❌ 저장 실패 ' + sv.fail + '건</b> (' + esc(sv.err) + ') — 화면은 저장소 값으로 돌아가요. 다시 로그인 후 고쳐 주세요';
   return '<b class="good">✅ 모두 저장됨</b>' + (sv.lastOk ? ' ' + hm(sv.lastOk) : '') + (off ? ' · 오프라인' : '');
 }
@@ -244,6 +245,12 @@ function track(p) {
   sv.pend++; svPaint();
   return Promise.resolve(p).then(() => { sv.lastOk = Date.now(); }, e => {
     sv.fail++; sv.err = (e && (e.code || e.message)) || String(e); console.warn('정비보고서 저장 실패', e);
+    // 12/12: Firestore 안쪽이 꼬인 오류(INTERNAL ASSERTION FAILED · b815) = 이 창은 새로고침 전까지 저장이 다 막힘 → 긴 영어 대신 새로고침 안내
+    if (/INTERNAL ASSERTION FAILED/i.test(sv.err)) {
+      if (window.JBR && window.JBR.toast) window.JBR.toast('⚠ 저장 연결이 꼬였어요. F5(새로고침)를 눌러 주세요 — 새로고침 뒤 방금 바꾼 방을 한 번 확인해 주세요');
+      if (!sv.broken) { sv.broken = true; setTimeout(() => { if (confirm('⚠ 저장 연결이 꼬였어요 (파이어베이스 내부 오류)\n\n이 창은 새로고침하기 전까지 저장이 안 돼요.\n지금 새로고침할까요?\n\n새로고침 뒤 방금 바꾼 방이 그대로인지 한 번 확인해 주세요. 원래대로 돌아가 있으면 다시 바꿔 주세요.')) location.reload(); }, 50); }
+      return;
+    }
     if (window.JBR && window.JBR.toast) window.JBR.toast('❌ 저장 실패: ' + sv.err);
   }).finally(() => { sv.pend--; svPaint(); });
 }
