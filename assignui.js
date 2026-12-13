@@ -7,9 +7,9 @@ import { DEF_CFG, compare } from './assign.js?v=2026.12.12-2';
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.12-2';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
-import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.11-7';
+import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.13-1';
 
-const VER = '2026.12.12-2';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.13-1';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
