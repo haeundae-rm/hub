@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.13-6';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.13-6';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.13-6';
-import * as PIN from './pin.js?v=2026.12.13-6';
-import { setupClose } from './close.js?v=2026.12.13-6';
-import { setupSupAtt } from './supatt.js?v=2026.12.13-6';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.13-6';
-import { setupHand } from './handatt.js?v=2026.12.13-6';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.13-6';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.13-6';
-import { setupMeal } from './meal.js?v=2026.12.13-6';
-import * as BD from './bday.js?v=2026.12.13-6';
-import { noDirty } from './dirtynone.js?v=2026.12.13-6';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.13-7';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.13-7';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.13-7';
+import * as PIN from './pin.js?v=2026.12.13-7';
+import { setupClose } from './close.js?v=2026.12.13-7';
+import { setupSupAtt } from './supatt.js?v=2026.12.13-7';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.13-7';
+import { setupHand } from './handatt.js?v=2026.12.13-7';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.13-7';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.13-7';
+import { setupMeal } from './meal.js?v=2026.12.13-7';
+import * as BD from './bday.js?v=2026.12.13-7';
+import { noDirty } from './dirtynone.js?v=2026.12.13-7';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.13-6';
+const VER = '2026.12.13-7';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -566,10 +566,11 @@ window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || !e.data.hub) return;
   if (e.data.hub === 'close') closeAct();
   if (e.data.hub === 'supok') { const m = document.getElementById('actmsg'); if (m) m.textContent = '정비보조 이름 탭을 누르면 대신 체크해요'; }
+  if (e.data.hub === 'slow') { const m = document.getElementById('actmsg'); if (m) m.textContent = '활동판을 여는 데 오래 걸려요 — 인터넷을 확인하고 ✕ 로 닫았다 다시 열어 주세요'; }
   if (e.data.hub === 'noadmin') {
-    // 정비 지원은 로그인을 따로 보관(Firebase 앱 'sup') → 비밀번호를 바꾸면 거기 로그인만 풀려 있음 (2026-11-19). 이 창 안에서 바로 다시 로그인
+    // 12/13: 정비 지원이 허브 안에서는 허브와 같은 로그인을 씀(dirty store.js hubMode) → 이 알림은 허브 로그인 자체가 풀렸을 때만. 이 창 안에서 바로 다시 로그인
     const m = document.getElementById('actmsg');
-    if (m) m.innerHTML = '정비 지원 관리자 로그인이 풀려 있어요 <button class="act-login" data-actlogin="1">관리자 로그인</button>';
+    if (m) m.innerHTML = '로그인 확인이 안 돼요 <button class="act-login" data-actlogin="1">관리자 로그인</button>';
     const r = document.getElementById('rmmsg'); if (r) r.textContent = '정비 레포트 관리자 확인이 안 돼요 — 닫고 다시 열어 주세요';
   }
 });
