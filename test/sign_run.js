@@ -70,8 +70,8 @@ async function signAs(p, name) {
     ok(/아직 만든 서명 요청이 없어요/.test(await p.textContent('main')), '처음엔 빈 목록 안내');
     await p.click('a[href="#new"]'); await p.waitForSelector('#f-title');
     await p.screenshot({ path: OUT + '/1_새서명_빈칸_1288.png', fullPage: true });
-    await p.fill('#f-title', '12월 산업안전 보건교육'); await p.fill('#f-time', '14:00~15:00'); await p.fill('#f-place', '지하 교육장'); await p.fill('#f-lead', '소장');
-    await p.fill('#f-body', '1. 미끄럼 · 넘어짐 예방\n2. 화학약품(락스) 보관 · 사용법\n3. 허리 다침 예방 스트레칭');
+    ok(!(await p.$('[data-kind]')) && !(await p.$('#f-body')) && !(await p.$('#f-place')) && !(await p.$('#f-due')), '새 서명 = 제목 · 대상만 (종류 · 날짜 · 내용 · 마감 칸 없음)');
+    await p.fill('#f-title', '12월 산업안전 보건교육');
     await p.click('[data-save]'); await sleep(150);
     ok(/서명받을 분을 골라/.test(await p.textContent('main')), '대상 없이 저장하면 안내');
     await p.click('[data-part="룸메이드"]'); await sleep(100);
@@ -82,10 +82,11 @@ async function signAs(p, name) {
     await p.click('[data-off="나래"]'); await sleep(100);
     await p.fill('#f-extra', '하늘, 가람'); await sleep(50);
     ok(/4명/.test(await p.textContent('.card:nth-of-type(2) h2')), '대상 4명 (가람 · 다솜 · 새봄 · 아름 + 하늘 = 빼기 · 겹침 반영)' + (await p.textContent('.card:nth-of-type(2) h2')));
-    await p.screenshot({ path: OUT + '/2_새서명_채움_1288.png', fullPage: true });
+    for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(60); await p.screenshot({ path: OUT + '/2_새서명_채움_' + w + '.png', fullPage: true }); }
+    await p.setViewportSize({ width: 1288, height: 900 });
     await p.click('[data-save]'); await p.waitForSelector('.share', { timeout: 5000 });
     const s = await seedOf(p); const k = Object.keys(s).filter(x => /^sign_req\/[^/]+$/.test(x))[0]; id = k.split('/')[1]; const r = s[k];
-    ok(r && r.kind === 'edu' && r.open === true && r.by === '소장', '요청 저장 (교육 · 진행 중 · 만든 분)');
+    ok(r && r.kind === 'sign' && r.open === true && /^\d{4}-\d{2}-\d{2}$/.test(r.due) && r.due > r.day && r.popup === true && r.by === '소장', '요청 저장 (교육 · 진행 중 · 만든 분)');
     ok(JSON.stringify(r.names) === JSON.stringify(['가람', '다솜', '새봄', '아름', '하늘']), '명단: ' + JSON.stringify(r.names));
     ok(r.part['다솜'] === '룸메이드' && r.part['새봄'] === '미화' && r.part['하늘'] === '기타', '파트 기록');
     ok(/^s\d{6}[a-z2-9]{8}$/.test(id), '요청 번호는 짐작 못 하게 (' + id + ')');
@@ -155,7 +156,7 @@ async function signAs(p, name) {
   // ---------- 5. 고치기 (서명 있으면 제목 · 내용 잠김) · 마감 → 서명 못 함 · 알림 내려감
   { const p = await ctxOf(b, { viewport: { width: 1288, height: 900 } }, seed, { user: BOSS });
     await p.goto(BASE + 'hub/sign/#e/' + id); await p.waitForSelector('#f-title');
-    ok(await p.$eval('#f-title', i => i.disabled) && await p.$eval('#f-body', i => i.disabled), '서명 있으면 제목 · 내용 잠김');
+    ok(await p.$eval('#f-title', i => i.disabled), '서명 있으면 제목 잠김');
     ok(/하늘/.test(await p.inputValue('#f-extra')), '쓰기 칸 이름 그대로');
     await p.click('[data-part="미화"]'); await sleep(80);   // 미화 빼도 서명한 새봄은 남음
     await p.click('[data-save]'); await p.waitForSelector('.share');
@@ -168,13 +169,10 @@ async function signAs(p, name) {
     await p.goto(BASE + 'hub/sign/go.html?id=' + id); await sleep(800);
     ok(/마감된 서명/.test(await p.textContent('main')), '마감 뒤 링크 = 마감 안내'); await p.context().close(); }
   // ---------- 6. 서약서 1인 1장
+  const pid = 'p261213oldpledge';   // 예전에 만든 서약서 요청 (종류 고르기는 없어졌지만 1인 1장 인쇄는 그대로)
+  seed['sign_req/' + pid] = { kind: 'pledge', title: '고객 정보 보호 서약서', body: '본인은 객실 정비 중 알게 된 고객의 개인 정보와 소지품 정보를 외부에 알리지 않으며, 습득물은 즉시 사무실에 신고할 것을 서약합니다.', day: '2026-12-13', time: '', place: '', lead: '', due: '2026-12-20', names: ['마루'], part: { 마루: '정비보조' }, parts: ['정비보조'], off: [], extra: '', popup: false, open: true, by: '소장', at: 1 };
   { const p = await ctxOf(b, { viewport: { width: 1288, height: 900 } }, seed, { user: BOSS });
-    await p.goto(BASE + 'hub/sign/#new'); await p.waitForSelector('#f-title');
-    await p.click('[data-kind="pledge"]'); await sleep(80);
-    await p.fill('#f-title', '고객 정보 보호 서약서'); await p.fill('#f-body', '본인은 객실 정비 중 알게 된 고객의 개인 정보와 소지품 정보를 외부에 알리지 않으며, 습득물은 즉시 사무실에 신고할 것을 서약합니다.');
-    await p.click('[data-part="정비보조"]'); await p.click('[data-part="하우스맨"]'); await p.click('[data-save]'); await p.waitForSelector('.share');
-    const s = await seedOf(p), k = Object.keys(s).filter(x => /^sign_req\/[^/]+$/.test(x) && s[x].kind === 'pledge')[0], pid = k.split('/')[1];
-    ok(!s['notices/hub-sign-' + pid], '룸메이드 없으면 메이드 알림 안 만듦');
+    await p.goto(BASE + 'hub/sign/#r/' + pid); await p.waitForSelector('.share');
     await p.click('a[href^="go.html"]'); await signAs(p, '마루');
     await p.goto(BASE + 'hub/sign/#r/' + pid); await p.waitForSelector('.sum4');
     await p.click('[data-print="one"]'); await sleep(200);
