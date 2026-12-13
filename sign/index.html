@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서명 받기</title>
+<meta name="theme-color" content="#10233F">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* ✍️ 서명 받기 · 관리 (2026-12-13 소장님) — 교육 참석 · 공지 확인 · 서약 동의 서명을 근로자 휴대폰으로 받아 보관 (sign_req · 규칙 v47) */
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --ink:#111827; --muted:#4B5563; --line:#E5E8EE; --tile:#F2F5FA;
+  --navy:#10233F; --brand:#1D3A6E; --gold:#C8A96A; --ok:#1E8E3E; --ok-soft:#E8F5EC; --warn:#B23A48; --warn-soft:#FDEDEF;
+  --wait:#8A5A00; --wait-soft:#FDF3DC; --yel:#FFF9DB;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5}
+main{max-width:980px;margin:0 auto;padding:12px 12px 120px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 small{font-size:12px;font-weight:600;color:var(--muted);margin-left:auto}
+.note{color:var(--muted);font-size:13px;margin:6px 0 0;line-height:1.55}
+.err{color:var(--warn);font-weight:700;font-size:14px;margin:8px 0 0}
+.okbox{background:var(--ok-soft);color:var(--ok);font-weight:700;border-radius:12px;padding:10px 12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.seg button{flex:1;min-width:80px;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--tile);font-weight:800;cursor:pointer;padding:4px 8px;line-height:1.25}
+.seg button small{display:block;font-size:11.5px;font-weight:500;opacity:.8}
+.seg button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:14px;border:0;background:var(--brand);color:#fff;font-weight:900;font-size:16px;cursor:pointer;text-decoration:none;padding:0 12px;text-align:center}
+.big.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.big.red{background:#fff;color:var(--warn);border:1.5px solid #F0C4CA}
+.big:disabled{opacity:.55}
+input.t,select.t,textarea.t{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--yel)}
+textarea.t{min-height:120px;line-height:1.6;resize:vertical}
+input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(29,58,110,.18)}
+input.t:disabled,textarea.t:disabled{background:var(--tile);color:var(--muted)}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:10px}
+label.f>span{display:block;margin:0 0 4px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:30;max-width:90%}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar .sp{flex:1}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+/* 목록 */
+.rq{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;text-decoration:none;color:inherit}
+.rq:hover{border-color:#C9D2DE;background:#FAFBFD}
+.rq b{font-size:16px}.rq .k{font-size:12px;font-weight:800;color:var(--brand);background:#EAF0F8;border-radius:999px;padding:2px 9px;margin-right:6px}
+.rq .m{grid-column:1;color:var(--muted);font-size:13px}
+.rq .n{grid-row:1/3;grid-column:2;text-align:right;font-size:13px;color:var(--muted);min-width:120px}
+.rq .n b{display:block;font-size:22px;color:var(--ink)}
+.prog{height:8px;border-radius:99px;background:var(--tile);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.st{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:var(--tile);color:var(--muted)}
+.st.open{background:var(--ok-soft);color:var(--ok)}.st.late{background:var(--wait-soft);color:var(--wait)}.st.closed{background:#E9ECF1;color:#5B6472}
+/* 대상 고르기 */
+.pp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pp button{min-height:36px;padding:0 12px;border-radius:10px;border:1.5px solid #B7DEC3;background:var(--ok-soft);color:var(--ink);font-weight:700;cursor:pointer;font-size:14px}
+.pp button.off{border-color:var(--line);background:#fff;color:#9AA3AF;text-decoration:line-through}
+.pg-h{font-size:13px;font-weight:800;color:var(--muted);margin:12px 0 0}
+/* 현황 */
+.sum4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sum4 div{background:var(--tile);border-radius:12px;padding:10px 4px;text-align:center}
+.sum4 b{display:block;font-size:26px}.sum4 span{font-size:12.5px;color:var(--muted)}
+.sum4 .ok b{color:var(--ok)}.sum4 .w b{color:var(--wait)}
+.share{display:grid;grid-template-columns:1fr 170px;gap:14px;align-items:start}
+.url{display:flex;gap:6px}.url input{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--tile);font-size:13px}
+.qr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:zoom-in}.qr svg,.qr img{width:100%;height:auto;display:block}.qr small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+table.ls{width:100%;border-collapse:collapse}
+table.ls th{font-size:12.5px;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--line);font-weight:700}
+table.ls td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14.5px}
+table.ls td.nm{font-weight:800;font-size:15.5px;white-space:nowrap}
+table.ls td.no{color:#A9B1BC}
+table.ls .sigimg{height:38px;width:auto;display:block}
+table.ls tr.un td{background:#FFFCF2}
+table.ls button{min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--muted);cursor:pointer}
+.body{white-space:pre-wrap;word-break:keep-all;background:var(--tile);border-radius:12px;padding:12px;margin:8px 0 0;font-size:14.5px;line-height:1.65;max-height:220px;overflow:auto}
+/* QR 크게 (교육 자리 화면 · TV) */
+.qrbig{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;cursor:pointer}
+.qrbig h2{margin:0;font-size:clamp(22px,4vw,40px);font-weight:900;color:var(--navy)}
+.qrbig p{margin:0;font-size:clamp(16px,2.4vw,26px);color:var(--muted);font-weight:700}
+.qrbig .q{width:min(70vh,80vw)}.qrbig .q svg,.qrbig .q img{width:100%;height:auto;display:block}
+#print{display:none}
+/* 인쇄 · PDF (A4 세로) — 서명부 · 1인 1장 서약서 */
+.pg{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg h1{margin:0 0 3mm;font-size:19pt;font-weight:900;text-align:center;letter-spacing:2px}
+.pg .info{width:100%;border-collapse:collapse;margin:0 0 4mm}
+.pg .info th,.pg .info td{border:.6pt solid #888;padding:1.6mm 2.5mm;font-size:10pt;text-align:left;vertical-align:top}
+.pg .info th{background:#EEF1F5;width:24mm;font-weight:700;white-space:nowrap}
+.pg .info td.bd{white-space:pre-wrap;line-height:1.5;font-size:9.5pt}
+.pg table.sg{width:100%;border-collapse:collapse;table-layout:fixed}
+.pg table.sg th,.pg table.sg td{border:.6pt solid #888;height:12mm;padding:0 2mm;font-size:10pt;text-align:center;overflow:hidden}
+.pg table.sg thead th{background:#10233F;color:#fff;height:7mm;font-size:9.5pt}
+.pg table.sg .sigimg{height:10mm;width:auto;display:inline-block;vertical-align:middle}
+.pg table.sg tr{break-inside:avoid}
+.pg .pf{margin-top:2.5mm;font-size:8pt;color:#555;line-height:1.5}
+.pg.one{break-after:page;page-break-after:always;padding-top:4mm}
+.pg.one:last-child{break-after:auto;page-break-after:auto}
+.pg.one .txt{white-space:pre-wrap;font-size:11pt;line-height:1.75;margin:6mm 0;min-height:60mm}
+.pg.one .ag{font-size:11.5pt;font-weight:700;margin:6mm 0 8mm;text-align:center}
+.pg.one .who{margin-left:auto;width:95mm;font-size:11.5pt;line-height:2.1}
+.pg.one .who div{display:flex;align-items:center;gap:4mm;border-bottom:.5pt solid #bbb}
+.pg.one .who span{width:22mm;color:#555}
+.pg.one .who .sigimg{height:14mm;width:auto}
+.pg.one .ft{margin-top:12mm;text-align:center;font-size:12pt;font-weight:800;letter-spacing:1px}
+@media print{
+  @page{size:A4 portrait;margin:12mm 12mm}
+  html,body{background:#fff}
+  .top,main,#sheet,.toast,.qrbig{display:none!important}
+  #print{display:block}
+}
+@media (max-width:760px){
+  .share{grid-template-columns:1fr}.qr{max-width:200px}
+  .g4{grid-template-columns:1fr 1fr}
+  .rq .n{min-width:84px}
+}
+</style>
+<link rel="stylesheet" href="../ui/base.css?v=2">
+</head>
+<body>
+<header class="top ds-top"><a class="back" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>✍️ 서명 받기<small id="who"></small></h1></header>
+<main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
+<div id="sheet"></div>
+<div id="print"></div>
+<script src="../ui/dlg.js?v=1"></script>
+<script src="./qrcode.js"></script>
+<script type="module" src="./admin.js?v=2026.12.13-2"></script>
+</body>
+</html>

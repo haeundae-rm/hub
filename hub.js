@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.13-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.13-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.13-1';
-import * as PIN from './pin.js?v=2026.12.13-1';
-import { setupClose } from './close.js?v=2026.12.13-1';
-import { setupSupAtt } from './supatt.js?v=2026.12.13-1';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.13-1';
-import { setupHand } from './handatt.js?v=2026.12.13-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.13-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.13-1';
-import { setupMeal } from './meal.js?v=2026.12.13-1';
-import * as BD from './bday.js?v=2026.12.13-1';
-import { noDirty } from './dirtynone.js?v=2026.12.13-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.13-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.13-2';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.13-2';
+import * as PIN from './pin.js?v=2026.12.13-2';
+import { setupClose } from './close.js?v=2026.12.13-2';
+import { setupSupAtt } from './supatt.js?v=2026.12.13-2';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.13-2';
+import { setupHand } from './handatt.js?v=2026.12.13-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.13-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.13-2';
+import { setupMeal } from './meal.js?v=2026.12.13-2';
+import * as BD from './bday.js?v=2026.12.13-2';
+import { noDirty } from './dirtynone.js?v=2026.12.13-2';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.13-1';
+const VER = '2026.12.13-2';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -583,7 +583,13 @@ function rmCardHtml() {
 let NT = null;
 function fieldHtml() {
   if (!NT) NT = setupNotice({ S, esc, ymd, addDays, md, draw: () => draw(), who: () => (admin ? admin.label : '') });
-  return uniesCardHtml() + clockCardHtml() + (isHk() ? '' : weekCardHtml()) + NT.html() + fieldRmHtml();
+  return uniesCardHtml() + clockCardHtml() + (isHk() ? '' : weekCardHtml()) + (isHk() ? '' : signCardHtml()) + NT.html() + fieldRmHtml();
+}
+// ✍️ 서명 받기 (12/13 소장님): 교육 참석 · 공지 확인 · 서약 동의 서명을 근로자 휴대폰으로 받아 보관 — hub/sign/ (sign_req · 규칙 v47, 소장 · 부소장만)
+function signCardHtml() {
+  return '<div class="card"><h2>✍️ 서명 받기 <small>교육 · 공지 · 서약</small></h2>' +
+    '<p class="note" style="margin:0 0 12px">링크 · QR을 보내면 근로자가 휴대폰에서 이름을 고르고 손가락으로 서명해요. 룸메이드는 정비 레포트에 알림이 떠요. 누가 아직인지 보고, 서명부를 인쇄 · PDF로 보관해요.</p>' +
+    '<a class="big-btn" href="./sign/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">서명 받기 열기</a></div>';
 }
 // 📝 유니에스 일일업무보고 (12/4 소장님): 오후 4시 이후 보고 한 장 — 정비보고서 화면을 ?view=unies 로 (jbr/unies.js). 노트북도 이 창 그대로 (정비보고서 따로 창을 덮지 않게)
 function uniesCardHtml() {
@@ -821,7 +827,7 @@ const TILES = [
   { g:0,o:3,k:'bag', href: './lost/', ic: '🧳', t: '습득물', s: '관리대장 · 귀중품' },
   { g:2,o:1,k:'box', href: '../inventory/', ic: '📦', t: '재고조사', s: '객실 · 사우나 재고' },
   { g:2,o:1.5,k:'subul', href: './subul/', ic: '📒', t: '객실/사우나 수불서', s: '월 마감 입출고 · 검수 · 엑셀' },   // 12/9 부소장 Claude 제작 (subul/{meta | s1~s5}, 규칙 v41 isBoss · 하우스키퍼 안 보임)
-  { g:2,o:2,k:'site', go: 'field', ic: '📱', t: '현장 관리', s: '일일·주간 보고 · 공지' },
+  { g:2,o:2,k:'site', go: 'field', ic: '📱', t: '현장 관리', s: '일일·주간 보고 · 공지 · 서명' },
   { g:2,o:3,k:'sum', go: 'close', ic: '📊', t: '결산', s: '근태 · 룸메이드 결산 · 연차' },
   { g:2,o:4,k:'link', go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];

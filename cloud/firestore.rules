@@ -45,6 +45,8 @@ rules_version = '2';
 //   v45 2026-12-09: 📷 수불서 사진 읽기 설정 subul/cfg (Claude API 키 key · by · at) 추가 — 소장 · 부소장 · 봇만 읽고 씀. 그 밖은 v44 와 한 글자도 같음
 //   v46 2026-12-10: ♨️ 사우나 근무자가 재고조사 앱에서 사우나 결산 · 구매신청서를 보고 고침 — inv_buy 읽기 signedIn, 근무자 쓰기는 date · qty · st 만 (회차가 있을 때) /
 //                   inv_rounds 근무자는 진행 중 회차의 carry(전월이월) · inb(당월입고)만 고침 (상태 · 마감 재고는 관리자). 그 밖은 v45 와 한 글자도 같음
+//   v47 2026-12-13: ✍️ 서명 받기 sign_req/{id} · sign_req/{id}/by/{이름} 추가 (맨 아래 블록) — 요청은 소장 · 부소장 · 봇(isBoss)만 쓰고, 링크를 아는 휴대폰은 한 건 읽기(get)만.
+//                   서명은 대상 명단에 있는 이름 · 진행 중일 때 만들기만 (고치기 없음, 지우기는 isBoss). 메이드 등록 휴대폰은 본인(짝) 이름만. 그 밖은 v46 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -808,6 +810,30 @@ service cloud.firestore {
             && (request.resource.data.set == '' || request.resource.data.kind == 'out')
             && request.resource.data.apv == exists(lvDevPath())));
       allow update, delete: if false;
+    }
+    // ---------- ✍️ 서명 받기 (v47, 2026-12-13, 허브 hub/sign/ — 교육 참석 확인 · 공지 확인 · 서약 동의)
+    //   sign_req/{id} = 요청 한 건 { kind, title, body, day, time, place, lead, due, names[], part{}, open, popup, … } — 쓰기는 소장 · 부소장 · 봇
+    //     읽기: 로그인한 휴대폰(익명 포함)은 id 를 알 때 한 건만(get · 링크 · QR), 목록(list)은 isBoss
+    //   sign_req/{id}/by/{이름} = 한 사람 서명 { name, sig(손가락 선 글자), at(서버 시각), uid, ua, how }
+    //     만들기만: 이름이 그 요청 명단(names)에 있고 · 진행 중(open) · 시각은 서버 시각 · uid 는 내 것. 같은 이름 두 번(덮어쓰기)은 안 됨
+    //     메이드 등록 휴대폰은 본인(과 2인 1조 짝) 이름으로만. 읽기: isBoss 전부 · 서명한 휴대폰은 자기 것 한 장. 지우기: isBoss (잘못 서명)
+    function signReq(id) { return get(/databases/$(db)/documents/sign_req/$(id)).data; }
+    match /sign_req/{id} {
+      allow get: if signedIn();
+      allow list, write: if isBoss();
+    }
+    match /sign_req/{id}/by/{name} {
+      allow get: if isBoss() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list, delete: if isBoss();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'sig', 'at', 'uid', 'ua', 'how'])
+        && request.resource.data.name == name && isName(name)
+        && request.resource.data.sig is string && request.resource.data.sig.size() >= 8 && request.resource.data.sig.size() <= 30000
+        && request.resource.data.at == request.time && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.ua, 200) && request.resource.data.how in ['link', 'maid', 'tablet']
+        && signReq(id).open == true && name in signReq(id).names
+        && (!hasDev() || isMine(name));
+      allow update: if false;
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
   }
