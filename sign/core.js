@@ -59,7 +59,7 @@ export function pad(c, onChange) {
 }
 
 /** 서명 주소 (근로자에게 보내는 링크 · QR) */
-export const goUrl = id => new URL('go.html?id=' + encodeURIComponent(id), location.href).href;
+export const goUrl = id => new URL('go.html?id=' + encodeURIComponent(id) + '&p=2', location.href).href;   // p=2: 카톡이 예전 미리보기(허브 배너)를 기억한 주소와 다르게 — 그림 바꾸면 숫자 올리기
 /** 요청 한 건의 상태 */
 export function reqState(r, today) {
   if (!r) return 'none';
