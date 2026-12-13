@@ -4,9 +4,9 @@
 //       → 서명 현황(한 분 · 안 한 분) → 서명부 인쇄 · PDF (서약서는 1인 1장)
 // 저장: sign_req/{id} · sign_req/{id}/by/{이름} (규칙 v47 — 소장 · 부소장만 만들고 고침 · 지움)
 import * as S from '../../rm/app/store.js';
-import * as C from './core.js?v=2026.12.13-4';
+import * as C from './core.js?v=2026.12.13-5';
 
-const VER = '2026.12.13-4';
+const VER = '2026.12.13-5';
 const ROLES = [
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' }
@@ -90,28 +90,17 @@ function formNames(f, P) {
   return { names, part };
 }
 function formHtml() {
-  const f = form, P = pool || {}, K = C.KINDS[f.kind], cnt = pt => Object.keys(P).filter(n => P[n] === pt).length;
-  const { names, part } = formNames(f, P), maids = names.filter(n => part[n] === '룸메이드').length;
+  const f = form, P = pool || {}, cnt = pt => Object.keys(P).filter(n => P[n] === pt).length;
+  const { names } = formNames(f, P);
   const lk = f.lock ? ' disabled' : '';
   return '<div class="card"><h2>' + (f.id ? '서명 요청 고치기' : '＋ 새 서명 받기') + '</h2>' +
-    '<p class="note" style="margin:0 0 6px">1. 무엇에 대한 서명인가요?</p>' +
-    '<div class="seg">' + C.KIND_KEYS.map(k => '<button data-kind="' + k + '" aria-pressed="' + (f.kind === k) + '"' + lk + '>' + esc(C.KINDS[k].t) + '<small>' + esc(C.KINDS[k].s) + '</small></button>').join('') + '</div>' +
-    (f.lock ? '<p class="note" style="color:var(--wait)">서명한 분이 있어서 종류 · 제목 · 내용은 못 고쳐요 (서명한 내용이 바뀌지 않게). 대상 · 마감만 고칠 수 있어요.</p>' : '') +
-    '<label class="f"><span>제목</span><input class="t" id="f-title" maxlength="80" placeholder="' + esc(f.kind === 'edu' ? '예: 12월 산업안전 보건교육' : f.kind === 'pledge' ? '예: 고객 정보 보호 서약서' : '예: 객실 출입 규정 변경 안내') + '" value="' + esc(f.title) + '"' + lk + '></label>' +
-    '<div class="g4"><label class="f"><span>' + esc(K.day) + '</span><input class="t" type="date" id="f-day" value="' + esc(f.day) + '"' + lk + '></label>' +
-    (f.kind === 'edu' ? '<label class="f"><span>시간</span><input class="t" id="f-time" maxlength="30" placeholder="14:00~15:00" value="' + esc(f.time) + '"' + lk + '></label>' +
-      '<label class="f"><span>장소</span><input class="t" id="f-place" maxlength="40" placeholder="지하 교육장" value="' + esc(f.place) + '"' + lk + '></label>' +
-      '<label class="f"><span>강사</span><input class="t" id="f-lead" maxlength="40" placeholder="소장" value="' + esc(f.lead) + '"' + lk + '></label>' : '') + '</div>' +
-    '<label class="f"><span>' + (f.kind === 'pledge' ? '서약서 · 동의서 전문 (1인 1장 인쇄에 나와요)' : f.kind === 'edu' ? '교육 내용 (짧게 — 서명부 위쪽에 들어가요)' : '공지 · 규정 내용') + '</span><textarea class="t" id="f-body" maxlength="8000"' + (f.kind === 'pledge' ? ' style="min-height:220px"' : '') + lk + '>' + esc(f.body) + '</textarea></label>' +
-    '<p class="note">근로자 화면에는 종류와 제목만 나오고 바로 서명해요 (날짜 · 장소 · 내용은 관리용 기록 · 서약서 1인 1장 인쇄에만).</p></div>' +
+    '<label class="f"><span>1. 제목</span><input class="t" id="f-title" maxlength="80" placeholder="예: 12월 산업안전 보건교육" value="' + esc(f.title) + '"' + lk + '></label></div>' +
     '<div class="card"><h2>2. 누구에게 받을까요? <small>' + names.length + '명</small></h2>' +
     '<div class="bar">' + C.PARTS.map(pt => { const c = cnt(pt); return c ? '<button class="chip" data-part="' + esc(pt) + '" aria-pressed="' + !!f.parts[pt] + '">' + esc(pt) + ' ' + c + '</button>' : ''; }).join('') + '</div>' +
     (pool ? '' : '<p class="note">명단 읽는 중…</p>') +
     C.PARTS.filter(pt => f.parts[pt] && cnt(pt)).map(pt => '<p class="pg-h">' + esc(pt) + ' — 누르면 빼기 · 다시 넣기</p><div class="pp">' + Object.keys(P).filter(n => P[n] === pt).sort((a, b) => a.localeCompare(b, 'ko')).map(n => '<button data-off="' + esc(n) + '" class="' + (f.off[n] ? 'off' : '') + '">' + esc(n) + '</button>').join('') + '</div>').join('') +
     '<label class="f"><span>명단에 없는 분 (이름을 쉼표로)</span><input class="t" id="f-extra" placeholder="예: 홍길순, 김하나" value="' + esc(f.extra) + '"></label>' +
-    ((f.keep || []).length ? '<p class="note">이미 서명한 ' + f.keep.length + '명은 명단에서 빠지지 않아요.</p>' : '') + '</div>' +
-    '<div class="card"><h2>3. 마감 · 알림</h2><div class="g2"><label class="f"><span>마감 날짜 (지나도 서명은 받아요 · 알림만 멈춤)</span><input class="t" type="date" id="f-due" value="' + esc(f.due) + '"></label><div></div></div>' +
-    '<label class="f" style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin-top:12px"><input type="checkbox" id="f-popup"' + (f.popup ? ' checked' : '') + ' style="width:22px;height:22px"><span style="margin:0">룸메이드는 정비 레포트를 켜면 서명 알림 띄우기' + (maids ? ' (' + maids + '명)' : ' (대상에 룸메이드 없음)') + '</span></label>' +
+    ((f.keep || []).length ? '<p class="note">이미 서명한 ' + f.keep.length + '명은 명단에서 빠지지 않아요.</p>' : '') +
     (f.err ? '<p class="err">' + esc(f.err) + '</p>' : '') +
     '<div class="g2" style="margin-top:14px"><a class="big sec" href="' + (f.id ? '#r/' + esc(f.id) : '#') + '">취소</a><button class="big" data-save="1"' + (busy ? ' disabled' : '') + '>' + (busy ? '저장 중…' : f.id ? '고친 것 저장' : '만들고 링크 받기') + '</button></div></div>';
 }
@@ -122,7 +111,7 @@ function oneHtml() {
   const rows = filt === 'un' ? un : filt === 'done' ? done.slice().sort((a, b) => Number(by[b].at || 0) - Number(by[a].at || 0)) : names;
   const info = [C.longDate(r.day) + (r.time ? ' ' + r.time : '')]; if (r.place) info.push('장소 ' + r.place); if (r.lead) info.push('강사 ' + r.lead);
   return '<div class="card"><div class="bar"><a class="chip" href="#" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">‹ 목록</a><span class="sp"></span><span class="st ' + s + '">' + ({ open: '받는 중', late: '마감일 지남 · 받는 중', closed: '마감' }[s]) + '</span></div>' +
-    '<h2 style="margin-top:10px"><span class="st" style="background:#EAF0F8;color:var(--brand)">' + esc(K.t) + '</span>' + esc(r.title) + '</h2>' +
+    '<h2 style="margin-top:10px">' + (r.kind === 'sign' ? '' : '<span class="st" style="background:#EAF0F8;color:var(--brand)">' + esc(K.t) + '</span>') + esc(r.title) + '</h2>' +
     '<p class="note" style="margin:0">' + info.map(esc).join(' · ') + (r.due ? ' · 마감 ' + C.md(r.due) : '') + ' · 만든 분 ' + esc(r.by || '') + '</p>' +
     (r.body ? '<div class="body">' + esc(r.body) + '</div>' : '') +
     '<div class="g4" style="margin-top:12px"><a class="big sec" href="#e/' + esc(cur.id) + '">고치기</a>' +
@@ -192,7 +181,7 @@ function noticeOf(id, r) {
   const maids = (r.names || []).filter(n => (r.part || {})[n] === '룸메이드');
   if (!r.popup || r.open === false || !maids.length) return null;
   const K = C.KINDS[r.kind] || C.KINDS.notice;
-  return { id: 'hub-sign-' + id, src: 'hub', sign: id, title: '✍️ 서명 요청 · ' + r.title, body: K.t + ' 서명이에요. 아래 「서명하러 가기」를 눌러 내용을 보고 손가락으로 서명해 주세요.',
+  return { id: 'hub-sign-' + id, src: 'hub', sign: id, title: '✍️ 서명 요청 · ' + r.title, body: (r.kind === 'sign' ? '' : K.t + ' ') + '서명이에요. 아래 「서명하러 가기」를 눌러 손가락으로 서명해 주세요.',
     from: C.ymd(), to: r.due || C.addDays(C.ymd(), 7), target: maids.join('/'), targets: maids, popup: true, daily: false, img: '', imgName: '', imgs: [], imgNames: [], by: role.label, at: S.SERVER_TIME };
 }
 async function syncNotice(id, r) {
@@ -204,7 +193,7 @@ async function save() {
   readForm(); const f = form, P = pool || {};
   const { names, part } = formNames(f, P);
   const title = String(f.title || '').trim(), body = String(f.body || '').trim();
-  f.err = !title ? '제목을 적어 주세요.' : !/^\d{4}-\d{2}-\d{2}$/.test(f.day) ? '날짜를 골라 주세요.' : f.kind === 'pledge' && body.length < 10 ? '서약서 · 동의서 전문을 넣어 주세요.' : !names.length ? '서명받을 분을 골라 주세요 (파트 단추 · 이름 쓰기).' : !/^\d{4}-\d{2}-\d{2}$/.test(f.due) ? '마감 날짜를 골라 주세요.' : names.length > 400 ? '한 번에 400명까지예요.' : '';
+  f.err = !title ? '제목을 적어 주세요.' : !/^\d{4}-\d{2}-\d{2}$/.test(f.day) ? '날짜를 골라 주세요.' : !names.length ? '서명받을 분을 골라 주세요 (파트 단추 · 이름 쓰기).' : !/^\d{4}-\d{2}-\d{2}$/.test(f.due) ? '마감 날짜를 골라 주세요.' : names.length > 400 ? '한 번에 400명까지예요.' : '';
   if (f.err) { draw(); return; }
   busy = true; draw();
   const data = { kind: f.kind, title, body, day: f.day, time: f.kind === 'edu' ? String(f.time || '').trim() : '', place: f.kind === 'edu' ? String(f.place || '').trim() : '', lead: f.kind === 'edu' ? String(f.lead || '').trim() : '',
@@ -243,7 +232,7 @@ async function delSig(n) {
 }
 async function share() {
   const url = C.goUrl(cur.id), K = C.KINDS[cur.req.kind] || C.KINDS.notice;
-  const text = '[' + K.t + '] ' + cur.req.title + '\n아래 주소를 눌러 이름을 고르고 손가락으로 서명해 주세요.' + (cur.req.due ? ' (' + C.md(cur.req.due) + '까지)' : '');
+  const text = '[서명] ' + cur.req.title + '\n아래 주소를 눌러 이름을 고르고 손가락으로 서명해 주세요.' + (cur.req.due ? ' (' + C.md(cur.req.due) + '까지)' : '');
   if (navigator.share) { try { await navigator.share({ title: cur.req.title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   copy(text + '\n' + url, '보낼 글과 링크를 복사했어요. 카톡방에 붙여 넣으세요.');
 }
@@ -259,7 +248,7 @@ async function go() {
   if (h === 'new') {
     route = { v: 'form', id: '' }; form = null; draw();
     await loadPool();
-    form = { id: '', kind: 'edu', title: '', day: C.ymd(), time: '', place: '', lead: '', body: '', parts: {}, off: {}, extra: '', due: C.addDays(C.ymd(), 7), popup: true, err: '' };
+    form = { id: '', kind: 'sign', title: '', day: C.ymd(), time: '', place: '', lead: '', body: '', parts: {}, off: {}, extra: '', due: C.addDays(C.ymd(), 7), popup: true, err: '' };
     draw(); return;
   }
   if (m[0] === 'e' && m[1]) {
@@ -290,7 +279,7 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-ref')) { if (route.v === 'one' && cur) loadOne(cur.id); else loadList(); return; }
   if (form) {
     if (t.hasAttribute('data-kind')) { readForm(); form.kind = t.getAttribute('data-kind'); draw(); return; }
-    if (t.hasAttribute('data-part')) { readForm(); const p = t.getAttribute('data-part'); form.parts[p] = !form.parts[p]; if (p === '룸메이드' && form.parts[p]) form.popup = true; draw(); return; }
+    if (t.hasAttribute('data-part')) { readForm(); form.err = ''; const p = t.getAttribute('data-part'); form.parts[p] = !form.parts[p]; if (p === '룸메이드' && form.parts[p]) form.popup = true; draw(); return; }
     if (t.hasAttribute('data-off')) { readForm(); const n = t.getAttribute('data-off'); form.off[n] = !form.off[n]; draw(); return; }
     if (t.hasAttribute('data-save')) { save(); return; }
   }
