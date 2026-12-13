@@ -18,7 +18,8 @@ const SEED = {
   'staff/c': { name: '다 솜', job: '룸메이드', status: '재직' }, 'staff/d': { name: '라온', job: '룸메이드', status: '퇴사' },
   'staff/e': { name: '마루', job: '정비보조', status: '재직' }, 'staff/f': { name: '바다', job: '하우스맨', status: '재직' },
   ['misched/mihwa_' + YM]: { rows: [{ name: '새봄' }, { name: '아름' }] }, ['misched/sauna_' + YM]: { rows: [{ name: '자람' }, { name: '가람' }] },
-  'devices/uidMaid': { name: '가람', date: TODAY }, ['days/' + TODAY]: { label: '오늘', maids: ['가람', '나래'] },
+  'devices/uidMaid': { name: '가람', date: TODAY }, 'devices/uidOld': { name: '차돌', date: '2026-01-01' }, 'devices/uidNew': { name: '파랑', date: TODAY },
+  'leave_people/p1': { name: '타래', hire: '2020-01-01' }, 'leave_people/p2': { name: '차돌', hire: '2019-01-01', quit: '2026-03-31' }, 'leave_people/p3': { name: '하윤', grp: 'hk', hire: '2021-01-01' }, ['days/' + TODAY]: { label: '오늘', maids: ['가람', '나래'] },
   ['days/' + TODAY + '/plans/가람']: { rooms: [{ room: '1201', tags: [], note: '', due: '', after: '', memo: '' }] }
 };
 async function ctxOf(b, vp, seed, o) {
@@ -75,7 +76,8 @@ async function signAs(p, name) {
     ok(/서명받을 분을 골라/.test(await p.textContent('main')), '대상 없이 저장하면 안내');
     await p.click('[data-part="룸메이드"]'); await sleep(100);
     const rm = await p.$$eval('.pp button', bs => bs.map(x => x.textContent));
-    ok(rm.join(',') === '가람,나래,다솜', '룸메이드 = 재직만 · 이름 빈칸 뺌 (퇴사 라온 없음): ' + rm.join(','));
+    ok(rm.join(',') === '가람,나래,다솜,타래,파랑', '룸메이드 = 직원 명단 재직 + 연차 명단 + 등록 휴대폰 (퇴사 라온 · 퇴사일 지난 차돌 없음): ' + rm.join(','));
+    await p.click('[data-off="타래"]'); await p.click('[data-off="파랑"]'); await sleep(80);
     await p.click('[data-part="미화"]'); await sleep(100);
     await p.click('[data-off="나래"]'); await sleep(100);
     await p.fill('#f-extra', '하늘, 가람'); await sleep(50);

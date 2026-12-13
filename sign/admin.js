@@ -4,9 +4,9 @@
 //       → 서명 현황(한 분 · 안 한 분) → 서명부 인쇄 · PDF (서약서는 1인 1장)
 // 저장: sign_req/{id} · sign_req/{id}/by/{이름} (규칙 v47 — 소장 · 부소장만 만들고 고침 · 지움)
 import * as S from '../../rm/app/store.js';
-import * as C from './core.js?v=2026.12.13-2';
+import * as C from './core.js?v=2026.12.13-3';
 
-const VER = '2026.12.13-2';
+const VER = '2026.12.13-3';
 const ROLES = [
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' }
@@ -44,12 +44,17 @@ async function loadOne(id) {
   } catch (e) { msg = '읽지 못했어요: ' + errOf(e); }
   busy = false; draw();
 }
-// 대상 명단: 허브 직원 명단(staff, 퇴사 뺌) + 이번 달 미화 · 사우나 근무표 이름 (명단에 아직 안 올린 분도 나오게)
+// 대상 명단: 허브 직원 명단(staff, 퇴사 뺌) + 연차 명단 + 정비 레포트 등록 휴대폰 + 이번 달 미화 · 사우나 근무표 이름 (명단에 아직 안 올린 분도 나오게)
 async function loadPool() {
   if (pool) return pool;
   const ym = C.ymd().slice(0, 7), p = {};
-  const [staff, mh, sa] = await Promise.all([S.getQuery('staff', []).catch(() => []), S.get('misched/mihwa_' + ym).catch(() => null), S.get('misched/sauna_' + ym).catch(() => null)]);
-  staff.forEach(x => { const d = x.data || {}, n = C.cleanName(d.name); if (n && d.status !== '퇴사' && !p[n]) p[n] = C.PARTS.indexOf(d.job) >= 0 ? d.job : '기타'; });
+  const today = C.ymd(), gone = {};
+  const [staff, mh, sa, lp, dv] = await Promise.all([S.getQuery('staff', []).catch(() => []), S.get('misched/mihwa_' + ym).catch(() => null), S.get('misched/sauna_' + ym).catch(() => null),
+    S.getQuery('leave_people', []).catch(() => []), S.getQuery('devices', []).catch(() => [])]);
+  staff.forEach(x => { const d = x.data || {}, n = C.cleanName(d.name); if (!n) return; if (d.status === '퇴사') { gone[n] = 1; return; } if (!p[n]) p[n] = C.PARTS.indexOf(d.job) >= 0 ? d.job : '기타'; });
+  // 12/13 소장님 「룸메이드 인원이 적다」: 직원 명단에 안 올린 분이 많음 → 연차 명단(leave_people, 퇴사일 지난 분 뺌) + 정비 레포트 등록 휴대폰 이름도 합침
+  lp.forEach(x => { const d = x.data || {}, n = C.cleanName(d.name); if (!n) return; if (/^\d{4}-\d{2}-\d{2}$/.test(d.quit || '') && d.quit < today) { gone[n] = 1; return; } if (gone[n] || p[n]) return; p[n] = d.grp === 'hk' ? '하우스키퍼' : '룸메이드'; });
+  dv.forEach(x => { const n = C.cleanName((x.data || {}).name); if (n && !gone[n] && !p[n] && n.indexOf('/') < 0) p[n] = '룸메이드'; });
   [[mh, '미화'], [sa, '사우나']].forEach(([doc, part]) => ((doc && doc.rows) || []).forEach(r => { const n = C.cleanName(r && r.name); if (n && !p[n]) p[n] = part; }));
   pool = p; return p;
 }
