@@ -141,8 +141,8 @@ async function signAs(p, name) {
       await p.goto(BASE + 'hub/sign/#r/' + id); await p.waitForSelector('.sum4'); await p.click('[data-filt="done"]'); await sleep(100);
       ok((await p.$$('table.ls .sigimg')).length === 3, '서명함 3명 서명 그림');
       await p.click('[data-print="all"]'); await sleep(200);
-      ok(await p.evaluate(() => window.__printed) === 1 && (await p.$$('#print table.sg tbody tr')).length === 5 && (await p.$$('#print .sigimg')).length === 3, '서명부 인쇄 = 대상 5줄 · 서명 3개 (빈칸은 손 서명용)');
-      await p.emulateMedia({ media: 'print' }); await p.pdf({ path: OUT + '/8_서명부.pdf', format: 'A4' }).catch(() => {}); await p.screenshot({ path: OUT + '/8_서명부_인쇄모양.png', fullPage: true }); await p.emulateMedia({ media: 'screen' });
+      ok(await p.evaluate(() => window.__printed) === 1 && (await p.$$('#print table.sg50 tbody tr')).length === 25 && (await p.$$('#print table.sg50 td.no')).length === 50 && (await p.$$('#print .sigimg')).length === 3 && !(await p.$('#print .info')), '서명부 = 순번 · 이름 · 서명만, 한 장 50칸(25줄 × 두 단) · 서명 3개 · 교육 정보 없음');
+      await p.emulateMedia({ media: 'print' }); await p.pdf({ path: OUT + '/8_서명부.pdf', preferCSSPageSize: true }).catch(() => {}); await p.screenshot({ path: OUT + '/8_서명부_인쇄모양.png', fullPage: true }); await p.emulateMedia({ media: 'screen' });
       // 목록
       await p.goto(BASE + 'hub/sign/'); await p.waitForSelector('.rq'); ok(/3 \/ 5/.test(await p.textContent('.rq')), '목록 3 / 5');
       await p.screenshot({ path: OUT + '/9_목록_1288.png' });

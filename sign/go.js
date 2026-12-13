@@ -4,9 +4,9 @@
 // 계정 없는 휴대폰은 익명 로그인 (이미 로그인돼 있으면 그대로 — 12/5 교훈: 관리자 로그인을 덮지 않음)
 // 저장 sign_req/{id}/by/{이름} — 규칙 v47 이 확인: 대상 명단에 있는 이름 · 진행 중 · 만들기만(두 번 못 함) · 메이드 등록 휴대폰은 본인(짝) 이름만
 import * as S from '../../rm/app/store.js';
-import * as C from './core.js?v=2026.12.13-3';
+import * as C from './core.js?v=2026.12.13-4';
 
-const VER = '2026.12.13-3';
+const VER = '2026.12.13-4';
 const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const ID = String(P.get('id') || '').replace(/[^A-Za-z0-9_-]/g, ''), PRE = C.cleanName(P.get('n') || ''), TAB = P.get('t') === '1', FROM = P.get('from') === 'rm' ? 'rm' : '';
