@@ -166,7 +166,15 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
       const D = window.__seed, R = (window.JBR.data() || {}).rooms || []; R.slice(240, 270).forEach(r => { D['acts/A1/marks/' + r] = { s: '완료', at: Date.parse('2026-12-09T10:00:00+09:00') }; }); });
     await p.click('[data-w="tab"][data-t="prep"]'); await sleep(200); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
     await p.evaluate(() => { Date.now = window.__actsT; }); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(300); const t = await txt(p, '#wk .wk-acts');
-    ok(/270 \/ 476/.test(t), '보고서 보기로 다시 오면 활동판 새 체크 반영 (270 / 476실)'); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800); }
+    ok(/270 \/ 476/.test(t), '보고서 보기로 다시 오면 활동판 새 체크 반영 (270 / 476실)'); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
+    // 12/11 도면 그림(정비 지원 앱 출력)이 옛 기록(240실)으로 그려지면 → 그림 대신 작성 창 숫자(270실) 도면
+    await p.waitForFunction(() => { const d = document.querySelector('#wk .wk-deck'); return d && [...d.querySelectorAll('.sl')].some(x => /비데 분리 세척/.test(x.innerText) && x.querySelector('.card.bd')); }, null, { timeout: 20000 }).catch(() => {});
+    const bd = await p.evaluate(() => { const L = [...document.querySelectorAll('#wk .wk-deck .sl')].filter(x => x.querySelector('.bd')); return L.map(x => ({ img: !!x.querySelector('.bdimg img'), t: x.innerText })); });
+    ok(bd.length === 1 && !bd[0].img && /270/.test(bd[0].t) && !/(^|\D)240(\D|$)/.test(bd[0].t.split('대상')[1] || ''), '도면 장: 옛 숫자 그림 대신 작성 창과 같은 270실 — ' + JSON.stringify(bd.map(x => x.img)));
+    for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(300);
+      await p.evaluate(() => { const x = [...document.querySelectorAll('#wk .wk-deck .sl')].find(x => x.querySelector('.card.bd')); x && x.scrollIntoView({ block: 'center' }); }); await sleep(200);
+      await p.screenshot({ path: OUT + '/도면_보고서보기_' + w + '.png' }); }
+    await p.setViewportSize({ width: 1440, height: 900 }); }
   const titles = await p.$$eval('#wk .wk-deck .sl', L => L.map(x => x.innerText));
   const iSum = titles.findIndex(x => x.includes('이번 주 핵심 요약')), iSl = titles.findIndex(x => /Shift Log/.test(x));
   ok(iSum > 0 && iSum > iSl, '핵심 요약은 뒤쪽 (소장님 12/6) ' + iSum + ' > ' + iSl);

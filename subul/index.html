@@ -163,7 +163,7 @@ table.sh td.gap{border:0;height:10px}
 </style>
 <section class="view" id="v-sheet">
   <div class="tool">
-    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" aria-pressed="false">🎨 칸 색칠</button>
+    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" aria-pressed="false">🎨 칸 색칠</button><button class="btn" id="invLoad">📥 재고조사 불러오기</button><button class="btn" id="mgmtFill">🔁 저장품관리 채우기</button>
     <span class="seg" role="group" aria-label="보기 방식"><button id="vTable" aria-pressed="false">표</button><button id="vCard" aria-pressed="false">카드</button></span>
     <label id="onlyMoveL"><input type="checkbox" id="onlyMove"> 수량 있는 품목만</label>
     <label><input type="radio" name="mode" value="out" checked> 출고수량 직접 입력</label>
@@ -183,6 +183,17 @@ table.sh td.gap{border:0;height:10px}
 .lines td.r{text-align:right;white-space:nowrap}
 .lines select{width:100%;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:14px}
 .warnt{color:var(--warn);font-size:13px}
+.invt{width:100%;border-collapse:collapse;font-size:14px}
+.invt td,.invt th{border-bottom:1px solid var(--line);padding:7px 5px;text-align:left;vertical-align:top}.invt td.r{text-align:right;white-space:nowrap}
+.invt .to{font-size:13px;line-height:1.5}.invt .to s{color:var(--sub)}.invt .w{color:var(--warn);font-size:13px;font-weight:700}
+.invt input[type=number]{width:56px;min-height:36px;border:1.5px solid var(--acc);border-radius:6px;text-align:center;font-weight:800}
+.invt .pick{margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.invt .pick label{display:block;padding:4px 0}
+.invt .pick select{width:100%;min-height:40px;margin-top:4px}
+.invt tr.odd{background:#fdecef}.invt tr.odd td{background:#fdecef}.invt .odd b.o{color:var(--warn)}
+.invmiss{margin:6px 0 10px;padding:8px 10px;border-radius:8px;background:#fff3b0;color:#5a4a10;font-size:14px}.invmiss summary{font-weight:800;cursor:pointer}
+.invhd{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;font-weight:700}
+@media(max-width:600px){.invt tr:has(th){display:none}.invt tr{display:grid;grid-template-columns:30px 1fr;border-bottom:1px solid var(--line);padding:6px 0}.invt td{border:0;padding:2px 4px}.invt td:nth-child(3){grid-column:2}}
+
 .stat{margin:10px 0;font-size:14px}
 </style>
 <section class="view" id="v-buy">
@@ -234,12 +245,14 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .paint .hint{flex:1 1 220px;font-size:13px;color:var(--sub)}
 .painting td{cursor:copy!important}
 .painting{touch-action:none;user-select:none;-webkit-user-select:none}
+.mgsel{touch-action:none;user-select:none;-webkit-user-select:none}.mgsel td{cursor:cell!important}
 .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
   <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <div class="paint" id="attPal" hidden></div>
+  <div class="paint" id="attMgBar" hidden></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
   <div class="attwrap" id="attWrap"><div class="empty">서류를 골라 주세요.</div></div>
@@ -260,6 +273,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 <style>
 dialog{border:0;border-radius:14px;padding:22px;max-width:min(92vw,460px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0007}
+dialog.wide{max-width:min(96vw,860px);width:96vw}
 dialog h3{margin:0 0 8px;font-size:20px}
 dialog .tool{justify-content:flex-end;margin:16px 0 0}
 dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
@@ -270,8 +284,8 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="tool" id="dlgA"></div></dialog>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="core.js?v=2026.12.09-1"></script>
-<script src="att.js?v=2026.12.10-2"></script>
+<script src="core.js?v=2026.12.11-3"></script>
+<script src="att.js?v=2026.12.11-1"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -333,7 +347,7 @@ const MENU_SAUNA = [['sso', '🧴', '소모품', '사우나 소모품 세부결�
 const SAUNA_IDS = MENU_SAUNA.map(m => m[0]);
 /* ---------- 📊 사우나 결산 · 🛒 사우나 구매신청서 — 재고조사 앱(haeundae-rm.github.io/inventory)에서 옮겨 옴 (2026-12-10)
    재고조사 앱의 화면을 그대로 끼워 넣음 (?embed=settle|buy). 같은 주소(github.io)·같은 로그인이라 따로 로그인 안 함. 자료는 재고조사 앱 그대로 (inv_rounds · inv_counts · inv_buy) */
-const INV = { settle: ['settle', '월말에 센 사우나 재고를 ‘당월재고 (입력)’ 칸에 바로 넣으면 당월출고가 자동 계산돼요 (재고조사 앱의 사우나 재고조사는 없앴어요). 회차(월)는 위에서 고르고, 엑셀은 세부결산 양식으로 받아요.'], sbuy: ['buy', '현재 재고는 사우나 결산에 넣은 이번 달 재고가 자동으로 들어가요. 구매수량을 적고, 물건이 들어오면 ‘입고 완료’ → 다음 달 결산의 당월입고로 들어가요.'] };
+const INV = { settle: ['settle', '사우나 근무자가 재고조사 앱 ‘사우나 재고조사’에서 넣은 재고가 ‘당월재고 (입력)’ 칸에 들어오고 당월출고가 자동 계산돼요 (여기서 바로 고쳐도 돼요). 회차(월)는 위에서 고르고, 엑셀은 세부결산 양식으로 받아요.'], sbuy: ['buy', '현재 재고는 사우나 결산에 넣은 이번 달 재고가 자동으로 들어가요. 구매수량을 적고, 물건이 들어오면 ‘입고 완료’ → 다음 달 결산의 당월입고로 들어가요.'] };
 function invOpen(k) {
   area = k; pickPlace('sauna'); renderMenu(); updMonth();
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
@@ -617,6 +631,7 @@ function paintOff(k) { if (paint[k].on) { paint[k].on = false; paintRender(k); }
 ['sh', 'att'].forEach(k => {
   $('#' + paint[k].btn).onclick = () => {
     paint[k].on = !paint[k].on;
+    if (k === 'att' && paint.att.on && mgm.on) { mgm.on = false; mgClear(); }
     if (k === 'sh' && paint.sh.on && view === 'card') setView('table');   // 카드 보기에선 칸이 없어 표로 바꿈
     paintRender(k);
   };
@@ -673,6 +688,7 @@ function paintAttCells(keys) {
 const AT = window.SubulAtt;
 const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산']];
 const att = { id: null, sheet: {}, bk: {}, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
+const mgm = { on: false, a: null, b: null };   // ⊞ 칸 합치기 · 나누기 고르는 중 (12/11)
 function attDefaultSheet(t) {
   const m = book && book.month ? +book.month.split('-')[1] + '월' : null;
   return t.sheets.some(s => s.name === m) ? m : t.sheets[0].name;
@@ -680,16 +696,16 @@ function attDefaultSheet(t) {
 async function attLoad(id) {
   if (att.bk[id]) return att.bk[id];
   $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.10-2`)).json();
+  const t = await (await fetch(`att/${id}.json?v=2026.12.11-1`)).json();
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
-  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {});
+  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {};
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
-const attSnap = bk => JSON.stringify({ v: AT.diff(bk), m: bk.marks, c: bk.fills });
-function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
+const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}));   // g = 칸 합치기 · 나누기 (12/11)
+function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {} })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
 function attDirty() {
   const id = att.id;
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
@@ -724,9 +740,10 @@ function attRender() {
   const fit = Math.min(1.8, Math.max(1, (wrap.clientWidth - 24) / tb.offsetWidth));
   tb.style.zoom = Math.round(fit * att.zoom * 100) / 100;
   wrap.scrollLeft = sl;
+  mgShow();
 }
-$('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) attOpen(b.dataset.d); });
-$('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { att.sheet[att.id] = b.dataset.s; attRender(); } });
+$('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) { mgClear(); attOpen(b.dataset.d); } });
+$('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { mgClear(); att.sheet[att.id] = b.dataset.s; attRender(); } });
 // 화면 폭이 바뀔 때만 표 크기 다시 맞춤 — 휴대폰은 글자판이 올라올 때 높이만 바뀌는데, 그때 다시 그리면 입력 칸이 사라져 고칠 수 없었음
 let attRz = null, attW = innerWidth;
 addEventListener('resize', () => {
@@ -736,12 +753,38 @@ addEventListener('resize', () => {
 $('#attZo').onclick = () => { att.zoom = Math.max(.6, Math.round((att.zoom - .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 $('#attZi').onclick = () => { att.zoom = Math.min(1.9, Math.round((att.zoom + .15) * 100) / 100); try { localStorage.setItem('subul-att-zoom2', att.zoom); } catch (e) {} attRender(); };
 function attCell(td) { const bk = att.bk[att.id]; const s = bk.sh[att.sheet[att.id]]; return [bk, s, td.dataset.a, s.cells[td.dataset.a]]; }
-function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); }
+function attSet(bk, s, a, v) { attPush(bk); AT.setVal(bk, s.name, a, v); attDirty(); attRender(); amenInsp(bk, s, a); }
+// 12/11 부소장: 어메니티 월 시트에 입고 · 출고(F~K)를 손으로 적으면 검수자(O) 자동 — 그날 하우스맨 근무 스케줄(hksched/{YYYY-MM})의 C 근무자 중 두 번째(명단 순서)
+//   검수자 칸이 비어 있을 때만 채움 (손으로 적은 이름은 그대로) · 입출고를 다 지우면 자동으로 넣은 이름도 지움 · 하우스맨 스케줄은 읽기만
+const hkC = {};
+async function hkSecondC(ds) {
+  const m = ds.slice(0, 7);
+  if (!(m in hkC)) { try { hkC[m] = await DB.get('hksched/' + m); } catch (e) { hkC[m] = null; } }
+  const d = hkC[m], i = +ds.slice(8) - 1; if (!d || !d.grid) return { name: '', why: (+m.slice(5)) + '월 하우스맨 근무 스케줄이 없어요' };
+  const names = (d.staff || []).map(x => x.name).filter(n => d.grid[n] && d.grid[n][i] === 'C');
+  return names.length >= 2 ? { name: names[1] } : { name: '', why: `${+m.slice(5)}/${+ds.slice(8)} C 근무자가 ${names.length}명이라 두 번째 근무자가 없어요` };
+}
+async function amenInsp(bk, s, a) {
+  if (att.id !== 'amen' || !/^\d+월$/.test(s.name)) return;
+  const m = /^([F-K])(\d+)$/.exec(a); if (!m) return; const r = +m[2]; if (r < 4 || r > 34) return;
+  const ds = String(bk.get(s.name, 'B' + r) || ''); if (!/^\d{4}-\d\d-\d\d$/.test(ds)) return;
+  const has = ['F', 'G', 'H', 'I', 'J', 'K'].some(c => { const x = bk.raw(s.name, c + r); return x != null && x !== '' && +x !== 0; });
+  const cur = String(bk.raw(s.name, 'O' + r) ?? '').trim();
+  const { name, why } = await hkSecondC(ds);
+  if (att.bk.amen !== bk) return;
+  if (has && !cur) {
+    if (!name) { banner('검수자를 자동으로 못 넣었어요 — ' + why + '. 직접 적어 주세요.'); return; }
+    AT.setVal(bk, s.name, 'O' + r, name); attDirty(); if (att.id === 'amen' && att.sheet.amen === s.name && !$('#attWrap input')) attRender();
+  } else if (!has && cur && cur === name) {
+    AT.setVal(bk, s.name, 'O' + r, null); attDirty(); if (att.id === 'amen' && att.sheet.amen === s.name && !$('#attWrap input')) attRender();
+  }
+}
 // 모든 칸을 눌러 직접 고칠 수 있음 (수불서처럼). 계산 칸을 고치면 그 값으로 고정(주황 표시), 비우면 다시 자동 계산
 $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
+  if (mgm.on) return;   // ⊞ 칸 합치기 · 나누기 — 끌기 · 누르기는 아래 pointer 에서 (12/11)
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
   const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
   const over = isF && bk.vals[s.name] && a in bk.vals[s.name];
@@ -840,9 +883,70 @@ addEventListener('keydown', e => {
   const btn = $('#v-att').classList.contains('on') ? $('#attUndo') : (area === 'subul' ? $('#undo') : null);
   if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
 });
+/* ---------- ⊞ 칸 합치기 · 나누기 (12/11 부소장): 첨부 서류 표에서 첫 칸 → 끝 칸을 누르고 [합치기] · [나누기]
+   합친 칸에는 첫 칸(왼쪽 위) 값만 보여요 (엑셀과 같음) · 되돌리기 · 엑셀 받기에도 그대로 */
+function mgRange() { if (!mgm.a) return null; const [c1, r1] = AT.split(mgm.a), [c2, r2] = AT.split(mgm.b || mgm.a); return [Math.min(c1, c2), Math.min(r1, r2), Math.max(c1, c2), Math.max(r1, r2)]; }
+function mgClear() { mgm.a = mgm.b = null; mgBar(); }
+function mgBar() {
+  const el = $('#attMgBar'); el.hidden = !mgm.on; $('#attMg').setAttribute('aria-pressed', mgm.on); $('#attWrap').classList.toggle('mgsel', mgm.on); if (!mgm.on) return;
+  const R = mgRange(), lab = R ? AT.addr(R[0], R[1]) + (R[2] > R[0] || R[3] > R[1] ? ' ~ ' + AT.addr(R[2], R[3]) : '') : '';
+  const hasM = R && AT.mergesOf(att.bk[att.id], att.bk[att.id].sh[att.sheet[att.id]]).some(m => { const q = AT.rangeOf(m); return R[0] <= q[2] && q[0] <= R[2] && R[1] <= q[3] && q[1] <= R[3]; });
+  el.innerHTML = `<span class="hint">${!mgm.a ? '합칠 칸들을 <b>끌어서</b> 고르세요 (누르면 한 칸씩 넓어져요 · 합쳐진 칸을 누르면 그 칸 전체)' : !mgm.b ? `<b>${lab}</b> 골랐어요 — 더 끌거나 눌러서 넓히거나, 바로 [나누기]` : `<b>${lab}</b> 골랐어요 — 더 넓히려면 끌거나 누르세요 · 처음부터는 [다시 고르기]`}</span>
+    <button class="btn pri" data-mg="join" ${R && (R[2] > R[0] || R[3] > R[1]) ? '' : 'disabled'}>⊞ 합치기</button><button class="btn" data-mg="split" ${hasM ? '' : 'disabled'}>⊟ 나누기</button><button class="btn" data-mg="clr" ${mgm.a ? '' : 'disabled'}>다시 고르기</button><button class="btn" data-mg="end">끝</button>`;
+}
+function mgShow() {
+  const R = mgm.on ? mgRange() : null; if (!R) return;
+  $('#attWrap').querySelectorAll('td[data-a]').forEach(td => { const [c, r] = AT.split(td.dataset.a); if (c >= R[0] && c <= R[2] && r >= R[1] && r <= R[3]) { td.style.outline = '3px solid #1F5FD0'; td.style.outlineOffset = '-3px'; td.style.background = '#DCE8FF'; } });
+}
+// 12/11 부소장 「두 칸 고르고 세 번째를 누르니 풀려요 → 끌어서 고르게」
+//   끌기: 누른 칸부터 손가락 · 마우스를 뗀 칸까지 한 번에 · 누르기: 고른 범위에 그 칸까지 넓힘 (처음부터는 [다시 고르기])
+const cellR = a => { const bk = att.bk[att.id], m = AT.mergeAt(bk, att.sheet[att.id], a); if (m) return AT.rangeOf(m); const [c, r] = AT.split(a); return [c, r, c, r]; };
+const uni = (p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])];
+function mgSet(R) {
+  const a = AT.addr(R[0], R[1]), b = AT.addr(R[2], R[3]);
+  if (mgm.a === a && (mgm.b || a) === b) return false;
+  mgm.a = a; mgm.b = b === a ? null : b; return true;
+}
+const mgTd = el => el && el.closest ? el.closest('#attWrap td[data-a]') : null;
+$('#attWrap').addEventListener('pointerdown', e => {
+  if (!mgm.on || (e.button && e.button !== 0)) return;
+  const td = mgTd(e.target); if (!td) return;
+  e.preventDefault(); const st = cellR(td.dataset.a);
+  mgm.d = { st, base: mgRange(), moved: false, last: td.dataset.a };
+});
+$('#attWrap').addEventListener('pointermove', e => {
+  if (!mgm.d) return;
+  const td = mgTd(document.elementFromPoint(e.clientX, e.clientY)); if (!td || td.dataset.a === mgm.d.last) return;
+  mgm.d.last = td.dataset.a; mgm.d.moved = true;
+  if (mgSet(uni(mgm.d.st, cellR(td.dataset.a)))) { attRender(); mgBar(); }
+});
+const mgUp = () => {
+  const d = mgm.d; if (!d) return; mgm.d = null;
+  if (!d.moved) mgSet(d.base ? uni(d.base, d.st) : d.st);
+  attRender(); mgBar();
+};
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, mgUp));
+$('#attMg').onclick = () => { mgm.on = !mgm.on; if (mgm.on) paintOff('att'); mgClear(); attRender(); };
+$('#attMgBar').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-mg]'); if (!b) return;
+  const k = b.dataset.mg, bk = att.bk[att.id], sh = att.sheet[att.id], R = mgRange();
+  if (k === 'end') { mgm.on = false; mgClear(); attRender(); return; }
+  if (k === 'clr' || !R) { mgClear(); attRender(); return; }
+  const a1 = AT.addr(R[0], R[1]), a2 = AT.addr(R[2], R[3]);
+  if (k === 'join') {
+    const lost = []; for (let r = R[1]; r <= R[3]; r++) for (let c = R[0]; c <= R[2]; c++) { const a = AT.addr(c, r); if (a === a1) continue; const v = bk.raw(sh, a); if (v != null && v !== '' && !(typeof v === 'string' && v[0] === '=')) lost.push(a + ' ' + v); }
+    const doJoin = () => { attPush(bk); const got = AT.mergeRange(bk, sh, a1, a2); if (!got) { att.undo[att.id].pop(); return; }
+      mgClear(); attDirty(); attRender(); banner(got.replace(':', ' ~ ') + ' 칸을 합쳤어요. 되돌리기로 취소할 수 있어요.'); };
+    if (!lost.length) { doJoin(); return; }
+    dialog('칸 합치기', `<p>합치면 첫 칸(${a1}) 값만 보이고, 다른 칸 값은 가려져요 (나누면 다시 보여요).</p><p class="muted">${lost.slice(0, 6).map(esc).join('<br>')}${lost.length > 6 ? '<br>…' : ''}</p>`, [['취소', ''], ['합치기', 'pri', doJoin]]);
+  } else if (k === 'split') {
+    attPush(bk); const n = AT.splitRange(bk, sh, a1, a2); if (!n) { att.undo[att.id].pop(); return; }
+    mgClear(); attDirty(); attRender(); banner(`합쳐진 칸 ${n}곳을 나눴어요. 되돌리기로 취소할 수 있어요.`);
+  }
+});
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
-  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.reset(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
 };
 $('#attDl').onclick = async () => {
   const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';
@@ -876,6 +980,129 @@ $('#undo').addEventListener('click', () => {
   const s = undoStack.pop(); if (!s) return; book = JSON.parse(s); $('#undo').disabled = !undoStack.length;
   book.sheets.forEach(x => dirty.add(x.key)); markDirty(); show(cur);
 });
+
+/* ---------- 📥 재고조사 불러오기 (2026-12-11) ----------
+   근무자가 재고조사 앱(haeundae-rm.github.io/inventory)에 넣은 '객실' 현재고(inv_counts, 회차 = 이 수불서 달)를 읽어
+   출고 = 전월이월 + 당월입고 − 현재고 로 채움. 재고조사 앱 자료는 읽기만 함 (근무자 입력 · 수정은 지금처럼 재고조사 앱에서)
+   직접 고른 짝(조사 품목 ↔ 수불서 줄)은 소모품 시트(subul/s1) 안 invMap 에 남아 다음 달에도 그대로 */
+let inv = null;
+async function invLoad() {
+  if (!book) return;
+  const month = book.month;
+  busy(true, `${month} 객실 재고조사 불러오는 중…`);
+  try {
+    const [round, items, counts] = await Promise.all([
+      DB.get('inv_rounds/' + month),
+      DB.getQuery('inv_items', [['part', '==', '객실']]),
+      DB.getQuery('inv_counts', [['round', '==', month]])
+    ]);
+    const list = items.map(d => Object.assign({ id: d.id }, d.data)).filter(x => x.use !== false && x.wh !== 'skip').sort((a, b) => (a.order || 0) - (b.order || 0));
+    const last = {};
+    counts.forEach(d => { const x = d.data; if (x.part !== '객실') return; const t = x.clientAt || x.at || 0, o = last[x.item]; if (!o || t >= o.t) last[x.item] = { qty: x.qty, t }; });
+    const qty = {}; Object.keys(last).forEach(k => { if (typeof last[k].qty === 'number') qty[k] = last[k].qty; });
+    inv = { month, round, list, qty, map: JSON.parse(JSON.stringify(sheetOf('s1').invMap || {})), open: null, keep: {} };
+  } catch (e) { busy(false); dialog('재고조사를 불러오지 못했어요', `<p>${esc(e.message || e)}</p><p class="muted">인터넷 연결을 확인하고 다시 눌러 주세요.</p>`, [['닫기', 'pri']]); return; }
+  busy(false);
+  if (!inv.round) { dialog('재고조사 회차가 없어요', `<p><b>${esc(month)}</b> 재고조사 회차가 아직 만들어지지 않았어요. 재고조사 앱 관리자 화면 ‘회차’에서 만들고, 근무자가 조사를 마친 뒤 다시 눌러 주세요.</p>`, [['닫기', 'pri']]); return; }
+  if (!Object.keys(inv.qty).length) { dialog('조사된 수량이 없어요', `<p><b>${esc(month)}</b> 회차(${esc(inv.round.status || '')})에 아직 입력된 객실 재고가 없어요.</p>`, [['닫기', 'pri']]); return; }
+  dialog(`📥 ${month} 객실 재고조사 → 출고`, '<div id="invBody"></div>', [['취소', ''], ['반영', 'pri', invApplyNow]]);
+  $('#dlg').classList.add('wide');
+  $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('wide'), { once: true });
+  invRender();
+}
+function invCalc() { return S.invPlan(book, inv.list, inv.qty, inv.map); }
+function invRender() {
+  const box = $('#invBody'); if (!box) return;
+  const r = invCalc(); inv.last = r;
+  const done = inv.list.filter(x => inv.qty[x.id] !== undefined).length;
+  const tag = it => `${esc(it.inv.name)} <b>${fmt(it.qty)}</b>${esc(it.inv.unit || '')}${it.mul !== 1 ? ` ×${it.mul}` : ''}`;
+  const pick = it => {
+    if (inv.open !== it.inv.id) return `<button class="btn" data-ipk="${esc(it.inv.id)}" style="min-height:34px;padding:0 10px;margin-top:4px">짝 바꾸기</button>`;
+    const sel = new Set(it.rows || []), sug = S.invSuggest(r.rows, it.inv.name, 8);
+    (it.rows || []).forEach(id => { if (!sug.some(x => x.row.id === id)) { const x = r.rows.find(y => y.row.id === id); if (x) sug.unshift(x); } });
+    return `<div class="pick"><div class="muted">같이 계산할 수불서 줄을 고르세요 (소모품 · 저장품 모두 가능)</div>
+      ${sug.map(x => `<label><input type="checkbox" data-irow="${esc(it.inv.id)}" value="${x.row.id}"${sel.has(x.row.id) ? ' checked' : ''}> ${esc(S.invLabel(x))}</label>`).join('')}
+      <select data-iadd="${esc(it.inv.id)}" aria-label="다른 줄 추가"><option value="">＋ 다른 줄 추가…</option>${r.rows.map(x => `<option value="${x.row.id}">${esc(S.invLabel(x))}</option>`).join('')}</select>
+      <div style="margin-top:6px">배수 × <input type="number" min="1" step="1" data-imul="${esc(it.inv.id)}" value="${it.mul}" aria-label="배수"> <span class="muted">(박스로 셌는데 수불서가 낱개면 1박스 개수)</span></div>
+      <button class="btn" data-ipk="" style="min-height:34px;margin-top:6px">닫기</button></div>`;
+  };
+  const rows = r.plan.map((p, i) => {
+    const on = inv.keep[i] !== undefined ? inv.keep[i] : !p.invs.some(it => it.unitCheck);   // 박스 · 롤로 센 품목은 배수 확인 전엔 빼 둠
+    return `<tr${p.odd ? ' class="odd"' : ''}><td><input type="checkbox" data-ikeep="${i}"${on ? ' checked' : ''} aria-label="반영"></td>
+      <td>${p.invs.map(it => `<div>${tag(it)}${it.guessed ? '' : ' <span class="muted">(고른 짝)</span>'}</div>${pick(it)}`).join('')}</td>
+      <td class="to">${p.changes.map(c => `<div>${esc(c.label)} · 출고 ${c.old !== null && c.old !== undefined && c.old !== c.now ? `<s>${fmt(c.old)}</s> → ` : ''}<b>${fmt(c.now)}</b></div>`).join('')}
+        <div class="muted">전월+입고 ${fmt(p.total)} − 현재고 ${fmt(p.stock)} = 출고 ${p.odd ? '<b class="o">' + fmt(p.out) + '</b>' : fmt(p.out)}${p.prev !== null && p.prev !== undefined && !p.odd ? ` · 지난달 ${fmt(p.prev)}` : ''}</div>${p.odd ? `<div class="w">🔴 ${esc(p.odd)}</div>` : ''}${p.warn.map(w => `<div class="w">⚠ ${esc(w)}</div>`).join('')}</td></tr>`;
+  }).join('');
+  const sk = r.skipped.map(it => `<tr><td></td><td><div>${tag(it)}</div>${pick(it)}</td><td class="w">${it.guessed ? '수불서에서 같은 품목을 못 찾았어요 — ‘짝 바꾸기’로 골라 주세요' : '안 넣기로 한 품목'}</td></tr>`).join('');
+  const WH = { w14: '14층 저장품 창고', b4: '지하4층 소모품 창고', f16: '16층 사무실', f7: '7층 약품창고' };
+  const left = inv.list.filter(x => inv.qty[x.id] === undefined), byWh = {};
+  left.forEach(x => { const w = WH[x.wh] || '창고 미지정'; (byWh[w] = byWh[w] || []).push(x.name); });
+  const missH = left.length ? `<details class="invmiss" open><summary>⚠ 아직 안 센 품목 ${left.length}개 — 이 품목은 출고가 바뀌지 않아요</summary>${Object.keys(byWh).map(w => `<div><b>${esc(w)}</b> · ${byWh[w].map(esc).join(', ')}</div>`).join('')}<div class="muted" style="margin-top:4px">근무자가 재고조사 앱에 마저 넣은 뒤 다시 불러오면 돼요.</div></details>` : '';
+  box.innerHTML = `<div class="invhd"><span>회차 ${esc(inv.month)} · ${esc(inv.round.status || '')}</span><span>조사된 품목 ${done}/${inv.list.length}</span>${!book.open ? '<span class="w" style="color:var(--warn)">지금 수불서는 마감본이에요</span>' : ''}</div>${missH}
+    <p class="muted">근무자가 재고조사 앱에 넣은 현재고로 <b>출고 = 전월이월 + 당월입고 − 현재고</b>를 채워요. 같은 품목이 소모품·저장품에 나뉘어 있으면 합쳐서 계산하고, 먼저 들어온 줄(전월이월 있는 줄 → 저장품)부터 출고해요. 저장품 전산재고는 실재고와 같은 수량으로 들어가요.</p>
+    <div class="scroll" style="max-height:52vh"><table class="invt num"><tr><th>반영</th><th>재고조사 (근무자 입력)</th><th>수불서 출고</th></tr>${rows}${sk}</table></div>
+    <p class="muted" style="margin-top:8px">반영하면 이어서 저장품관리(객실) 채우기가 열려요. 반영 후에도 ‘되돌리기’로 취소할 수 있어요.</p>`;
+}
+function invSetRows(id, rows) { inv.map[id] = Object.assign({}, inv.map[id], { rows, upto: book.nextId || 100000 }); }
+function invCurRows(id) { const r = inv.last, all = r.plan.flatMap(p => p.invs).concat(r.skipped); const it = all.find(x => x.inv.id === id); return it ? (it.rows || []).slice() : []; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('#invBody [data-ipk]'); if (!b) return;
+  inv.open = b.dataset.ipk || null; invRender();
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#invBody')) return;
+  if (t.dataset.ikeep !== undefined) { inv.keep[+t.dataset.ikeep] = t.checked; return; }
+  if (t.dataset.irow) { const id = t.dataset.irow, v = +t.value; let rs = invCurRows(id); rs = t.checked ? rs.concat([v]) : rs.filter(x => x !== v); invSetRows(id, rs); }
+  else if (t.dataset.iadd) { if (!t.value) return; const id = t.dataset.iadd, rs = invCurRows(id); if (!rs.includes(+t.value)) rs.push(+t.value); invSetRows(id, rs); }
+  else if (t.dataset.imul) { const v = Math.max(1, Math.round(+t.value || 1)); inv.map[t.dataset.imul] = Object.assign({}, inv.map[t.dataset.imul], { mul: v }); if (!Array.isArray(inv.map[t.dataset.imul].rows)) Object.assign(inv.map[t.dataset.imul], { rows: invCurRows(t.dataset.imul), upto: book.nextId || 100000 }); }
+  else return;
+  inv.keep = {}; invRender();
+});
+function invApplyNow() {
+  const r = invCalc(), plan = r.plan.filter((p, i) => inv.keep[i] !== undefined ? inv.keep[i] : !p.invs.some(it => it.unitCheck));
+  pushUndo();
+  // 직접 고른 짝만 저장 → 다음 달에도 같은 줄로 (자동으로 찾은 짝은 매달 새로 찾음)
+  // 소모품 시트 문서(subul/s1 json) 안에 둠 — 저장 규칙(v46)을 안 바꿔도 되고, 월 마감 이월에도 그대로 남음
+  sheetOf('s1').invMap = inv.map;
+  const n = S.invApply(book, plan);
+  markDirty('s1', 's2', 's4');
+  show(cur);
+  banner(`재고조사 ${plan.length}개 품목을 반영했어요 (출고 ${n}칸).`);
+  setTimeout(() => mgmtOpen(true), 60);   // 이어서 저장품관리 채우기 (대화상자가 닫힌 뒤)
+}
+/* ---------- 🔁 저장품관리(객실) 채우기 (2026-12-11, 정리본 [6]) — 소모품 · 저장품 출고 → 저장품관리 입고 = 출고 ---------- */
+let mg = null;
+function mgmtOpen(after) {
+  if (!book) return;
+  const plan = S.mgmtPlan(book), lab = { s3: '실재고', s5: '전산재고' };
+  const list = plan.flatMap(x => x.changes);
+  mg = { list, keep: list.map(c => !c.stray) };
+  const q = v => (v === null || v === undefined || v === '') ? '-' : fmt(v);
+  const rows = list.map((c, i) => `<tr${c.stray ? ' class="odd"' : ''}><td><input type="checkbox" data-mk="${i}"${mg.keep[i] ? ' checked' : ''} aria-label="반영"></td>
+    <td>${esc(lab[c.key])}<br><b>${esc(c.name)}</b> <span class="muted">${fmt(c.price)}원</span></td>
+    <td class="to">입고·출고 ${(n0(c.oldI) || n0(c.oldO)) && (q(c.oldI) !== q(c.now) || q(c.oldO) !== q(c.now)) ? `<s>${q(c.oldI)} · ${q(c.oldO)}</s> → ` : ''}<b>${q(c.now)}</b>
+      ${c.stray ? '<div class="w">출고에 짝이 없는 줄 — 비우려면 체크</div>' : `<div class="muted">${c.from.map(esc).join(' + ')}</div>`}</td></tr>`).join('');
+  const miss = plan.flatMap(x => x.miss.map(m => `${lab[x.key]}: ${SHEETN[m.src.key] || m.src.key} ‘${m.src.name}’ ${fmt(m.src.row.price)}원 출고 ${fmt(m.out)}`));
+  dialog('🔁 저장품관리(객실) 채우기', `${after ? '<p><b>이어서 저장품관리도 채울까요?</b></p>' : ''}
+    <p class="muted">소모품 · 저장품 출고분을 <b>같은 단가 줄</b>의 저장품관리 입고 = 출고로 넣어요 (실재고 ← 소모품 + 저장품 실재고 / 전산재고 ← 소모품 + 저장품 전산재고). 소모품 출고는 ‘(소모품)’ 표시 줄을 먼저 골라요.</p>
+    ${miss.length ? `<div class="invmiss"><b>⚠ 같은 단가 줄이 없어 못 넣은 출고 ${miss.length}건</b> — 저장품관리 표에 줄을 추가해 직접 넣어 주세요<br>${miss.map(esc).join('<br>')}</div>` : ''}
+    ${list.length ? `<div class="scroll" style="max-height:50vh"><table class="invt num"><tr><th>반영</th><th>저장품관리 줄</th><th>바뀌는 값</th></tr>${rows}</table></div>` : '<p>저장품관리가 이미 출고와 맞아요. 바꿀 줄이 없어요.</p>'}
+    <p class="muted" style="margin-top:8px">반영 후 ‘요약·검수’에서 저장품관리 금액 검수가 ‘일치’인지 확인하세요. ‘되돌리기’로 취소할 수 있어요.</p>`,
+    list.length ? [['건너뛰기', ''], ['반영', 'pri', mgmtApplyNow]] : [['닫기', 'pri']]);
+  $('#dlg').classList.add('wide');
+  $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('wide'), { once: true });
+}
+const n0 = v => typeof v === 'number' && v !== 0;
+const SHEETN = { s1: '소모품', s2: '저장품 실재고', s4: '저장품 전산재고' };
+document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.mk; if (i !== undefined && mg) mg.keep[+i] = e.target.checked; });
+function mgmtApplyNow() {
+  const sel = mg.list.filter((c, i) => mg.keep[i]);
+  if (!sel.length) return;
+  pushUndo(); const n = S.mgmtApply(book, sel); markDirty('s3', 's5'); show(cur);
+  banner(`저장품관리 ${n}줄을 채웠어요. ‘요약·검수’에서 일치하는지 확인하세요.`);
+}
+$('#mgmtFill').addEventListener('click', () => mgmtOpen(false));
+$('#invLoad').addEventListener('click', invLoad);
 
 /* ---------- 대화상자 ---------- */
 function dialog(title, bodyHtml, actions) {

@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.10-16';
+const VER = '2026.12.12-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -212,6 +212,21 @@ async function ktLvSave(m, plan, why) {
   return { n: ch.length, ch, ktc };
 }
 
+// 📊 메이드 「내 근무」 OT = 결산 연장근로 (12/11 소장님 「결산을 따라가게 · 오해 소지」)
+//   소장 · 부소장이 결산을 열면 그 달 사람별 날짜별 { u: 결산 유닛(간단 0.5 · VOC 차감 뒤), ot: 그날 연장(9.5 이상 − 9 + 시상으로 옮긴 유닛 반영분) } 을
+//   leave_work/ot_{pid}_{YYYY-MM} 에 올림 (규칙 그대로: 쓰기 isBoss · 읽기 본인 휴대폰 lvMine) → rm leave_my.js 가 읽어 OT 로 보여 줌. 바뀐 사람만 씀
+const OT_PUB = {};
+async function otPub(m, rows, upto) {
+  if (!role || !/^(소장|부소장)$/.test(role.label) || meta.fromCache) return { n: 0, skip: true };
+  const L = await ktLv(m); if (!L.ok) return { n: 0, err: L.err };
+  const nm = v => String(v || '').replace(/\s+/g, ''), find = n => L.ppl.find(p => p.name === nm(n) || p.alias.includes(nm(n))), ops = [], miss = [];
+  rows.forEach(r => { const p = find(r.n); if (!p) { if (r.tot) miss.push(r.n); return; }
+    const data = { pid: p.pid, ym: m, kind: 'ot', name: String(p.name).slice(0, 20), upto, days: r.days, tot: r.tot }, h = JSON.stringify(data), k = p.pid + '_' + m;
+    if (OT_PUB[k] === h) return; ops.push({ k, h, op: 'set', path: 'leave_work/ot_' + k, data: Object.assign({}, data, { at: Date.now(), by: by() }) }); });
+  if (ops.length) { await S.batch(ops.map(o => ({ op: o.op, path: o.path, data: o.data }))); ops.forEach(o => { OT_PUB[o.k] = o.h; }); }
+  return { n: ops.length, miss };
+}
+
 // 12/4 소장님 「엑셀 시절 흔적 전부 제거」: 📥 엑셀로 채우기 · 📥 이 날 엑셀 → 앱 원본 · 🛟 복구(엑셀 파일 + 기록) 뺌 — 실수는 ⏪ 변경 기록 「이 전으로」
 
 // ---------- 💾 실제 저장
@@ -221,6 +236,7 @@ const clip = a => a.map((v, i) => (i < 4 ? String(v == null ? '' : v).slice(0, 2
 function svStatus() {
   const off = !navigator.onLine || meta.fromCache;
   if (sv.pend) return '<b style="color:#B26A00">⏳ 저장 대기 ' + sv.pend + '건</b>' + (off ? ' — 인터넷이 끊겨 있어요. 이 PC에 보관했다가 연결되면 자동으로 저장돼요 (창을 닫지 마세요)' : ' — 보내는 중');
+  if (sv.broken) return '<b style="color:#B23A48">⚠ 연결이 꼬였어요 — F5(새로고침)를 눌러 주세요</b> · 새로고침 뒤 방금 바꾼 방이 그대로인지 확인해 주세요 <button type="button" onclick="location.reload()" style="margin-left:6px">🔄 새로고침</button>';
   if (sv.fail) return '<b style="color:#B23A48">❌ 저장 실패 ' + sv.fail + '건</b> (' + esc(sv.err) + ') — 화면은 저장소 값으로 돌아가요. 다시 로그인 후 고쳐 주세요';
   return '<b class="good">✅ 모두 저장됨</b>' + (sv.lastOk ? ' ' + hm(sv.lastOk) : '') + (off ? ' · 오프라인' : '');
 }
@@ -229,6 +245,12 @@ function track(p) {
   sv.pend++; svPaint();
   return Promise.resolve(p).then(() => { sv.lastOk = Date.now(); }, e => {
     sv.fail++; sv.err = (e && (e.code || e.message)) || String(e); console.warn('정비보고서 저장 실패', e);
+    // 12/12: Firestore 안쪽이 꼬인 오류(INTERNAL ASSERTION FAILED · b815) = 이 창은 새로고침 전까지 저장이 다 막힘 → 긴 영어 대신 새로고침 안내
+    if (/INTERNAL ASSERTION FAILED/i.test(sv.err)) {
+      if (window.JBR && window.JBR.toast) window.JBR.toast('⚠ 저장 연결이 꼬였어요. F5(새로고침)를 눌러 주세요 — 새로고침 뒤 방금 바꾼 방을 한 번 확인해 주세요');
+      if (!sv.broken) { sv.broken = true; setTimeout(() => { if (confirm('⚠ 저장 연결이 꼬였어요 (파이어베이스 내부 오류)\n\n이 창은 새로고침하기 전까지 저장이 안 돼요.\n지금 새로고침할까요?\n\n새로고침 뒤 방금 바꾼 방이 그대로인지 한 번 확인해 주세요. 원래대로 돌아가 있으면 다시 바꿔 주세요.')) location.reload(); }, 50); }
+      return;
+    }
     if (window.JBR && window.JBR.toast) window.JBR.toast('❌ 저장 실패: ' + sv.err);
   }).finally(() => { sv.pend--; svPaint(); });
 }
@@ -394,7 +416,7 @@ const PRIOS = {
 };
 if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FROM, base: () => KPB, old: () => KPO, pltOk: kpPltOk, kidsEx: () => { const c = FLC || {}, a = c.aKey || DEF_CFG.aKey || {}, n = String(a[18] || a['18'] || '').replace(/\s+/g, ''); return n ? [n] : []; } };   // 12/4 소장님: 키즈 18층 담당(층별 담당표 A키)은 키즈 횟수에서 뺌 — 따로 수당 · 매일 최대 3실 window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
-window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
+window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.otPub = otPub; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS); }
 // 🛬 타입별 도착 예정 (12/4 소장님): 오전 오더테이커가 한화 전산 보고 타입별 도착 예정 수를 넣음 → 정비보고서 위 띠에 타입별 부족 수
 //   meta/arrive { d:{ 'YYYY-MM-DD': { s:'FAQ:64/4/11,FOR:83/29/10' (도착/공실/지시, 12/5), b:'넣을 때 이미 완료였던 방들', at, by } } } (규칙 meta/* 관리자 쓰기 그대로 · jbr/ 날 문서는 안 건드림 → 서버 연동 영향 없음)
 let ARR = {};
