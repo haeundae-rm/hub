@@ -102,8 +102,8 @@ function formHtml() {
     (f.kind === 'edu' ? '<label class="f"><span>시간</span><input class="t" id="f-time" maxlength="30" placeholder="14:00~15:00" value="' + esc(f.time) + '"' + lk + '></label>' +
       '<label class="f"><span>장소</span><input class="t" id="f-place" maxlength="40" placeholder="지하 교육장" value="' + esc(f.place) + '"' + lk + '></label>' +
       '<label class="f"><span>강사</span><input class="t" id="f-lead" maxlength="40" placeholder="소장" value="' + esc(f.lead) + '"' + lk + '></label>' : '') + '</div>' +
-    '<label class="f"><span>' + (f.kind === 'pledge' ? '서약서 · 동의서 전문 (근로자 화면과 1인 1장 인쇄에 그대로 나와요)' : f.kind === 'edu' ? '교육 내용 (짧게 — 서명부 위쪽에 들어가요)' : '공지 · 규정 내용') + '</span><textarea class="t" id="f-body" maxlength="8000"' + (f.kind === 'pledge' ? ' style="min-height:220px"' : '') + lk + '>' + esc(f.body) + '</textarea></label>' +
-    '<p class="note">근로자 화면 맨 아래 확인 칸 글: 「' + esc(K.agree) + '」</p></div>' +
+    '<label class="f"><span>' + (f.kind === 'pledge' ? '서약서 · 동의서 전문 (1인 1장 인쇄에 나와요)' : f.kind === 'edu' ? '교육 내용 (짧게 — 서명부 위쪽에 들어가요)' : '공지 · 규정 내용') + '</span><textarea class="t" id="f-body" maxlength="8000"' + (f.kind === 'pledge' ? ' style="min-height:220px"' : '') + lk + '>' + esc(f.body) + '</textarea></label>' +
+    '<p class="note">근로자 화면에는 종류와 제목만 나오고 바로 서명해요 (날짜 · 장소 · 내용은 관리용 기록 · 서약서 1인 1장 인쇄에만).</p></div>' +
     '<div class="card"><h2>2. 누구에게 받을까요? <small>' + names.length + '명</small></h2>' +
     '<div class="bar">' + C.PARTS.map(pt => { const c = cnt(pt); return c ? '<button class="chip" data-part="' + esc(pt) + '" aria-pressed="' + !!f.parts[pt] + '">' + esc(pt) + ' ' + c + '</button>' : ''; }).join('') + '</div>' +
     (pool ? '' : '<p class="note">명단 읽는 중…</p>') +
