@@ -4,9 +4,9 @@
 //       → 서명 현황(한 분 · 안 한 분) → 서명부 인쇄 · PDF (서약서는 1인 1장)
 // 저장: sign_req/{id} · sign_req/{id}/by/{이름} (규칙 v47 — 소장 · 부소장만 만들고 고침 · 지움)
 import * as S from '../../rm/app/store.js';
-import * as C from './core.js?v=2026.12.13-5';
+import * as C from './core.js?v=2026.12.13-6';
 
-const VER = '2026.12.13-5';
+const VER = '2026.12.13-6';
 const ROLES = [
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' }
