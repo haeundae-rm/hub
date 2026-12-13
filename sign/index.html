@@ -103,6 +103,13 @@ table.ls button{min-height:32px;border-radius:8px;border:1px solid var(--line);b
 .pg table.sg .sigimg{height:10mm;width:auto;display:inline-block;vertical-align:middle}
 .pg table.sg tr{break-inside:avoid}
 .pg .pf{margin-top:2.5mm;font-size:8pt;color:#555;line-height:1.5}
+.pg.sheet{break-after:page;page-break-after:always}.pg.sheet:last-child{break-after:auto;page-break-after:auto}
+.pg table.sg50{width:100%;border-collapse:collapse;table-layout:fixed;border:1.2pt solid #333}
+.pg table.sg50 th,.pg table.sg50 td{border:.6pt solid #888;height:10.2mm;padding:0 1.5mm;font-size:11pt;text-align:center;overflow:hidden;white-space:nowrap}
+.pg table.sg50 thead th{background:#E4E6EA;height:8mm;font-size:10.5pt;font-weight:700;letter-spacing:4px}
+.pg table.sg50 th.no{letter-spacing:0}.pg table.sg50 td.no{font-size:10pt;color:#333}.pg table.sg50 td.nm{font-size:12pt;font-weight:700}
+.pg table.sg50 th:nth-child(4),.pg table.sg50 td:nth-child(4){border-left:1.2pt solid #333}
+.pg table.sg50 .sigimg{height:8.6mm;width:auto;display:inline-block;vertical-align:middle}
 .pg.one{break-after:page;page-break-after:always;padding-top:4mm}
 .pg.one:last-child{break-after:auto;page-break-after:auto}
 .pg.one .txt{white-space:pre-wrap;font-size:11pt;line-height:1.75;margin:6mm 0;min-height:60mm}
@@ -133,6 +140,6 @@ table.ls button{min-height:32px;border-radius:8px;border:1px solid var(--line);b
 <div id="print"></div>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="./qrcode.js"></script>
-<script type="module" src="./admin.js?v=2026.12.13-3"></script>
+<script type="module" src="./admin.js?v=2026.12.13-4"></script>
 </body>
 </html>

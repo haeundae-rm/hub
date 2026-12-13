@@ -4,9 +4,9 @@
 //       → 서명 현황(한 분 · 안 한 분) → 서명부 인쇄 · PDF (서약서는 1인 1장)
 // 저장: sign_req/{id} · sign_req/{id}/by/{이름} (규칙 v47 — 소장 · 부소장만 만들고 고침 · 지움)
 import * as S from '../../rm/app/store.js';
-import * as C from './core.js?v=2026.12.13-3';
+import * as C from './core.js?v=2026.12.13-4';
 
-const VER = '2026.12.13-3';
+const VER = '2026.12.13-4';
 const ROLES = [
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' }
@@ -102,8 +102,8 @@ function formHtml() {
     (f.kind === 'edu' ? '<label class="f"><span>시간</span><input class="t" id="f-time" maxlength="30" placeholder="14:00~15:00" value="' + esc(f.time) + '"' + lk + '></label>' +
       '<label class="f"><span>장소</span><input class="t" id="f-place" maxlength="40" placeholder="지하 교육장" value="' + esc(f.place) + '"' + lk + '></label>' +
       '<label class="f"><span>강사</span><input class="t" id="f-lead" maxlength="40" placeholder="소장" value="' + esc(f.lead) + '"' + lk + '></label>' : '') + '</div>' +
-    '<label class="f"><span>' + (f.kind === 'pledge' ? '서약서 · 동의서 전문 (근로자 화면과 1인 1장 인쇄에 그대로 나와요)' : f.kind === 'edu' ? '교육 내용 (짧게 — 서명부 위쪽에 들어가요)' : '공지 · 규정 내용') + '</span><textarea class="t" id="f-body" maxlength="8000"' + (f.kind === 'pledge' ? ' style="min-height:220px"' : '') + lk + '>' + esc(f.body) + '</textarea></label>' +
-    '<p class="note">근로자 화면 맨 아래 확인 칸 글: 「' + esc(K.agree) + '」</p></div>' +
+    '<label class="f"><span>' + (f.kind === 'pledge' ? '서약서 · 동의서 전문 (1인 1장 인쇄에 나와요)' : f.kind === 'edu' ? '교육 내용 (짧게 — 서명부 위쪽에 들어가요)' : '공지 · 규정 내용') + '</span><textarea class="t" id="f-body" maxlength="8000"' + (f.kind === 'pledge' ? ' style="min-height:220px"' : '') + lk + '>' + esc(f.body) + '</textarea></label>' +
+    '<p class="note">근로자 화면에는 종류와 제목만 나오고 바로 서명해요 (날짜 · 장소 · 내용은 관리용 기록 · 서약서 1인 1장 인쇄에만).</p></div>' +
     '<div class="card"><h2>2. 누구에게 받을까요? <small>' + names.length + '명</small></h2>' +
     '<div class="bar">' + C.PARTS.map(pt => { const c = cnt(pt); return c ? '<button class="chip" data-part="' + esc(pt) + '" aria-pressed="' + !!f.parts[pt] + '">' + esc(pt) + ' ' + c + '</button>' : ''; }).join('') + '</div>' +
     (pool ? '' : '<p class="note">명단 읽는 중…</p>') +
@@ -145,7 +145,6 @@ function oneHtml() {
     }).join('') + '</tbody></table>' : '<p class="ds-empty">' + (filt === 'un' ? '모두 서명했어요 🎉' : '아직 서명한 분이 없어요.') + '</p>') + '</div>';
 }
 // ---------- 인쇄: 서명부 (전원 · 빈칸은 손 서명용) / 서약서 1인 1장
-const DOC_T = { edu: '교육 참석 서명부', notice: '공지 확인 서명부', pledge: '서약서 서명부' };
 function printHtml() {
   if (!cur || !printMode) return '';
   const r = cur.req, K = C.KINDS[r.kind] || C.KINDS.notice, by = cur.by, pm = r.part || {}, names = r.names || [];
@@ -153,13 +152,18 @@ function printHtml() {
   if (printMode === 'one') return names.filter(n => by[n]).map(n => '<div class="pg one"><h1>' + esc(r.title) + '</h1><div class="txt">' + esc(r.body) + '</div><div class="ag">' + esc(K.agree) + '</div>' +
     '<div class="who"><div><span>날짜</span>' + esc(C.longDate(C.ymd(Number(by[n].at) || Date.now()))) + '</div><div><span>소속</span>' + esc(pm[n] || '') + '</div><div><span>성명</span>' + esc(n) + '</div><div><span>서명</span>' + C.sigSvg(by[n].sig, 53) + '</div></div>' +
     '<div class="ft">유니에스 한화리조트 해운대 객실관리</div>' + foot + '</div>').join('');
-  const info = [['제목', r.title], [K.day.replace(' 날짜', '일시'), C.longDate(r.day) + (r.time ? ' ' + r.time : '')]];
-  if (r.place) info.push(['장소', r.place]); if (r.lead) info.push(['강사', r.lead]);
-  return '<div class="pg"><h1>' + esc(DOC_T[r.kind] || '서명부') + '</h1><table class="info">' + info.map(x => '<tr><th>' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>').join('') +
-    (r.body && r.kind !== 'pledge' ? '<tr><th>내용</th><td class="bd">' + esc(r.body) + '</td></tr>' : '') + '<tr><th>확인</th><td>' + esc(K.agree) + ' (대상 ' + names.length + '명 · 서명 ' + names.filter(n => by[n]).length + '명)</td></tr></table>' +
-    '<table class="sg"><colgroup><col style="width:9%"><col style="width:17%"><col style="width:20%"><col style="width:32%"><col style="width:22%"></colgroup><thead><tr><th>번호</th><th>파트</th><th>성명</th><th>서명</th><th>서명 일시</th></tr></thead><tbody>' +
-    names.map((n, i) => { const b = by[n]; return '<tr><td>' + (i + 1) + '</td><td>' + esc(pm[n] || '') + '</td><td>' + esc(n) + '</td><td>' + (b ? C.sigSvg(b.sig, 38) : '') + '</td><td>' + (b ? esc(C.stamp(b.at)) : '') + '</td></tr>'; }).join('') +
-    '</tbody></table>' + foot + '</div>';
+  // 12/13 소장님: 서명부 = 종이 서명부(예시)처럼 「순번 · 이름 · 서명」만, 한 장 50명 (왼쪽 1~25 · 오른쪽 26~50), 교육 정보 없음
+  //   서명한 분만 서명 순서대로, 남는 칸은 빈칸(손 서명용)
+  const L = names.filter(n => by[n]).sort((a, b) => Number(by[a].at || 0) - Number(by[b].at || 0)), pages = Math.max(1, Math.ceil(L.length / 50));
+  const cell = i => { const n = L[i]; return '<td class="no">' + (i + 1) + '</td><td class="nm">' + (n ? esc(n) : '') + '</td><td class="sg2">' + (n ? C.sigSvg(by[n].sig, 34) : '') + '</td>'; };
+  const head = '<th class="no">순번</th><th>이 름</th><th>서 명</th>';
+  let h = '';
+  for (let pg = 0; pg < pages; pg++) {
+    const o = pg * 50; let rows = '';
+    for (let r2 = 0; r2 < 25; r2++) rows += '<tr>' + cell(o + r2) + cell(o + 25 + r2) + '</tr>';
+    h += '<div class="pg sheet"><table class="sg50"><colgroup><col style="width:7%"><col style="width:22%"><col style="width:21%"><col style="width:7%"><col style="width:22%"><col style="width:21%"></colgroup><thead><tr>' + head + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  return h;
 }
 function sheetHtml() {
   if (!qrBig || !cur) return '';

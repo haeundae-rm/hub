@@ -4,13 +4,13 @@
 // 계정 없는 휴대폰은 익명 로그인 (이미 로그인돼 있으면 그대로 — 12/5 교훈: 관리자 로그인을 덮지 않음)
 // 저장 sign_req/{id}/by/{이름} — 규칙 v47 이 확인: 대상 명단에 있는 이름 · 진행 중 · 만들기만(두 번 못 함) · 메이드 등록 휴대폰은 본인(짝) 이름만
 import * as S from '../../rm/app/store.js';
-import * as C from './core.js?v=2026.12.13-3';
+import * as C from './core.js?v=2026.12.13-4';
 
-const VER = '2026.12.13-3';
+const VER = '2026.12.13-4';
 const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const ID = String(P.get('id') || '').replace(/[^A-Za-z0-9_-]/g, ''), PRE = C.cleanName(P.get('n') || ''), TAB = P.get('t') === '1', FROM = P.get('from') === 'rm' ? 'rm' : '';
-let user, req = null, err = '', stage = 'load', who = '', q = '', part = '', agree = false, pd = null, busy = false, msg = '', doneAt = 0, signed = {}, backT = 0;
+let user, req = null, err = '', stage = 'load', who = '', q = '', part = '', agree = true, pd = null, busy = false, msg = '', doneAt = 0, signed = {}, backT = 0;
 
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -40,12 +40,10 @@ async function loadSigned() {
   try { const xs = await S.getQuery('sign_req/' + ID + '/by', []); signed = {}; xs.forEach(x => { signed[x.id] = 1; }); } catch (e) { signed = {}; }
 }
 
+// 12/13 소장님: 근로자 화면은 내용 없이 서명만 (교육 날짜 · 장소 · 내용 · 확인 칸 뺌, 추가 자료는 소장님이 따로 줌) → 종류 · 제목만
 function headHtml() {
-  const k = C.KINDS[req.kind] || C.KINDS.notice, info = [];
-  if (req.day) info.push(C.longDate(req.day) + (req.time ? ' ' + req.time : ''));
-  if (req.place) info.push('장소 ' + req.place);
-  if (req.lead) info.push((req.kind === 'edu' ? '강사 ' : '') + req.lead);
-  return '<span class="kind">' + C.esc(k.t) + '</span><h2>' + C.esc(req.title) + '</h2>' + (info.length ? '<p class="meta">' + info.map(C.esc).join(' · ') + '</p>' : '');
+  const k = C.KINDS[req.kind] || C.KINDS.notice;
+  return '<span class="kind">' + C.esc(k.t) + '</span><h2>' + C.esc(req.title) + '</h2>';
 }
 function nameHtml() {
   const names = req.names || [], pm = req.part || {};
@@ -59,11 +57,9 @@ function nameHtml() {
     (TAB ? '<p class="hint">서명한 분은 ✓ 로 바뀌어요. ' + Object.keys(signed).length + ' / ' + names.length + '명</p>' : '') + '</div>';
 }
 function signHtml() {
-  const k = C.KINDS[req.kind] || C.KINDS.notice;
-  return '<div class="card">' + headHtml() + (req.body ? '<div class="body">' + C.esc(req.body) + '</div>' : '') + '</div>' +
-    '<div class="card"><p class="step">' + (PRE && who === PRE ? '' : '2. ') + '확인하고 서명해 주세요</p>' +
+  return '<div class="card">' + headHtml() + '</div>' +
+    '<div class="card"><p class="step">' + (PRE && who === PRE ? '' : '2. ') + '서명해 주세요</p>' +
     '<div class="me">성명 ' + C.esc(who) + (PRE && who === PRE && !TAB ? '' : '<button data-act="rename">이름 바꾸기</button>') + '</div>' +
-    '<label class="agree' + (agree ? ' on' : '') + '"><input type="checkbox" id="agree"' + (agree ? ' checked' : '') + '><span>' + C.esc(k.agree) + '</span></label>' +
     '<div class="padbox"><canvas id="pad" width="600" height="240"></canvas><div class="ph" id="ph">여기에 손가락으로 서명</div></div>' +
     '<div class="padrow"><button data-act="clear">다시 쓰기</button></div>' +
     (msg ? '<p class="err">' + C.esc(msg) + '</p>' : '') +
@@ -113,11 +109,11 @@ async function send() {
   stage = 'done'; draw();
   if (TAB) { signed[who] = 1; clearTimeout(backT); backT = setTimeout(next, 5000); }
 }
-function next() { clearTimeout(backT); who = ''; agree = false; msg = ''; q = ''; stage = 'name'; loadSigned().then(draw); draw(); window.scrollTo(0, 0); }
+function next() { clearTimeout(backT); who = ''; agree = true; msg = ''; q = ''; stage = 'name'; loadSigned().then(draw); draw(); window.scrollTo(0, 0); }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.hasAttribute('data-name')) { who = t.getAttribute('data-name'); agree = false; msg = ''; stage = 'sign'; draw(); window.scrollTo(0, 0); return; }
+  if (t.hasAttribute('data-name')) { who = t.getAttribute('data-name'); agree = true; msg = ''; stage = 'sign'; draw(); window.scrollTo(0, 0); return; }
   if (t.hasAttribute('data-part')) { part = t.getAttribute('data-part'); draw(); return; }
   const a = t.getAttribute('data-act');
   if (a === 'rename') { who = ''; stage = 'name'; draw(); return; }
