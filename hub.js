@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.14-7';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.14-7';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.14-7';
-import * as PIN from './pin.js?v=2026.12.14-7';
-import { setupClose } from './close.js?v=2026.12.14-7';
-import { setupSupAtt } from './supatt.js?v=2026.12.14-7';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.14-7';
-import { setupHand } from './handatt.js?v=2026.12.14-7';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.14-7';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.14-7';
-import { setupMeal } from './meal.js?v=2026.12.14-7';
-import * as BD from './bday.js?v=2026.12.14-7';
-import { noDirty } from './dirtynone.js?v=2026.12.14-7';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.15-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.15-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.15-1';
+import * as PIN from './pin.js?v=2026.12.15-1';
+import { setupClose } from './close.js?v=2026.12.15-1';
+import { setupSupAtt } from './supatt.js?v=2026.12.15-1';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.15-1';
+import { setupHand } from './handatt.js?v=2026.12.15-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.15-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.15-1';
+import { setupMeal } from './meal.js?v=2026.12.15-1';
+import * as BD from './bday.js?v=2026.12.15-1';
+import { noDirty } from './dirtynone.js?v=2026.12.15-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.14-7';
+const VER = '2026.12.15-1';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -142,6 +142,12 @@ async function load(force) {
       if (Array.isArray(pl) && pl.length) base = { rooms: [].concat(...pl.map(x => (x.data && x.data.rooms) || []).map(rs => rs.map(r => ({ room: r.room, name: 'x' })))) };
     }
   }
+  // 12/15 「배정표 반영 실패」가 시트 '배정 탭'만 늦은 것(드라이브 저장은 됨)일 때: 메이드 휴대폰 배정(plans)이 올린 배정표만큼 들어갔는지 확인 (오류인 날만 읽음)
+  let upPl = null;
+  if (up && !up.__err && up.date === d && up.state !== 'done' && up.state !== 'wait' && sheetOnly(up.msg)) {
+    const pl = await safe(S.getQuery('days/' + d + '/plans', []));
+    if (Array.isArray(pl)) upPl = { n: pl.filter(x => ((x.data && x.data.rooms) || []).length).length, rooms: pl.reduce((t, x) => t + ((x.data && x.data.rooms) || []).length, 0) };
+  }
   // 연차 신청서 승인 대기 수 (count — 문서를 받지 않음, 1천 건까지 읽기 1건)
   const [hr, lvq, ng, hs] = await Promise.all([hrP, isHk() ? null : safe(S.count('leave_apps', [['status', '==', '대기'], ['deleted', '==', false]])),
     Promise.all([addDays(d, -1), d].map(x => safe(S.get('night/' + x)))), safe(S.get('hksched/cfg'))]);
@@ -172,7 +178,7 @@ async function load(force) {
     nd = noDirty(base, cfg && !cfg.__err ? cfg.rule : null, calc);
   }
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
-  view.st = { d, tm, nd, up, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
+  view.st = { d, tm, nd, up, upPl, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
   view.busy = false; view.at = Date.now(); draw();
 }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
@@ -200,6 +206,10 @@ async function loadEx(force) {
 }
 function reload(force) { load(force); if (ML && !ML.busy()) ML.load(force); if (route.sec === 'work' && route.tab === 'dirty') loadEx(force); }
 function bad(x) { return !x || x.__err; }
+// 중계 오류 중 '드라이브엔 저장 · 시트 배정 탭만 다른 저장과 겹쳐 못 씀' (12/15) — 메이드 휴대폰과는 별개
+function sheetOnly(m) { return /드라이브에는 저장/.test(String(m || '')) && /배정 탭/.test(String(m || '')); }
+// 휴대폰 배정이 올린 배정표만큼 들어갔는지 (실 수 · 메이드 수)
+function phonesOk(v) { const u = v.up, p = v.upPl; return !!(u && p && !u.__err && u.date === v.d && sheetOnly(u.msg) && Number(u.rooms) > 0 && p.rooms >= Number(u.rooms) && (!Number(u.maids) || p.n >= Number(u.maids))); }
 function statusItems(v) {
   const L = [], now = Date.now(), H = Number(seoul().toISOString().slice(11, 13));
   const add = (lv, title, sub) => L.push({ lv, title, sub });
@@ -209,6 +219,7 @@ function statusItems(v) {
   else if (u && u.date === v.d) {
     if (u.state === 'done') add('ok', '오늘 배정표 반영 완료', hm(u.doneAt) + (u.who ? ' · ' + u.who : '') + (u.rooms ? ' · 객실 ' + u.rooms + '개' : ''));
     else if (u.state === 'wait') add(now - Number(u.at) > 4 * 60000 ? 'bad' : 'wait', now - Number(u.at) > 4 * 60000 ? '배정표 반영이 늦어요' : '배정표 시트에 넣는 중', hm(u.at) + ' 올림 · 중계 상태를 같이 보세요');
+    else if (phonesOk(v)) add('info', '메이드 휴대폰 배정 정상 · 시트 배정 탭만 늦어요', '휴대폰 ' + v.upPl.n + '명 · ' + v.upPl.rooms + '실 들어감 — 구글 시트 배정 탭은 다른 저장과 겹쳐 다음 차례에 넣어요. 「다시 보내기」는 안 눌러도 돼요');
     else add('bad', '오늘 배정표 반영 실패', String(u.msg || '') + ' — 정비보고서에서 「📱 메이드 휴대폰 보내기」(보낸 뒤엔 「비상용 다시 보내기」)를 다시 눌러 주세요');
   } else if (u && u.date === v.tm) add('ok', '내일(' + md(v.tm) + ') 배정표까지 올림', hm(u.doneAt || u.at) + (u.who ? ' · ' + u.who : ''));
   else add(H >= 7 ? 'bad' : 'wait', '오늘 배정이 아직 메이드 휴대폰에 안 갔어요', '📑 정비보고서 → 🧩 자동 배정 → 「📱 메이드 휴대폰 보내기」');
@@ -240,6 +251,7 @@ function statusItems(v) {
   [['정비 레포트 시트 중계', v.rl], ['정비 지원 시트 중계', v.srl]].forEach(([nm, r]) => {
     if (bad(r) || !r.at) { add('bad', nm + ' 기록 없음', r && r.__err ? r.__err : '중계가 한 번도 안 돌았어요'); return; }
     const old = now - Number(r.at) > 12 * 60000;
+    if (!r.ok && nm === '정비 레포트 시트 중계' && sheetOnly(r.err) && phonesOk(v)) return;   // 12/15 위 「배정 탭만 늦어요」 안내와 같은 일 → 두 번 띄우지 않음
     if (!r.ok) add('bad', nm + ' 오류', String(r.err || '').slice(0, 120));
     else if (old) add('bad', nm + ' 멈춤', '마지막 ' + ago(r.at) + ' — 시트에 기록이 안 옮겨지고 있어요');
     else add('ok', nm + ' 정상', ago(r.at));
