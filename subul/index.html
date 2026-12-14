@@ -40,6 +40,10 @@ button,input,select{font:inherit}
 .top button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:10px;min-height:36px;padding:0 12px;font-weight:500;cursor:pointer}
 .banner{display:none;background:#fff3b0;color:#5a4a10;padding:8px max(3vw,14px);font-size:14px;font-weight:700}.banner.on{display:block}
 </style>
+<style>
+/* 12/14 하우스키퍼용 한 서류 화면 (?doc=water|tvfr) — 재고조사 앱에서 엶 */
+body.docmode #place,body.docmode .bar,body.docmode #menu,body.docmode #tabs,body.docmode #roomBox>nav,body.docmode #attUp,body.docmode #attRoll,body.docmode #attMg,body.docmode #attPaint,body.docmode #attDocs{display:none!important}
+</style>
 <header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
 
@@ -294,6 +298,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = x => (x === null || x === undefined || x === '') ? '' : Math.round(x).toLocaleString('en-US');
 const S = window.Subul;
+// 12/14: ?doc=water|tvfr = 하우스키퍼가 재고조사 앱에서 여는 생수 · 냉장고TV 한 서류 화면 (같은 subul/att_* 자료 → 수불서에 그대로 보임, 규칙 v48)
+const DOC = (v => (v === 'water' || v === 'tvfr' ? v : null))(new URLSearchParams(location.search).get('doc'));
 let book = null, db = null, cur = 's1', undoStack = [], dirty = new Set(), saving = false, saveTimer = null, buyLines = [], photos = [];
 const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['flag','확인필요']];
 const sheetOf = k => book.sheets.find(s => s.key === k);
@@ -687,20 +693,22 @@ function paintAttCells(keys) {
 /* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
 const AT = window.SubulAtt;
 const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산']];
-const att = { id: null, sheet: {}, bk: {}, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
+const att = { id: null, sheet: {}, bk: {}, tpl: {}, pend: false, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
 const mgm = { on: false, a: null, b: null };   // ⊞ 칸 합치기 · 나누기 고르는 중 (12/11)
 function attDefaultSheet(t) {
-  const m = book && book.month ? +book.month.split('-')[1] + '월' : null;
+  const m = book && book.month ? +book.month.split('-')[1] + '월' : DOC ? (new Date().getMonth() + 1) + '월' : null;
   return t.sheets.some(s => s.name === m) ? m : t.sheets[0].name;
 }
-async function attLoad(id) {
-  if (att.bk[id]) return att.bk[id];
-  $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = await (await fetch(`att/${id}.json?v=2026.12.11-1`)).json();
+// 12/14: 서류를 열 때마다 서버의 최신 값을 다시 읽음 (하우스키퍼가 재고조사 앱에서 고친 생수 · 냉장고TV 가 바로 보이게) — 아직 저장 안 된 고침이 있으면 그대로 둠
+async function attLoad(id, fresh) {
+  if (att.bk[id] && (!fresh || att.pend || att.fail[id])) return att.bk[id];
+  if (!att.bk[id]) $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
+  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.11-1`)).json());
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
-  catch (e) { att.fail[id] = true; banner('첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
+  catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
   const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {};
+  if (att.pend && att.bk[id]) return att.bk[id];
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
@@ -709,9 +717,9 @@ function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk
 function attDirty() {
   const id = att.id;
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
-  $('#attSave').textContent = '저장 중…'; clearTimeout(att.timer);
+  $('#attSave').textContent = '저장 중…'; clearTimeout(att.timer); att.pend = true;
   att.timer = setTimeout(async () => {
-    try { await DB.set('subul/att_' + id, { json: attSnap(att.bk[id]), by: who, at: DB.SERVER_TIME }); $('#attSave').textContent = '저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }); }
+    try { await DB.set('subul/att_' + id, { json: attSnap(att.bk[id]), by: who, at: DB.SERVER_TIME }); att.pend = false; $('#attSave').textContent = '저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }); }
     catch (e) { $('#attSave').textContent = '저장 실패'; banner('첨부 서류를 저장하지 못했어요. 인터넷 연결을 확인하고 다시 입력하거나, 엑셀로 받아 두세요.'); }
   }, 1000);
 }
@@ -720,7 +728,7 @@ async function attOpen(id) {
   if (!ATT_DOCS.some(d => d[0] === id)) id = 'amen';
   att.id = id; try { localStorage.setItem('subul-att-doc', id); } catch (e) {}
   $('#attDocs').innerHTML = ATT_DOCS.map(([k, t, sub]) => `<button data-d="${k}" aria-pressed="${k === id}">${t}<small>${sub}</small></button>`).join('');
-  const bk = await attLoad(id);
+  const bk = await attLoad(id, true);
   if (att.id !== id) return;
   $('#attUndo').disabled = !att.undo[id].length;
   $('#attRoll').hidden = !bk.tpl.roll;
@@ -742,6 +750,10 @@ function attRender() {
   wrap.scrollLeft = sl;
   mgShow();
 }
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !att.id || att.pend || !$('#v-att').classList.contains('on') || $('#attWrap input, #attWrap select')) return;
+  const id = att.id, old = att.bk[id]; await attLoad(id, true); if (att.id === id && att.bk[id] !== old) attRender();
+});
 $('#attDocs').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b) { mgClear(); attOpen(b.dataset.d); } });
 $('#attTabs').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { mgClear(); att.sheet[att.id] = b.dataset.s; attRender(); } });
 // 화면 폭이 바뀔 때만 표 크기 다시 맞춤 — 휴대폰은 글자판이 올라올 때 높이만 바뀌는데, 그때 다시 그리면 입력 칸이 사라져 고칠 수 없었음
@@ -1299,9 +1311,10 @@ const ROLES = [
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' }
 ];
+const HK_ROLE = { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' };   // 12/14: ?doc=water|tvfr 화면만
 let who = '';
 const login = { who: 1, err: '', busy: false };
-const roleOf = u => (!u || u.anon) ? null : ROLES.filter(r => r.uid === u.uid || r.email === u.email)[0] || null;
+const roleOf = u => (!u || u.anon) ? null : ROLES.concat(DOC ? [HK_ROLE] : []).filter(r => r.uid === u.uid || r.email === u.email)[0] || null;
 function drawLogin() {
   $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#logout').hidden = true;
   $('#loginBox').innerHTML = '<h3>객실/사우나 수불서 로그인</h3><div class="lseg" role="group" aria-label="계정">' + ROLES.map((r, i) => `<button data-who="${i}" class="${login.who === i ? 'on' : ''}" aria-pressed="${login.who === i}">${r.label}</button>`).join('') + '</div>' +
@@ -1318,7 +1331,7 @@ async function doLogin() {
   login.busy = false;
 }
 $('#logout').onclick = async () => { await flushNow(); await DB.signOut(); location.reload(); };
-addEventListener('beforeunload', e => { if (dirty.size || saving) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (dirty.size || saving || att.pend) { e.preventDefault(); e.returnValue = ''; } });
 // 첫 화면: 객실 · 사우나 큰 버튼 → 객실: 서류 6가지 / 사우나: 소모품 · 저장품
 function pickPlace(k) {
   $('#place').classList.toggle('big', !k);
@@ -1347,11 +1360,25 @@ async function start() {
 DB.onUser(u => {
   const role = roleOf(u);
   if (u && !u.anon && !role) login.err = '지금 로그인된 계정은 수불서를 쓸 수 없어요 (소장 · 부소장만).';
+  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘재고조사’ → ‘' + (DOC === 'water' ? '생수 입출고' : '냉장고 · TV 현황') + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
   if (!role) { drawLogin(); return; }
   who = role.label; $('#who').textContent = role.label;
   $('#loginBox').hidden = true; $('#appBox').hidden = false; $('#logout').hidden = false;
-  start();
+  if (DOC) startDoc(); else start();
 });
+// 12/14: 하우스키퍼 한 서류 화면 — 수불서 본문(subul/meta · s1~s5)은 읽지 않고 그 서류(subul/att_water · att_tvfr)만
+function startDoc() {
+  if (started) return; started = true;
+  const nm = DOC === 'water' ? '생수 입출고 현황' : '냉장고 · TV 현황';
+  document.body.classList.add('docmode'); document.title = nm;
+  $('#logout').hidden = true; $('.top a.back').href = '../../inventory/'; $('.top a.back').setAttribute('aria-label', '재고조사로');
+  $('.top h1').innerHTML = esc(nm) + '<small>재고조사 · 객실/사우나 수불서와 같은 자료</small>';
+  $('.ttl h1').textContent = nm; $('.ttl p').textContent = '여기서 적은 내용은 객실/사우나 수불서에 바로 같이 들어가요';
+  const d = new Date(); $('#month').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+  $('#roomBox').hidden = false;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  $('#v-att').classList.add('on'); attOpen(DOC);
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 }
