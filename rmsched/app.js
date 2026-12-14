@@ -272,10 +272,12 @@ function delWeekDlg() {
   });
 }
 $('weekBar').addEventListener('change', e => { if (e.target.id === 'weekSel') openWeek(e.target.value); });
+$('chkSlot').addEventListener('click', e => { if (e.target.closest('#chkBtn')) { S.showChk = !S.showChk; draw(); } });   // 12/14 점검 띠 (탭 줄 오른쪽)
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.tab; closePop(); if (S.tab === 'hol') { S.holMsg = ''; holSyncRoster(); } draw(); });
 
 { const f = () => { if (!S.started || S.hkOnly || isPh() === !!S.ph) return; closePop(); drawBar(); draw(); }; PHQ.addEventListener ? PHQ.addEventListener('change', f) : PHQ.addListener(f); }
 function draw() {
+  if ($('chkSlot')) $('chkSlot').innerHTML = '';
   S.ph = isPh(); document.body.classList.toggle('ph', S.ph);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   drawUndo();
@@ -284,7 +286,9 @@ function draw() {
   if (S.tab === 'set') { v.innerHTML = setHtml(); return; }
   if (S.tab === 'hol') { v.innerHTML = holHtml(); return; }
   if (!S.w) { v.innerHTML = '<div class="empty"><b>아직 주차가 없어요</b>지금 쓰는 엑셀 스케줄표를 가져오거나 빈 주차를 만들어 시작하세요.<br><br><button class="pri" id="impX2">엑셀 가져오기</button> <button id="blankW">이번 주 빈 주차 만들기</button></div>'; return; }
+  S.chkHtml = '';
   v.innerHTML = S.tab === 'week' ? weekView() : S.tab === 'day' ? dayHtml() : S.tab === 'hk' ? hkHtml() : S.tab === 'ros' ? rosHtml() : noticeHtml();
+  $('chkSlot').innerHTML = S.chkHtml || '';   // 12/14 점검 띠: 탭 줄 오른쪽 (주간 · 근무표일 때만)
   syncScroll(); pinHead();
 }
 
@@ -328,7 +332,7 @@ function weekHtml() {
   const w = S.w, P = S.ph, iss = C.issues(w), t = today();
   const dupO = new Set(iss.ord.map(x => x.id)), dupN = new Set(iss.name.map(x => x.id));
   let h = `<button class="chk ${iss.total ? 'bad' : ''}" id="chkBtn">${iss.total ? '확인 필요 ' + iss.total + '건' : '점검 이상 없음'}<span>${iss.total ? '· 누르면 내용을 봐요' : '· 입력 규칙에 맞게 입력되었어요'}</span></button>`;
-  h = weekHolNote() + '<div class="wkhead">' + h;   // 12/10 위쪽 고정 묶음 시작 (공휴일 안내는 고정 안 함)
+  S.chkHtml = h; h = weekHolNote() + '<div class="wkhead">';   // 12/10 위쪽 고정 묶음 시작 (공휴일 안내는 고정 안 함) · 12/14 점검 띠는 탭 줄 오른쪽(#chkSlot)으로
   if (S.showChk && iss.total) h += `<div class="chklist">
     ${iss.unit.length ? `<div><b>유닛 미입력 ${iss.unit.length}</b> ${iss.unit.map(x => esc(x.name) + '(' + DAYS[x.d] + ')').join(', ')}</div>` : ''}
     ${iss.ord.length ? `<div><b>신청순 중복 ${iss.ord.length}</b> ${iss.ord.map(x => esc(x.name) + ' ' + x.ord).join(', ')}</div>` : ''}
@@ -336,8 +340,7 @@ function weekHtml() {
     ${iss.over.length ? `<div><b>만근 초과 ${iss.over.length}</b> ${iss.over.map(x => esc(x.name)).join(', ')} <span class="lbl">(합계 &gt; 월 만근 ${w.fullDays}일)</span></div>` : ''}</div>`;
   const B = [['edit', '칸 편집'], ['신청', '신청'], ['사유', '사유'], ['휴', '휴'], ['독립', '독립'], ['교육', '교육'], ['캔슬', '캔슬'], ['clear', '비우기']];
   const nextOrd = C.nextOrd(w);
-  h += weekSubHtml();
-  h += `<div class="tools"><span class="lbl">칸을 누르면</span><div class="seg" id="brush">${B.map(([k, l]) => `<button data-b="${k}" class="${S.brush === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  h += `<div class="tools wtools">${weekSubHtml()}<span class="vsep"></span><span class="lbl">칸을 누르면</span><div class="seg" id="brush">${B.map(([k, l]) => `<button data-b="${k}" class="${S.brush === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button id="ordBtn" class="${S.ordMode ? 'pri' : ''}">${S.ordMode ? '신청순 매기는 중 · 다음 ' + nextOrd + '번 (끝내기)' : '신청순 매기기'}</button>
     <button id="offImg">📷 카톡 사진으로 휴무 넣기</button>
     <button id="addRow">＋ 직원 추가</button>${phBtn()}<span class="sp"></span>
