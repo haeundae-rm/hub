@@ -47,6 +47,8 @@ rules_version = '2';
 //                   inv_rounds 근무자는 진행 중 회차의 carry(전월이월) · inb(당월입고)만 고침 (상태 · 마감 재고는 관리자). 그 밖은 v45 와 한 글자도 같음
 //   v47 2026-12-13: ✍️ 서명 받기 sign_req/{id} · sign_req/{id}/by/{이름} 추가 (맨 아래 블록) — 요청은 소장 · 부소장 · 봇(isBoss)만 쓰고, 링크를 아는 휴대폰은 한 건 읽기(get)만.
 //                   서명은 대상 명단에 있는 이름 · 진행 중일 때 만들기만 (고치기 없음, 지우기는 isBoss). 메이드 등록 휴대폰은 본인(짝) 이름만. 그 밖은 v46 과 한 글자도 같음
+//   v48 2026-12-14: 💧📺 하우스키퍼 공용 계정(isAdmin)도 수불서 첨부 서류 중 생수 subul/att_water · 냉장고TV subul/att_tvfr 두 장만 읽고 씀 (재고조사 앱에서 엶, json · by · at 칸만).
+//                   수불서 본문 · 다른 첨부 서류 · API 키는 그대로 소장 · 부소장 · 봇만. 그 밖은 v47 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -778,8 +780,10 @@ service cloud.firestore {
     //   subul/meta = 마감 달 · 작성 중 여부 · 전산 입고 합계 · 입고 반영 기록 · 확인필요 목록 / subul/s1~s5 = 시트 하나씩 (소모품 · 저장품 실재고 · 저장품관리 실재고 · 저장품 전산재고 · 저장품관리 전산재고, JSON 글자)
     //   subul/att_* = 수불서와 같이 내는 첨부 서류 5가지 (v43) · 사우나 소모품 · 저장품 sso · sst (v44) / subul/cfg = 사진 읽기용 Claude API 키 (v45) — 틀은 앱 파일(hub/subul/att/*.json), 여기엔 고친 값만 JSON 글자로
     match /subul/{d} {
-      allow read: if isBoss();
-      allow write: if isBoss() && (
+      allow read: if isBoss() || (isAdmin() && d.matches('^att_(water|tvfr)$'));
+      allow write: if (isAdmin() && d.matches('^att_(water|tvfr)$') && request.resource.data.keys().hasOnly(['json', 'by', 'at'])
+            && request.resource.data.json is string && request.resource.data.json.size() < 1000000)
+        || isBoss() && (
         (d == 'meta' && request.resource.data.keys().hasOnly(['month', 'open', 'nextId', 'erp', 'log', 'flags', 'by', 'at']))
         || (d.matches('^s[1-5]$') && request.resource.data.keys().hasOnly(['json', 'by', 'at'])
             && request.resource.data.json is string && request.resource.data.json.size() < 1000000)
