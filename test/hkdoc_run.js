@@ -52,7 +52,7 @@ async function page(browser, opt = {}) {
   ok(await p.locator('#v-att').isVisible() && await p.locator('#menu').isHidden() && await p.locator('#place').isHidden(), '생수 서류만 보임');
   ok((await p.textContent('.top h1')).includes('생수'), '제목 ' + await p.textContent('.top h1'));
   ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '12월', '이번 달 시트: ' + await p.locator('#attTabs button[aria-selected=true]').innerText());
-  ok(await p.getAttribute('.top a.back', 'href') === '../../inventory/', '뒤로 = 재고조사');
+  ok(await p.getAttribute('.top a.back', 'href') === '../#hk', '뒤로 = 허브 하우스키퍼');
   // 1일 입고 칸 B5 에 값 넣기
   await p.evaluate(() => { const td = document.querySelector('#attWrap td[data-a="B5"]'); td.click(); });
   await p.waitForTimeout(300);
