@@ -130,19 +130,25 @@
 
   // ---------- 새 주차 (사용방법 '새 주차 시작 순서' + 정한 규칙)
   //  · 기준일 +7일, 신청순 · 캔슬 · 신청휴무 등 지움 (고정 그룹은 기본휴무 그대로)
-  //  · 명단 · 유닛은 지난 주차 그대로 (6유닛 이하 = 독립), 지난주 누적 = 지난 합계, 메모에 '퇴사' + 7일 모두 휴무인 직원은 뺌
+  //  · 명단 · 유닛은 지난 주차 그대로 (8유닛 미만인 날은 +1, 최대 8 · 6유닛 이하 = 독립), 지난주 누적 = 지난 합계, 메모에 '퇴사' + 7일 모두 휴무인 직원은 뺌
   //  · 예약 · 체크아웃 · 유숙 · 재실 · 이월 · 정비보조 출근 · 작업객실은 비움 (다음 월 예약 · 체크아웃은 이번 주 월요일로)
   function newWeekFrom(prev, cfg, opt = {}) {
     cfg = cfg || {};
     const mon = addDays(prev.mon, 7), w = emptyWeek(mon, { fullDays: prev.fullDays, rooms: prev.rooms, helpers: cfg.helpers && cfg.helpers.length ? cfg.helpers : prev.helpers });
     const roster = {}; (cfg.roster || []).forEach(b => { roster[b.name] = b; });
-    const removed = [];
+    const removed = [], ups = [];
     prev.rows.forEach(r => {
       if (r.name && /퇴사/.test(r.memo || '') && r.st.every(s => OFF.includes(s))) { removed.push(r.name); return; }
       const b = roster[r.name];
       const st = b && Array.isArray(b.off) ? b.off.map(s => s || '') : (r.group === '고정' ? r.st.map(s => s === '신청' ? '신청' : '') : r.st.map(s => s === '독립' ? '독립' : ''));
       // 12/7: 유닛은 지난 주차 그대로 (빈 칸만 기본유닛으로) · 6유닛 이하인 날은 늘 '독립' (휴무 칸은 그대로)
       const u = r.u.map((v, d) => isNum(v) ? v : (b && Array.isArray(b.base) ? num(b.base[d]) : null));
+      // 12/14: 8유닛 미만인 날은 새 주차에서 1유닛씩 올림 (최대 8) — opt.upUnits === false 면 끔
+      if (opt.upUnits !== false && r.name && u.some(v => isNum(v) && v > 0 && v < 8)) {
+        const was = u.slice();
+        for (let d = 0; d < 7; d++) if (isNum(u[d]) && u[d] > 0 && u[d] < 8) u[d] += 1;
+        ups.push({ name: r.name, was, now: u.slice(), done: u.every(v => !isNum(v) || v <= 0 || v >= 8) });
+      }
       for (let d = 0; d < 7; d++) { const six = isNum(u[d]) && u[d] > 0 && u[d] <= 6; if (!st[d] && six) st[d] = '독립'; else if (st[d] === '독립' && !six) st[d] = ''; }   // 독립은 6유닛 이하만
       w.rows.push(newRow({ name: r.name, group: b && b.group != null ? b.group : r.group, joined: r.joined, ord: null, st, u,
         prev: r.name ? (opt.resetCum || mon.slice(8) === '01' ? 0 : rowCalc(prev, r).total) : null, memo: r.memo }));   // 월요일이 1일이면 0부터
@@ -151,7 +157,7 @@
     w.sum.res[0] = S.res[7]; w.sum.co[0] = S.co[7]; w.sum.spare[0] = S.spare[7];
     for (let d = 1; d < 8; d++) w.sum.spare[d] = S.spare[d];
     w.sum.prevSunRes = S.res[6];
-    return { week: w, removed, monthChange: mon.slice(0, 7) !== prev.mon.slice(0, 7) || addDays(mon, 6).slice(0, 7) !== mon.slice(0, 7) };
+    return { week: w, removed, ups, monthChange: mon.slice(0, 7) !== prev.mon.slice(0, 7) || addDays(mon, 6).slice(0, 7) !== mon.slice(0, 7) };
   }
 
   // ---------- 엑셀 가져오기 (지금 쓰는 '룸메이드 스케줄표' 파일 그대로)
