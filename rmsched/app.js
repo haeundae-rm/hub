@@ -1109,19 +1109,18 @@ function newWeekDlg() {
   const last = S.weeks[S.weeks.length - 1];
   const go = async () => {
     const base = last === S.w.mon ? S.w : await Store.getWeek(last);
-    let pre = C.newWeekFrom(base, S.cfg), nw = pre.week;
+    const pre = C.newWeekFrom(base, S.cfg), nw = pre.week;
     const pat = a => { const out = []; let i = 0; while (i < 7) { let j = i; while (j + 1 < 7 && a[j + 1] === a[i]) j++; out.push((i === j ? DAYS[i] : DAYS[i] + '~' + DAYS[j]) + ' ' + (isNum(a[i]) ? a[i] : '-')); i = j + 1; } return out.join(', '); };
     const upHtml = p => p.ups.length ? `<b>8유닛 미만 → 1유닛 올림 (${p.ups.length}명):</b><br>` + p.ups.map(x => `${esc(x.name)} <span class="lbl">${esc(pat(x.was))}</span> → <b>${esc(pat(x.now))}</b>${x.done ? ' <b style="color:#1F5FD0">8유닛 도달</b>' : ''}`).join('<br>') : '8유닛 미만인 분이 없어요';
     const m = dlg(`<h3>새 주차 만들기</h3><p><b>${esc(C.weekTitle(nw))}</b> · ${md(nw.mon)} ~ ${md(addDays(nw.mon, 6))} (${esc(C.weekTitle(base))} 다음 주)</p>
       <ul style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>명단 · 유닛은 지난 주차 그대로 가져와요 (6유닛 이하인 날만 <b>독립</b> · 7유닛 이상은 독립 해제)</li><li>기본휴무(고정 그룹 등)는 다시 채워요</li><li>신청순 · 신청휴무 · 사유 · 휴 · 캔슬을 지워요</li><li>${nw.mon.slice(8) === '01' ? '월요일이 1일이라 누적을 0부터 새로 세요' : `지난주 누적 = ${esc(C.weekTitle(base))} 합계`}</li>
       <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 출근 · 작업객실을 비워요 (다음 월 예약 · 체크아웃은 월요일로)</li>
-      <li><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="nwUp" checked> 8유닛 미만인 날은 <b>1유닛씩 올려요</b> (최대 8)</label><div id="nwUpL" style="font-size:13px;line-height:1.7;margin-top:4px">${upHtml(pre)}</div></li>
+      <li><div style="font-size:13px;line-height:1.7">${upHtml(pre)}</div></li>
       ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}</ul>
       <div class="f" style="grid-template-columns:110px minmax(0,1fr)"><label for="nwNo">주차 번호</label><input type="number" id="nwNo" value="${nw.no}"></div>
       ${pre.monthChange && nw.mon.slice(8) !== '01' ? '<p class="lbl" style="margin:0 0 8px">📅 달이 바뀌는 주예요 — 1일부터 이번주 · 합계 출근일수를 새로 세요 (지난주 누적 칸 아래 작은 글씨 = 지난달 최종)</p>' : ''}
       ${S.weeks.includes(nw.mon) ? '<p class="neg"><b>이 주차가 이미 있어요. 만들면 덮어써요.</b></p>' : ''}
       <div class="acts"><button data-a="x">취소</button><button class="pri" data-a="ok">만들기</button></div>`);
-    m.querySelector('#nwUp').onchange = e => { pre = C.newWeekFrom(base, S.cfg, { upUnits: e.target.checked }); nw = pre.week; m.querySelector('#nwUpL').innerHTML = e.target.checked ? upHtml(pre) : '이번엔 유닛을 그대로 가져와요'; };
     m.querySelector('.acts').onclick = async e => {
       const a = e.target.dataset && e.target.dataset.a; if (!a) return;
       if (a === 'x') return closeDlg();
