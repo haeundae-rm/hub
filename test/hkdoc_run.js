@@ -91,6 +91,14 @@ async function page(browser, opt = {}) {
   await p.waitForSelector('#attWrap table', { timeout: 15000 });
   ok((await p.textContent('.top h1')).includes('폐기 체크리스트') && (await p.textContent('.ttl h1')) === '폐기 체크리스트', '폐기 체크리스트 화면');
   await p.screenshot({ path: '/tmp/hk_linen.png' });
+  ok((await p.locator('#attWrap td[data-a="AD3"]').innerText()).includes('비고'), '비고 칸 머리');
+  await p.evaluate(() => document.querySelector('#attWrap td[data-a="AD5"]').click()); await p.waitForTimeout(300);
+  { const i = p.locator('#attWrap input, #attWrap textarea'); await i.fill('베개커버 2장 오염 (항목 없음)'); await i.press('Enter'); }
+  await p.waitForTimeout(1600);
+  { const d = await p.evaluate(() => window.__DB['subul/att_linen']); ok(d && JSON.parse(d.json).v['12월'].AD5 === '베개커버 2장 오염 (항목 없음)', '비고 저장: ' + (d && d.json.slice(0, 90))); }
+  ok((await p.locator('#attWrap td[data-a="AD5"]').innerText()).includes('베개커버'), '비고 보임');
+  await p.evaluate(() => document.querySelector('#attWrap td[data-a="AD5"]').scrollIntoView({ inline: 'center' }));
+  await p.screenshot({ path: '/tmp/hk_linen_remark.png' });
   ok(!errs.length, '오류 없음 ' + errs.join(' | '));
   await ctx.close();
   ({ p, errs, ctx } = await page(browser, { hash: '#s1', init: HK }));
