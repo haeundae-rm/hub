@@ -246,6 +246,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 }
 </style>
 <link rel="stylesheet" href="../ui/base.css?v=2">
+<style>
+/* 12/14 위쪽 줄이기: 점검 띠 → 탭 줄 오른쪽 · 근무표/정비보조/작업객실 + 칸을 누르면 도구 → 한 줄, 단추 조금 작게 */
+.tabrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
+.tabrow .tabs{margin:0}.tabs button{min-height:34px;padding:0 14px}
+.chkslot{flex:1 1 300px;min-width:0}.chkslot:empty{display:none}
+.chkslot .chk{margin:0;padding:7px 14px;font-size:14.5px;border-radius:999px}
+.wtools{gap:6px;margin-bottom:8px}.wtools .wsub{margin:0}
+.wtools .seg button,.wtools>button{min-height:32px;padding:3px 8px;font-size:13.5px}.wtools>.sp{display:none}.wtools>.lbl{font-size:12.5px}
+.wtools .vsep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+.wtools label.lbl{font-size:12.5px}.wtools label input{min-height:32px;padding:2px 6px;width:58px!important}
+body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.ph .wtools .vsep{display:none}
+</style>
 </head>
 <body>
 <header class="top ds-top">
@@ -257,9 +269,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
   <div class="card login" id="loginBox" hidden></div>
   <div id="appBox" hidden>
   <div class="stk" id="stk"><div class="bar" id="weekBar"></div>
-  <nav class="tabs" id="tabs">
+  <div class="tabrow"><nav class="tabs" id="tabs">
     <button data-tab="week" class="on">주간 스케줄</button><button data-tab="day">일일 스케줄</button><button data-tab="hk">HK 전파</button><button data-tab="ros">👥 명단</button><button data-tab="notice">공지용</button><button data-tab="hol">국공휴 출근</button><button data-tab="set">명단 · 기본값</button>
-  </nav></div>
+  </nav><div class="chkslot" id="chkSlot"></div></div></div>
   <section id="view"><div class="empty"><b>불러오는 중…</b></div></section>
   </div>
 </main>
@@ -270,7 +282,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <input type="file" id="jsonIn" accept=".json" hidden>
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
-<script src="core.js?v=2026.12.14-1"></script>
-<script type="module" src="app.js?v=2026.12.14-1"></script>
+<script src="core.js?v=2026.12.14-2"></script>
+<script type="module" src="app.js?v=2026.12.14-2"></script>
 </body>
 </html>
