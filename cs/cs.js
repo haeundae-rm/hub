@@ -9,7 +9,10 @@ const st = { err: '', busy: false };
 const MENU = [
   ['clean', '미화 스케줄', '이번 달 근무표 보기', '../misched/?p=mihwa&from=cs'],
   ['drop', '사우나 스케줄', '내 칸에 근무 적기 · 보기', '../misched/?p=sauna&from=cs'],
-  ['card', '사우나 캐셔 휴무', '월간 휴무 신청 · 확정 보기', '../misched/cashier.html?from=cs']
+  ['card', '사우나 캐셔 휴무', '월간 휴무 신청 · 확정 보기', '../misched/cashier.html?from=cs'],
+  // 12/14 부소장: 재고조사 앱에서 옮김 — 사우나 근무자가 적어서 부소장에게 전달 (inventory/?go=, 자료는 재고조사 inv_rounds · inv_buy 그대로)
+  ['sum', '사우나 결산', '재고 입력 · 출고 자동 계산', '../../inventory/?go=settle&from=cs'],
+  ['list', '사우나 구매신청서', '구매수량 · 긴급 · 입고 완료', '../../inventory/?go=buy&from=cs']
 ];
 function drawIn() {
   $('main').innerHTML = `<div class="card"><h2>🔒 공통 비밀번호</h2>${CR.codeBoxHtml(st.err, st.busy)}</div>`;
@@ -27,7 +30,7 @@ function installHtml() {
 document.addEventListener('cs-install', () => { if (document.querySelector('.go')) drawMenu(); });
 function drawMenu() {
   $('main').innerHTML = MENU.map(m => `<a class="go" href="${m[3]}"><span class="ic">${LI.svg(m[0], 30)}</span><span><b>${m[1]}</b><small>${m[2]}</small></span></a>`).join('')
-    + installHtml() + '<p class="ver">2026.12.05</p>';
+    + installHtml() + '<p class="ver">2026.12.14</p>';
 }
 async function go() {
   const v = ($('crewCode') || {}).value || '';
