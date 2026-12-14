@@ -1360,7 +1360,7 @@ async function start() {
 DB.onUser(u => {
   const role = roleOf(u);
   if (u && !u.anon && !role) login.err = '지금 로그인된 계정은 수불서를 쓸 수 없어요 (소장 · 부소장만).';
-  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘하우스키퍼’ → ‘매일 기록’ → ‘' + ({ water: '생수 입출고', tvfr: '냉장고 · TV 현황', linen: '오염린넨' }[DOC]) + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
+  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘하우스키퍼’ → ‘매일 기록’ → ‘' + ({ water: '생수 입출고', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트' }[DOC]) + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
   if (!role) { drawLogin(); return; }
   who = role.label; $('#who').textContent = role.label;
   $('#loginBox').hidden = true; $('#appBox').hidden = false; $('#logout').hidden = false;
@@ -1369,7 +1369,7 @@ DB.onUser(u => {
 // 12/14: 하우스키퍼 한 서류 화면 — 수불서 본문(subul/meta · s1~s5)은 읽지 않고 그 서류(subul/att_water · att_tvfr)만
 function startDoc() {
   if (started) return; started = true;
-  const nm = { water: '생수 입출고 현황', tvfr: '냉장고 · TV 현황', linen: '오염린넨' }[DOC];   // 폐기 린넨은 재고조사 쪽에서 '오염린넨'
+  const nm = { water: '생수 입출고 현황', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트' }[DOC];   // 폐기 린넨은 하우스키퍼 쪽에서 '폐기 체크리스트' (12/14 오염린넨에서 바꿈)
   document.body.classList.add('docmode'); document.title = nm;
   $('#logout').hidden = true; $('.top a.back').href = '../#hk'; $('.top a.back').setAttribute('aria-label', '하우스키퍼 화면으로');   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
   $('.top h1').innerHTML = esc(nm) + '<small>하우스키퍼 매일 기록 · 수불서와 같은 자료</small>';

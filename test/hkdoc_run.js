@@ -89,7 +89,7 @@ async function page(browser, opt = {}) {
   await ctx.close();
   ({ p, errs, ctx } = await page(browser, { url: '?doc=linen', init: HK }));
   await p.waitForSelector('#attWrap table', { timeout: 15000 });
-  ok((await p.textContent('.top h1')).includes('오염린넨') && (await p.textContent('.ttl h1')) === '오염린넨', '오염린넨 화면');
+  ok((await p.textContent('.top h1')).includes('폐기 체크리스트') && (await p.textContent('.ttl h1')) === '폐기 체크리스트', '폐기 체크리스트 화면');
   await p.screenshot({ path: '/tmp/hk_linen.png' });
   ok(!errs.length, '오류 없음 ' + errs.join(' | '));
   await ctx.close();
