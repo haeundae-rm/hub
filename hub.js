@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.14-6';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.14-6';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.14-6';
-import * as PIN from './pin.js?v=2026.12.14-6';
-import { setupClose } from './close.js?v=2026.12.14-6';
-import { setupSupAtt } from './supatt.js?v=2026.12.14-6';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.14-6';
-import { setupHand } from './handatt.js?v=2026.12.14-6';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.14-6';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.14-6';
-import { setupMeal } from './meal.js?v=2026.12.14-6';
-import * as BD from './bday.js?v=2026.12.14-6';
-import { noDirty } from './dirtynone.js?v=2026.12.14-6';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.14-7';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.14-7';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.14-7';
+import * as PIN from './pin.js?v=2026.12.14-7';
+import { setupClose } from './close.js?v=2026.12.14-7';
+import { setupSupAtt } from './supatt.js?v=2026.12.14-7';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.14-7';
+import { setupHand } from './handatt.js?v=2026.12.14-7';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.14-7';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.14-7';
+import { setupMeal } from './meal.js?v=2026.12.14-7';
+import * as BD from './bday.js?v=2026.12.14-7';
+import { noDirty } from './dirtynone.js?v=2026.12.14-7';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.14-6';
+const VER = '2026.12.14-7';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -224,8 +224,14 @@ function statusItems(v) {
   if (Array.isArray(v.auto) && v.auto.length) {
     const A = v.auto.map(x => x.data || {}), by = k => A.filter(x => x.st === k);
     const line = L2 => L2.map(x => x.maid + ' ' + x.unit + '유닛·' + x.n + '실' + (x.w ? '(' + x.w + ')' : '')).join(', ').slice(0, 200);
-    if (by('need').length) add('bad', '더티 지원 필요 ' + by('need').length + '명', line(by('need')) + ' — 근무 중인 정비보조 없음. 출근하면 자동 배정');
-    if (by('under').length) add('wait', '방이 줄었는데 더티 지원 중 ' + by('under').length + '명', line(by('under')) + ' — 정비 지원에서 확인');
+    // 12/14: 알림은 정비 지원 휴대폰이 써 두고 지우지 않음 → ① 오늘 정비가 다 끝나면 빨간 줄 대신 안내(회색) ② 관리자는 「알림 지우기」로 직접 닫음
+    const ids = k => v.auto.filter(x => (x.data || {}).st === k).map(x => x.id);
+    const pg = progress(v), fin = pg.total > 0 && pg.doneU >= pg.total;
+    if (by('need').length) {
+      if (fin) L.push({ lv: 'info', title: '더티 지원 필요 알림 ' + by('need').length + '명 (오늘 정비 끝)', sub: line(by('need')) + ' — 정비가 모두 끝나 확인만 하면 돼요', clr: ids('need') });
+      else L.push({ lv: 'bad', title: '더티 지원 필요 ' + by('need').length + '명', sub: line(by('need')) + ' — 근무 중인 정비보조 없음. 출근하면 자동 배정 (방이 다시 줄었으면 「알림 지우기」)', clr: ids('need') });
+    }
+    if (by('under').length) L.push({ lv: fin ? 'info' : 'wait', title: '방이 줄었는데 더티 지원 중 ' + by('under').length + '명', sub: line(by('under')) + ' — 정비 지원에서 확인', clr: ids('under') });
     if (by('auto').length) add('ok', '방 변경 자동 배정 ' + by('auto').length + '건', by('auto').map(x => x.maid + ' ' + x.msg).join(' / ').slice(0, 300));
   }
   rsItems(v, now, H).forEach(x => L.push(x));
@@ -702,7 +708,7 @@ function statusHtml() {
   h += '<div class="sum">' + (nb ? '<span class="pill bad">확인 필요 ' + nb + '</span>' : '') + (nw ? '<span class="pill wait">주의 ' + nw + '</span>' : '') +
     (!nb && !nw ? '<span class="pill ok">모두 정상</span>' : '') + '<span class="pill" style="background:var(--tile);color:var(--muted)">' + hm(view.at) + ' 기준</span></div>';
   h += '<ul class="st">' + L.sort((a, b) => ({ bad: 0, wait: 1, info: 2, ok: 3 }[a.lv] - { bad: 0, wait: 1, info: 2, ok: 3 }[b.lv])).map(x =>
-    '<li class="' + x.lv + '"><span style="font-size:17px;color:inherit">' + (x.lv === 'bad' ? '❗' : x.lv === 'wait' ? '⏳' : x.lv === 'info' ? 'ℹ️' : '✅') + '</span><div><b>' + esc(x.title) + '</b>' + (x.sub ? '<span>' + esc(x.sub) + '</span>' : '') + '</div></li>').join('') + '</ul></div>';
+    '<li class="' + x.lv + '"><span style="font-size:17px;color:inherit">' + (x.lv === 'bad' ? '❗' : x.lv === 'wait' ? '⏳' : x.lv === 'info' ? 'ℹ️' : '✅') + '</span><div><b>' + esc(x.title) + '</b>' + (x.sub ? '<span>' + esc(x.sub) + '</span>' : '') + (x.clr && x.clr.length && admin ? '<button class="ref" style="margin-top:6px" data-autoclr="' + esc(x.clr.join(',')) + '">알림 지우기</button>' : '') + '</div></li>').join('') + '</ul></div>';
   return h;
 }
 function progHtml() {
@@ -1262,6 +1268,16 @@ function openStaff() {
 
 // ---------- 누르기
 document.addEventListener('click', e => {
+  // 12/14: 방 변경 더티 알림(sup/{오늘}/auto) 지우기 — 관리자만 (규칙: delete isAdmin)
+  { const ac = e.target.closest && e.target.closest('[data-autoclr]');
+    if (ac) {
+      if (!admin || ac.disabled) return;
+      ac.disabled = true; ac.textContent = '지우는 중…';
+      const d = ymd();
+      Promise.all(String(ac.dataset.autoclr).split(',').filter(Boolean).map(id => S.del('sup/' + d + '/auto/' + id)))
+        .then(() => { UI.say('알림을 지웠어요'); reload(true); }, err => { console.warn(err); ac.disabled = false; ac.textContent = '알림 지우기'; UI.say('알림을 못 지웠어요: ' + (err && err.message || err)); });
+      return;
+    } }
   // 📋 정비보고서 (11/27 소장님): 노트북 · PC 는 주소창 · 탭 없는 따로 창으로 (이미 열려 있으면 그 창을 앞으로). 휴대폰 · 창이 막히면 그냥 이동
   { const jw = e.target.closest && e.target.closest('[data-jbrwin]');
     if (jw && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) {
