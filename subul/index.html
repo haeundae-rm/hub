@@ -298,8 +298,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = x => (x === null || x === undefined || x === '') ? '' : Math.round(x).toLocaleString('en-US');
 const S = window.Subul;
-// 12/14: ?doc=water|tvfr = 하우스키퍼가 재고조사 앱에서 여는 생수 · 냉장고TV 한 서류 화면 (같은 subul/att_* 자료 → 수불서에 그대로 보임, 규칙 v48)
-const DOC = (v => (v === 'water' || v === 'tvfr' ? v : null))(new URLSearchParams(location.search).get('doc'));
+// 12/14: ?doc=water|tvfr|linen = 하우스키퍼가 재고조사 앱에서 여는 생수 · 냉장고TV 한 서류 화면 (같은 subul/att_* 자료 → 수불서에 그대로 보임, 규칙 v48)
+const DOC = (v => (v === 'water' || v === 'tvfr' || v === 'linen' ? v : null))(new URLSearchParams(location.search).get('doc'));
 let book = null, db = null, cur = 's1', undoStack = [], dirty = new Set(), saving = false, saveTimer = null, buyLines = [], photos = [];
 const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['flag','확인필요']];
 const sheetOf = k => book.sheets.find(s => s.key === k);
@@ -1360,7 +1360,7 @@ async function start() {
 DB.onUser(u => {
   const role = roleOf(u);
   if (u && !u.anon && !role) login.err = '지금 로그인된 계정은 수불서를 쓸 수 없어요 (소장 · 부소장만).';
-  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘재고조사’ → ‘' + (DOC === 'water' ? '생수 입출고' : '냉장고 · TV 현황') + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
+  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘재고조사’ → ‘' + ({ water: '생수 입출고', tvfr: '냉장고 · TV 현황', linen: '오염린넨' }[DOC]) + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
   if (!role) { drawLogin(); return; }
   who = role.label; $('#who').textContent = role.label;
   $('#loginBox').hidden = true; $('#appBox').hidden = false; $('#logout').hidden = false;
@@ -1369,7 +1369,7 @@ DB.onUser(u => {
 // 12/14: 하우스키퍼 한 서류 화면 — 수불서 본문(subul/meta · s1~s5)은 읽지 않고 그 서류(subul/att_water · att_tvfr)만
 function startDoc() {
   if (started) return; started = true;
-  const nm = DOC === 'water' ? '생수 입출고 현황' : '냉장고 · TV 현황';
+  const nm = { water: '생수 입출고 현황', tvfr: '냉장고 · TV 현황', linen: '오염린넨' }[DOC];   // 폐기 린넨은 재고조사 쪽에서 '오염린넨'
   document.body.classList.add('docmode'); document.title = nm;
   $('#logout').hidden = true; $('.top a.back').href = '../../inventory/'; $('.top a.back').setAttribute('aria-label', '재고조사로');
   $('.top h1').innerHTML = esc(nm) + '<small>재고조사 · 객실/사우나 수불서와 같은 자료</small>';

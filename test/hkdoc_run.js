@@ -87,6 +87,12 @@ async function page(browser, opt = {}) {
   ok((await p.textContent('.top h1')).includes('냉장고'), '냉장고 · TV 화면');
   await p.screenshot({ path: '/tmp/hk_tvfr.png' });
   await ctx.close();
+  ({ p, errs, ctx } = await page(browser, { url: '?doc=linen', init: HK }));
+  await p.waitForSelector('#attWrap table', { timeout: 15000 });
+  ok((await p.textContent('.top h1')).includes('오염린넨') && (await p.textContent('.ttl h1')) === '오염린넨', '오염린넨 화면');
+  await p.screenshot({ path: '/tmp/hk_linen.png' });
+  ok(!errs.length, '오류 없음 ' + errs.join(' | '));
+  await ctx.close();
   ({ p, errs, ctx } = await page(browser, { hash: '#s1', init: HK }));
   await p.waitForTimeout(800);
   ok(await p.locator('#loginBox').isVisible() && await p.locator('#appBox').isHidden(), '하우스키퍼가 그냥 수불서 열면 로그인 화면');
