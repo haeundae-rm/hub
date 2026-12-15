@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.13-7';
+const VER = '2026.12.15-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -452,6 +452,32 @@ S.onUser(u => {
   if (role && !was) watch();
   if (!role) { unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; drawLogin(); }
 });
+// 🧰 메모 → 정비보조 작업 (12/15 소장님 「비품교체 객실을 정비보조 앱 작업으로」): 고른 방으로 정비 지원 앱 활동판 작업 acts/A{yymmdd}-n 을 만듦
+//   제외 객실 글 = 정비 지원 dirty/act.js 의 compact (활동판이 읽는 방식 그대로) · 규칙: acts 쓰기는 관리자(소장 · 부소장 · 하우스키퍼) — 새 칸 없음
+let AXP = null;
+const actLib = () => window.actExcl ? Promise.resolve(window.actExcl) : (AXP = AXP || new Promise((res, rej) => {
+  const sc = document.createElement('script'); sc.src = new URL('../../dirty/act.js?v=' + VER, import.meta.url).href;
+  sc.onload = () => window.actExcl ? res(window.actExcl) : rej(new Error('작업 계산 파일을 못 읽었어요'));
+  sc.onerror = () => { AXP = null; rej(new Error('작업 계산 파일을 못 읽었어요 — 인터넷 연결을 확인해 주세요')); }; document.head.appendChild(sc); }));
+async function actMake(ds, rooms, name, memo) {
+  if (!role) throw new Error('로그인이 필요해요');
+  const X = await actLib(), want = new Set((rooms || []).map(String).filter(r => X.rooms.includes(r)));
+  if (!want.size) throw new Error('작업할 방이 없어요');
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!name) throw new Error('작업 이름을 적어 주세요');
+  const exclText = X.compact(X.rooms.filter(r => !want.has(r)));
+  if (exclText.length > 3000 || X.bad(exclText).length) throw new Error('제외 객실 글을 만들지 못했어요');
+  const back = new Set(X.rooms.filter(r => !X.parse(exclText).includes(r)));
+  if (back.size !== want.size || [...want].some(r => !back.has(r))) throw new Error('방 목록 확인이 맞지 않아요 — 다시 해 주세요');
+  const acts = await S.getQuery('acts', []);
+  const same = acts.find(a => a.data && a.data.status === '진행' && a.data.name === name);
+  if (same) throw new Error('「' + name + '」 작업이 이미 진행 중이에요 (' + same.id + ') — 이름을 바꿔 주세요');
+  const base = 'A' + TODAY.slice(2).replace(/-/g, ''); let k = 1; while (acts.some(a => a.id === base + '-' + k)) k++;
+  const id = base + '-' + k;
+  await S.set('acts/' + id, { name, color: '민트', start: ds, due: ds, exclText, memo: String(memo || '').replace(/\s+/g, ' ').trim().slice(0, 100), items: [], doneName: '', status: '진행', made: new Date(), ended: null, at: S.SERVER_TIME, uid: me });
+  return { id, n: want.size };
+}
+async function actOpen() { const L = await S.getQuery('acts', []); return L.filter(a => a.data && a.data.status === '진행' && String(a.id).indexOf('CHECK-') !== 0).map(a => ({ id: a.id, name: a.data.name || '' })); }
+if (window.JBR) { window.JBR.actMake = actMake; window.JBR.actOpen = actOpen; }
 window.__jbr = { ver: VER, toP, SV, sv, schedRoster, hks: () => hks, role: () => role };
 // 📝 유니에스 일일업무보고 (12/4 소장님): 허브 📱 현장관리 → ./jbr/?view=unies — 같은 로그인 · 같은 자료로 보고서 한 장만 (unies.js)
 if (new URLSearchParams(location.search).get('view') === 'unies') import('./unies.js?v=' + VER).then(m => m.start({ ver: VER, by })).catch(e => { console.warn(e); UI.say('보고서 화면을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); });

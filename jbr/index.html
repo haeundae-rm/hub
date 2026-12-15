@@ -108,6 +108,12 @@ main{padding:10px max(2vw,12px) 40px}
 .kpb.pcb{border-color:#9FC3E8;background:#F0F6FD;color:#1E4E86}.kpb.pcb small{color:#5F7FA6}.kpb.pcb:hover,.kpb.pcb.on{border-color:#1E6FB8;box-shadow:0 0 0 2px #1E6FB833}
 .pplbox{border:1px solid #9FC3E8;background:#F7FBFF;border-radius:12px;padding:10px 12px;margin:0 0 10px}.pplbox small{color:#5F7FA6}.pplrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pplrow #pplname{flex:1 1 140px;min-width:0}.pplrow #pplu{width:110px}.pplrow button{white-space:nowrap}.pplsug{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.pplsug button{border:1px solid #CFE0F2;background:#fff;border-radius:7px;padding:3px 9px;font:inherit;font-size:13px;cursor:pointer}.pplsug.del button{border-color:#F2C4C9;color:#8A1C2B}.pplsug small{color:#888}
 .kpb{border:1px solid #CDB9E6;background:#F6F1FC;color:#4B2C7A;border-radius:10px;padding:5px 11px;font:700 12.5px 'Noto Sans KR',sans-serif;min-height:34px;cursor:pointer;white-space:nowrap}.kpb:hover,.kpb.on{border-color:#7E57C2;box-shadow:0 0 0 2px #7E57C233}.kpb small{font-weight:600;color:#7A6A92;margin-left:4px}
+.kpb.amb{border-color:#9FD8C8;background:#EFFAF6;color:#0F6B55}.kpb.amb small{color:#5E9585}.kpb.amb:hover,.kpb.amb.on{border-color:#1FB59A;box-shadow:0 0 0 2px #1FB59A33}
+.amp{border-color:#BFE6DA}.amp .amw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.amp .amw button{border:1px solid #BFE6DA;background:#F4FBF8;color:#1D4F43;border-radius:8px;padding:5px 10px;font:700 13px 'Noto Sans KR',sans-serif;cursor:pointer}.amp .amw button small{color:#6E9A8E;font-weight:600}.amp .amw button.on{background:#1FB59A;border-color:#1FB59A;color:#fff}.amp .amw button.on small{color:#E2FFF7}
+.amp .aml{font-size:12.5px;color:#3d4656;line-height:1.7;background:#F8FAFB;border-radius:8px;padding:6px 10px;margin-bottom:8px}.amp .aml b{color:#0F6B55}
+.amp .amf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.amp .amf label{font-weight:700;font-size:13px;color:#3d4656}.amp .amf input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:220px;font:600 13px 'Noto Sans KR',sans-serif;margin-left:4px}
+.amp .amf .pri{border:0;background:#1FB59A;color:#fff;border-radius:9px;padding:7px 14px;font:800 13px 'Noto Sans KR',sans-serif;cursor:pointer}.amp .amf .pri:disabled{opacity:.55;cursor:default}
+.amp .amerr{color:#B3261E;font-weight:700;font-size:12.5px;margin:6px 0 0}.amp .amok{color:#0F6B55;font-weight:800;font-size:13px;margin:6px 0 0}
 .kpp{background:#fff;border:1px solid #DCCDEF;border-radius:14px;padding:10px 14px 12px;margin:-4px 0 12px;box-shadow:0 6px 20px #1B2A4A14}
 .kpp .kh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.kpp .kh .x{margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer;color:#5b6474}
 .kpp .seg{display:inline-flex;border:1px solid #CDB9E6;border-radius:9px;overflow:hidden}.kpp .seg button{border:0;background:#fff;padding:5px 12px;font:700 13px 'Noto Sans KR',sans-serif;color:#5B4A75;cursor:pointer}.kpp .seg button.on{background:#5E35B1;color:#fff}
@@ -978,6 +984,41 @@ function pplRm(n, sure) {
   toast('👥 ' + n + ' 님 카드를 뺐어요' + (idx.length ? ' — 이름이 빈 ' + idx.length + '실을 다른 분께 주세요' : ''));
 }
 function kpBtn() { return '<button class="kpb' + (kpOpen ? ' on' : '') + '" data-kp="1" title="PLT 2901 · 키즈 1807~1811 — 메이드별 누적 배정 (엑셀 관리대장 대신)">📊 PLT · 키즈<small>' + (kpOpen ? '닫기 ▴' : '배정 현황 ▾') + '</small></button>'; }
+// 🧰 메모 → 정비보조 작업 (12/15 소장님): 그날 메모(비고)에 같은 글자가 있는 방 → 정비 지원 앱 활동판 작업 (jbr.js actMake)
+let amOpen = false, amWord = '', amName = '', amBusy = false, amMsg = '', amErr = '', amActs = null;
+const amOk = () => !!(window.JBR && window.JBR.actMake) && P && P.days[day] && !P.days[day].virtual;
+function amBtn() { return amOk() ? '<button class="kpb amb' + (amOpen ? ' on' : '') + '" data-amo="1" title="비품교체 등 메모가 적힌 방을 정비보조 앱 작업(활동판)으로">🧰 정비보조 작업<small>' + (amOpen ? '닫기 ▴' : '메모로 만들기 ▾') + '</small></button>' : ''; }
+const amPieces = x => [x && x.m1, x && x.m2].map(v => String(v || '').trim()).filter(Boolean);
+function amWords(d) { const C = {}; d.rooms.forEach(x => amPieces(x).forEach(w => { C[w] = (C[w] || 0) + 1; })); return Object.keys(C).map(w => [w, C[w]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
+const amRooms = (d, w) => w ? d.rooms.map((x, i) => amPieces(x).some(t => t.includes(w)) ? String(P.rooms[i]) : '').filter(Boolean).sort((a, b) => +a - +b) : [];
+const amDefName = w => (+day.slice(5, 7)) + '월' + (+day.slice(8)) + '일 ' + w;
+function amFloors(L) { const F = {}; L.forEach(r => { const f = Math.floor(+r / 100); (F[f] = F[f] || []).push(r.slice(-2)); }); return Object.keys(F).sort((a, b) => a - b).map(f => '<b>' + f + 'F</b> ' + F[f].join('·')).join(' &nbsp; '); }
+function amHtml() {
+  const d = R(), W = amWords(d), L = amRooms(d, amWord), nm = amName || (amWord ? amDefName(amWord) : '');
+  const dup = amActs && nm ? amActs.find(a => a.name === nm) : null;
+  let h = '<div class="kpp amp"><div class="kh"><b>🧰 정비보조 작업 만들기</b><small style="color:#6b7383">' + (+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 메모에서 고르면 그 방들로 정비 지원 앱 활동판에 작업이 생겨요</small><button class="x" data-amo="1" aria-label="닫기">✕</button></div>';
+  if (!W.length) return h + '<p class="hint" style="margin:4px 0">이 날은 메모(비고)가 적힌 방이 없어요</p></div>';
+  h += '<div class="amw">' + W.slice(0, 16).map(([w, n]) => '<button data-amw="' + esc(w) + '"' + (w === amWord ? ' class="on"' : '') + '>' + esc(w) + ' <small>' + n + '</small></button>').join('') + '</div>';
+  if (amWord) {
+    h += '<div class="aml">' + (L.length ? amFloors(L) : '방이 없어요') + '</div>' +
+      '<div class="amf"><label>작업 이름 <input id="amname" maxlength="40" value="' + esc(nm) + '"></label>' +
+      '<button class="pri" data-amgo="1"' + (amBusy || !L.length ? ' disabled' : '') + '>' + (amBusy ? '만드는 중…' : '🧰 ' + L.length + '실 작업 만들기') + '</button></div>' +
+      (dup ? '<p class="amerr">「' + esc(nm) + '」 작업이 이미 진행 중이에요 (' + esc(dup.id) + ') — 같은 작업이면 안 만들어도 돼요</p>' : '');
+  }
+  if (amErr) h += '<p class="amerr">❌ ' + esc(amErr) + '</p>';
+  if (amMsg) h += '<p class="amok">' + esc(amMsg) + '</p>';
+  return h + '</div>';
+}
+async function amGo() {
+  const d = R(), L = amRooms(d, amWord), i = $('#amname'), nm = ((i && i.value) || amName || amDefName(amWord)).trim();
+  if (!L.length || amBusy) return;
+  if (!(await UI.ask('「' + nm + '」 작업을 만들까요?\n\n· 메모에 「' + amWord + '」 가 있는 ' + L.length + '실\n· 정비 지원 앱 활동판에 바로 떠요 (목표일 ' + (+day.slice(5, 7)) + '/' + (+day.slice(8)) + ')\n· 고치기 · 끝내기는 정비 지원 앱 활동판에서'))) return;
+  amBusy = true; amErr = ''; amMsg = ''; draw();
+  try { const r = await window.JBR.actMake(day, L, nm, '정비보고서 메모 「' + amWord + '」 ' + L.length + '실'); amMsg = '✅ 「' + nm + '」 ' + r.n + '실 작업을 만들었어요 (' + r.id + ') — 정비 지원 앱 활동판에 떠요'; toast('🧰 정비보조 작업 ' + r.n + '실 만들었어요'); amActs = null; amLoad(); }
+  catch (e) { amErr = String(e && e.message || e); }
+  amBusy = false; draw();
+}
+function amLoad() { if (!(window.JBR && window.JBR.actOpen)) return; window.JBR.actOpen().then(L => { amActs = L; if (amOpen) draw(); }).catch(() => {}); }
 function kpHtml() {
   if (!window.KPLT) return '';
   const K = (window.JBR && window.JBR.kp) || null, base = K ? K.base() : null, from = K ? K.from : '2026-12';
@@ -1251,15 +1292,16 @@ function drawGrid() {
     const T = d.rooms.reduce((a, x, i) => (x && !x.done && (['1', '2', '3', '4'].includes(x.st) || /간단/.test(x.st)) ? { n: a.n + 1, u: a.u + unitOf(P.rooms[i], x) } : a), { n: 0, u: 0 }), gap = Math.round((U - T.u) * 10) / 10;
     h += '<div class="cards pre">' + (ns.length ? '<span class="card presum">📣 HK 전파 출근 예정 <b>' + ns.length + '명 · ' + U + '</b> ／ 정비할 방 <b>' + T.n + '실 · ' + T.u + '</b>' + (Math.abs(gap) >= 1 ? ' <b class="' + (gap > 0 ? 'gup' : 'gdn') + '">' + (gap > 0 ? '유닛 ' + gap + ' 남음' : '유닛 ' + (-gap) + ' 모자람') + '</b>' : ' <b class="gok">✓ 맞음</b>') + '</span>' +
       ns.map(n => '<span class="card pre"><span>' + esc(n) + '</span><span class="u num">' + hk[n] + '</span></span>').join('')
-      : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + pplBtn() + kpBtn() + arrBtn() + '</div>'; }
+      : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + pplBtn() + kpBtn() + amBtn() + arrBtn() + '</div>'; }
   const mProg = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { const o = mProg[n] || (mProg[n] = { a: 0, f: 0 }); o.a++; if (x.done) o.f++; }); });   // 12/6 메이드별 완료 막대
   if (d.cards.length) h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
     const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : k.in ? 'in' : '';
     const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n), mp = mProg[k.n];
     return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em></span>' + (st === 'off' || st === 'quit' ? '' : '<span class="cin" data-cin="' + i + '" role="switch" aria-checked="' + !!k.in + '" title="' + (k.in ? '정비 들어감' + (k.it ? ' ' + k.it : '') + ' — 누르면 끄기' : '누르면 「정비 들어감」 표시') + '"></span>') + (mp && mp.a ? '<span class="mb" title="완료 ' + mp.f + ' / 배정 ' + mp.a + '실"><i style="width:' + Math.round(mp.f / mp.a * 100) + '%"></i></span>' : '') + '</button>';
-  }).join('') + pplBtn() + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + kpBtn() + arrBtn() + '</div>';
+  }).join('') + pplBtn() + ((nUp || nDn) ? '<button class="dsum' + (onlyDiff ? ' on' : '') + '" data-odiff="1" title="누르면 인계와 다른 분만">인계 대비' + (nUp ? ' <b class="up">+' + nUp + '명</b>' : '') + (nDn ? ' <b class="dn">−' + nDn + '명</b>' : '') + (onlyDiff ? ' · 모두 보기' : '') + '</button>' : '') + kpBtn() + amBtn() + arrBtn() + '</div>';
   if (pplOpen && pplBtn()) h += pplHtml();
   if (kpOpen) h += kpHtml();
+  if (amOpen && amOk()) h += amHtml();
   if (focus) { const k = d.cards.find(x => x.n === focus); if (k) { const ho = handOf(k), u = c.per[k.n] || 0, fl = [...new Set(d.rooms.map((x, i) => x && x.nm && people(P.rooms[i], x).includes(k.n) ? Math.floor(+P.rooms[i] / 100) : 0).filter(Boolean))].sort((a, b) => b - a);
     h += '<div class="ctip"><b>' + esc(k.n) + '</b> · ' + (ho == null ? '인계 —' : '인계 ' + ho) + ' → 배정 <b>' + u + '</b>' + (ho != null && Math.abs(u - ho) > 1e-9 ? ' <b class="' + (u > ho ? 'up' : 'dn') + '">(' + (u > ho ? '+' : '−') + Math.round(Math.abs(u - ho) * 10) / 10 + ')</b>' : '') + (fl.length ? ' · ' + fl.join('·') + 'F' : '') + '</div>'; } }
   // 격자
@@ -1552,6 +1594,7 @@ document.addEventListener('keydown', e => { if (!document.getElementById('mpop')
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); mpSave('esc'); return; }
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); mpSave('ok'); } }, true);
 document.addEventListener('input', e => { if (e.target.id === 'mpin') mpCheck(); }, true);
+document.addEventListener('input', e => { if (e.target.id === 'amname') { amName = e.target.value; } }, true);   // 🧰 실시간 갱신에도 쓰던 이름 유지
 // 🛬 도착 예정 입력 상자: 친 값은 arrDraft 에 (다른 PC 고침으로 화면이 다시 그려져도 안 지워지게) · 한 줄 붙여 넣기 = 칸 채우기 · Enter = 저장
 document.addEventListener('input', e => { const t = e.target; if (!arrDraft) return;
   const sum = () => document.querySelectorAll('[data-arrsum]').forEach(o => { o.textContent = arrSum(arrDraft, o.dataset.arrsum); });
@@ -2052,6 +2095,9 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.odiff) { onlyDiff = !onlyDiff; draw(); return; }
   if (t.dataset.kp) { kpOpen = !kpOpen; draw(); return; }
+  if (t.dataset.amo) { amOpen = !amOpen; amMsg = ''; amErr = ''; if (amOpen) { if (!amWord) { const W = amWords(R()); const v = W.find(x => /비품\s?교체/.test(x[0])); amWord = v ? v[0] : ''; } amLoad(); } draw(); return; }   // 🧰 (12/15) 비품교체가 있으면 먼저 골라 둠
+  if (t.dataset.amw != null) { amWord = t.dataset.amw; amName = ''; amMsg = ''; amErr = ''; draw(); return; }
+  if (t.dataset.amgo) { amGo(); return; }
   if (t.dataset.pplo) { pplOpen = !pplOpen; draw(); if (pplOpen) { const i = $('#pplname'); if (i) i.focus(); } return; }
   if (t.dataset.pplpick) { pplName = t.dataset.pplpick; const hk = (window.JBR && window.JBR.hkDay) ? window.JBR.hkDay(day) : {}; pplU = hk[pplName] > 0 ? String(hk[pplName]) : (($('#pplu') || {}).value || ''); draw(); return; }
   if (t.dataset.ppladd) { pplAdd(); return; }
@@ -2608,7 +2654,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.13-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.15-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2725,8 +2771,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.13-7"></script>
+<script src="kplt.js?v=2026.12.15-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.13-7"></script>
+<script type="module" src="jbr.js?v=2026.12.15-2"></script>
 </body>
 </html>
