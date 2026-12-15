@@ -41,7 +41,8 @@
   // 12/5 정비보고서 실제 출근 (w.act = { 'YYYY-MM-DD': { 이름: 1 출근 | 0 휴무 } } — 정비보고서가 있는 지난 날 · 오늘만)
   //   스케줄(예정)과 다르면 실제를 따라 출근일수를 셈 · 칸에는 '추가 출근' / '추가 휴무'로 표시 (정비보고서는 안 건드림)
   const planned = (r, d) => !OFF.includes(r.st[d] || '') && isNum(r.u[d]);
-  function actOf(w, r, d) { const a = w.act && w.act[addDays(w.mon, d)]; return a && r.name && a[r.name] != null ? a[r.name] : null; }
+  // 12/15: '교육' 칸은 정비보고서와 비교하지 않음 — 신입 교육생은 객실 배정이 없어 정비보고서에 안 잡히므로 '추가 휴무'가 잘못 뜸. 출근일수는 스케줄대로
+  function actOf(w, r, d) { if ((r.st[d] || '') === '교육') return null; const a = w.act && w.act[addDays(w.mon, d)]; return a && r.name && a[r.name] != null ? a[r.name] : null; }
   function worked(w, r, d) { const a = actOf(w, r, d); return a == null ? planned(r, d) : a === 1; }
   function actDiff(w, r, d) { const a = actOf(w, r, d); if (a == null) return null; const p = planned(r, d); return a === 1 && !p ? 'plus' : a === 0 && p ? 'minus' : null; }
   // 정비보고서 하루(jbr/{날}) → { 이름: 1 | 0 } (이 주 명단만). 그날 일한 사람이 아무도 안 잡히면(초안만 있는 날) null
