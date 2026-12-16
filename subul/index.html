@@ -277,6 +277,17 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .histbar .btn{min-height:36px}
 #v-att.histview #attUp,#v-att.histview #attUndo,#v-att.histview #attPaint,#v-att.histview #attMg,#v-att.histview #attRoll{opacity:.35;pointer-events:none}
 #v-att.histview #attWrap td{cursor:default!important}
+table.sumt{border-collapse:collapse;font-size:14px;background:#fff}
+table.sumt th,table.sumt td{border:1px solid #c8d3e6;padding:6px 10px;text-align:center;white-space:nowrap}
+table.sumt thead th{background:#1F3864;color:#fff;font-size:13px}
+table.sumt small{display:block;font-size:11px;font-weight:600;color:#8A93A6}
+table.sumt thead small{color:#c9d6f0}
+table.sumt tbody tr{cursor:pointer}table.sumt tbody tr:hover{background:#EEF5FF}
+table.sumt tbody th{background:#F2F6FC;text-align:left}
+table.sumt tr.now th{color:#1F5FD0}table.sumt tr.on{outline:3px solid #2E9E5B;outline-offset:-2px}
+table.sumt i{display:block;font-style:normal;font-size:11px;font-weight:700}table.sumt i.up{color:#1F5FD0}table.sumt i.dn{color:#C00000}
+table.sumt small.bad{color:#C00000}table.sumt small.ok{color:#2E7D32}
+.sumnote{text-align:center;margin-top:10px}
 </style>
   <details class="help muted"><summary>ⓘ 입력 안내</summary>파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</details>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
@@ -791,7 +802,7 @@ function attDefaultSheet(t) {
 async function attLoad(id, fresh) {
   if (att.bk[id] && (!fresh || att.pend || att.fail[id])) return att.bk[id];
   if (!att.bk[id]) $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-2`)).json());
+  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-3`)).json());
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
@@ -829,13 +840,16 @@ async function attOpen(id) {
 function attRender() {
   const bk = attBk(); const t = bk.tpl; const cur = att.sheet[att.id];
   attHistBar();
-  $('#attTabs').hidden = t.sheets.length < 2;
+  $('#attTabs').hidden = t.sheets.length < 2 && !(t.roll && t.roll.sum);
   // 탭은 바뀔 때만 다시 그림 — 입력 중에 탭을 누르면 저장하며 다시 그리느라 누른 단추가 사라지던 것 (12/16)
-  const tabsH = t.sheets.length > 1 ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}</button>`).join('') : '';
+  const sum = t.roll && t.roll.sum;   // 12/16 📈 월별 누적 탭 (린넨 재고조사)
+  const tabsH = t.sheets.length > 1 || sum ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}</button>`).join('')
+    + (sum ? `<button role="tab" data-s="__sum" aria-selected="${cur === '__sum'}">📈 ${esc(sum.label)}</button>` : '') : '';
   if (att.tabsH !== tabsH || !$('#attTabs').firstChild !== !tabsH) { $('#attTabs').innerHTML = tabsH; att.tabsH = tabsH; }
   const fl = (t.flags || []).filter(f => f.sheet === cur);
   $('#attFlags').hidden = !fl.length; $('#attFlags').innerHTML = fl.map(f => '⚠ ' + esc(f.msg)).join('<br>');
   const wrap = $('#attWrap'), sl = wrap.scrollLeft;
+  if (cur === '__sum') { if (!sum) { att.sheet[att.id] = t.sheets[0].name; attRender(); return; } wrap.innerHTML = attSumHtml(); const tb = wrap.querySelector('table'); tb.style.margin = '0 auto'; tb.style.zoom = att.zoom; return; }
   wrap.innerHTML = AT.renderSheet(bk, cur, { zoom: 1 });
   // 표를 가운데 두고 화면 폭에 맞춰 키움 (넓은 화면은 최대 1.8배, 좁은 화면은 원래 크기로 가로 밀기) × －/＋
   const tb = wrap.querySelector('table'); tb.style.margin = '0 auto';
@@ -1054,26 +1068,63 @@ function attPick(bk, s, a, cell) {
   });
 }
 /* ---------- 📅 이전 월 보기 (12/16 파트장 요청): 월 마감 이월 때 지난달 자료를 그 서류 저장(json 의 h)에 남김 → 읽기만, 엑셀로 받기 가능 ---------- */
-const HIST_MAX = 12;
+const HIST_MAX = 24;
+const monKey = m => { const x = /(\d+)년 (\d+)월/.exec(m || ''); return x ? +x[1] * 12 + +x[2] : 0; };
+// 지난달 목록 = 틀에 넣어 둔 예전 자료(roll.seed, 앱 전 엑셀) + 이월 때 남긴 것 → 달 순서 (같은 달은 남긴 것이 우선)
+function attHistList(bk) {
+  const own = bk.hist || [], have = new Set(own.map(x => x.mon));
+  return ((bk.tpl.roll && bk.tpl.roll.seed) || []).filter(x => !have.has(x.mon)).map(x => Object.assign({ seed: 1 }, x)).concat(own).sort((a, b) => monKey(a.mon) - monKey(b.mon));
+}
 function attKeepMonth(bk, mon) {
   const h = (bk.hist = (bk.hist || []).filter(x => x.mon !== mon));
-  h.push({ mon, at: new Date().toISOString(), v: AT.diff(bk), m: JSON.parse(JSON.stringify(bk.marks || {})), c: JSON.parse(JSON.stringify(bk.fills || {})), g: JSON.parse(JSON.stringify(bk.mg || {})) });
+  // 값은 틀과 다른 것 + 적는 칸 전부 (나중에 틀이 바뀌어도 그 달 숫자가 그대로 보이게)
+  const v = AT.diff(bk); bk.reset();
+  for (const sh of bk.tpl.sheets) for (const [a, c] of Object.entries(sh.cells)) if (c.e) { const x = bk.raw(sh.name, a); if (x !== null && x !== '') (v[sh.name] = v[sh.name] || {})[a] = x; }
+  h.push({ mon, at: new Date().toISOString(), v, m: JSON.parse(JSON.stringify(bk.marks || {})), c: JSON.parse(JSON.stringify(bk.fills || {})), g: JSON.parse(JSON.stringify(bk.mg || {})) });
+  h.sort((a, b) => monKey(a.mon) - monKey(b.mon));
   while (h.length > HIST_MAX) h.shift();
   while (h.length > 1 && attSnap(bk).length > 900000) h.shift();   // 저장 한 장 1MB 아래로 (오래된 달부터 뺌)
 }
 function attHistView(i) {
-  const bk = att.bk[att.id]; const x = (bk.hist || [])[i]; if (!x) return;
+  const bk = att.bk[att.id]; const x = attHistList(bk)[i]; if (!x) return;
   const vb = AT.Book(bk.tpl, x.v || {}, x.m || {}, x.c || {}); vb.mg = x.g || {};
   att.view = { id: att.id, i, mon: x.mon, bk: vb }; mgm.on = false; mgClear(); paintOff('att'); attRender();
 }
 function attHistOff() { att.view = null; attRender(); }
+// 📈 월별 누적 표: 달마다 한 줄 (지난달 + 이번 달 작성 중). 줄을 누르면 그 달 재고조사표가 열림
+function attSumHtml() {
+  const bk = att.bk[att.id], S = bk.tpl.roll.sum, list = attHistList(bk);
+  const rows = list.map((x, i) => { const b = AT.Book(bk.tpl, x.v || {}, {}, {}); return { i, mon: x.mon, b, now: false }; });
+  rows.push({ i: 'now', mon: AT.monthOf(bk) || '이번 달', b: bk, now: true });
+  const num = (b, a) => { const v = b.get(S.sheet, a); return typeof v === 'number' ? v : null; };
+  const f0 = v => v === null ? '' : AT.fmtNum(v, '#,##0'), f2 = v => v === null ? '' : AT.fmtNum(v, '0.00');
+  let h = '<table class="att sumt"><thead><tr><th>달</th><th>조사일</th>' + S.cols.map(c => `<th>${esc(c[0])}<small>총 합계 · 회전</small></th>`).join('') + '</tr></thead><tbody>';
+  rows.forEach((r, k) => {
+    const prev = k ? rows[k - 1].b : null; const on = att.view && att.view.id === att.id ? att.view.i === r.i : r.now;
+    const dt = r.b.get(S.sheet, S.date) ?? '';
+    h += `<tr data-hm="${r.i}" class="${r.now ? 'now' : ''}${on ? ' on' : ''}" title="눌러서 이 달 재고조사표 보기"><th>${esc(r.mon)}${r.now ? '<small>작성 중</small>' : ''}</th><td>${esc(dt)}</td>`;
+    if (r.now && dt === '') { h += `<td colspan="${S.cols.length}" class="muted">아직 조사 전 — 조사일과 린넨실 · 캐쳐스 숫자를 넣으면 여기에 나와요</td></tr>`; return; }
+    for (const [, tot, rot, tgt] of S.cols) {
+      const v = num(r.b, tot), q = num(r.b, rot), p = prev ? num(prev, tot) : null, d = v !== null && p !== null ? v - p : null;
+      const bad = tgt && q !== null && q < tgt;
+      h += `<td><b>${f0(v)}</b>${d ? `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${f0(Math.abs(d))}</i>` : ''}<small class="${bad ? 'bad' : 'ok'}">${f2(q)}</small></td>`;
+    }
+    h += '</tr>';
+  });
+  return h + `</tbody></table><p class="muted sumnote">줄을 누르면 그 달 재고조사표가 열려요 (지난달은 보기만). ▲▼ = 지난달보다 늘고 준 수량 · 회전량 빨강 = 목표 미달. 월 마감 이월을 누를 때마다 한 줄씩 쌓여요.${list.some(x => x.seed) ? ' 앱 전 자료(엑셀)는 원본 파일 숫자 그대로 넣어 두었어요.' : ''}</p>`;
+}
+$('#attWrap').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-hm]'); if (!tr) return;
+  const S = att.bk[att.id].tpl.roll.sum; att.sheet[att.id] = S.sheet;
+  if (tr.dataset.hm === 'now') attHistOff(); else attHistView(+tr.dataset.hm);
+});
 function attHistBar() {
   const on = !!(att.view && att.view.id === att.id); const bar = $('#attHist');
   $('#v-att').classList.toggle('histview', on); bar.hidden = !on;
   $('#attPrev').textContent = on ? '↩ 이번 달로' : '📅 이전 월';
   $('#attUndo').disabled = on || !(att.undo[att.id] || []).length;
   if (!on) return;
-  const h = att.bk[att.id].hist || [], i = att.view.i;
+  const h = attHistList(att.bk[att.id]), i = att.view.i;
   bar.innerHTML = `<span>📅 ${esc(att.view.mon)} 자료 (마감 전 마지막 상태 · 보기만)</span>` +
     (i > 0 ? `<button class="btn" data-h="${i - 1}">◀ ${esc(h[i - 1].mon)}</button>` : '') +
     (i < h.length - 1 ? `<button class="btn" data-h="${i + 1}">${esc(h[i + 1].mon)} ▶</button>` : '') +
@@ -1082,11 +1133,10 @@ function attHistBar() {
 $('#attHist').addEventListener('click', e => { const b = e.target.closest('button[data-h]'); if (!b) return; if (b.dataset.h === 'now') attHistOff(); else attHistView(+b.dataset.h); });
 $('#attPrev').onclick = () => {
   if (att.view) { attHistOff(); return; }
-  const h = (att.bk[att.id] && att.bk[att.id].hist) || [];
-  if (!h.length) { dialog('이전 월', '<p>아직 남겨 둔 지난달 자료가 없어요.</p><p class="muted">오늘부터는 ‘월 마감 이월’을 누를 때 그 달 자료가 저절로 남아서, 여기서 다시 볼 수 있어요 (최근 12달).</p>', [['확인', 'pri']]); return; }
-  if (h.length === 1) { attHistView(0); return; }
-  dialog('이전 월 고르기', '<div class="attopt">' + h.map((x, i) => `<button class="btn" data-hi="${i}">${esc(x.mon)}</button>`).reverse().join('') + '</div>', [['취소', '']]);
-  $('#dlgB').querySelectorAll('button[data-hi]').forEach(b => b.onclick = () => { $('#dlg').close(); attHistView(+b.dataset.hi); });
+  const h = att.bk[att.id] ? attHistList(att.bk[att.id]) : [];
+  if (!h.length) { dialog('이전 월', '<p>아직 남겨 둔 지난달 자료가 없어요.</p><p class="muted">오늘부터는 ‘월 마감 이월’을 누를 때 그 달 자료가 저절로 남아서, 여기서 다시 볼 수 있어요 (최근 24달).</p>', [['확인', 'pri']]); return; }
+  if (att.sheet[att.id] === '__sum') att.sheet[att.id] = att.bk[att.id].tpl.roll.sum.sheet;
+  attHistView(h.length - 1);   // 바로 지난달 → 더 앞 달은 노란 띠의 ◀ 로
 };
 $('#attRoll').onclick = () => {
   const bk = att.bk[att.id]; const m = AT.monthOf(bk) || '이번 달';

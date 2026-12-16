@@ -280,6 +280,17 @@ async function page(browser, opt = {}) {
     }
     await p.click('#attHist button[data-h="now"]'); await p.waitForTimeout(300);
     ok(await p.isHidden('#attHist') && await lq('B4') === '0' && (await lq('A1')).includes('12월'), '이번 달로 돌아가기 → 12월 (린넨실 0)');
+    // 📈 월별 누적: 9월(앱 전 엑셀) · 11월(이월 때 남김) · 12월(작성 중) — 줄을 누르면 그 달 재고조사표
+    await p.click('#attTabs button[data-s="__sum"]'); await p.waitForSelector('#attWrap table.sumt');
+    const rows = await p.$$eval('#attWrap table.sumt tbody tr', t => t.map(r => r.innerText.replace(/\s+/g, ' ').trim()));
+    ok(rows.length === 3 && rows[0].startsWith('2026년 9월 2026.9.18 2,178') && rows[1].startsWith('2026년 11월 2026.11.28 2,102') && rows[2].startsWith('2026년 12월') && rows[2].includes('조사 전'), '월별 누적: 9월 · 11월 · 12월(작성 중) ' + rows.map(r => r.slice(0, 26)).join(' | '));
+    ok(rows[1].includes('▼76'), '11월 시트 총 합계 2,178 → 2,102 ▼76');
+    await p.click('#attWrap tr[data-hm="0"]'); await p.waitForTimeout(300);
+    ok((await p.textContent('#attHist')).includes('2026년 9월') && await lq('B4') === '1,391' && await lq('L9') === '1,600' && await lq('N1') === '2026.9.18', '9월 줄 누르면 9월 재고조사표 (린넨실 1,391 · 페이스타올 창고 1,600)');
+    await p.click('#attTabs button[data-s="__sum"]'); await p.click('#attWrap tr[data-hm="now"]'); await p.waitForTimeout(300);
+    ok(await p.isHidden('#attHist') && (await lq('A1')).includes('12월'), '작성 중 줄 → 이번 달 데이터 입력');
+    await p.click('#attTabs button[data-s="__sum"]'); await p.waitForTimeout(200); await p.locator('#attWrap').screenshot({ path: '/tmp/lnv_sum.png' });
+    await p.click('#attTabs button[data-s="데이터입력"]'); await p.waitForTimeout(200);
   }
   await p.click('#attUndo'); await p.waitForTimeout(300);
   ok(await lq('B4') === '1,000', '되돌리기로 이월 취소');
