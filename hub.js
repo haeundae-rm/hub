@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.16-9';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.16-9';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.16-9';
-import * as PIN from './pin.js?v=2026.12.16-9';
-import { setupClose } from './close.js?v=2026.12.16-9';
-import { setupSupAtt } from './supatt.js?v=2026.12.16-9';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.16-9';
-import { setupHand } from './handatt.js?v=2026.12.16-9';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.16-9';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.16-9';
-import { setupMeal } from './meal.js?v=2026.12.16-9';
-import * as BD from './bday.js?v=2026.12.16-9';
-import { noDirty } from './dirtynone.js?v=2026.12.16-9';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.17-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.17-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.17-1';
+import * as PIN from './pin.js?v=2026.12.17-1';
+import { setupClose } from './close.js?v=2026.12.17-1';
+import { setupSupAtt } from './supatt.js?v=2026.12.17-1';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.17-1';
+import { setupHand } from './handatt.js?v=2026.12.17-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.17-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.17-1';
+import { setupMeal } from './meal.js?v=2026.12.17-1';
+import * as BD from './bday.js?v=2026.12.17-1';
+import { noDirty } from './dirtynone.js?v=2026.12.17-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.16-9';
+const VER = '2026.12.17-1';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -198,8 +198,9 @@ async function loadEx(force) {
     actList = await Promise.all(acts.filter(a => String(a.id).indexOf('CHECK-') !== 0).map(async a => {
       const x = a.data || {}, c = 'acts/' + a.id + '/marks';
       const [proc, td] = await Promise.all([safe(S.count(c, [['s', 'in', ['완료', '이상']]])), safe(S.count(c, [['s', 'in', ['완료', '이상']], ['at', '>=', t0]]))]);
-      const target = ex ? ex.rooms.length - ex.parse(x.exclText || '').length : 0;
-      return { id: a.id, name: x.name || a.id, color: x.color || '', due: x.due || '', doneName: x.doneName || '', proc: typeof proc === 'number' ? proc : null, today: typeof td === 'number' ? td : null, target };
+      const kd = x.kind === '복도' ? '복도' : '객실';   // 12/17 복도 구역 활동 (층마다 3곳, dirty/act.js)
+      const target = !ex ? 0 : ex.unitsOf ? ex.unitsOf(kd).length - ex.parse(x.exclText || '', kd).length : kd === '복도' ? 80 : ex.rooms.length - ex.parse(x.exclText || '').length;
+      return { id: a.id, kind: kd, name: x.name || a.id, color: x.color || '', due: x.due || '', doneName: x.doneName || '', proc: typeof proc === 'number' ? proc : null, today: typeof td === 'number' ? td : null, target };
     }));
   }
   ex = { rows, rm, sa, req, acts: actList, at: Date.now(), busy: false, d }; draw();
@@ -305,7 +306,7 @@ function progress(v) {
 let exP = null;
 function actExcl() {
   if (window.actExcl) return Promise.resolve(window.actExcl);
-  if (!exP) exP = new Promise(res => { const sc = document.createElement('script'); sc.src = new URL('../dirty/act.js', import.meta.url).href; sc.onload = () => res(window.actExcl || null); sc.onerror = () => { exP = null; res(null); }; document.head.appendChild(sc); });
+  if (!exP) exP = new Promise(res => { const sc = document.createElement('script'); sc.src = new URL('../dirty/act.js?v=' + VER, import.meta.url).href; sc.onload = () => res(window.actExcl || null); sc.onerror = () => { exP = null; res(null); }; document.head.appendChild(sc); });
   return exP;
 }
 let dcP = null;
@@ -381,7 +382,7 @@ function actsHtml(v) {
     return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + col + ';margin-right:6px"></span>' + esc(a.name) + '</b>' +
       '<span style="font-weight:900;font-variant-numeric:tabular-nums">' + (a.proc === null ? '-' : pct + '%') + '</span></div>' +
       '<div class="bar" style="height:10px;margin:6px 0"><i style="width:' + pct + '%;background:' + col + '"></i></div>' +
-      '<span class="note" style="margin:0">' + (a.proc === null ? '개수를 못 셌어요' : a.proc + ' / ' + a.target + '실' + (a.today ? ' · 오늘 +' + a.today : '')) + (a.due ? ' · 목표 ' + esc(md(a.due)) : '') + '</span></div>';
+      '<span class="note" style="margin:0">' + (a.proc === null ? '개수를 못 셌어요' : a.proc + ' / ' + a.target + (a.kind === '복도' ? '곳' : '실') + (a.today ? ' · 오늘 +' + a.today : '')) + (a.due ? ' · 목표 ' + esc(md(a.due)) : '') + '</span></div>';
   }).join('');
   return h + btn + '</div>';
 }
