@@ -116,6 +116,19 @@ async function page(browser, opt = {}) {
   ok(tr.includes('33,584,852'), '전월이월 = 지난달 당월재고');
   const memo = await p.evaluate(() => JSON.parse(window.__DB['subul/s1'].json).memos);
   ok(Object.values(memo).some(m => m.O && m.O.v === 33584852), '변경 전 금액 메모 자동 기록');
+  { // 12/16 📅 수불서 월별: 이월 때 11월 마감본 보관 → 월별 줄에서 다시 보기 (보기만)
+    const hm = await p.evaluate(() => [!!window.__DB['subul/h2026-11'], window.__DB['subul/hlist'] && window.__DB['subul/hlist'].json]);
+    ok(hm[0] && hm[1] === '["2026-11"]', '11월 마감본 보관 (subul/h2026-11 · hlist)');
+    ok((await p.textContent('#histChips')).includes('11월 마감본') && (await p.textContent('#histChips')).includes('12월 (지금)'), '월별 줄: 11월 마감본 · 12월 (지금)');
+    await p.click('#histChips button[data-hm="2026-11"]'); await p.waitForTimeout(400);
+    const tr2 = await p.locator('#sheetwrap tr', { hasText: '소모품TOTAL' }).innerText();
+    ok((await p.textContent('#month')).includes('11월 마감본') && !tr2.includes('33,584,852\t33,584,852'), '11월 마감본 보기: ' + await p.textContent('#month'));
+    const w0 = await p.evaluate(() => window.__writes || 0);
+    await p.evaluate(() => document.getElementById('roll').click()); await p.waitForTimeout(300);
+    ok(!(await p.locator('#dlg').evaluate(d => d.open)) && (await p.evaluate(() => window.__writes || 0)) === w0, '지난달 보기 중엔 이월 · 저장 안 됨');
+    await p.click('#histChips button[data-hm="now"]'); await p.waitForTimeout(300);
+    ok((await p.textContent('#month')).includes('12월 작성 중'), '(지금) → 12월 작성 중');
+  }
 
   console.log('7) 휴대폰 — 카드 보기');
   const st = await p.evaluate(() => JSON.stringify(window.__DB)); await p.context().close();
@@ -235,6 +248,20 @@ async function page(browser, opt = {}) {
     const ws = wb.getWorksheet('종합'), c = ws.getCell('E22');
     ok(wb.worksheets.map(w => w.name).join(',') === '종합,전수조사' && c.formula && /COUNTIF/.test(c.formula) && c.result === 3, '엑셀 받기: 종합 · 전수조사 두 시트, 수식 그대로 (결과 3)');
   }
+  console.log('7-7) 📅 구매신청서 · 냉장고TV 월별 — 월 마감 이월 → 월별 줄에서 지난달 보기');
+  await p.click('#menu button[data-m="buy"]'); await p.waitForSelector('#attWrap td[data-a="A2"]');
+  ok(await p.isVisible('#attRoll') && (await p.textContent('#attMonths')).includes('9월 (지금)'), '구매신청서: 월 마감 이월 · 월별 줄 (9월 지금)');
+  await p.click('#attRoll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(400);
+  ok((await p.locator('#attWrap td[data-a="A2"]').innerText()).includes('2026년 10월') && (await p.textContent('#attMonths')).includes('10월 (지금)'), '이월 → 신청일자 10월 · 월별 줄에 9월');
+  await p.click('#attMonths button[data-mi="0"]'); await p.waitForTimeout(300);
+  ok((await p.locator('#attWrap td[data-a="A2"]').innerText()).includes('9월') && await p.isVisible('#attHist'), '9월 누르면 9월 구매신청서 (보기만)');
+  await p.click('#attMonths button[data-mi="now"]'); await p.waitForTimeout(200);
+  await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attWrap table');
+  ok((await p.textContent('#attMonths')).includes('(지금)') && await p.isVisible('#attRoll'), '냉장고 · TV: 월별 줄 · 월 마감 이월');
+  await p.click('#attRoll'); await p.waitForSelector('#dlg[open]');
+  ok((await p.textContent('#dlgB')).includes('냉장고 · TV 현황을 이 달 자료로') && !(await p.textContent('#dlgB')).includes('제목의 달'), '냉장고 · TV 이월 안내 (제목 달 없음)');
+  await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(300);
+  ok(await p.locator('#attMonths button[data-mi="0"]').count() === 1, '냉장고 · TV 월별 줄에 한 달 쌓임');
   console.log('7-6) 🛏 린넨 재고조사 — 11/28 조사값 · 회전량 · 충족/부족 · 이월하면 린넨실 · 캐쳐스 0');
   await p.click('#menu button[data-m="lnv"]'); await p.waitForSelector('#attWrap td[data-a="B7"]');
   const lq = async a => (await p.locator(`#attWrap td[data-a="${a}"]`).innerText()).trim();
