@@ -252,6 +252,7 @@ table.att td{padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:clip
 table.att td.e{cursor:pointer;box-shadow:inset 0 0 0 1px #8fb4dd}
 table.att td.e:hover,table.att td[data-a]:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
 table.att td[data-a]{cursor:pointer}
+table.att td.sel{box-shadow:inset 0 0 0 2.5px #1a7f37!important}
 table.att td.ov{background-image:linear-gradient(225deg,#ff8a00 0 7px,transparent 7px)!important}
 table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2px solid #0b4f8a;padding:0 2px;background:#fff}
 @media (pointer:coarse){table.att td input{font-size:16px}}
@@ -757,7 +758,9 @@ async function attOpen(id) {
 function attRender() {
   const bk = att.bk[att.id]; const t = bk.tpl; const cur = att.sheet[att.id];
   $('#attTabs').hidden = t.sheets.length < 2;
-  $('#attTabs').innerHTML = t.sheets.length > 1 ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}</button>`).join('') : '';
+  // 탭은 바뀔 때만 다시 그림 — 입력 중에 탭을 누르면 저장하며 다시 그리느라 누른 단추가 사라지던 것 (12/16)
+  const tabsH = t.sheets.length > 1 ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}</button>`).join('') : '';
+  if (att.tabsH !== tabsH || !$('#attTabs').firstChild !== !tabsH) { $('#attTabs').innerHTML = tabsH; att.tabsH = tabsH; }
   const fl = (t.flags || []).filter(f => f.sheet === cur);
   $('#attFlags').hidden = !fl.length; $('#attFlags').innerHTML = fl.map(f => '⚠ ' + esc(f.msg)).join('<br>');
   const wrap = $('#attWrap'), sl = wrap.scrollLeft;
@@ -767,8 +770,61 @@ function attRender() {
   const fit = Math.min(1.8, Math.max(1, (wrap.clientWidth - 24) / tb.offsetWidth));
   tb.style.zoom = Math.round(fit * att.zoom * 100) / 100;
   wrap.scrollLeft = sl;
-  mgShow();
+  mgShow(); attMarkSel();
 }
+/* ---------- ⌨ 엑셀처럼 화살표로 칸 옮기기 (12/16): 고르는 칸 = 초록 테두리
+   입력 중: ↑↓ · Enter = 적고 위/아래 칸, Tab · Shift+Tab = 오른/왼 칸, ←→ = 글자 끝에서 옆 칸 / Esc = 취소
+   고른 상태(입력 안 함): 화살표로 옮기기, Enter · F2 = 고치기, 그냥 글자 치면 새로 적기, Delete = 지우기 */
+function attSelKey() { return att.id + '|' + att.sheet[att.id]; }
+function attMarkSel() {
+  const w = $('#attWrap'); w.querySelectorAll('td.sel').forEach(x => x.classList.remove('sel'));
+  const a = att.sel && att.sel.k === attSelKey() ? att.sel.a : null; if (!a) return null;
+  const td = w.querySelector(`td[data-a="${a}"]`); if (td) td.classList.add('sel'); return td;
+}
+function attSelect(a, scroll) {
+  att.sel = { k: attSelKey(), a }; const td = attMarkSel();
+  if (td && scroll) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  return td;
+}
+// 방향으로 다음 칸 (합친 칸 안쪽은 건너뜀)
+function attNext(a, dir) {
+  const s = att.bk[att.id].sh[att.sheet[att.id]]; let [c, r] = AT.split(a);
+  const [dc, dr] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+  const td0 = $(`#attWrap td[data-a="${a}"]`);
+  if (td0) { if (dc > 0) c += (+td0.colSpan || 1) - 1; if (dr > 0) r += (+td0.rowSpan || 1) - 1; }
+  for (let k = 0; k < 400; k++) {
+    c += dc; r += dr; if (c < 1 || r < 1 || c > s.cols || r > s.rows) return null;
+    const na = AT.addr(c, r); if ($(`#attWrap td[data-a="${na}"]`)) return na;
+  }
+  return null;
+}
+// 옮긴 칸: 고르는 칸(목록)이면 고르기만, 적는 칸이면 바로 입력 열기 (Enter 와 같게)
+function attGo(a, dir, edit) {
+  const na = attNext(a, dir); if (!na) { attSelect(a); return; }
+  const td = attSelect(na, true); if (!td) return;
+  const cell = att.bk[att.id].sh[att.sheet[att.id]].cells[na];
+  if (edit && cell && cell.e !== 's') td.click();
+}
+addEventListener('keydown', e => {
+  if (!$('#v-att').classList.contains('on') || $('#dlg').open || paint.att.on || mgm.on || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if (!att.sel || att.sel.k !== attSelKey()) return;
+  const a = att.sel.a, td = $(`#attWrap td[data-a="${a}"]`); if (!td) return;
+  const D = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+  if (D) { e.preventDefault(); attGo(a, D, false); return; }
+  if (e.key === 'Tab') { e.preventDefault(); attGo(a, e.shiftKey ? 'left' : 'right', false); return; }
+  if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); td.click(); return; }
+  const [bk, s, , cell] = attCell(td); if (!cell) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault(); const isF = typeof cell.v === 'string' && cell.v[0] === '=';
+    if (isF) { if (bk.vals[s.name] && a in bk.vals[s.name]) { attPush(bk); AT.unset(bk, s.name, a); attDirty(); attRender(); } }
+    else if (bk.raw(s.name, a) !== null) attSet(bk, s, a, null);
+    return;
+  }
+  if (e.key.length === 1 && cell.e !== 's') {   // 글자를 치면 그 글자로 새로 적기 (엑셀과 같음)
+    e.preventDefault(); td.click(); const inp = td.querySelector('input'); if (inp) { inp.value = e.key; inp.setSelectionRange(1, 1); }
+  }
+});
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !att.id || att.pend || !$('#v-att').classList.contains('on') || $('#attWrap input, #attWrap select')) return;
   const id = att.id, old = att.bk[id]; await attLoad(id, true); if (att.id === id && att.bk[id] !== old) attRender();
@@ -811,10 +867,16 @@ async function amenInsp(bk, s, a) {
   }
 }
 // 모든 칸을 눌러 직접 고칠 수 있음 (수불서처럼). 계산 칸을 고치면 그 값으로 고정(주황 표시), 비우면 다시 자동 계산
+// 입력 중에 다른 칸을 누르면: 지금 칸을 저장하며 표를 다시 그려서 누른 칸이 사라짐 → 다시 그린 뒤 그 칸을 열어 줌 (12/16)
+$('#attWrap').addEventListener('pointerdown', e => {
+  const td = e.target.closest('td[data-a]'); const open = $('#attWrap td[data-a] input');
+  att.pendClick = td && open && !td.contains(open) && !paint.att.on && !mgm.on ? td.dataset.a : null;
+}, true);
 $('#attWrap').addEventListener('click', e => {
-  const td = e.target.closest('td[data-a]'); if (!td || td.querySelector('input')) return;
+  const td = e.target.closest('td[data-a]'); if (!td || !td.isConnected || td.querySelector('input')) return;
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
+  if (!mgm.on) attSelect(a);
   if (mgm.on) return;   // ⊞ 칸 합치기 · 나누기 — 끌기 · 누르기는 아래 pointer 에서 (12/11)
   if (cell.e === 's') { attPick(bk, s, a, cell); return; }
   const tv = cell.v; const isF = typeof tv === 'string' && tv[0] === '=';
@@ -833,9 +895,23 @@ $('#attWrap').addEventListener('click', e => {
     if (numeric) { if (v === '' || v === '-') v = null; else { const n = Number(v.replace(/,/g, '')); if (isNaN(n)) { if (cell.e === 'n') { attRender(); banner('숫자만 넣을 수 있어요.'); return; } } else v = n; } }
     else if (v === '') v = null;
     if (isF ? (v !== cur || over) && !(v === cur && over) : (raw ?? null) !== v) attSet(bk, s, a, v); else attRender();
-    if (move) { const [c, r] = AT.split(a); for (let k = r + 1; k <= s.rows; k++) { const na = AT.addr(c, k); if (s.cells[na] && (s.cells[na].e || 'v' in s.cells[na])) { const nx = $(`#attWrap td[data-a="${na}"]`); if (nx) nx.click(); break; } } }
+    if (move === true) { const [c, r] = AT.split(a); for (let k = r + 1; k <= s.rows; k++) { const na = AT.addr(c, k); if (s.cells[na] && (s.cells[na].e || 'v' in s.cells[na])) { const nx = $(`#attWrap td[data-a="${na}"]`); if (nx) { attSelect(na); nx.click(); } break; } } }
+    else if (move) attGo(a, move, true);   // 12/16 화살표 · Tab: 엑셀처럼 옆 칸으로
+    else if (att.pendClick) { const pa = att.pendClick; att.pendClick = null; const x = $(`#attWrap td[data-a="${pa}"]`); if (x) setTimeout(() => x.isConnected && !x.querySelector('input') && x.click(), 0); }
+    else attSelect(a);
   };
-  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true, true); } else if (ev.key === 'Escape') fin(false); });
+  inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); fin(true, true); }
+    else if (ev.key === 'Escape') { fin(false); attSelect(a); }
+    else if (ev.key === 'Tab') { ev.preventDefault(); fin(true, ev.shiftKey ? 'left' : 'right'); }
+    else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); fin(true, ev.key === 'ArrowUp' ? 'up' : 'down'); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      // 글자 맨 끝(→) · 맨 앞(←)이거나 글자 전체가 골라져 있으면 옆 칸으로, 아니면 글자 안에서 움직임
+      const all = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+      const edge = ev.key === 'ArrowLeft' ? inp.selectionStart === 0 && inp.selectionEnd === 0 : inp.selectionStart === inp.value.length;
+      if (all || edge) { ev.preventDefault(); fin(true, ev.key === 'ArrowLeft' ? 'left' : 'right'); }
+    }
+  });
   inp.addEventListener('blur', () => fin(true));
 });
 // 시트를 글로 (사진 읽기에 같이 보냄): 칸주소 표시=값 — * 입력 칸, ~ 계산 칸
