@@ -582,6 +582,128 @@ def sauna_st():
     d.roll = {'title': ['저장품', 'A1'], 'memo': [], 'copy': rc, 'clear': rl}
     return d.dump()
 
+# ============================ 8. 고객 대여물품 (12/16) ============================
+# 원본: 26년_11월_대여물품_마감_자료.xlsx (시트 '종합' · '11월' 전수조사). 큰 틀은 그대로 두고 손으로 두 번 적던 것만 줄임:
+#   · 전수조사 '보유확인' 칸 = O 대신 보관 장소(25F · 15F · 14F · B4)를 골라 넣음 → 종합의 적재장소 수량이 저절로 셈
+#   · '객실 대여' 칸에 적은 곳: 지원팀 · 미화 · 식음 · 주방 · 사우나가 들어가면 '사우나, 미화 지원팀, 식음', 나머지는 '객실(대여중)'
+#   · 'A/S대기' O → 'A/S 진행 중' 과 고장(a/s대기) · 총 운영 수량 = 적재장소 합 + 폐기 · 가용 = 총 − 고장 − 폐기
+#   · 번호 없는 품목(멀티탭 · 선풍기)과 폐기 수량은 종합에 직접 적음
+RENT_UNITS = [   # (블록 제목, 종합 품목, 첫 번호, 칸 수, 있는 번호 수, {번호: 보관}, {번호: 대여처}, {번호: A/S}, 비고)
+    ('스틱청소기\n( 구형 )', '스틱청소기', 1, 12, 3, {1: '14F', 2: '14F', 3: '14F'}, {}, {}, '1, 2, 3번\n14F 창고 보관 중'),
+    ('스틱청소기\n( 신형 )', '스틱청소기', 1, 12, 5, {i: '14F' for i in range(1, 6)}, {}, {}, '1, 2, 3, 4, 5번\n14F 창고 보관 중'),
+    ('온수매트', '온수매트', 1, 12, 12, {i: '15F' for i in (1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12)}, {}, {7: 'O'},
+     '1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12번\n15F 창고 보관 중 / 7번 시설 전기팀\n에서 A/S 보내놓았습니다.'),
+    ('제습기 \n( 구형 )\n( 10, 16L )', '제습기', 1, 12, 11, {i: '15F' for i in (1, 2, 4, 6, 7, 9, 10)}, {3: '2F 주방', 5: '지원팀', 8: '지원팀', 11: 'PLT 안방'}, {},
+     '1, 2, 4, 6, 7, 9, 10번 15F 창고 보관\n3번 2F 주방, 11번 PLT 안 방\n5, 8번 지원팀 '),
+    ('제습기\n( 신형 )\n( 12L )', '제습기', 13, 12, 8, {13: '15F', 14: '15F', 15: '15F', 16: '15F', 17: 'B4', 18: 'B4', 19: 'B4', 20: 'B4'}, {}, {},
+     '13, 14, 15, 16번 15F 창고 보관 중\n17, 18, 19, 20번 B4 전자 제품 창고 '),
+    ('냉장고', '냉장고', 1, 12, 5, {3: '25F', 4: '25F', 5: '25F'}, {1: '총지배인님', 2: '미화팀'}, {},
+     '1번 1405호 총지배인님 객실\n2번 미화팀 사무실 \n3, 4, 5번 25F 린넨실 보관 중'),
+    ('전자레인지', '전자레인지', 1, 12, 6, {1: '25F', 3: '25F', 4: '25F', 5: '25F'}, {2: '총지배인님', 6: '2F 식음'}, {},
+     ' 2번 1405호 총지배인님 객실\n 6번 2F 식음 ( 직원 식당 ) 대여\n 1, 3, 4, 5번 25F 린넨실 보관 중'),
+    ('스팀다리미', '스팀다리미', 1, 12, 9, {i: '15F' for i in range(1, 10)}, {}, {}, '1, 2, 3, 4, 5, 6, 7, 8, 9번 \n15F 창고 보관 중'),
+    ('범보의자\n( 아기용 )', '범보의자', 1, 12, 5, {1: '15F', 2: '15F'}, {3: '2808호', 4: '2604호'}, {}, '1, 2번 15F 창고 보관 중\n3번 2808호, 4번 2604호 대여 중'),
+]
+RENT_ROWS = [6, 12, 18, 25, 31, 37, 43, 49, 55]
+DEPT = ['지원팀', '미화', '식음', '주방', '사우나']
+LOCS = ['25F', '15F', '14F', 'B4']
+AUTO = '#EEF5FF'    # 자동 계산 칸 (전수조사에서 셈)
+def rent():
+    d = Doc('rent', '고객 대여물품', '고객 대여물품 마감 자료.xlsx')
+    # ---------- 시트 2: 전수조사 (원본 '11월') ----------
+    u = d.sheet('전수조사', label='전수 조사', orient='portrait')
+    u.opts['loc'] = LOCS; u.opts['ox'] = ['O']
+    for c, w in zip(range(1, 20), [11.6, 7.1, 3] + [5.2] * 12 + [7, 7.1, 7, 7]): u.width(c, w)
+    hd = dict(b=1, sz=9, ha='center', va='middle', bd=T)
+    u.box(3, 1, 10, 2, '대여물품 전수 조사 ', b=1, sz=16, ha='center', va='middle', bd=M)
+    u.box(3, 3, 6, 3, '점검 일자 : 26년 12월 1일', e='t', sz=9, ha='center', va='middle', bd=T)
+    u.box(7, 3, 10, 3, '점검자 : 박성현', e='t', sz=9, ha='center', va='middle', bd=T)
+    for c0, nm in ((13, '기안'), (15, '심의'), (17, '결재')):
+        u.box(c0, 1, c0 + 1, 1, nm, sz=9, ha='center', va='middle', bd=T, f='#F2F2F2')
+        u.box(c0, 2, c0 + 1, 3, None, e='t', sz=9, ha='center', va='middle', bd=T)
+    u.h[2] = 18; u.h[3] = 18
+    u.box(2, 5, 17, 5, '※ 보유확인 = 보관 장소(25F · 15F · 14F · B4)를 고르면 종합 시트 수량이 저절로 바뀌어요.  객실 대여 = 객실은 호수 · 부서는 지원팀 · 미화 · 식음처럼', sz=8, fc='#1F5FD0', va='middle', w=1)
+    u.h[5] = 24
+    blocks = []
+    for (title, item, n0, ncol, nhave, have, rent_, asv, memo), r in zip(RENT_UNITS, RENT_ROWS):
+        u.box(1, r, 3, r + 1, '구분', f='#F2F2F2', **hd)
+        u.box(4, r, 15, r, '넘버링', f='#F2F2F2', **hd)
+        u.box(16, r, 19, r + 1, '비고', f='#F2F2F2', **hd)
+        u.box(1, r + 2, 1, r + 4, title, b=1, sz=9, ha='center', va='middle', bd=T, w=1)
+        for i, lab in enumerate(('보유확인', 'A/S대기', '객실 대여')):
+            u.box(2, r + 2 + i, 3, r + 2 + i, lab, sz=8, ha='center', va='middle', bd=T, f=['#FFFFFF', '#FFF2CC', '#E2EFDA'][i])
+        for k in range(ncol):
+            no = n0 + k; c = 4 + k; gone = k >= nhave
+            u.put(c, r + 1, no, **{**hd, 'f': '#A6A6A6' if gone else '#F2F2F2'})
+            g = '#A6A6A6' if gone else None
+            x = u.put(c, r + 2, have.get(no), e='s', sz=8, b=1, ha='center', va='middle', bd=T, f=g, fc='#1F5FD0'); x['o'] = 'loc'
+            x = u.put(c, r + 3, asv.get(no), e='s', sz=9, b=1, ha='center', va='middle', bd=T, f=g, fc='#C00000'); x['o'] = 'ox'
+            u.put(c, r + 4, rent_.get(no), e='t', sz=6.5, ha='center', va='middle', bd=T, f=g, w=1)
+        u.box(16, r + 2, 19, r + 4, memo, e='t', sz=7, ha='center', va='middle', bd=T, w=1)
+        for rr in range(r, r + 5): u.h[rr] = 15
+        u.h[r + 4] = 20
+        u.outline(1, r, 19, r + 4, 'medium')
+        blocks.append((item, r))
+    # ---------- 시트 1: 종합 ----------
+    s = d.sheet('종합', label='종합', orient='landscape')
+    for c, w in zip(range(1, 20), [4, 4.2, 10.6] + [8.4] * 15 + [22]): s.width(c, w)
+    s.box(1, 1, 15, 2, '26년 11월 고객 대여 물품 운영 현황', b=1, sz=16, ha='center', va='middle')
+    MONTH_ITEMS = [(1, '스틱청소기', 1, 12, None), (2, '스팀다리미', 1, 12, None), (3, '멀티탭', 1, 12, None), (4, '온수매트', 1, 12, '#FCE4D6'),
+                   (5, '선풍기', 4, 10, '#DDEBF7'), (6, '제습기', 5, 9, '#DDEBF7'), (7, '냉장고', 1, 12, None), (8, '전자레인지', 1, 12, None)]
+    th = dict(b=1, sz=9, ha='center', va='middle', bd=T, f='#F2F2F2')
+    s.box(1, 3, 2, 3, '구분', **th)
+    for m in range(1, 13): s.put(2 + m, 3, f'{m}월', **th)
+    for no, nm, m1, m2, fill in MONTH_ITEMS:
+        r = 3 + no
+        s.put(1, r, no, b=1, sz=9, ha='center', va='middle', bd=T)
+        for m in range(1, 13):
+            on = m1 <= m <= m2
+            s.put(2 + m, r, nm if on else None, e='t', sz=8, ha='center', va='middle', bd=T, f=fill if on else None)
+    s.box(2, 4, 2, 9, '일\n반\n투\n숙', b=1, sz=8, ha='center', va='middle', bd=T, w=1)
+    s.box(2, 10, 2, 11, '장\n기\n투\n숙', b=1, sz=8, ha='center', va='middle', bd=T, w=1)
+    s.put(16, 7, '< 매월 기본 투입물품리스트', sz=9, b=1)
+    s.outline(1, 3, 14, 11, 'medium')
+    # 아래 표
+    s.box(1, 14, 3, 15, '구분', **th)
+    s.box(4, 14, 10, 14, '적재장소', **th)
+    LOCN = ['25F 린넨실', '15F 창고', '14F 창고', 'B4 전자제품\n창고', '객실(대여중)', '사우나, 미화\n지원팀, 식음', 'A/S 진행 중']
+    for i, n in enumerate(LOCN): s.put(4 + i, 15, n, **{**th, 'sz': 8, 'w': 1})
+    s.h[15] = 28
+    red = dict(b=1, sz=10, ha='center', va='middle', bd=T, f='#FF0000', fc='#FFFFFF')
+    for c0, nm in ((11, '총 운영 수량'), (13, '고장(a/s대기)'), (15, '폐기(a/s 불가)'), (17, '가용 수량')): s.box(c0, 14, c0 + 1, 15, nm, w=1, **red)
+    SUM_ITEMS = [('스틱청소기', {}, 3), ('스팀다리미', {}, 3), ('멀티탭', {5: 13, 8: 1}, 6), ('온수매트', {}, 0), ('선풍기', {5: 29, 8: 1}, 16),
+                 ('제습기', {}, 0), ('범보의자', {}, 0), ('냉장고', {}, 0), ('전자레인지', {}, 0)]
+    def rng(r, k): return f"'전수조사'!D{r + 2 + k}:O{r + 2 + k}"
+    for i, (nm, manual, waste) in enumerate(SUM_ITEMS):
+        r = 16 + i; s.h[r] = 17
+        s.put(1, r, i + 1, b=1, sz=9, ha='center', va='middle', bd=T)
+        s.put(3, r, nm, b=1, sz=9, ha='center', va='middle', bd=T)
+        bl = [br for it, br in blocks if it == nm]
+        base = dict(sz=10, b=1, ha='center', va='middle', bd=T, nf=NFH)
+        for k in range(7):
+            c = 4 + k
+            if not bl: s.put(c, r, manual.get(c), e='n', **base); continue
+            if k < 4: f = '+'.join(f'COUNTIF({rng(br, 0)},"{LOCS[k]}")' for br in bl)
+            elif k == 4: f = '+'.join(f'COUNTA({rng(br, 2)})' + ''.join(f'-COUNTIF({rng(br, 2)},"*{w}*")' for w in DEPT) for br in bl)
+            elif k == 5: f = '+'.join('+'.join(f'COUNTIF({rng(br, 2)},"*{w}*")' for w in DEPT) for br in bl)
+            else: f = '+'.join(f'COUNTIF({rng(br, 1)},"O")' for br in bl)
+            s.put(c, r, '=' + f, **{**base, 'f': AUTO})
+        s.box(11, r, 12, r, f'=SUM(D{r}:J{r})+O{r}', **{**base, 'nf': NFN, 'f': AUTO})
+        s.box(13, r, 14, r, f'=J{r}', **{**base, 'nf': NFN, 'f': AUTO})
+        s.box(15, r, 16, r, waste, e='n', **{**base, 'nf': NFN})
+        s.box(17, r, 18, r, f'=K{r}-M{r}-O{r}', **{**base, 'nf': NFN, 'fc': '#1F5FD0', 'f': AUTO})
+    s.box(2, 16, 2, 22, '일\n반\n투\n숙', b=1, sz=8, ha='center', va='middle', bd=T, w=1)
+    s.box(2, 23, 2, 24, '장\n기\n투\n숙', b=1, sz=8, ha='center', va='middle', bd=T, w=1)
+    s.put(19, 20, '* 선풍기 전 층 린넨실 배분', e='t', sz=9, b=1)
+    s.outline(1, 14, 18, 24, 'medium')
+    s.box(1, 26, 18, 26, '파란 칸 = 전수조사 시트에서 저절로 세는 칸 (고치려면 전수조사의 보유확인 · A/S대기 · 객실 대여를 고치세요) / 흰 칸 = 직접 적는 칸 (번호 없는 멀티탭 · 선풍기, 폐기 수량)', sz=8, fc='#1F5FD0', va='middle', w=1)
+    s.h[26] = 22
+    d.sheets = [s, u]   # 종합이 먼저 (원본 순서)
+    d.flags.append({'sheet': '종합', 'cell': 'Q19', 'msg': '온수매트 7번이 A/S 중이라 가용 수량이 11 (원본 12 → 고장(a/s대기) 칸이 0으로 돼 있었음)'})
+    d.flags.append({'sheet': '종합', 'cell': 'K22', 'msg': '범보의자: 원본 종합은 5대(15F 3대)인데 전수조사에는 4대만 적혀 있음 → 5번 보관 장소를 전수조사에서 골라 주세요'})
+    d.roll = {'title': ['종합', 'A1'], 'memo': [], 'copy': [], 'clear': []}
+    return d.dump()
+
 if __name__ == '__main__':
-    for f in (amenity, buy, water, tvfr, linen, sauna_so, sauna_st):
+    for f in (amenity, buy, water, tvfr, linen, sauna_so, sauna_st, rent):
         d = f(); print(d['id'], [ (s['name'], len(s['cells'])) for s in d['sheets']][:3], len(d['styles']), os.path.getsize(f"{OUT}/{d['id']}.json"))

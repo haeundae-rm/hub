@@ -289,7 +289,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.11-3"></script>
-<script src="att.js?v=2026.12.11-1"></script>
+<script src="att.js?v=2026.12.16-1"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -299,7 +299,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = x => (x === null || x === undefined || x === '') ? '' : Math.round(x).toLocaleString('en-US');
 const S = window.Subul;
 // 12/14: ?doc=water|tvfr|linen = 하우스키퍼가 재고조사 앱에서 여는 생수 · 냉장고TV 한 서류 화면 (같은 subul/att_* 자료 → 수불서에 그대로 보임, 규칙 v48)
-const DOC = (v => (v === 'water' || v === 'tvfr' || v === 'linen' ? v : null))(new URLSearchParams(location.search).get('doc'));
+const DOC = (v => (v === 'water' || v === 'tvfr' || v === 'linen' || v === 'rent' ? v : null))(new URLSearchParams(location.search).get('doc'));
 let book = null, db = null, cur = 's1', undoStack = [], dirty = new Set(), saving = false, saveTimer = null, buyLines = [], photos = [];
 const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['flag','확인필요']];
 const sheetOf = k => book.sheets.find(s => s.key === k);
@@ -368,7 +368,7 @@ addEventListener('message', e => {
   $('#invFrame').style.height = Math.max(400, Math.ceil(e.data.invH) + 8) + 'px';
 });
 let place = null;
-const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염']];
+const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염'], ['rent', '🧳', '고객 대여물품', '전수조사 · 운영 현황']];
 let area = 'home', lastTab = 's1';
 function renderMenu() {
   const m = $('#menu'); m.className = 'menu ' + (area === 'home' ? 'big' : 'small');
@@ -624,7 +624,7 @@ $('#find').addEventListener('input', e => {
 
 /* ---------- 🎨 칸 색칠 (수불서 · 구매신청서 · 냉장고·TV) — 엑셀처럼 칸 바탕색을 넣거나 바꿈. 되돌리기(Ctrl+Z) 됨, 엑셀 받기에도 그대로 ---------- */
 const PAINT = [['#FFFF00', '노랑'], ['#FFF2CC', '연노랑'], ['#FFC000', '주황'], ['#FF8080', '빨강'], ['#F4C6E3', '분홍'], ['#92D050', '초록'], ['#C6EFCE', '연두'], ['#9DC3E6', '하늘'], ['#00B0F0', '파랑'], ['#CCC0DA', '보라'], ['#D9D9D9', '회색'], ['', '색 없애기']];
-const PAINT_DOCS = ['amen', 'buy', 'water', 'tvfr', 'linen', 'sso', 'sst'];   // 12/10: 서류 전부
+const PAINT_DOCS = ['amen', 'buy', 'water', 'tvfr', 'linen', 'sso', 'sst', 'rent'];   // 12/10: 서류 전부
 const paint = { sh: { on: false, color: '#FFFF00', btn: 'shPaint', pal: 'shPal', wrap: 'sheetwrap' }, att: { on: false, color: '#FFFF00', btn: 'attPaint', pal: 'attPal', wrap: 'attWrap' } };
 function paintRender(k) {
   const p = paint[k], el = $('#' + p.pal);
@@ -692,7 +692,7 @@ function paintAttCells(keys) {
 
 /* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
 const AT = window.SubulAtt;
-const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산']];
+const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산'], ['rent', '고객 대여물품', '전수조사 · 운영 현황']];
 const att = { id: null, sheet: {}, bk: {}, tpl: {}, pend: false, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
 const mgm = { on: false, a: null, b: null };   // ⊞ 칸 합치기 · 나누기 고르는 중 (12/11)
 function attDefaultSheet(t) {
@@ -703,7 +703,7 @@ function attDefaultSheet(t) {
 async function attLoad(id, fresh) {
   if (att.bk[id] && (!fresh || att.pend || att.fail[id])) return att.bk[id];
   if (!att.bk[id]) $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.14-1`)).json());
+  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-1`)).json());
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
@@ -867,7 +867,9 @@ async function attPhoto(files) {
 function attPick(bk, s, a, cell) {
   const cur = bk.raw(s.name, a) ?? ''; const opts = (s.opts && s.opts[cell.o]) || [];
   const mk = cell.mk ? AT.isMarked(bk, s.name, a, cell) : null;
-  const room = (() => { const [c, r] = AT.split(a); const v = bk.raw(s.name, AT.addr(c, r - 1)); return v ? v + '호 ' : ''; })();
+  // 12/16: 고를 것이 하나뿐(O)이면 누를 때마다 O ↔ 빈칸 (고객 대여물품 A/S대기)
+  if (opts.length === 1 && !cell.mk) { attPush(bk); AT.setVal(bk, s.name, a, cur === opts[0] ? null : opts[0]); attDirty(); attRender(); return; }
+  const room = (() => { const [c, r] = AT.split(a); const v = bk.raw(s.name, AT.addr(c, r - 1)); return !v ? '' : cell.o === 'm' ? v + '호 ' : (typeof v === 'number' ? v + '번 ' : ''); })();
   dialog(room + '고르기', `<div class="attopt">${opts.map(o => { const cm = s.cmap && s.cmap[o]; return `<button data-o="${esc(o)}" aria-pressed="${o === cur}" style="background:${cm ? cm.f : '#fff'};color:${cm && cm.fc ? cm.fc : '#111'}">${esc(o)}</button>`; }).join('')}</div>
     <label class="muted" style="display:block;margin-top:6px">직접 입력 <input id="attFree" value="${esc(opts.includes(cur) ? '' : cur)}" style="width:100%"></label>
     ${mk !== null ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="attMk" ${mk ? 'checked' : ''} style="min-height:0;width:20px;height:20px"> 교체완료 (빨간 테두리)</label>` : ''}`,
@@ -878,7 +880,10 @@ function attPick(bk, s, a, cell) {
       if (m !== null && m !== mk) { (bk.marks[s.name] = bk.marks[s.name] || {})[a] = m; }
       AT.setVal(bk, s.name, a, v); attDirty(); attRender();
     }]]);
-  $('#dlgB .attopt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('#dlgB .attopt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#attFree').value = ''; });
+  $('#dlgB .attopt').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; $('#dlgB .attopt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#attFree').value = '';
+    if (!cell.mk) { const ap = [...document.querySelectorAll('#dlgA button')].find(x => x.textContent === '적용'); if (ap) ap.click(); }   // 12/16: 고르면 바로 적용 (교체완료 표시가 없는 칸)
+  });
 }
 $('#attRoll').onclick = () => {
   const bk = att.bk[att.id]; const m = AT.monthOf(bk) || '이번 달';
@@ -1351,7 +1356,7 @@ async function start() {
   $('#month').textContent = '불러오는 중';
   await load();
   S.compute(book);
-  const ok = h => TABS.some(t => t[0] === h) || h === 'att' || /^att-(amen|buy|water|tvfr|linen|sso|sst)$/.test(h);
+  const ok = h => TABS.some(t => t[0] === h) || h === 'att' || /^att-(amen|buy|water|tvfr|linen|sso|sst|rent)$/.test(h);
   const route = h => { if (/^inv-(settle|sbuy)$/.test(h)) invOpen(h.slice(4)); else if (ok(h)) show(h); else if (h === 'room') go('home'); else if (h === 'sauna') goPlace('sauna'); else goPlace(null); };
   updMonth();
   route(decodeURIComponent(location.hash.slice(1)));
@@ -1360,7 +1365,7 @@ async function start() {
 DB.onUser(u => {
   const role = roleOf(u);
   if (u && !u.anon && !role) login.err = '지금 로그인된 계정은 수불서를 쓸 수 없어요 (소장 · 부소장만).';
-  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘하우스키퍼’ → ‘매일 기록’ → ‘' + ({ water: '생수 입출고', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트' }[DOC]) + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
+  if (!role && DOC) { $('#appBox').hidden = true; $('#loginBox').hidden = false; $('#loginBox').innerHTML = '<h3>하우스키퍼 계정으로 열어 주세요</h3><p class="muted">허브(객실 통합 관리)에 하우스키퍼 계정으로 들어간 뒤 ‘하우스키퍼’ → ‘매일 기록’ → ‘' + ({ water: '생수 입출고', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트', rent: '고객 대여물품' }[DOC]) + '’ 버튼으로 열면 돼요.</p><a class="btn pri" href="../" style="display:flex;justify-content:center;align-items:center;text-decoration:none">허브로 가기</a>'; return; }
   if (!role) { drawLogin(); return; }
   who = role.label; $('#who').textContent = role.label;
   $('#loginBox').hidden = true; $('#appBox').hidden = false; $('#logout').hidden = false;
@@ -1369,7 +1374,7 @@ DB.onUser(u => {
 // 12/14: 하우스키퍼 한 서류 화면 — 수불서 본문(subul/meta · s1~s5)은 읽지 않고 그 서류(subul/att_water · att_tvfr)만
 function startDoc() {
   if (started) return; started = true;
-  const nm = { water: '생수 입출고 현황', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트' }[DOC];   // 폐기 린넨은 하우스키퍼 쪽에서 '폐기 체크리스트' (12/14 오염린넨에서 바꿈)
+  const nm = { water: '생수 입출고 현황', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트', rent: '고객 대여물품' }[DOC];   // 폐기 린넨은 하우스키퍼 쪽에서 '폐기 체크리스트' (12/14 오염린넨에서 바꿈)
   document.body.classList.add('docmode'); document.title = nm;
   $('#logout').hidden = true; $('.top a.back').href = '../#hk'; $('.top a.back').setAttribute('aria-label', '하우스키퍼 화면으로');   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
   $('.top h1').innerHTML = esc(nm) + '<small>하우스키퍼 매일 기록 · 수불서와 같은 자료</small>';
