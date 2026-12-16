@@ -2190,10 +2190,48 @@ document.addEventListener('click', e => { if (tab !== 'close' || closeTab !== 'a
   const c = e.target.closest('[data-kc]');
   if (c && ktLast) { const [j, i] = c.dataset.kc.split(':').map(Number), r = ktLast.rows[j]; if (!r) return; ktPop = { n: r.n, i, x: e.clientX, y: e.clientY }; draw(); const o = $('#ktother'); return; }
   if (ktPop && !e.target.closest('#ktpop')) { ktPop = null; draw(); } });
-document.addEventListener('mousedown', e => { const c = e.target.closest('.c[data-i]'); if (!c || tab !== 'grid') return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const i = +c.dataset.i; selG = false; if (e.shiftKey && cur >= 0) { sel = new Set(rect(cur, i)); } else if (e.ctrlKey || e.metaKey) { sel.has(i) ? sel.delete(i) : sel.add(i); cur = i; } else { drag = i; cur = i; sel = new Set([i]); } draw(); e.preventDefault(); });
-document.addEventListener('mouseover', e => { if (drag == null) return; const c = e.target.closest('.c[data-i]'); if (!c) return; const n = new Set(rect(drag, +c.dataset.i)); if (n.size !== sel.size) { sel = n; draw(); } });
+document.addEventListener('mousedown', e => { const c = e.target.closest('.c[data-i]'); if (!c || tab !== 'grid') return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const i = +c.dataset.i; selG = false; if (e.shiftKey && cur >= 0) { sel = new Set(rect(cur, i)); } else if (e.ctrlKey || e.metaKey) { sel.has(i) ? sel.delete(i) : sel.add(i); cur = i; drag = i; dragBase = new Set(sel); } else { drag = i; cur = i; sel = new Set([i]); dragBase = null; } dragMoved = false; dragPt = { x: e.clientX, y: e.clientY }; drawKeep(); e.preventDefault(); });
+// 12/16 소장님: 드래그 두 가지 — ① 화면(격자) 밖으로 끌면 자동 스크롤하며 범위 계속 넓히기 ② Ctrl(Cmd) 누른 채 드래그 = 이미 고른 방에 더하기
+//   (Ctrl+클릭 한 칸 넣었다 빼기는 그대로 · 움직이지 않으면 드래그 아님)
+let dragBase = null, dragMoved = false, dragPt = null, dragRaf = 0;
+function dragTo(j) {
+  if (drag == null || j == null || isNaN(j)) return; if (j === drag && !dragMoved) return; dragMoved = true;
+  const n = new Set(rect(drag, j)); if (dragBase) dragBase.forEach(x => n.add(x));
+  if (n.size !== sel.size || [...n].some(x => !sel.has(x))) { sel = n; drawKeep(); }
+}
+function drawKeep() {   // 위 막대(고른 방 글자)가 두 줄로 늘거나 줄어도 격자가 손 밑에서 안 밀리게 (12/16)
+  const g0 = $('#gridbox'), t0 = g0 ? g0.getBoundingClientRect().top : null; draw();
+  const g1 = $('#gridbox'), d = g1 && t0 != null ? g1.getBoundingClientRect().top - t0 : 0;
+  if (Math.abs(d) >= 1) { const B = dragBox(), el = (B && B.vs) || document.scrollingElement; el.scrollTop += d; }
+}
+function dragBox() {   // 격자가 실제로 보이는 네모 (세로 스크롤 상자 · 가로 스크롤 상자 · 위에 붙은 머리줄 빼고)
+  const L = $('#left'), G = $('#gridbox'); if (!G) return null;
+  const vs = L && L.scrollHeight > L.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(L).overflowY) ? L : null;
+  const hs = G.scrollWidth > G.clientWidth + 1 ? G : null;
+  const vr = vs ? vs.getBoundingClientRect() : { top: 0, bottom: innerHeight }, gr = G.getBoundingClientRect();
+  let top = Math.max(0, vr.top); ['header', '#ebar', '.cpbar'].forEach(q => { const el = $(q); if (!el) return; const r = el.getBoundingClientRect(); if (r.height && r.top <= top + 1 && r.bottom > top) top = r.bottom; });
+  return { vs, hs, top, bottom: Math.min(innerHeight, vr.bottom), left: Math.max(0, hs ? gr.left : -1e9), right: Math.min(innerWidth, hs ? gr.right : 1e9), gr };
+}
+function cellAt(x, y, B) {   // 손가락(마우스)이 격자 밖이면 보이는 격자 안 가장 가까운 칸
+  B = B || dragBox(); if (!B) return null;
+  const cx = Math.min(Math.max(x, Math.max(B.left, B.gr.left) + 3), Math.min(B.right, B.gr.right) - 3), cy = Math.min(Math.max(y, Math.max(B.top, B.gr.top) + 3), Math.min(B.bottom, B.gr.bottom) - 3);
+  const el = document.elementFromPoint(cx, cy), c = el && el.closest('.c[data-i]'); if (c) return +c.dataset.i;
+  let best = null, bd = 1e18; document.querySelectorAll('#gridbox .c[data-i]').forEach(c => { const r = c.getBoundingClientRect(); if (r.bottom < B.top || r.top > B.bottom) return; const dx = cx < r.left ? r.left - cx : cx > r.right ? cx - r.right : 0, dy = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0, d = dx * dx + dy * dy * 4; if (d < bd) { bd = d; best = +c.dataset.i; } });
+  return best;
+}
+function dragTick() {   // 가장자리 40px 안 · 밖이면 멀수록 빠르게 스크롤 (손을 멈춰도 계속)
+  dragRaf = 0; if (drag == null || !dragPt || tab !== 'grid') return; const B = dragBox(); if (!B) return;
+  const E = 40, sp = d => Math.min(40, 3 + Math.round(d / 3)), { x, y } = dragPt; let dy = 0, dx = 0, moved = false;
+  if (y < B.top + E) dy = -sp(B.top + E - y); else if (y > B.bottom - E) dy = sp(y - (B.bottom - E));
+  if (B.hs) { if (x < B.left + E) dx = -sp(B.left + E - x); else if (x > B.right - E) dx = sp(x - (B.right - E)); }
+  if (dy) { const el = B.vs || document.scrollingElement, o = el.scrollTop; el.scrollTop += dy; moved = moved || el.scrollTop !== o; }
+  if (dx) { const o = B.hs.scrollLeft; B.hs.scrollLeft += dx; moved = moved || B.hs.scrollLeft !== o; }
+  if (moved) dragTo(cellAt(x, y));
+  if (dy || dx) dragRaf = requestAnimationFrame(dragTick);
+}
+document.addEventListener('mousemove', e => { if (drag == null) return; if (!e.buttons) { drag = null; dragBase = null; return; } dragPt = { x: e.clientX, y: e.clientY }; const c = e.target.closest && e.target.closest('.c[data-i]'); dragTo(c ? +c.dataset.i : cellAt(e.clientX, e.clientY)); if (!dragRaf) dragRaf = requestAnimationFrame(dragTick); });
 document.addEventListener('compositionend', e => { if (e.target.id !== 'cmd' || !pendEnter) return; pendEnter = false; setTimeout(() => { const c = $('#cmd'); if (c) { cmdVal = c.value; if (cmdVal.trim()) assignTyped(cmdVal); } }, 0); });
-document.addEventListener('mouseup', e => { const was = drag != null || e.target.closest('.c[data-i]'); drag = null; if (was && tab === 'grid') { cmdVal = ''; focusCmd(); } });
+document.addEventListener('mouseup', e => { const was = drag != null || e.target.closest('.c[data-i]'); drag = null; dragBase = null; dragPt = null; if (was && tab === 'grid') { cmdVal = ''; focusCmd(); } });
 document.addEventListener('change', e => {
   const aw = e.target.dataset && e.target.dataset.aw;
   const de = e.target.dataset && e.target.dataset.ded;
@@ -2654,7 +2692,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.16-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.16-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2771,8 +2809,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.16-2"></script>
+<script src="kplt.js?v=2026.12.16-9"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.16-2"></script>
+<script type="module" src="jbr.js?v=2026.12.16-9"></script>
 </body>
 </html>
