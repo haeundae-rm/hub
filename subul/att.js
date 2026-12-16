@@ -5,6 +5,8 @@
   const colNum = c => { let n = 0; for (const ch of c) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
   const colName = n => { let s = ''; while (n) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = (n - 1 - r) / 26; } return s; };
   const split = a => { const m = /^([A-Z]+)(\d+)$/.exec(a); return [colNum(m[1]), +m[2]]; };
+  // 12/16: 화면에서만 쓰는 열 (틀의 sheet.scr = 열 번호 목록, 구매신청서 '입고 확인') — 엑셀 받기 · 올리기 · 인쇄에서 뺌
+  const isScr = (s, a) => !!(s.scr && s.scr.includes(split(a)[0]));
   const addr = (c, r) => colName(c) + r;
 
   /* ---------- 식 → JS ---------- */
@@ -177,7 +179,7 @@
     const s = bk.sh[sheetName]; bk.reset();
     const mm = mergeMap(s, bk); const W = c => Math.round(((s.w[c] || 8.43) * 7 + 5) * (opt && opt.zoom || 1.15));
     let h = `<table class="att" data-sheet="${esc(s.name)}"><colgroup>`;
-    for (let c = 1; c <= s.cols; c++) h += `<col style="width:${W(c)}px">`;
+    for (let c = 1; c <= s.cols; c++) h += `<col${s.scr && s.scr.includes(c) ? ' class="scr"' : ''} style="width:${W(c)}px">`;
     h += '</colgroup>';
     for (let r = 1; r <= s.rows; r++) {
       const ht = s.h[r] ? Math.round(s.h[r] * 1.33 * 1.1) : 22;
@@ -200,7 +202,7 @@
         if (mk) extra += ';box-shadow:inset 0 0 0 3px #e00000';
         const uf = fillOf(bk, s.name, a); if (uf) extra += `;background:${uf}`;
         const ov = typeof cell.v === 'string' && cell.v[0] === '=' && bk.vals[s.name] && a in bk.vals[s.name];
-        const cls = cell.e || ov ? ` class="${[cell.e ? 'e' : '', ov ? 'ov' : ''].join(' ').trim()}"` : '';
+        const scr = isScr(s, a); const cls = cell.e || ov || scr ? ` class="${[cell.e ? 'e' : '', ov ? 'ov' : '', scr ? 'scr' : ''].join(' ').trim()}"` : '';
         h += `<td${span}${cls} data-a="${a}" style="${css(st, extra)}">${esc(show(bk, s.name, a, cell))}</td>`;
       }
       h += '</tr>';
@@ -225,9 +227,10 @@
     const wb = new ExcelJS.Workbook(); wb.creator = '객실/사우나 수불서';
     for (const s of bk.tpl.sheets) {
       const ws = wb.addWorksheet(s.name, { pageSetup: { paperSize: 9, orientation: s.orient || 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: s.fit === 1 ? 1 : 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } } });
-      for (let c = 1; c <= s.cols; c++) ws.getColumn(c).width = s.w[c] || 8.43;
+      for (let c = 1; c <= s.cols; c++) if (!(s.scr && s.scr.includes(c))) ws.getColumn(c).width = s.w[c] || 8.43;
       for (const [r, ht] of Object.entries(s.h)) ws.getRow(+r).height = ht;
       for (const [a, cell] of Object.entries(s.cells)) {
+        if (isScr(s, a)) continue;
         const xc = ws.getCell(a); const raw = bk.raw(s.name, a); const val = bk.get(s.name, a);
         if (typeof raw === 'string' && raw[0] === '=') {
           const res = typeof val === 'string' && val[0] === '#' ? { error: val } : (val ?? 0);
@@ -267,7 +270,7 @@
       if (!ws) { if (!partial) miss.push(s.name); return; }
       sheets++;
       for (const [a, cell] of Object.entries(s.cells)) {
-        if (!cell.e) continue;
+        if (!cell.e || isScr(s, a)) continue;
         let v = ws.getCell(a).value;
         if (v && typeof v === 'object') v = 'result' in v ? v.result : v.richText ? v.richText.map(t => t.text).join('') : v.text ?? null;
         if (v instanceof Date) v = v.toISOString().slice(0, 10);

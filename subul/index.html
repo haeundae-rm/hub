@@ -279,6 +279,9 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 #v-att.histview #attUp,#v-att.histview #attUndo,#v-att.histview #attPaint,#v-att.histview #attMg,#v-att.histview #attRoll{opacity:.35;pointer-events:none}
 #v-att.histview #attWrap td{cursor:default!important}
 table.sumt{border-collapse:collapse;font-size:14px;background:#fff}
+/* 12/16 화면에서만 쓰는 열 (구매신청서 입고 확인) — 인쇄 때 숨김 */
+table.att td.scr{cursor:pointer}
+@media print{table.att td.scr,table.att col.scr{display:none;visibility:collapse}}
 /* 12/16 📅 월별 고르기 줄 (이월이 있는 서류 · 수불서 본문) */
 .mchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .mchips b{font-size:13px;color:var(--sub);margin-right:4px}
@@ -337,7 +340,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.11-3"></script>
-<script src="att.js?v=2026.12.16-2"></script>
+<script src="att.js?v=2026.12.16-3"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -815,7 +818,7 @@ function attDefaultSheet(t) {
 async function attLoad(id, fresh) {
   if (att.bk[id] && (!fresh || att.pend || att.fail[id])) return att.bk[id];
   if (!att.bk[id]) $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-4`)).json());
+  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-5`)).json());
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }

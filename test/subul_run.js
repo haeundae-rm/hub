@@ -256,6 +256,27 @@ async function page(browser, opt = {}) {
   await p.click('#attMonths button[data-mi="0"]'); await p.waitForTimeout(300);
   ok((await p.locator('#attWrap td[data-a="A2"]').innerText()).includes('9월') && await p.isVisible('#attHist'), '9월 누르면 9월 구매신청서 (보기만)');
   await p.click('#attMonths button[data-mi="now"]'); await p.waitForTimeout(200);
+  { // 12/16 ✔ 입고 확인: 화면에서만 (엑셀 받기에는 없음), 누르면 ✔ ↔ 빈칸, 이월하면 지워짐
+    const bq = async a => (await p.locator(`#attWrap td[data-a="${a}"]`).innerText()).trim();
+    ok(await bq('I3') === '입고\n확인' || (await bq('I3')).replace(/\s/g, '') === '입고확인', '구매신청서 오른쪽에 입고 확인 칸');
+    await p.click('#attWrap td[data-a="I5"]'); await p.waitForTimeout(300);
+    ok(await bq('I5') === '✔', '각티슈 입고 확인: 누르면 ✔');
+    await p.click('#attWrap td[data-a="I5"]'); await p.waitForTimeout(300);
+    ok(await bq('I5') === '', '한 번 더 누르면 지워짐');
+    await p.click('#attWrap td[data-a="I25"]'); await p.waitForTimeout(1300);
+    ok(JSON.parse((await p.evaluate(() => window.__DB['subul/att_buy'])).json).v['구매신청서'].I25 === '✔', '입고 확인 저장됨 (건전지AA)');
+    if (fs.existsSync(EXCELJS)) {
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
+      const f = '/tmp/subul_att_buy.xlsx'; await dl.saveAs(f);
+      const ExcelJS = require(path.dirname(EXCELJS) + '/../'); const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f); const ws = wb.worksheets[0];
+      ok(ws.getCell('I3').value == null && ws.getCell('I25').value == null && ws.getCell('G3').value === '낱개수량', '엑셀 받기에는 입고 확인 칸 없음');
+      await p.setInputFiles('#attIn', f); await p.waitForSelector('#dlg[open]'); await p.click('#dlgA button'); await p.waitForTimeout(300);
+      ok(await bq('I25') === '✔', '받은 엑셀을 다시 올려도 입고 확인은 그대로');
+    }
+    await p.click('#attRoll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(300);
+    ok(await bq('I25') === '', '월 마감 이월하면 입고 확인 지워짐');
+    await p.click('#attUndo'); await p.waitForTimeout(200);
+  }
   await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attWrap table');
   ok((await p.textContent('#attMonths')).includes('(지금)') && await p.isVisible('#attRoll'), '냉장고 · TV: 월별 줄 · 월 마감 이월');
   await p.click('#attRoll'); await p.waitForSelector('#dlg[open]');

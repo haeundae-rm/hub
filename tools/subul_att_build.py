@@ -92,6 +92,7 @@ class Sheet:
              'cells': s.cells, 'merges': s.merges, 'orient': s.orient, 'fit': s.fit}
         if s.opts: o['opts'] = s.opts
         if s.cmap: o['cmap'] = s.cmap
+        if getattr(s, 'scr', None): o['scr'] = s.scr
         return o
 
 NF0 = '#,##0;-#,##0;"-"'      # 0 → -
@@ -226,7 +227,11 @@ def buy():
     s.box(1, 4, 1, 54, '객\n\n\n실', b=1, sz=22, ha='center', va='middle', bd=T, w=1)
     s.box(8, 4, 8, 24, '고\n정\n\n구\n매\n\n품\n목', b=1, sz=12, ha='center', va='middle', f='#0070C0', fc='#FFFF00', bd=T, w=1)
     for r in range(25, 55): s.put(8, r, None)
-    d.roll = {'title': ['구매신청서', 'A2'], 'memo': [], 'copy': [], 'clear': [], 'msg': '지금 구매신청서를 이 달 자료로 남기고, 신청일자의 달을 다음 달로 바꿉니다. 품목 · 수량은 그대로 이어서 씁니다.'}   # 12/16 📅 월별
+    # 12/16 ✔ 입고 확인 (I열, 화면에서만 — 엑셀 받기 · 올리기 · 인쇄에서 뺌: s.scr)
+    s.put(9, 3, '입고\n확인', b=1, ha='center', va='middle', sz=8, f='#E2EFDA', fc='#2E7D32', w=1, bd=T)
+    for r in range(4, 55): x = s.put(9, r, None, e='s', b=1, ha='center', va='middle', sz=11, fc='#2E7D32', bd=T); x['o'] = 'in'; x['cm'] = 1
+    s.width(9, 6); s.opts['in'] = ['✔']; s.cmap = {'✔': {'f': '#E2EFDA', 'fc': '#2E7D32'}}; s.scr = [9]
+    d.roll = {'title': ['구매신청서', 'A2'], 'memo': [], 'copy': [], 'clear': [['구매신청서', f'I{r}', None] for r in range(4, 55)], 'msg': '지금 구매신청서를 이 달 자료로 남기고, 신청일자의 달을 다음 달로 바꿉니다. 품목 · 수량은 그대로 이어서 쓰고, 입고 확인 ✔ 표시는 지웁니다.'}   # 12/16 📅 월별
     return d.dump()
 
 # ============================ 3. 생수 입출고 ============================
