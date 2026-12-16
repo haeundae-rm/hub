@@ -199,7 +199,7 @@ async function loadEx(force) {
       const x = a.data || {}, c = 'acts/' + a.id + '/marks';
       const [proc, td] = await Promise.all([safe(S.count(c, [['s', 'in', ['완료', '이상']]])), safe(S.count(c, [['s', 'in', ['완료', '이상']], ['at', '>=', t0]]))]);
       const kd = x.kind === '복도' ? '복도' : '객실';   // 12/17 복도 구역 활동 (층마다 3곳, dirty/act.js)
-      const target = !ex ? 0 : ex.unitsOf ? ex.unitsOf(kd).length - ex.parse(x.exclText || '', kd).length : kd === '복도' ? 84 : ex.rooms.length - ex.parse(x.exclText || '').length;
+      const target = !ex ? 0 : ex.unitsOf ? ex.unitsOf(kd).length - ex.parse(x.exclText || '', kd).length : kd === '복도' ? 80 : ex.rooms.length - ex.parse(x.exclText || '').length;
       return { id: a.id, kind: kd, name: x.name || a.id, color: x.color || '', due: x.due || '', doneName: x.doneName || '', proc: typeof proc === 'number' ? proc : null, today: typeof td === 'number' ? td : null, target };
     }));
   }
