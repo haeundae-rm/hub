@@ -253,6 +253,7 @@ table.att td.e{cursor:pointer;box-shadow:inset 0 0 0 1px #8fb4dd}
 table.att td.e:hover,table.att td[data-a]:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
 table.att td[data-a]{cursor:pointer}
 table.att td.sel{box-shadow:inset 0 0 0 2.5px #1a7f37!important}
+#sheetwrap td.sel{box-shadow:inset 0 0 0 2.5px #1a7f37!important}
 table.att td.ov{background-image:linear-gradient(225deg,#ff8a00 0 7px,transparent 7px)!important}
 table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2px solid #0b4f8a;padding:0 2px;background:#fff}
 @media (pointer:coarse){table.att td input{font-size:16px}}
@@ -467,8 +468,51 @@ function renderSheet() {
   $('#sheetwrap').hidden = view !== 'table'; $('#cardwrap').hidden = view !== 'card'; $('#onlyMoveL').hidden = view !== 'card';
   $('#sheetHelp').textContent = view === 'card' ? '입고·출고 칸에 숫자를 넣고 Enter를 누르면 다음 품목으로 넘어갑니다. 전월이월·단가·메모를 고치려면 ‘표’ 보기를 쓰세요.' : '파란 테두리 칸을 눌러 고칩니다. 금액·재고·계는 자동 계산됩니다. ‘현재고로 출고 계산’을 고르면 재고 수량 칸에 조사한 현재고를 넣고, 출고는 전월+입고−현재고로 채워집니다.';
   if (view === 'card') return renderCards();
-  renderTable();
+  renderTable(); shMarkSel();
 }
+/* ---------- ⌨ 수불서 표도 엑셀처럼 (12/16): 고른 칸 = 초록 테두리, 입력 중 ↑↓ · Enter · Tab · ←→(글자 끝) = 적고 옆 칸,
+   고른 상태: 화살표 이동 · Enter/F2 고치기 · 글자 치면 새로 적기 · Delete 지우기 · Esc 취소. 오갈 수 있는 칸 = 파란 테두리(고칠 수 있는) 칸 */
+let shSel = null;   // { sh: 시트, id: 줄, k: 칸 }
+const shTd = (id, k) => $(`#sheetwrap tr[data-id="${id}"] td.e[data-k="${k}"]`);
+function shMarkSel() {
+  const w = $('#sheetwrap'); w.querySelectorAll('td.sel').forEach(x => x.classList.remove('sel'));
+  if (!shSel || shSel.sh !== cur) return null; const td = shTd(shSel.id, shSel.k); if (td) td.classList.add('sel'); return td;
+}
+function shSelect(td, scroll) {
+  const tr = td && td.closest('tr[data-id]'); if (!tr) return null;
+  shSel = { sh: cur, id: +tr.dataset.id, k: td.dataset.k }; const x = shMarkSel();
+  if (x && scroll) x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return x;
+}
+function shNext(id, k, dir) {
+  const td = shTd(id, k); if (!td) return null;
+  if (dir === 'left' || dir === 'right') {
+    const es = [...td.closest('tr').querySelectorAll('td.e')]; const i = es.indexOf(td);
+    return es[i + (dir === 'right' ? 1 : -1)] || null;
+  }
+  const rows = [...$('#sheetwrap').querySelectorAll('tr[data-id]')]; let i = rows.indexOf(td.closest('tr'));
+  const col = td.getBoundingClientRect(); const cx = col.left + col.width / 2;
+  for (i += dir === 'down' ? 1 : -1; i >= 0 && i < rows.length; i += dir === 'down' ? 1 : -1) {
+    const same = rows[i].querySelector(`td.e[data-k="${k}"]`); if (same) return same;
+    // 같은 칸 이름이 없는 줄(계 · 다른 모양)은 위치가 가장 가까운 파란 칸
+    const near = [...rows[i].querySelectorAll('td.e')].find(x => { const r = x.getBoundingClientRect(); return r.left <= cx && cx <= r.right; }); if (near) return near;
+  }
+  return null;
+}
+function shGo(id, k, dir, edit) {
+  const n = shNext(id, k, dir); if (!n) { shMarkSel(); return; }
+  shSelect(n, true); if (edit) editCell(n);
+}
+addEventListener('keydown', e => {
+  if (area !== 'subul' || view !== 'table' || $('#dlg').open || paint.sh.on || e.ctrlKey || e.metaKey || e.altKey || !$('#sheetwrap').offsetParent) return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  const td = shMarkSel(); if (!td) return;
+  const D = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+  if (D) { e.preventDefault(); shGo(shSel.id, shSel.k, D, false); return; }
+  if (e.key === 'Tab') { e.preventDefault(); shGo(shSel.id, shSel.k, e.shiftKey ? 'left' : 'right', false); return; }
+  if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editCell(td); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); editCell(td); const inp = td.querySelector('input'); if (inp) { inp.value = ''; inp.blur(); } return; }
+  if (e.key.length === 1) { e.preventDefault(); editCell(td); const inp = td.querySelector('input'); if (inp) { inp.value = e.key; inp.setSelectionRange(1, 1); } }
+});
 function renderCards() {
   const sh = sheetOf(cur); S.compute(book);
   const mode = document.querySelector('input[name=mode]:checked').value;
@@ -601,14 +645,32 @@ function editCell(td) {
       const v = parseNum(raw); row.cL = true; row.v[4] = v === null ? null : ((row.v[0] || 0) + (row.v[2] || 0) - v); }
     else { row.v[+k] = parseNum(raw); }
     markDirty(cur); renderSheet();
-    if (move) { const next = [...document.querySelectorAll(`#sheetwrap td.e[data-k="${k}"]`)]; const me = next.findIndex(x => +x.closest('tr').dataset.id === id); if (next[me + 1]) editCell(next[me + 1]); }
+    if (move === true) { const next = [...document.querySelectorAll(`#sheetwrap td.e[data-k="${k}"]`)]; const me = next.findIndex(x => +x.closest('tr').dataset.id === id); if (next[me + 1]) { shSelect(next[me + 1], true); editCell(next[me + 1]); } }
+    else if (move) shGo(id, k, move, true);
+    else if (shPend) { const p = shPend; shPend = null; const x = shTd(p.id, p.k); if (x) setTimeout(() => { if (x.isConnected && !x.querySelector('input')) { shSelect(x); editCell(x); } }, 0); }
   };
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } if (e.key === 'Escape') { done = true; renderSheet(); } });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+    else if (e.key === 'Escape') { done = true; renderSheet(); }
+    else if (e.key === 'Tab') { e.preventDefault(); commit(e.shiftKey ? 'left' : 'right'); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); commit(e.key === 'ArrowUp' ? 'up' : 'down'); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const all = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+      const edge = e.key === 'ArrowLeft' ? inp.selectionStart === 0 && inp.selectionEnd === 0 : inp.selectionStart === inp.value.length;
+      if (all || edge) { e.preventDefault(); commit(e.key === 'ArrowLeft' ? 'left' : 'right'); }
+    }
+  });
   inp.addEventListener('blur', () => commit(false));
 }
+// 입력 중에 다른 칸을 누르면 저장하며 표를 다시 그려 누른 칸이 사라짐 → 다시 그린 뒤 그 칸을 열어 줌
+let shPend = null;
+$('#sheetwrap').addEventListener('pointerdown', e => {
+  const td = e.target.closest('td.e'), open = $('#sheetwrap td input'), tr = td && td.closest('tr[data-id]');
+  shPend = td && tr && open && !td.contains(open) && !paint.sh.on ? { id: +tr.dataset.id, k: td.dataset.k } : null;
+}, true);
 $('#sheetwrap').addEventListener('click', e => {
   if (paint.sh.on) return;   // 색칠은 누르기 · 끌기(아래 paintDrag)에서
-  const td = e.target.closest('td.e'); if (td) editCell(td);
+  const td = e.target.closest('td.e'); if (td && td.isConnected) { shSelect(td); editCell(td); }
 });
 $('#shPhoto').onclick = () => $('#shPhotoIn').click();
 $('#shPhotoIn').onchange = async e => {

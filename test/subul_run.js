@@ -317,6 +317,22 @@ async function page(browser, opt = {}) {
   const hin = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡(신)' }).locator('td.e[data-k="2"]'); await hin.click();
   ok(await p.locator('#sheetwrap input').count() === 1, '색칠 끄면 다시 눌러서 숫자 고치기'); await p.keyboard.press('Escape');
 
+  { // 12/16 ⌨ 수불서 표: 화살표로 옮기기
+    const tr = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡(신)' }); const id = await tr.getAttribute('data-id');
+    const cellOf = k => p.locator(`#sheetwrap tr[data-id="${id}"] td.e[data-k="${k}"]`);
+    await cellOf('2').click(); await p.keyboard.press('Control+a'); await p.keyboard.type('3'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(400);
+    const sel1 = await p.evaluate(() => { const t = document.querySelector('#sheetwrap td.sel'); return t ? [t.closest('tr').dataset.id, t.dataset.k, !!t.querySelector('input')] : null; });
+    ok(sel1 && sel1[0] !== id && sel1[1] === '2' && sel1[2] && (await cellOf('2').innerText()).trim() === '3', '수불서: 3 적고 ↓ → 아래 줄 같은 칸 입력 ' + JSON.stringify(sel1));
+    await p.keyboard.press('Escape'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(200);
+    ok(await p.locator(`#sheetwrap tr[data-id="${id}"] td.e.sel[data-k="2"]`).count() === 1 && await p.locator('#sheetwrap input').count() === 0, 'Esc 뒤 ↑ : 고르기만');
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200);
+    const k2 = await p.evaluate(() => { const t = document.querySelector('#sheetwrap td.sel'); return t && t.dataset.k; });
+    ok(k2 && k2 !== '2', '→ : 같은 줄 다음 파란 칸 (' + k2 + ')');
+    await p.keyboard.press('ArrowLeft'); await p.keyboard.type('5'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+    ok((await cellOf('2').innerText()).trim() === '5', '← 뒤 글자 치고 Enter → 5 저장');
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+  }
   console.log('7-2) 휴대폰: 눌러서 고치는 중 글자판이 올라와도(화면 높이 줄어듦) 입력 유지');
   await p.context().close();
   ({ p, errs: e6 } = await page(browser, { vp: { width: 390, height: 844 }, touch: true, hash: '#att-water' }));
@@ -369,7 +385,7 @@ async function page(browser, opt = {}) {
     await p.click('#menu button[data-m="subul"]'); await p.click('#tabs button:has-text("소모품")'); await p.waitForSelector('#sheetwrap tr[data-id]');
     const hc = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="4"]');
     await hc.click(); await p.keyboard.type('5'); await p.keyboard.press('Escape');
-    await hc.click(); await p.keyboard.type('5'); await p.keyboard.press('Tab'); await p.waitForTimeout(400);
+    await hc.click(); await p.keyboard.type('5'); await p.keyboard.press('Tab'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     const hrow = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' });
     await hrow.scrollIntoViewIfNeeded();
     const tbox = await p.locator('#sheetwrap table').boundingBox(); const rbox = await hrow.boundingBox();
