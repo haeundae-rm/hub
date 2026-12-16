@@ -13,7 +13,7 @@ function day(seed) { const rnd = (s => () => (s = (s * 16807) % 2147483647) / 21
 const roy = res => Object.fromEntries(Object.entries(res.workers).map(([n, w]) => [n, w.rooms.filter(r => R.includes(r)).length]).filter(([, k]) => k));
 const opt = { seeds: [11], iter: 40000 };
 function run(okList, away, o) { const rooms = day(7), ho = {}; P.filter(n => !away.includes(n)).forEach(n => { ho[n] = 0; });
-  const units = rooms.reduce((s, x) => s + (R.includes(x.room) ? 2 : 1), 0), ns = Object.keys(ho); ns.forEach((n, i) => { ho[n] = Math.floor(units / ns.length) + (i < units % ns.length ? 1 : 0); });
+  const units = rooms.reduce((s, x) => s + (R.includes(x.room) ? 2 : x.room === '2901' ? 3 : 1), 0), ns = Object.keys(ho); ns.forEach((n, i) => { ho[n] = Math.floor(units / ns.length) + (i < units % ns.length ? 1 : 0); });
   const cfg = Object.assign({}, cfg0, { royalOk: okList }); return runAssign(rooms, ho, cfg, [], {}, Object.assign({}, opt, o || {})); }
 const A30 = cfg0.aKey[30], A31 = cfg0.aKey[31];
 console.log('① 가능자 넉넉 → 한 분 2실까지');
