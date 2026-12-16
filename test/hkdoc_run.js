@@ -101,6 +101,19 @@ async function page(browser, opt = {}) {
   await p.screenshot({ path: '/tmp/hk_linen_remark.png' });
   ok(!errs.length, '오류 없음 ' + errs.join(' | '));
   await ctx.close();
+  // 12/16: 🧳 고객 대여물품 (매일 기록) — 전수조사에서 보관 장소 고르면 종합 수가 바뀜
+  ({ p, errs, ctx } = await page(browser, { url: '?doc=rent', init: HK }));
+  await p.waitForSelector('#attWrap table', { timeout: 15000 });
+  ok((await p.textContent('.top h1')).includes('고객 대여물품'), '고객 대여물품 화면');
+  await p.click('#attTabs button:has-text("전수 조사")'); await p.waitForSelector('#attWrap td[data-a="H57"]');
+  await p.click('#attWrap td[data-a="H57"]'); await p.click('#dlgB .attopt button[data-o="15F"]'); await p.waitForTimeout(1600);
+  { const d = await p.evaluate(() => window.__DB['subul/att_rent']); ok(d && JSON.parse(d.json).v['전수조사'].H57 === '15F', '하우스키퍼: 범보의자 5번 15F 저장'); }
+  await p.click('#attTabs button:has-text("종합")'); await p.waitForSelector('#attWrap td[data-a="E22"]');
+  ok((await p.locator('#attWrap td[data-a="E22"]').innerText()).trim() === '3', '종합 범보의자 15F 3 (저절로)');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.click('#attTabs button:has-text("전수 조사")'); await p.waitForTimeout(500);
+  await p.screenshot({ path: '/tmp/hk_rent.png' });
+  ok(!errs.length, '오류 없음 ' + errs.join(' | '));
+  await ctx.close();
   ({ p, errs, ctx } = await page(browser, { hash: '#s1', init: HK }));
   await p.waitForTimeout(800);
   ok(await p.locator('#loginBox').isVisible() && await p.locator('#appBox').isHidden(), '하우스키퍼가 그냥 수불서 열면 로그인 화면');

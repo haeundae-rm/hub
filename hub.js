@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.15-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.15-2';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.15-2';
-import * as PIN from './pin.js?v=2026.12.15-2';
-import { setupClose } from './close.js?v=2026.12.15-2';
-import { setupSupAtt } from './supatt.js?v=2026.12.15-2';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.15-2';
-import { setupHand } from './handatt.js?v=2026.12.15-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.15-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.15-2';
-import { setupMeal } from './meal.js?v=2026.12.15-2';
-import * as BD from './bday.js?v=2026.12.15-2';
-import { noDirty } from './dirtynone.js?v=2026.12.15-2';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.16-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.16-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.16-1';
+import * as PIN from './pin.js?v=2026.12.16-1';
+import { setupClose } from './close.js?v=2026.12.16-1';
+import { setupSupAtt } from './supatt.js?v=2026.12.16-1';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.16-1';
+import { setupHand } from './handatt.js?v=2026.12.16-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.16-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.16-1';
+import { setupMeal } from './meal.js?v=2026.12.16-1';
+import * as BD from './bday.js?v=2026.12.16-1';
+import { noDirty } from './dirtynone.js?v=2026.12.16-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.15-2';
+const VER = '2026.12.16-1';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -802,7 +802,9 @@ function hkSecHtml() {
     '<div class="card"><h2>📝 매일 기록 <small>여기서 적으면 수불서에 바로 들어가요</small></h2><div class="go-grid">' +
     '<a class="go" href="./subul/?doc=water"><span class="ic">💧</span><b>생수 입출고</b><span>날마다 입고 · 출고 · 재고 · 투입처</span></a>' +
     '<a class="go" href="./subul/?doc=linen"><span class="ic">🧺</span><b>폐기 체크리스트</b><span>날짜별 품목 훼손 · 오염 수량</span></a>' +
-    '<a class="go" href="./subul/?doc=tvfr"><span class="ic">📺</span><b>냉장고 · TV 현황</b><span>객실별 기종 · 교체했을 때</span></a></div></div>';
+    '<a class="go" href="./subul/?doc=tvfr"><span class="ic">📺</span><b>냉장고 · TV 현황</b><span>객실별 기종 · 교체했을 때</span></a>' +
+    // 12/16: 고객 대여물품 (수불서 att_rent, 규칙 v50) — 전수조사에서 보관 장소 · A/S · 대여처를 고르면 종합 수량이 저절로
+    '<a class="go" href="./subul/?doc=rent"><span class="ic">🧳</span><b>고객 대여물품</b><span>보관 장소 · 대여 · A/S 바뀔 때</span></a></div></div>';
 }
 function linksHtml() {
   return '<div class="card"><h2>현장 앱 <small>같은 로그인으로 열려요</small></h2><div class="go-grid">' +
