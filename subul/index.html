@@ -42,7 +42,7 @@ button,input,select{font:inherit}
 </style>
 <style>
 /* 12/14 하우스키퍼용 한 서류 화면 (?doc=water|tvfr) — 재고조사 앱에서 엶 */
-body.docmode #place,body.docmode .bar,body.docmode #menu,body.docmode #tabs,body.docmode #roomBox>nav,body.docmode #attUp,body.docmode #attRoll,body.docmode #attMg,body.docmode #attPaint,body.docmode #attDocs{display:none!important}
+body.docmode #place,body.docmode .bar,body.docmode #tabs,body.docmode #attDocs{display:none!important}   /* 12/16: 하우스키퍼도 서류 버튼 · 사진 · 색칠 · 합치기 · 이월 도구는 같게 */
 </style>
 <header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
@@ -410,7 +410,7 @@ function go(k) {
   if (INV[k]) { invOpen(k); return; }
   show(k);
 }
-$('#menu').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) go(b.dataset.m); });
+$('#menu').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; if (document.body.classList.contains('docmode')) { docSwitch(b.dataset.m); return; } go(b.dataset.m); });
 function show(k) {
   if (k === 'att') k = 'att-' + (att.id || 'amen');
   if (k.startsWith('att-')) {
@@ -1549,17 +1549,28 @@ DB.onUser(u => {
   if (DOC) startDoc(); else start();
 });
 // 12/14: 하우스키퍼 한 서류 화면 — 수불서 본문(subul/meta · s1~s5)은 읽지 않고 그 서류(subul/att_water · att_tvfr)만
+// 하우스키퍼가 여는 서류 (규칙 v50: 이 4가지만 읽고 씀) — 12/16 위쪽에 서류 버튼으로 서로 옮겨 다님 (소장 화면과 같은 모양)
+const HK_DOCS = [['water', '💧', '생수', '생수 입출고 현황'], ['tvfr', '📺', '냉장고 · TV', '냉장고 · TV 현황'], ['linen', '🧺', '폐기 체크리스트', '폐기 체크리스트'], ['rent', '🧳', '고객 대여물품', '고객 대여물품']];
+let docCur = null;
+function docSwitch(k) {
+  const d = HK_DOCS.find(x => x[0] === k); if (!d) return; docCur = k;
+  const nm = d[3]; document.title = nm;   // 폐기 린넨은 하우스키퍼 쪽에서 '폐기 체크리스트' (12/14 오염린넨에서 바꿈)
+  $('.top h1').innerHTML = esc(nm) + '<small>하우스키퍼 매일 기록 · 수불서와 같은 자료</small>';
+  $('.ttl h1').textContent = nm;
+  const m = $('#menu'); m.className = 'menu small';
+  m.innerHTML = HK_DOCS.map(([id, ic, t]) => `<button data-m="${id}" aria-pressed="${id === k}"><i>${ic}</i><span>${t}</span></button>`).join('');
+  if (new URLSearchParams(location.search).get('doc') !== k) history.replaceState(null, '', '?doc=' + k);
+  mgClear && mgClear(); paintOff('att'); attOpen(k);
+}
 function startDoc() {
   if (started) return; started = true;
-  const nm = { water: '생수 입출고 현황', tvfr: '냉장고 · TV 현황', linen: '폐기 체크리스트', rent: '고객 대여물품' }[DOC];   // 폐기 린넨은 하우스키퍼 쪽에서 '폐기 체크리스트' (12/14 오염린넨에서 바꿈)
-  document.body.classList.add('docmode'); document.title = nm;
+  document.body.classList.add('docmode');
   $('#logout').hidden = true; $('.top a.back').href = '../#hk'; $('.top a.back').setAttribute('aria-label', '하우스키퍼 화면으로');   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
-  $('.top h1').innerHTML = esc(nm) + '<small>하우스키퍼 매일 기록 · 수불서와 같은 자료</small>';
-  $('.ttl h1').textContent = nm; $('.ttl p').textContent = '여기서 적은 내용은 객실/사우나 수불서에 바로 같이 들어가요';
+  $('.ttl p').textContent = '여기서 적은 내용은 객실/사우나 수불서에 바로 같이 들어가요';
   const d = new Date(); $('#month').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
   $('#roomBox').hidden = false;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
-  $('#v-att').classList.add('on'); attOpen(DOC);
+  $('#v-att').classList.add('on'); docSwitch(DOC);
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
