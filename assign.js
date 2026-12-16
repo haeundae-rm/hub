@@ -24,7 +24,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const HO = ho, HIST = hist || {}, PREV2901 = prev2901 || [], QUOTA = cfg.quota || {};
   const A_KEY = cfg.aKey, B_KEY = cfg.bKey;
   const ROYAL = ['3001', '3002', '3101', '3102'];
-  const ROYAL_OK = cfg.royalOk, PLT_BLUE = cfg.pltBlue, PLT_OK = [...PLT_BLUE, ...ROYAL_OK];
+  const ROYAL_OK = cfg.royalOk, PLT_BLUE = cfg.pltBlue, PLT_OK = [...new Set([...PLT_BLUE, ...ROYAL_OK])];   // 12/16: 두 명단에 다 있는 분이 2901 을 두 번 받던 것 막음
   const V2 = opts.v2 !== false;
   const BASE_DEF = 9, LATE_MAX = 4, FLOOR_MAX = 3;
   const baseOf = n => (QUOTA[n] != null ? QUOTA[n] : Math.min(BASE_DEF, HO[n] != null ? HO[n] : BASE_DEF));
@@ -273,6 +273,9 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   // 5 유닛 다운 · +1
   const totalU = T.reduce((s, x) => s + (x.room === '2901' ? (owner['2901'] ? owner['2901'].split(', ').length : 0) : x.w), 0);
   let D = Object.values(W).reduce((s, w) => s + w.cap, 0) - totalU;
+  // 12/16 (하우스키퍼 의견 12/13): 관리자가 넣은 메이드별 유닛은 고정값 — 엔진이 마음대로 늘리거나 줄이지 않음 (opts.fixUnits === false = 예전 「그래도 엔진이 나누게」)
+  //   합이 안 맞으면 남는 방은 미배정, 모자라는 분은 그대로 두고 결과에 「설정 유닛과 다름」 경고 (stats.unitGap · down · up)
+  const FIXU = opts.fixUnits !== false, GAP0 = D; if (FIXU) D = 0;
   const downs = [], DOWN_SMALL = opts.down !== 'big';
   while (D > 0) {
     const c = Object.keys(W).filter(n => W[n].cap > baseOf(n) && !downs.includes(n) && !isTr(n))
@@ -335,8 +338,8 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
       if (k > 1) { const a = [...fs].sort((p, q) => p - q); c += (a[a.length - 1] - a[0]) * 0.3; }
       const kn = floors(n).size, km = floors(m).size; c += (kn > FLOOR_MAX ? 1000 : 0) + (km > FLOOR_MAX ? 1000 : 0); }
     const def = capF[n] - w.load, over = w.load - capF[n];
-    if (over > 1e-9) c += 500 * over;
-    if (def > 1e-9) c += (isTr(n) ? 600 : 200) * def;   // 교육생 수량은 하우스맨이 정한 것 — 모자라면 다른 분이 먼저 줄어듦
+    if (over > 1e-9) c += (FIXU ? 5000 : 500) * over;
+    if (def > 1e-9) c += (FIXU ? 3000 : isTr(n) ? 600 : 200) * def;   // 교육생 수량은 하우스맨이 정한 것 — 모자라면 다른 분이 먼저 줄어듦
     if (STAGE.includes(n)) c += w.rooms.filter(stageBad).length * 30;
     for (const r of w.rooms) { const x = TX[r]; if (!x || r === '2901') continue; const ko = keyOf(x); if (ko && ko !== n && ko !== MATE[n]) {
         // 11/19: B키도 A키처럼 자기 구역 우선(12→KEY_B) · A키가 없으면 그 층 B키가 A구역도 담당(테마·우선정비 포함, 11/18 의견 3번)
@@ -398,7 +401,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   while (improved && iter++ < 200) {
     improved = false;
     for (const x of free()) { let best = null;
-      for (const n of names) { if (!okRoyal(n, x.room)) continue; const before = pc(n, n); W[n].rooms.push(x.room); W[n].load += x.w; const d = pc(n, n) - before; W[n].rooms.pop(); W[n].load -= x.w; if (!best || d < best.d) best = { n, d }; }
+      for (const n of names) { if (!okRoyal(n, x.room) || (FIXU && rem(n) < x.w - 1e-9)) continue; const before = pc(n, n); W[n].rooms.push(x.room); W[n].load += x.w; const d = pc(n, n) - before; W[n].rooms.pop(); W[n].load -= x.w; if (!best || d < best.d) best = { n, d }; }
       if (best) { give(best.n, x, '남은 방'); improved = true; } }
     for (const a of names) for (const r of [...W[a].rooms]) { if (!movable(r)) continue;
       for (const b of names) { if (b === a || !okRoyal(b, r) || !W[a].rooms.includes(r)) continue;
@@ -483,6 +486,16 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
           back.slice().reverse().forEach(s2 => mv(s2, a, b)); RA.forEach(r => mv(r, b, a)); }
         if (best && best.d < -1e-9) { RA.forEach(r => mv(r, a, best.b)); best.back.forEach(s2 => mv(s2, best.b, a)); done = true; break; } } }
     if (!done) break; }
+  // 12/16 (유닛 고정): 남은 방이 있는데 한 분 안에 자리가 모자라 못 들어갈 때 (예: 로얄 2유닛, 두 분이 1유닛씩 남음)
+  //   → 그분 방 하나를 자리 남은 다른 분께 넘기고 남은 방을 그분께 (비용 가장 적은 것). 유닛 합은 그대로.
+  if (FIXU) for (let it = 0; it < 20; it++) { let best = null;
+    for (const x of free()) for (const n of names) { if (!okRoyal(n, x.room) || rem(n) >= x.w - 1e-9) continue; const need = x.w - rem(n);
+      for (const s2 of W[n].rooms) { if (!movable(s2) || TX[s2].w < need - 1e-9) continue;
+        for (const m of names) { if (m === n || rem(m) < TX[s2].w - 1e-9 || !okRoyal(m, s2)) continue;
+          const c0 = pc(n, m); mv(s2, n, m); W[n].rooms.push(x.room); W[n].load += x.w; owner[x.room] = n; const d = pc(n, m) - c0;
+          W[n].rooms.pop(); W[n].load -= x.w; delete owner[x.room]; mv(s2, m, n);
+          if (!best || d < best.d) best = { x, n, s2, m, d }; } } }
+    if (!best) break; mv(best.s2, best.n, best.m); give(best.n, best.x, '남은 방'); }
   for (const n of names) { const w = W[n]; const keep = w.why.filter(t => /^2901|로얄/.test(t));
     w.why = keep.concat(w.rooms.filter(r => r !== '2901' && !ROYAL.includes(r)).map(r => { const x = TX[r], ko = keyOf(x); return r + (PINQ.has(r) ? ' 오늘 요청' : ko === n ? (OVR_WHY[r] ? ' ' + OVR_WHY[r] : ' 담당') : ' 보충'); }));
     if (w.load < capO[n] - 1e-9) w.why.unshift('유닛 다운 ' + capO[n] + '→' + w.load);
@@ -543,7 +556,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     wallBed: WB_ON ? names.map(n => [n, W[n].rooms.filter(r => WB.has(r))]).filter(([, rs]) => rs.length).map(([n, rs]) => n + ' ' + rs.length) : [],
     forks: FORKS.map(k => Object.assign(k, { moved: bMoves.some(m => m.b === k.b) })),
     teams: Object.keys(LEAD).map(a => { const u = new Set([...floors(a), ...floors(MATE[a])]); return { a, b: MATE[a], floors: [...u].sort((p, q) => q - p) }; }),
-    themeTotal: T.filter(x => x.theme).length,
+    themeTotal: T.filter(x => x.theme).length, fixUnits: FIXU, unitGap: GAP0,
     grpHeavy: names.filter(n => workers[n].grp >= 3 && workers[n].gen < Math.ceil((workers[n].grp + workers[n].gen) * GRP_RATIO - 1e-9)),
     down: names.filter(n => workers[n].load < capO[n] - 1e-9), up: names.filter(n => workers[n].load > capO[n] + 1e-9),
     bMove: bMoves.map(m => Object.assign({}, m, { kept: m.rooms.filter(r => owner[r] && m.a.includes(owner[r])).length, keptTo: W[m.b].rooms.filter(r => TX[r] && TX[r].floor === m.to).length, bFloors: [...floors(m.b)].sort((p, q) => q - p) })) };

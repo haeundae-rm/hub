@@ -3,13 +3,13 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.12-2';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.16-2';
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.12-2';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.16-2';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.13-1';
 
-const VER = '2026.12.13-1';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.16-2';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -482,7 +482,7 @@ async function run(again) {
     if (e.data.p != null) { A.prog = e.data.p; const b = document.getElementById('asprog'); if (b) b.style.width = Math.round(A.prog * 100) + '%'; return; }
     w.terminate(); A.worker = null; A.running = false;
     if (e.data.err) { A.err = '배정 계산 오류: ' + e.data.err; draw(); return; }
-    A.res = e.data.done; A.res0 = byName(A.res); A.edits = []; A.mv = null; A.open = {}; A.xmsg = '';
+    A.res = e.data.done; A.unitOk = false; A.engBad = unitBad(); A.res0 = byName(A.res); A.edits = []; A.mv = null; A.open = {}; A.xmsg = '';
     if (A.done) A.cmp = compare(A.done, A.res);
     saveLast(H0);
     if (A.done) saveDay({ hk: hkByName(), cmp: cmpLite() });
@@ -490,7 +490,7 @@ async function run(again) {
   };
   w.onerror = e => { if (!A) return; A.worker = null; A.running = false; A.err = '배정 계산을 못 했어요: ' + (e.message || e); draw(); };
   const kp = kpOpts();
-  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, plt: kp ? kp.plt : undefined, kids: kp ? kp.kids : undefined, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip), fix: isDraft() ? Object.assign({}, A.fix || {}) : undefined }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
+  const input = { rooms, ho: H0, cfg: cfg(), prev2901: prev, hist, opts: { seeds: [11, 23, 37, 51], iter: 150000, plt: kp ? kp.plt : undefined, kids: kp ? kp.kids : undefined, vipNo: A.vipNo, teams: A.teams || [], trainees: trOpts(), fixUnits: !A.force, bChoice: Object.assign({}, A.bChoice || {}), req: rqOn().map(rqStrip), fix: isDraft() ? Object.assign({}, A.fix || {}) : undefined }, reqText: rqOn().length ? A.rq.text.slice(0, 1500) : '' };
   A.input = input;   // 📝 배정 의견 · asg_days 에 같이 남김 (나중에 같은 계산을 다시 돌려 보려고)
   w.postMessage(input);
 }
@@ -1004,6 +1004,17 @@ function mixNote() {
     ((R.stats.vipNo || []).length ? '<br>VIP 빼는 신입: ' + esc(R.stats.vipNo.join(', ')) : '') +
     (v2.length ? '<br>VIP 2실 이상: ' + esc(v2.join(', ')) : '') + (gh.length ? '<br>단체 많음 (단체:일반): ' + esc(gh.join(', ')) + ' — 정비 지원 검토' : '') + extra;
 }
+// 12/16 (하우스키퍼 의견 12/13): 관리자가 넣은 메이드별 유닛 = 고정값. 배정 결과가 설정과 다르면 경고 · 엔진 결과가 다를 때만 넣기·확정 잠금 (「관리자 확인 · 이대로 넣기」로 풀림)
+function unitBad() { const s = A.res && A.res.stats; return !!s && ((s.down || []).length + (s.up || []).length) > 0; }
+function sendLock() { return A.engBad && unitBad() && !A.unitOk && !A.force; }   // 엔진 결과가 안 맞을 때만 잠금 · 손으로 옮긴 것·「그래도 엔진이 나누게 하기」 = 관리자가 이미 허락한 것
+function unitWarn() {
+  if (!unitBad()) return ''; const esc = H.esc, R = A.res, s = R.stats, g = s.unitGap || 0;
+  const L = s.down.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).concat(s.up.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load));
+  return '<div class="err" style="margin-top:8px"><b>⚠️ 설정 유닛과 다름</b>: ' + esc(L.join(', ')) +
+    (A.force ? '<br><small>「그래도 엔진이 나누게 하기」로 돌려서 엔진이 유닛을 맞췄어요.</small>' : !A.engBad ? '<br><small>손으로 옮겨서 달라졌어요. 이대로 넣어도 돼요.</small>'
+      : '<br><small>엔진은 설정 유닛을 바꾸지 않아요. ' + (g > 0 ? '방이 ' + g + '유닛 모자라요 (설정 유닛 합이 더 큼).' : g < 0 ? '방이 ' + (-g) + '유닛 남아 미배정으로 뒀어요.' : '조건 때문에 맞추지 못했어요.') + ' 위 이름 옆 −/+ 로 맞추고 다시 돌리거나, 결과에서 방을 옮겨 맞춰 주세요.</small>') +
+    (A.force || !A.engBad ? '' : A.unitOk ? '<br><small>✔ 관리자 확인 — 넣기 풀림</small>' : '<br><button class="asg-uok" data-as="unitok">관리자 확인 · 이대로 넣기</button>') + '</div>';
+}
 function resultHtml() {
   const esc = H.esc, R = A.res, s = R.stats, C = A.cmp;
   let h = '<div class="card"><h2>3 · 배정안 <small>앱에는 아직 안 올라가요</small></h2>' +
@@ -1013,11 +1024,12 @@ function resultHtml() {
     (s.up.length ? '<br>+1: ' + esc(s.up.map(n => n + ' ' + R.workers[n].ho + '→' + R.workers[n].load).join(', ')) : '') +
     (s.bMove && s.bMove.length ? '<br>B키 옮기기: ' + esc(s.bMove.map(m => m.b + ' ' + m.from.join('·') + 'F B ' + m.rooms.length + '실 → ' + m.a.join('·') + ((m.shared || []).length ? '(옆 분 ' + m.shared.length + '실)' : '') + ' / ' + m.b + ' 님은 ' + ((m.bFloors || []).length ? m.bFloors.join('·') + 'F' : m.to + 'F')).join(', ')) : '') +
     (s.three.length ? '<br>3개 층: ' + esc(s.three.join(', ')) : '') + mixNote() + rqNote() + ((s.fixed || []).length ? '<br>✋ 손으로 고친 <b>' + s.fixed.length + '실</b>은 그대로 두고 나머지만 다시 나눴어요' : '') + ((s.royal2f || []).length ? '<br><span style="color:var(--warn)">👑 로얄 30·31층 나눠 받음: ' + esc(s.royal2f.join(', ')) + ' (한 층으로 못 맞춘 날)</span>' : '') + ((s.royal3 || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 3실: ' + esc(s.royal3.join(', ')) + ' — 로얄 가능자가 모자라서예요 (한 분 최대 2실이 원칙)</span>' : '') + ((s.royalExt || []).length ? '<br><span style="color:var(--warn);font-weight:700">👑 로얄 가능자가 아닌 분이 로얄을 받았어요: ' + esc(s.royalExt.join(', ')) + ' — 오늘 로얄 가능자가 모자라요. 바꿀 분이 있으면 격자에서 고쳐 주세요</span>' : '') + ((s.ownNone || []).length ? '<br><span style="color:var(--warn)">본인 층을 못 받은 분: ' + esc(s.ownNone.join(', ')) + ' (그 층 방이 너무 적거나 유닛이 모자람)</span>' : '') + (R.left.length ? '<br><span style="color:var(--warn)">미배정: ' + R.left.map(r => '<button class="asg-chip bad" data-as="room" data-v="' + esc(r) + '" data-f="(미배정)">' + esc(r) + '</button>').join(' ') + '</span>' : '') + '</p>' +
+    unitWarn() +
     (A.edits && A.edits.length ? '<p class="note">✏️ 고친 것 ' + A.edits.length + '건: ' + esc(A.edits.slice(-5).join(' / ')) + (A.edits.length > 5 ? ' …' : '') + '</p>' : '') +
     '<button class="big-btn sec" style="margin-top:8px" data-as="note">📝 배정 의견 남기기 (이 결과와 같이 저장)</button>' +
     (A.done ? '<p class="note">완성본으로 대조하는 중이라 앱에는 올리지 않아요. 초안을 넣으면 확정 버튼이 생겨요.</p>'
-      : A.src === 'app' ? '<button class="big-btn" style="margin-top:10px" data-as="send">✅ 정비보고서에 넣기' + (isDraft() ? ' (초안 바꾸기)' : '') + ' <small style="font-weight:600">(휴대폰엔 아직 안 감)</small></button><p class="note">넣은 뒤 <b>정비보고서 격자에서 엑셀처럼</b> 고치세요 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기). 다 되면 위 「📱 메이드 휴대폰 보내기」.</p>'
-      : '<button class="big-btn" style="margin-top:10px" data-as="send">✅ 확정 → 앱에 올리기 + 엑셀 받기</button>' +
+      : A.src === 'app' ? '<button class="big-btn" style="margin-top:10px" data-as="send"' + (sendLock() ? ' disabled' : '') + '>✅ 정비보고서에 넣기' + (isDraft() ? ' (초안 바꾸기)' : '') + ' <small style="font-weight:600">(휴대폰엔 아직 안 감)</small></button><p class="note">넣은 뒤 <b>정비보고서 격자에서 엑셀처럼</b> 고치세요 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기). 다 되면 위 「📱 메이드 휴대폰 보내기」.</p>'
+      : '<button class="big-btn" style="margin-top:10px" data-as="send"' + (sendLock() ? ' disabled' : '') + '>✅ 확정 → 앱에 올리기 + 엑셀 받기</button>' +
         '<button class="big-btn sec" style="margin-top:8px" data-as="xlsx"' + (A.xbusy ? ' disabled' : '') + '>' + (A.xbusy ? '엑셀 만드는 중…' : '📄 정비보고서 엑셀만 받기 (오더테이커용)') + '</button>' +
         (A.xmsg ? '<p class="note">' + esc(A.xmsg) + '</p>' : '') +
         '<p class="note">메이드별 줄을 눌러 객실을 다른 분에게 옮길 수 있어요. 확정하면 메이드 휴대폰·더티 배분에 들어가고, 넣은 정비보고서 원본에 이름·출근 카드를 채운 엑셀이 내려받아져요 (서식·그림 그대로).</p>') + '</div>';
@@ -1148,7 +1160,8 @@ document.addEventListener('click', async e => {
     if ((k.moved ? 'move' : 'keep') === ch) return;
     if (A.edits && A.edits.length && !(await UI.ask('손으로 고친 ' + A.edits.length + '건은 다시 계산하면 사라져요. 계속할까요?'))) return;
     A.bChoice = Object.assign({}, A.bChoice || {}, { [b]: ch }); A.forkLog = (A.forkLog || []).concat([{ b, ch, floors: k.floors }]); run(true); return; }
-  if (a === 'send') { confirmUpload(); return; }
+  if (a === 'unitok') { A.unitOk = true; draw(); return; }
+  if (a === 'send') { if (sendLock()) return; confirmUpload(); return; }
   if (a === 'sendnow') { if (!(await UI.ask(H.md(A.date) + ' 배정을 메이드 휴대폰에 보낼까요?\n\n· 지금 정비보고서 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; sendJbr(H, A.date).then(() => close(), e => { A.err = '보내지 못했어요: ' + (e && e.message || e); draw(); }); return; }
   if (a === 'xlsx') { downXlsx(); return; }
 });
