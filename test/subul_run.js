@@ -138,7 +138,7 @@ async function page(browser, opt = {}) {
   await p.waitForFunction(() => document.querySelector('#month').textContent.includes('11월'));
   ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
   await p.click('#pRoom');
-  ok(await p.locator('#menu.big button[data-m]').count() === 7 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨 · 고객 대여물품');
+  ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨 · 고객 대여물품 · 린넨 재고조사');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok((await p.locator('#attWrap').innerText()).includes('생수 일일 재고관리 기록부'), '생수 누르면 생수 기록부');
   await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
@@ -167,7 +167,7 @@ async function page(browser, opt = {}) {
   await p.context().close();
   ({ p, errs: e4 } = await page(browser, { hash: '#att' }));
   await p.waitForSelector('#menu button', { timeout: 15000 });
-  ok(await p.locator('#menu button[data-m]').count() === 7 && await p.locator('#menu button.home').count() === 0, '객실 메뉴: 수불서 · 서류 6가지 (‘객실 목록’ 버튼 없음)');
+  ok(await p.locator('#menu button[data-m]').count() === 8 && await p.locator('#menu button.home').count() === 0, '객실 메뉴: 수불서 · 서류 7가지 (‘객실 목록’ 버튼 없음)');
   await p.waitForSelector('#attWrap table.att', { timeout: 15000 });
   ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '11월', '어메니티: 마감 달(11월) 시트가 먼저');
   const cellTxt = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
@@ -235,6 +235,33 @@ async function page(browser, opt = {}) {
     const ws = wb.getWorksheet('종합'), c = ws.getCell('E22');
     ok(wb.worksheets.map(w => w.name).join(',') === '종합,전수조사' && c.formula && /COUNTIF/.test(c.formula) && c.result === 3, '엑셀 받기: 종합 · 전수조사 두 시트, 수식 그대로 (결과 3)');
   }
+  console.log('7-6) 🛏 린넨 재고조사 — 11/28 조사값 · 회전량 · 충족/부족 · 이월하면 린넨실 · 캐쳐스 0');
+  await p.click('#menu button[data-m="lnv"]'); await p.waitForSelector('#attWrap td[data-a="B7"]');
+  const lq = async a => (await p.locator(`#attWrap td[data-a="${a}"]`).innerText()).trim();
+  ok(await lq('B7') === '2,004' && await lq('B8') === '4.30' && await lq('L7') === '8,495' && await lq('N8') === '' && await lq('T11') === '3.07' && await lq('B18') === '93.0' && await lq('G18') === '923.5', '데이터 입력: 운영합계 · 회전량 · 필요 수량이 출력물과 같음 ' + [await lq('B7'), await lq('B8'), await lq('G18')].join(','));
+  await p.click('#attTabs button:has-text("회전량 현황")'); await p.waitForSelector('#attWrap td[data-a="J11"]');
+  ok(await lq('B2') === '2026.11.28' && await lq('C5') === '0 / 7 품목' && await lq('E5') === '1.03회전' && await lq('G5') === '0 품목' && await lq('I5') === '12 품목' && await lq('J11') === '부족' && await lq('J12') === '해당없음' && await lq('D21') === '4,110' && await lq('H27') === '4.07', '회전량 현황: 기준일 · 충족 0/7 · 최저 1.03 · 부족 12 ' + [await lq('C5'), await lq('E5'), await lq('I5')].join(','));
+  await p.click('#attTabs button:has-text("데이터 입력")'); await p.waitForSelector('#attWrap td[data-a="B4"]');
+  await p.click('#attWrap td[data-a="B4"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('1000'); await p.keyboard.press('Enter'); await p.waitForTimeout(1300);
+  ok(await lq('B7') === '2,102' && await lq('B18') === '잉여 5.0', '시트 린넨실 1000 → 운영합계 2,102 · 필요 수량 잉여 ' + [await lq('B7'), await lq('B18')].join(','));
+  await p.click('#attTabs button:has-text("회전량 현황")'); await p.waitForSelector('#attWrap td[data-a="J11"]');
+  ok(await lq('J11') === '충족' && await lq('C5') === '1 / 7 품목' && await lq('F35') === '충족', '시트 충족 · 기준 충족 1/7 · 과부족 충족 ' + [await lq('J11'), await lq('C5'), await lq('F35')].join(','));
+  const lsv = JSON.parse((await p.evaluate(() => window.__DB['subul/att_lnv'])).json);
+  ok(lsv.v && lsv.v['데이터입력'] && lsv.v['데이터입력'].B4 === 1000, '저장됨 (subul/att_lnv)');
+  if (fs.existsSync(EXCELJS)) {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
+    const f = '/tmp/subul_att_lnv.xlsx'; await dl.saveAs(f);
+    const ExcelJS = require(path.dirname(EXCELJS) + '/../'); const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f);
+    const c = wb.getWorksheet('회전량 현황').getCell('J11'), b = wb.getWorksheet('데이터입력').getCell('B8');
+    ok(wb.worksheets.map(w => w.name).join(',') === '데이터입력,회전량 현황' && /IF\(H11>=I11/.test(c.formula) && c.result === '충족' && /B7\/B3/.test(b.formula), '엑셀 받기: 두 시트 · 수식 그대로 (충족)');
+  }
+  await p.click('#attTabs button:has-text("데이터 입력")'); await p.waitForSelector('#attWrap td[data-a="B4"]');
+  await p.click('#attRoll'); await p.waitForSelector('#dlg[open]');
+  ok((await p.textContent('#dlgB')).includes('린넨실 · 캐쳐스 숫자를 모두 0'), '이월 안내: 린넨실 · 캐쳐스 0');
+  await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(400);
+  ok(await lq('B4') === '0' && await lq('L5') === '0' && await lq('T6') === '0' && await lq('N1') === '' && (await lq('A1')).includes('2026년 12월') && await lq('B3') === '466' && await lq('B7') === '466', '이월: 린넨실 · 캐쳐스 0 · 조사일 비움 · 12월 · 객실 세팅 그대로');
+  await p.click('#attUndo'); await p.waitForTimeout(300);
+  ok(await lq('B4') === '1,000', '되돌리기로 이월 취소');
   { // 12/16 상단 고정: 서류를 열고 아래로 내려도 도구 · 시트 탭이 화면 위에 남음
     await p.evaluate(() => window.scrollTo(0, 3000)); await p.waitForTimeout(200);
     const t = await p.evaluate(() => { const r = document.getElementById('attDl').getBoundingClientRect(), m = document.querySelector('#menu button[aria-pressed=true]').getBoundingClientRect(); return [Math.round(r.top), Math.round(m.top), document.body.classList.contains('docopen'), Math.round(document.getElementById('dock').getBoundingClientRect().height)]; });
