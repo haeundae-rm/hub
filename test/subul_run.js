@@ -260,6 +260,27 @@ async function page(browser, opt = {}) {
   ok((await p.textContent('#dlgB')).includes('린넨실 · 캐쳐스 숫자를 모두 0'), '이월 안내: 린넨실 · 캐쳐스 0');
   await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(400);
   ok(await lq('B4') === '0' && await lq('L5') === '0' && await lq('T6') === '0' && await lq('N1') === '' && (await lq('A1')).includes('2026년 12월') && await lq('B3') === '466' && await lq('B7') === '466', '이월: 린넨실 · 캐쳐스 0 · 조사일 비움 · 12월 · 객실 세팅 그대로');
+  { // 12/16 📅 이전 월: 이월 때 남긴 11월 자료를 보기만
+    await p.waitForTimeout(1300);
+    const hs = JSON.parse((await p.evaluate(() => window.__DB['subul/att_lnv'])).json);
+    ok(Array.isArray(hs.h) && hs.h.length === 1 && hs.h[0].mon === '2026년 11월' && hs.h[0].v['데이터입력'].B4 === 1000, '이월 때 11월 자료 저장 (json h)');
+    ok(await p.isVisible('#attPrev') && (await p.textContent('#attPrev')).includes('이전 월'), '월 마감 이월 옆 ‘이전 월’ 단추');
+    await p.click('#attPrev'); await p.waitForTimeout(300);
+    ok(await p.isVisible('#attHist') && (await p.textContent('#attHist')).includes('2026년 11월') && await lq('B4') === '1,000' && await lq('N1') === '2026.11.28' && (await lq('A1')).includes('11월'), '이전 월: 11월 자료 (린넨실 1,000 · 조사일 11.28)');
+    await p.click('#attTabs button:has-text("회전량 현황")'); await p.waitForTimeout(200);
+    ok(await lq('J11') === '충족', '이전 월: 회전량 현황도 11월 기준');
+    await p.click('#attTabs button:has-text("데이터 입력")'); await p.waitForTimeout(200);
+    await p.click('#attWrap td[data-a="C4"]'); await p.waitForTimeout(300);
+    ok(await p.locator('#attWrap input').count() === 0 && await lq('C4') === '160', '이전 월은 고칠 수 없음 (보기만)');
+    if (fs.existsSync(EXCELJS)) {
+      await p.evaluate(() => { const o = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__dlName = this.download; return o.call(this); }; });
+      await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
+      const nm = await p.evaluate(() => window.__dlName);
+      ok(nm === '2026년11월_린넨 재고 회전량 조사.xlsx', '이전 월 엑셀 받기: 파일 이름에 달 ' + nm);
+    }
+    await p.click('#attHist button[data-h="now"]'); await p.waitForTimeout(300);
+    ok(await p.isHidden('#attHist') && await lq('B4') === '0' && (await lq('A1')).includes('12월'), '이번 달로 돌아가기 → 12월 (린넨실 0)');
+  }
   await p.click('#attUndo'); await p.waitForTimeout(300);
   ok(await lq('B4') === '1,000', '되돌리기로 이월 취소');
   { // 12/16 상단 고정: 서류를 열고 아래로 내려도 도구 · 시트 탭이 화면 위에 남음
