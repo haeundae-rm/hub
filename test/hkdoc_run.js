@@ -49,7 +49,12 @@ async function page(browser, opt = {}) {
   console.log('1) 하우스키퍼 ?doc=water');
   let { p, errs, ctx } = await page(browser, { url: '?doc=water', init: HK, vp: { width: 412, height: 860 }, touch: true });
   await p.waitForSelector('#attWrap table', { timeout: 15000 });
-  ok(await p.locator('#v-att').isVisible() && await p.locator('#menu').isHidden() && await p.locator('#place').isHidden(), '생수 서류만 보임');
+  ok(await p.locator('#v-att').isVisible() && await p.locator('#place').isHidden() && await p.locator('#menu button[data-m]').count() === 4 && await p.locator('#menu button[data-m="water"][aria-pressed=true]').count() === 1, '생수 서류 + 위쪽 서류 버튼 4개 (생수 · 냉장고TV · 폐기 체크리스트 · 고객 대여물품)');
+  ok(await p.locator('#attUp').isVisible() && await p.locator('#attPaint').isVisible() && await p.locator('#attMg').isVisible() && await p.locator('#attDl').isVisible(), '도구 줄: 엑셀 받기 · 사진 · 색칠 · 합치기 (소장 화면과 같음)');
+  await p.click('#menu button[data-m="rent"]'); await p.waitForSelector('#attWrap td[data-a="Q16"]');
+  ok((await p.textContent('.top h1')).includes('고객 대여물품') && /doc=rent/.test(await p.evaluate(() => location.search)), '버튼으로 고객 대여물품으로 옮김 (주소도 ?doc=rent)');
+  await p.screenshot({ path: '/tmp/hk_tools.png' });
+  await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table');
   ok((await p.textContent('.top h1')).includes('생수'), '제목 ' + await p.textContent('.top h1'));
   ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '12월', '이번 달 시트: ' + await p.locator('#attTabs button[aria-selected=true]').innerText());
   ok(await p.getAttribute('.top a.back', 'href') === '../#hk', '뒤로 = 허브 하우스키퍼');
