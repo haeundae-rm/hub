@@ -704,6 +704,156 @@ def rent():
     d.roll = {'title': ['종합', 'A1'], 'memo': [], 'copy': [], 'clear': []}
     return d.dump()
 
+# ============================ 9. 린넨 재고조사 (12/16) ============================
+# 원본: 린넨 재고 회전량 조사 엑셀 ('데이터입력(원본)' · '린넨 회전량 조사 현황'). 값 = 2026.11.28 조사 (출력물 PDF 2장)
+#   · 사용자가 적는 곳은 '데이터 입력' 시트 한 장 (객실 세팅 · 린넨실 · 캐쳐스 2줄 · 창고 보유 · 조사일 · 특이사항)
+#   · '회전량 현황' 은 전부 식 — 충족/부족 · 기준 충족 품목 수 · 최저 회전량 · 필요 수량이 저절로
+#   · 월 마감 이월: 제목 달 +1, 린넨실 · 캐쳐스 숫자 0 으로, 조사일 비움 (객실 세팅 · 창고 보유는 그대로) — 10/24 요청
+LNV_ITEMS = ['시트', '패드', '스프레드피', '스프레드솜', '이불피', '이불솜', '요피', '요솜', '배개피', '배개솜', '페이스타올', '발매트', '걸레', '행주',
+             '시트\n(뮤직룸)', '패드\n(뮤직룸)', '스프레드피\n(뮤직룸)', '스프레드솜\n(뮤직룸)', '베개피\n(뮤직룸)']
+LNV_ROOM = [466, 466, 466, 466, 714, 714, 714, 714, 1621, 1621, 2093, 418, 0, 0, 30, 30, 30, 30, 60]
+LNV_LINEN = [902, 160, 994, 30, 1152, 74, 1236, 200, 2920, 45, 2292, 706, 0, 0, 56, 15, 65, 6, 83]
+LNV_C1 = [327, 8, 286, 0, 271, 8, 165, 0, 903, 9, 2220, 290, 0, 0, 22, 0, 27, 0, 30]
+LNV_C2 = [309, 0, 303, 0, 334, 0, 293, 0, 1155, 2, 1890, 406, 0, 0, 14, 0, 15, 0, 11]
+LNV_STORE = [0] * 19
+LNV_REF = [('시트', 466, '침대368실, 트윈49실*2'), ('패드', 466, '침대368실, 트윈49실*2'), ('스프레드피', 466, '침대368실, 트윈49실*2'), ('스프레드솜', 466, '침대368실, 트윈49실*2'),
+           ('이불피', 714, '침대객실347실*2, 키즈5실*1, plt&로얄5실*3 / 8~22층5호, 23,24층 특화객실 제외'), ('이불솜', 714, '침대객실347실*2, 키즈5실*1, plt&로얄5실*3 / 8~22층5호, 23,24층 특화객실 제외'),
+           ('요피', 714, '침대객실347실*2, 키즈5실*1, plt&로얄5실*3 / 8~22층5호, 23,24층 특화객실 제외'), ('요솜', 714, '침대객실347실*2, 키즈5실*1, plt&로얄5실*3 / 8~22층5호, 23,24층 특화객실 제외'),
+           ('배게피', 1621, '4인셋팅382실*4, 2인셋팅30실*2, plt5개, 로얄4실*7'), ('배게솜', 1621, '4인셋팅382실*4, 2인셋팅30실*2, plt5개, 로얄4실*7'), ('발매트', 418, '객실 당 1개 세팅, PLT 2개')]
+DI = '데이터입력'
+def lnv():
+    d = Doc('lnv', '린넨 재고조사', '린넨 재고 회전량 조사.xlsx')
+    NAVY = '#1F3864'; HB = '#B4C6E7'; INP = '#FFF2CC'; CALC = '#EEF5FF'; GRN = '#E2EFDA'
+    # ---------- 시트 1: 데이터 입력 ----------
+    s = d.sheet(DI, label='데이터 입력', orient='landscape')
+    s.width(1, 13); [s.width(c, 9.2) for c in range(2, 21)]; s.width(21, 2); s.width(22, 9); s.width(23, 6); s.width(24, 44)
+    s.box(1, 1, 11, 1, '■ 2026년 11월 린넨 재고 조사 — 417실 기준(뮤직룸 분할) · 이 시트의 숫자만 갱신', b=1, sz=13, va='middle')
+    s.box(12, 1, 13, 1, '조사일', b=1, sz=10, ha='center', va='middle', bd=T, f=HB)
+    s.box(14, 1, 15, 1, '2026.11.28', e='t', b=1, sz=10, ha='center', va='middle', bd=T, f=INP)
+    s.h[1] = 30
+    hd = dict(b=1, sz=9, ha='center', va='middle', bd=T, f=HB, w=1)
+    s.put(1, 2, '구분', **hd)
+    for i, n in enumerate(LNV_ITEMS): s.put(2 + i, 2, n, **hd)
+    s.h[2] = 34
+    lab = dict(b=1, sz=9, ha='center', va='middle', bd=T)
+    rows = [(3, '객실\n(1회전 세팅)', LNV_ROOM, None), (4, '린넨실', LNV_LINEN, INP), (5, '캐쳐스', LNV_C1, INP), (6, None, LNV_C2, INP), (9, '창고 보유\n(신품)', LNV_STORE, None)]
+    for r, nm, vals, fill in rows:
+        if nm: s.put(1, r, nm, **{**lab, 'f': '#FFFF00' if fill else None, 'w': 1})
+        for i, v in enumerate(vals): s.put(2 + i, r, v, e='n', sz=10, ha='center', va='middle', bd=T, nf=NFN, f=fill)
+    s.box(1, 5, 1, 6, '캐쳐스\n(외주 2일분)', **{**lab, 'f': '#FFFF00', 'w': 1})
+    for r, nm, f_, nf, fill in ((7, '운영 합계', 'SUM({c}3:{c}6)', NFN, HB), (8, '운영 회전량', 'IF({c}3=0,"",{c}7/{c}3)', '0.00', None),
+                               (10, '총 합계', '{c}7+{c}9', NFN, GRN), (11, '총 회전량\n(창고분 포함)', 'IF({c}3=0,"",{c}10/{c}3)', '0.00', None)):
+        s.put(1, r, nm, **{**lab, 'f': fill, 'w': 1})
+        for i in range(19):
+            c = col(2 + i); s.put(2 + i, r, '=' + f_.format(c=c), b=1, sz=10, ha='center', va='middle', bd=T, nf=nf, f=fill or CALC)
+    for r in range(3, 12): s.h[r] = 24
+    s.h[11] = 30
+    s.outline(1, 2, 20, 11, 'medium'); s.vline(15, 2, 11, 'medium')
+    # 목표 회전 기준 필요 수량
+    s.box(1, 13, 13, 13, '■ 목표 회전 기준 필요 수량  (목표 수량 = 객실 세팅 × 목표 회전 / 필요 수량 = 목표 − 현재 총 합계, 0 이하면 충족)', b=1, sz=10, va='middle')
+    NEED = [('시트', 'B', 4.5), ('스프레드피', 'D', 4.5), ('이불피', 'F', 4.5), ('요피', 'H', 4.5), ('배개피', 'J', 4.5), ('페이스타올', 'L', 4.5), ('발매트', 'M', 4.5),
+            ('시트\n(뮤직룸)', 'P', 5), ('패드\n(뮤직룸)', 'Q', 5), ('스프레드피\n(뮤직룸)', 'R', 5), ('스프레드솜\n(뮤직룸)', 'S', 5), ('베개피\n(뮤직룸)', 'T', 5)]
+    hy = dict(b=1, sz=9, ha='center', va='middle', bd=T, f='#FFE699', w=1)
+    s.put(1, 14, '구분', **hy)
+    for i, (n, c, tgt) in enumerate(NEED):
+        q = 2 + i
+        s.put(q, 14, n, **hy)
+        s.put(q, 15, tgt, e='n', sz=10, ha='center', va='middle', bd=T, nf='0.0')
+        s.put(q, 16, f'=ROUND({c}3*{col(q)}15,1)', sz=10, ha='center', va='middle', bd=T, nf='#,##0.0', f=CALC)
+        s.put(q, 17, f'={c}10', sz=10, ha='center', va='middle', bd=T, nf=NFN, f=CALC)
+        x = s.put(q, 18, f'={col(q)}16-{col(q)}17', b=1, sz=10, ha='center', va='middle', bd=T, nf='#,##0.0;"잉여 "#,##0.0;"0"', f='#FFFF00')
+    for r, n in ((15, '목표 회전'), (16, '목표 수량'), (17, '현재 (총 합계)'), (18, '필요 수량')): s.put(1, r, n, **{**lab, 'f': '#FFFF00' if r == 18 else None})
+    s.h[14] = 34
+    for r in range(15, 19): s.h[r] = 22
+    s.outline(1, 14, 13, 18, 'medium'); s.vline(8, 14, 18, 'medium')
+    # 특이사항
+    s.box(1, 20, 13, 20, '■ 린넨 재고 관련 특이사항', b=1, sz=10, va='middle')
+    s.put(1, 21, '품목', **hd); s.box(2, 21, 16, 21, '특이사항', **hd); s.box(17, 21, 20, 21, '일자', **hd)
+    for r in range(22, 27):
+        s.put(1, r, None, e='t', sz=9, ha='center', va='middle', bd=T)
+        s.box(2, r, 16, r, None, e='t', sz=9, va='middle', bd=T)
+        s.box(17, r, 20, r, None, e='t', sz=9, ha='center', va='middle', bd=T)
+        s.h[r] = 20
+    s.outline(1, 21, 20, 26, 'medium')
+    # 오른쪽: 객실 1회전 세팅 기준 (참고)
+    s.box(22, 2, 24, 2, '객실 1회전 세팅 기준 (참고)', b=1, sz=9, ha='center', va='middle', bd=T, f='#F2F2F2')
+    for i, (n, q, memo) in enumerate(LNV_REF):
+        r = 3 + i
+        s.put(22, r, n, b=1, sz=8, va='middle', bd=T); s.put(23, r, q, sz=8, ha='center', va='middle', bd=T, nf=NFN); s.put(24, r, memo, sz=7, va='middle', bd=T, w=1)
+    s.box(1, 28, 20, 28, '노란 칸 = 조사 때 적는 칸 (린넨실 · 캐쳐스 · 조사일) / 흰 칸 = 바뀔 때만 (객실 세팅 · 창고 보유 · 목표 회전) / 파란 칸 = 저절로 계산.  월 마감 이월을 누르면 린넨실 · 캐쳐스 숫자가 0 으로 바뀌고 제목의 달이 다음 달로 넘어가요.', sz=8, fc='#1F5FD0', va='middle', w=1)
+    s.h[28] = 28
+
+    # ---------- 시트 2: 회전량 현황 ----------
+    u = d.sheet('회전량 현황', label='회전량 현황', orient='portrait')
+    for c, w in zip(range(1, 11), [16, 10, 10, 11, 10, 10, 10, 10, 8, 10]): u.width(c, w)
+    u.box(1, 1, 10, 1, '린넨 재고 회전량 조사 현황', b=1, sz=16, ha='center', va='middle', bb=M); u.h[1] = 34
+    u.put(1, 2, '기준일', b=1, sz=9, ha='center', va='middle', fc='#8A93A6')
+    u.box(2, 2, 3, 2, f"='{DI}'!N1", b=1, sz=9, ha='left', va='middle', fc='#8A93A6')
+    u.box(4, 2, 10, 2, '417실(뮤직룸 특화객실 분할 포함)  ·  해운대 권장 회전량 4.5회전 (페이스타올 · 뮤직룸 소품 5회전)', b=1, sz=9, va='middle', fc='#8A93A6')
+    kh = dict(sz=8, ha='center', va='middle', bd=T, f='#F2F2F2', fc='#595959')
+    kv = dict(b=1, sz=14, ha='center', va='middle', bd=T)
+    for c0, t in ((1, '권장 회전량'), (3, '기준 충족 품목'), (5, '최저 회전량'), (7, '창고 신품 보유'), (9, '부족 품목 (뮤직룸 포함)')): u.box(c0, 4, c0 + 1, 4, t, **kh)
+    u.box(1, 5, 2, 6, '4.5회전', **{**kv, 'fc': '#1F5FD0'})
+    u.box(3, 5, 4, 6, '=COUNTIF(J11:J22,"충족")', **{**kv, 'nf': '0" / 7 품목"'})
+    u.box(5, 5, 6, 6, '=MIN(H11:H22)', **{**kv, 'fc': '#C00000', 'nf': '0.00"회전"'})
+    u.box(7, 5, 8, 6, f"=COUNTIF('{DI}'!B9:T9,\">0\")", **{**kv, 'fc': '#2E7D32', 'nf': '0" 품목"'})
+    u.box(9, 5, 10, 6, '=COUNTIF(J11:J22,"부족")+COUNTIF(J27:J31,"부족")', **{**kv, 'fc': '#C00000', 'nf': '0" 품목"'})
+    u.h[4] = 18; u.h[5] = 18; u.h[6] = 18
+    th = dict(b=1, sz=8, ha='center', va='middle', bd=T, f=NAVY, fc='#FFFFFF', w=1)
+    HEAD = ['품목', '객실\n(1회전 세팅)', '린넨실\n재고', '캐쳐스\n(외주 2일분)', '운영합계', '운영회전량', '창고보유\n(신품)', '총회전량', '목표\n회전', '상태']
+    u.cmap = {'충족': {'f': '#E2EFDA', 'fc': '#2E7D32'}, '부족': {'f': '#FDE9E7', 'fc': '#C00000'}}
+    def table(r0, title, items):
+        u.box(1, r0, 10, r0, title, b=1, sz=10, va='middle', bl='thick#1F5FD0'); u.h[r0] = 20
+        for i, n in enumerate(HEAD): u.put(1 + i, r0 + 1, n, **th)
+        u.h[r0 + 1] = 28
+        for k, (nm, c, tgt) in enumerate(items):
+            r = r0 + 2 + k; u.h[r] = 17
+            b = dict(sz=9, ha='center', va='middle', bd=T)
+            u.put(1, r, nm, **{**b, 'ha': 'left', 'b': 1})
+            u.put(2, r, f"='{DI}'!{c}3", nf=NFN, **b)
+            u.put(3, r, f"='{DI}'!{c}4", nf=NFN, **b)
+            u.put(4, r, f"='{DI}'!{c}5+'{DI}'!{c}6", nf=NFN, **b)
+            u.put(5, r, f"='{DI}'!{c}7", nf=NFN, **{**b, 'b': 1})
+            u.put(6, r, f"='{DI}'!{c}8", nf='0.00', **b)
+            u.put(7, r, f"='{DI}'!{c}9", nf=NFN, **b)
+            u.put(8, r, f"='{DI}'!{c}11", nf='0.00', **{**b, 'b': 1, 'f': CALC})
+            if tgt is None:
+                u.put(9, r, '해당없음', **{**b, 'sz': 7, 'fc': '#8A93A6'}); u.put(10, r, '해당없음', **{**b, 'sz': 7, 'fc': '#8A93A6'})
+            else:
+                u.put(9, r, tgt, nf='0.0', **{**b, 'fc': '#8A93A6'})
+                x = u.put(10, r, f'=IF(H{r}>=I{r},"충족","부족")', **{**b, 'b': 1}); x['cm'] = 1
+        u.inner(1, r0 + 2, 10, r0 + 1 + len(items), h='thin#BFBFBF')
+        u.outline(1, r0 + 1, 10, r0 + 1 + len(items), 'medium')
+        return r0 + 2 + len(items)
+    CORE = [('시트', 'B', 4.5), ('패드', 'C', None), ('스프레드피', 'D', 4.5), ('스프레드솜', 'E', None), ('이불피', 'F', 4.5), ('이불솜', 'G', None),
+            ('요피', 'H', 4.5), ('요솜', 'I', None), ('배게피', 'J', 4.5), ('배게솜', 'K', None), ('페이스타올', 'L', 5), ('발매트', 'M', 4.5)]
+    MUSIC = [('시트(뮤직룸)', 'P', 5), ('패드(뮤직룸)', 'Q', 5), ('스프레드피(뮤직룸)', 'R', 5), ('스프레드솜(뮤직룸)', 'S', 5), ('배게피(뮤직룸)', 'T', 5)]
+    r = table(9, '전체 품목 운영 회전량 현황  (핵심 12개 품목)', CORE)          # 11~22
+    u.box(1, r, 10, r, '※ 패드 · 스프레드솜 · 이불솜 · 요솜 · 배게솜(충전재)은 외피 대비 교체 주기가 길어 별도 회전목표를 두지 않음(해당없음)  ·  걸레 · 행주는 조사 데이터 없음(추후 도입 예정)', sz=7, fc='#8A93A6', va='middle', w=1); u.h[r] = 22
+    r = table(25, '뮤직룸 특화 린넨 현황  (5개 품목 · 목표 5회전)', MUSIC)        # 27~31
+    # 과부족
+    r0 = 33
+    u.box(1, r0, 10, r0, '회전목표 기준 과부족 분석  (목표수량 대비 현재보유 · 목표 회전은 데이터 입력 시트에서)', b=1, sz=10, va='middle', bl='thick#1F5FD0'); u.h[r0] = 20
+    for i, n in enumerate(['품목', '목표 회전', '목표수량', '현재보유', '과부족', '상태']): u.put(1 + i, r0 + 1, n, **th)
+    u.h[r0 + 1] = 22
+    NEEDN = ['시트', '스프레드피', '이불피', '요피', '배게피', '페이스타올', '발매트', '시트(뮤직룸)', '패드(뮤직룸)', '스프레드피(뮤직룸)', '스프레드솜(뮤직룸)', '배게피(뮤직룸)']
+    for k, nm in enumerate(NEEDN):
+        r = r0 + 2 + k; q = col(2 + k); u.h[r] = 17
+        b = dict(sz=9, ha='center', va='middle', bd=T)
+        u.put(1, r, nm, **{**b, 'ha': 'left', 'b': 1})
+        u.put(2, r, f"='{DI}'!{q}15", nf='0.0', **{**b, 'fc': '#8A93A6'})
+        u.put(3, r, f"='{DI}'!{q}16", nf='#,##0.0', **b)
+        u.put(4, r, f"='{DI}'!{q}17", nf=NFN, **b)
+        u.put(5, r, f"='{DI}'!{q}18", nf='#,##0.0;"잉여 "#,##0.0;"0"', **{**b, 'b': 1, 'f': CALC})
+        x = u.put(6, r, f'=IF(E{r}<=0,"충족","부족")', **{**b, 'b': 1}); x['cm'] = 1
+    u.inner(1, r0 + 2, 6, r0 + 13, h='thin#BFBFBF'); u.outline(1, r0 + 1, 6, r0 + 13, 'medium')
+    d.flags.append({'sheet': DI, 'cell': 'L9', 'msg': '페이스타올 창고 신품: 9월 조사 1,600매 → 11월 조사 0매 (출력물 기준). 신품이 남아 있으면 L9 에 적어 주세요.'})
+    d.flags.append({'sheet': DI, 'cell': 'P3', 'msg': '뮤직룸 객실 세팅 수량이 9월 20 · 베개피 40 → 11월 30 · 베개피 60 으로 바뀌어 있어요 (출력물 기준).'})
+    clear = [[DI, f'{col(c)}{r}', 0] for r in (4, 5, 6) for c in range(2, 21)] + [[DI, 'N1', None]]
+    d.roll = {'title': [DI, 'A1'], 'memo': [], 'copy': [], 'clear': clear,
+              'msg': '린넨실 · 캐쳐스 숫자를 모두 0 으로 바꾸고 조사일을 비웁니다. 객실 세팅 · 창고 보유 · 목표 회전 · 특이사항은 그대로 둡니다.'}
+    return d.dump()
+
 if __name__ == '__main__':
-    for f in (amenity, buy, water, tvfr, linen, sauna_so, sauna_st, rent):
+    for f in (amenity, buy, water, tvfr, linen, sauna_so, sauna_st, rent, lnv):
         d = f(); print(d['id'], [ (s['name'], len(s['cells'])) for s in d['sheets']][:3], len(d['styles']), os.path.getsize(f"{OUT}/{d['id']}.json"))

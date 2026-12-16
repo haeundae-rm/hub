@@ -29,6 +29,9 @@
         if (fn && !/^[A-Z]+\d/.test(src.slice(i))) { out += 'F.' + fn[1] + '('; i += fn[0].length; continue; }
         const r = ref(); if (r) { out += r; continue; }
       }
+      // 12/16: 비교 (>= <= <> > < =) — IF 안에서 씀 (린넨 재고조사)
+      const cmp = /^(>=|<=|<>|>|<|=)/.exec(src.slice(i));
+      if (cmp) { out += { '>=': '>=', '<=': '<=', '<>': '!=', '>': '>', '<': '<', '=': '==' }[cmp[1]]; i += cmp[1].length; continue; }
       if ('+-*/(),'.includes(ch)) { out += ch; i++; continue; }
       if (ch === ' ') { i++; continue; }
       throw new Error('식을 못 읽음: ' + f);
@@ -48,6 +51,9 @@
     const key = sheet + '!' + a; if (key in this.cache) return this.cache[key];
     const v = this.raw(sheet, a);
     if (typeof v === 'string' && v[0] === '=') {
+      // 12/16: 칸 하나만 가리키는 식(='데이터입력'!M1)은 글자도 그대로 보여 줌
+      const one = /^=(?:'([^']+)'!|([A-Za-z0-9가-힣_]+)!)?\$?([A-Z]+)\$?(\d+)$/.exec(v);
+      if (one) { this.cache[key] = 0; const r = this.get(one[1] || one[2] || sheet, one[3] + one[4]); this.cache[key] = r; return r; }
       this.cache[key] = 0;   // 돌고 도는 식 막기
       let fn = this.fns[key];
       if (!fn) {
@@ -79,6 +85,18 @@
       return arr.filter(x => x !== null && x !== undefined && x !== '' && re.test(String(x))).length;
     },
     COUNTA: (...a) => a.flat().filter(x => x !== null && x !== undefined && x !== '').length,
+    // 12/16 린넨 재고조사: IF · MIN · MAX · ROUND, COUNTIF 의 ">0" 같은 비교 조건
+    IF: (c, a, b) => (c ? a : (b === undefined ? false : b)),
+    MIN: (...a) => { const n = a.flat().filter(x => typeof x === 'number'); return n.length ? Math.min(...n) : 0; },
+    MAX: (...a) => { const n = a.flat().filter(x => typeof x === 'number'); return n.length ? Math.max(...n) : 0; },
+    ROUND: (x, d) => { const k = Math.pow(10, d || 0); return Math.round(x * k) / k; },
+  };
+  const COUNTIF0 = FN.COUNTIF;
+  FN.COUNTIF = (arr, crit) => {
+    const m = /^(>=|<=|<>|>|<)(-?[0-9.]+)$/.exec(String(crit));
+    if (!m) return COUNTIF0(arr, crit);
+    const t = +m[2], op = m[1];
+    return arr.filter(x => typeof x === 'number' && (op === '>=' ? x >= t : op === '<=' ? x <= t : op === '>' ? x > t : op === '<' ? x < t : x !== t)).length;
   };
 
   /* ---------- 숫자 모양 ---------- */

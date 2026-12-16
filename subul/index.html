@@ -310,7 +310,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.11-3"></script>
-<script src="att.js?v=2026.12.16-1"></script>
+<script src="att.js?v=2026.12.16-2"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -389,7 +389,7 @@ addEventListener('message', e => {
   $('#invFrame').style.height = Math.max(400, Math.ceil(e.data.invH) + 8) + 'px';
 });
 let place = null;
-const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염'], ['rent', '🧳', '고객 대여물품', '전수조사 · 운영 현황']];
+const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염'], ['rent', '🧳', '고객 대여물품', '전수조사 · 운영 현황'], ['lnv', '🛏', '린넨 재고조사', '회전량 · 필요 수량']];
 let area = 'home', lastTab = 's1';
 function renderMenu() {
   const m = $('#menu'); m.className = 'menu ' + (area === 'home' ? 'big' : 'small');
@@ -706,7 +706,7 @@ $('#find').addEventListener('input', e => {
 
 /* ---------- 🎨 칸 색칠 (수불서 · 구매신청서 · 냉장고·TV) — 엑셀처럼 칸 바탕색을 넣거나 바꿈. 되돌리기(Ctrl+Z) 됨, 엑셀 받기에도 그대로 ---------- */
 const PAINT = [['#FFFF00', '노랑'], ['#FFF2CC', '연노랑'], ['#FFC000', '주황'], ['#FF8080', '빨강'], ['#F4C6E3', '분홍'], ['#92D050', '초록'], ['#C6EFCE', '연두'], ['#9DC3E6', '하늘'], ['#00B0F0', '파랑'], ['#CCC0DA', '보라'], ['#D9D9D9', '회색'], ['', '색 없애기']];
-const PAINT_DOCS = ['amen', 'buy', 'water', 'tvfr', 'linen', 'sso', 'sst', 'rent'];   // 12/10: 서류 전부
+const PAINT_DOCS = ['amen', 'buy', 'water', 'tvfr', 'linen', 'sso', 'sst', 'rent', 'lnv'];   // 12/10: 서류 전부
 const paint = { sh: { on: false, color: '#FFFF00', btn: 'shPaint', pal: 'shPal', wrap: 'sheetwrap' }, att: { on: false, color: '#FFFF00', btn: 'attPaint', pal: 'attPal', wrap: 'attWrap' } };
 function paintRender(k) {
   const p = paint[k], el = $('#' + p.pal);
@@ -774,7 +774,7 @@ function paintAttCells(keys) {
 
 /* ---------- 📎 첨부 서류 (Firestore subul/att_{id} — 규칙 v42) ---------- */
 const AT = window.SubulAtt;
-const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산'], ['rent', '고객 대여물품', '전수조사 · 운영 현황']];
+const ATT_DOCS = [['amen', '어메니티 재고관리대장', '샴푸·린스·바디워시'], ['buy', '객실 구매신청서', '구매 수량'], ['water', '생수 입출고 현황', '일일 재고'], ['tvfr', '냉장고 · TV 현황', '객실별 기종'], ['linen', '폐기 린넨', '훼손·오염'], ['sso', '사우나 소모품', '세부결산'], ['sst', '사우나 저장품', '세부결산'], ['rent', '고객 대여물품', '전수조사 · 운영 현황'], ['lnv', '린넨 재고조사', '회전량 · 필요 수량']];
 const att = { id: null, sheet: {}, bk: {}, tpl: {}, pend: false, fail: {}, undo: {}, timer: null, zoom: (() => { try { return +localStorage.getItem('subul-att-zoom2') || 1; } catch (e) { return 1; } })() };
 const mgm = { on: false, a: null, b: null };   // ⊞ 칸 합치기 · 나누기 고르는 중 (12/11)
 function attDefaultSheet(t) {
@@ -785,7 +785,7 @@ function attDefaultSheet(t) {
 async function attLoad(id, fresh) {
   if (att.bk[id] && (!fresh || att.pend || att.fail[id])) return att.bk[id];
   if (!att.bk[id]) $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-1`)).json());
+  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-2`)).json());
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
@@ -1044,7 +1044,7 @@ function attPick(bk, s, a, cell) {
 }
 $('#attRoll').onclick = () => {
   const bk = att.bk[att.id]; const m = AT.monthOf(bk) || '이번 달';
-  dialog('월 마감 이월 — ' + esc(bk.tpl.title), `<p>지금 <b>${esc(m)}</b>의 당월재고를 전월이월로 옮기고, 당월입고 · 당월출고를 비웁니다.${(bk.tpl.roll.memo || []).length ? ' 합계 줄의 당월재고 금액(바뀌기 전)은 오른쪽 메모 칸에 적어 둡니다.' : ''} 제목의 달도 다음 달로 바뀝니다.</p><p class="muted">이월 전에 엑셀로 받아 두는 것을 권합니다. 이월 후에도 ‘되돌리기’로 취소할 수 있습니다.</p>`,
+  dialog('월 마감 이월 — ' + esc(bk.tpl.title), `<p>${bk.tpl.roll.msg ? `지금 <b>${esc(m)}</b> → 다음 달로 넘깁니다. ${esc(bk.tpl.roll.msg)}` : `지금 <b>${esc(m)}</b>의 당월재고를 전월이월로 옮기고, 당월입고 · 당월출고를 비웁니다.${(bk.tpl.roll.memo || []).length ? ' 합계 줄의 당월재고 금액(바뀌기 전)은 오른쪽 메모 칸에 적어 둡니다.' : ''}`} 제목의 달도 다음 달로 바뀝니다.</p><p class="muted">이월 전에 엑셀로 받아 두는 것을 권합니다. 이월 후에도 ‘되돌리기’로 취소할 수 있습니다.</p>`,
     [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], ['이월하기', 'pri', () => {
       attPush(bk); AT.rollover(bk); attDirty(); attRender();
     }]]);
@@ -1533,7 +1533,7 @@ async function start() {
   $('#month').textContent = '불러오는 중';
   await load();
   S.compute(book);
-  const ok = h => TABS.some(t => t[0] === h) || h === 'att' || /^att-(amen|buy|water|tvfr|linen|sso|sst|rent)$/.test(h);
+  const ok = h => TABS.some(t => t[0] === h) || h === 'att' || /^att-(amen|buy|water|tvfr|linen|sso|sst|rent|lnv)$/.test(h);
   const route = h => { if (/^inv-(settle|sbuy)$/.test(h)) invOpen(h.slice(4)); else if (ok(h)) show(h); else if (h === 'room') go('home'); else if (h === 'sauna') goPlace('sauna'); else goPlace(null); };
   updMonth();
   route(decodeURIComponent(location.hash.slice(1)));
