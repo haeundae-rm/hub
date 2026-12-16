@@ -381,11 +381,12 @@ function weekHtml() {
 // 주간 스케줄 아래쪽 (일별 요약 · 정비보조 출근 · 작업객실): 한 번에 하나씩 — 스크롤 줄이기
 function weekSubHtml() {
   const n = S.w.helpers.reduce((a, x) => a + x.d.filter(Boolean).length, 0), wk = S.w.work.length;
-  const T = [['grid', '📋 근무표 · 일별 요약'], ['hp', '🧹 정비보조 출근' + (n ? ' ' + n : '')], ['work', '🔧 작업객실' + (wk ? ' ' + wk : '')]];
+  // 12/16 파트장: 🔧 작업객실 탭 숨김 — 정비보고서 🚧 기간 작업 메모와 겹쳐 보이고, 여기서 지우면 그 메모(meta/blocks)까지 지워져서. 자료 · 자동 계산은 그대로 (다시 보이려면 아래 줄 주석 풀기)
+  const T = [['grid', '📋 근무표 · 일별 요약'], ['hp', '🧹 정비보조 출근' + (n ? ' ' + n : '')]];   // , ['work', '🔧 작업객실' + (wk ? ' ' + wk : '')]
   return `<div class="seg wsub" id="wsub">${T.map(([k, l]) => `<button data-ws="${k}" class="${(S.wsub === k || (k === 'grid' && S.wsub === 'sum')) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 function weekView() {
-  S.wsub = S.wsub || 'grid';
+  S.wsub = S.wsub || 'grid'; if (S.wsub === 'work') S.wsub = 'grid';   // 12/16 작업객실 탭 숨김
   if (S.wsub === 'grid' || S.wsub === 'sum') return weekHtml() + sumHtml();   // 근무표와 일별 요약은 늘 같이
   return weekHead() + (S.wsub === 'sum' ? sumHtml() : S.wsub === 'hp' ? helperHtml() : workHtml());
 }
