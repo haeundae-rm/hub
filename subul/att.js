@@ -71,7 +71,14 @@
   function N(x) { if (x === null || x === undefined || x === '') return 0; if (typeof x === 'number') return x; const n = Number(x); if (isNaN(n)) throw VAL; return n; }
   const FN = {
     SUM: (...a) => a.flat().reduce((t, x) => t + (typeof x === 'number' ? x : 0), 0),
-    COUNTIF: (arr, crit) => arr.filter(x => String(x ?? '') === String(crit)).length,
+    // 12/16: 엑셀처럼 * ? 를 쓰면 '들어 있는' 글자로 셈 (대여물품 '*지원팀*'), 대소문자 무시
+    COUNTIF: (arr, crit) => {
+      const c = String(crit);
+      if (!/[*?]/.test(c)) return arr.filter(x => String(x ?? '') === c).length;
+      const re = new RegExp('^' + c.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*').replace(/\?/g, '.') + '$', 'i');
+      return arr.filter(x => x !== null && x !== undefined && x !== '' && re.test(String(x))).length;
+    },
+    COUNTA: (...a) => a.flat().filter(x => x !== null && x !== undefined && x !== '').length,
   };
 
   /* ---------- 숫자 모양 ---------- */

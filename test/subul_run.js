@@ -138,7 +138,7 @@ async function page(browser, opt = {}) {
   await p.waitForFunction(() => document.querySelector('#month').textContent.includes('11월'));
   ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
   await p.click('#pRoom');
-  ok(await p.locator('#menu.big button[data-m]').count() === 6 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨');
+  ok(await p.locator('#menu.big button[data-m]').count() === 7 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨 · 고객 대여물품');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok((await p.locator('#attWrap').innerText()).includes('생수 일일 재고관리 기록부'), '생수 누르면 생수 기록부');
   await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
@@ -167,7 +167,7 @@ async function page(browser, opt = {}) {
   await p.context().close();
   ({ p, errs: e4 } = await page(browser, { hash: '#att' }));
   await p.waitForSelector('#menu button', { timeout: 15000 });
-  ok(await p.locator('#menu button[data-m]').count() === 6 && await p.locator('#menu button.home').count() === 0, '객실 메뉴: 수불서 · 서류 5가지 (‘객실 목록’ 버튼 없음)');
+  ok(await p.locator('#menu button[data-m]').count() === 7 && await p.locator('#menu button.home').count() === 0, '객실 메뉴: 수불서 · 서류 6가지 (‘객실 목록’ 버튼 없음)');
   await p.waitForSelector('#attWrap table.att', { timeout: 15000 });
   ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '11월', '어메니티: 마감 달(11월) 시트가 먼저');
   const cellTxt = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
@@ -212,6 +212,29 @@ async function page(browser, opt = {}) {
   } else ok(true, '(ExcelJS 없음 — 엑셀 시험 건너뜀)');
   await p.screenshot({ path: '/tmp/subul_att.png', fullPage: false });
 
+  console.log('7-5) 🧳 고객 대여물품 — 전수조사에서 고르면 종합 수량이 저절로');
+  await p.click('#menu button[data-m="rent"]'); await p.waitForSelector('#attWrap td[data-a="Q16"]');
+  const rq = async a => (await p.locator(`#attWrap td[data-a="${a}"]`).innerText()).trim();
+  ok(await rq('Q16') === '8' && await rq('F16') === '8' && await rq('K21') === '19' && await rq('H21') === '1' && await rq('I21') === '3' && await rq('Q19') === '11', '종합: 원본과 같은 수 (스틱 14F 8 · 제습기 19 · 객실 1 · 부서 3, 온수매트 가용 11)');
+  await p.click('#attTabs button:has-text("전수 조사")'); await p.waitForSelector('#attWrap td[data-a="H57"]');
+  await p.click('#attWrap td[data-a="H57"]'); await p.click('#dlgB .attopt button[data-o="15F"]'); await p.waitForTimeout(300);
+  ok(!(await p.locator('#dlg').evaluate(d => d.open)) && await rq('H57') === '15F', '범보의자 5번: 15F 누르면 바로 적용 (적용 단추 안 눌러도)');
+  await p.click('#attWrap td[data-a="E21"]'); await p.waitForTimeout(300);
+  ok(await rq('E21') === 'O' && !(await p.locator('#dlg').evaluate(d => d.open)), 'A/S대기: 한 번 누르면 O (창 없이)');
+  await p.click('#attWrap td[data-a="E21"]'); await p.waitForTimeout(300);
+  ok(await rq('E21') === '', '한 번 더 누르면 지워짐');
+  await p.click('#attWrap td[data-a="F59"]'); await p.waitForTimeout(200); await p.keyboard.type('사우나'); await p.keyboard.press('Enter'); await p.waitForTimeout(1300);
+  await p.click('#attTabs button:has-text("종합")'); await p.waitForSelector('#attWrap td[data-a="Q22"]');
+  ok(await rq('E22') === '3' && await rq('H22') === '1' && await rq('I22') === '1' && await rq('K22') === '5', '종합 범보의자: 15F 3 · 객실 1 · 부서(사우나) 1 · 총 5 — 저절로 셈 ' + [await rq('E22'), await rq('H22'), await rq('I22'), await rq('K22')].join(','));
+  const rsv = JSON.parse((await p.evaluate(() => window.__DB['subul/att_rent'])).json);
+  ok(rsv.v && rsv.v['전수조사'] && rsv.v['전수조사'].H57 === '15F', '저장됨 (subul/att_rent)');
+  if (fs.existsSync(EXCELJS)) {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#attDl')]);
+    const f = '/tmp/subul_att_rent.xlsx'; await dl.saveAs(f);
+    const ExcelJS = require(path.dirname(EXCELJS) + '/../'); const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f);
+    const ws = wb.getWorksheet('종합'), c = ws.getCell('E22');
+    ok(wb.worksheets.map(w => w.name).join(',') === '종합,전수조사' && c.formula && /COUNTIF/.test(c.formula) && c.result === 3, '엑셀 받기: 종합 · 전수조사 두 시트, 수식 그대로 (결과 3)');
+  }
   console.log('7-4) 🎨 칸 색칠 — 구매신청서 · 냉장고TV · 수불서');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok(await p.locator('#attPaint').isVisible(), '생수에도 색칠 단추 (서류 전부)');
