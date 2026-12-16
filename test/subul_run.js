@@ -241,6 +241,22 @@ async function page(browser, opt = {}) {
     ok(t[2] && t[0] >= 0 && t[0] < 260 && t[1] >= 0 && t[1] < 200, '아래로 내려도 서류 고르기 · 도구 줄이 위에 붙어 있음 ' + t.join(','));
     await p.screenshot({ path: '/tmp/subul_dock.png' }); await p.evaluate(() => window.scrollTo(0, 0));
   }
+  { // 12/16 ⌨ 화살표로 칸 옮기기 (엑셀처럼)
+    await p.click('#menu button[data-m="rent"]'); await p.waitForSelector('#attWrap td[data-a="E18"]');
+    await p.click('#attWrap td[data-a="E18"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('14'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300);
+    ok(await p.locator('#attWrap td[data-a="F18"] input').count() === 1 && await p.locator('#attWrap td[data-a="F18"].sel').count() === 1 && (await p.locator('#attWrap td[data-a="E18"]').innerText()).trim() === '14', '→ : 14 적고 오른쪽 칸 입력으로');
+    await p.keyboard.press('Escape'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    ok(await p.locator('#attWrap td[data-a="F19"].sel').count() === 1 && await p.locator('#attWrap input').count() === 0, 'Esc 뒤 ↓ : 아래 칸을 고르기만 (초록 테두리)');
+    await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(200);
+    ok(await p.locator('#attWrap td[data-a="D19"].sel').count() === 1, '← ← : 두 칸 왼쪽');
+    await p.keyboard.press('ArrowUp'); await p.keyboard.type('7'); await p.waitForTimeout(200);
+    ok(await p.locator('#attWrap td[data-a="D18"] input').count() === 1 && (await p.locator('#attWrap td[data-a="D18"] input').inputValue()) === '7', '고른 칸에서 글자 치면 바로 적기 시작');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+    ok((await p.locator('#attWrap td[data-a="D18"]').innerText()).trim() === '7' && (await p.locator('#attWrap td[data-a="K18"]').innerText()).trim() === '28', 'Enter 로 저장 · 총 운영 수량 다시 계산 (20 → 28)');
+    await p.keyboard.press('Escape'); await p.click('#attWrap td[data-a="D18"]'); await p.keyboard.press('Escape'); await p.keyboard.press('Delete'); await p.waitForTimeout(300);
+    ok((await p.locator('#attWrap td[data-a="D18"]').innerText()).trim() === '', 'Delete 로 지우기');
+    await p.click('#attWrap td[data-a="E18"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('13'); await p.keyboard.press('Tab'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  }
   console.log('7-4) 🎨 칸 색칠 — 구매신청서 · 냉장고TV · 수불서');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok(await p.locator('#attPaint').isVisible(), '생수에도 색칠 단추 (서류 전부)');
