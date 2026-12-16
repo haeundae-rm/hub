@@ -72,6 +72,24 @@ main{padding:0}
 @media(max-width:600px){.bar{display:grid;grid-template-columns:repeat(3,1fr)}.bar .btn{padding:0 6px;font-size:14px}}
 </style>
 <section class="login" id="loginBox" hidden></section>
+<style>
+/* 12/16 상단 고정: 서류를 열면 객실/사우나 · 서류 고르기 · 도구 · 시트 탭이 화면 위에 붙어 있음 + 머리 줄임 */
+.dock{display:contents}
+body.docopen .dock{display:block;position:sticky;top:var(--topH,0px);z-index:25;background:#fff;margin:0 calc(-1 * clamp(12px,1.5vw,30px));padding:6px clamp(12px,1.5vw,30px) 2px;border-bottom:1px solid var(--line);box-shadow:0 6px 10px -8px #0f2a5c40}
+body.docopen .hd{padding-bottom:6px}body.docopen .hd b{font-size:17px}body.docopen .hd small,body.docopen .hd .r{font-size:12px}
+body.docopen .ttl{margin:6px 0 4px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+body.docopen .ttl h1{font-size:22px}body.docopen .ttl p{display:none}body.docopen .ttl .per{margin:0;padding:3px 10px;font-size:13px}
+body.docopen .dock{display:flex!important;flex-wrap:wrap;align-items:center;column-gap:10px}body.docopen .dock>*{flex:1 1 100%;min-width:0}body.docopen .dock>.place{flex:none;margin:0 0 6px}body.docopen .dock>#menu{flex:1 1 300px}body.docopen .dock .place .seg button{min-height:34px;font-size:14px}
+body.docopen .dock .menu{margin:0 0 6px}
+body.docopen .dock .menu.small button{min-height:34px;padding:0 11px;font-size:14px}
+body.docopen .dock .tool{gap:6px;margin-bottom:6px}
+body.docopen .dock .btn{min-height:36px;padding:0 11px;font-size:14px;border-radius:9px}
+body.docopen .dock .tabs{margin:0 0 6px}body.docopen .dock .tabs button,body.docopen .dock #attTabs button{min-height:32px}
+body.docopen .dock .paint{margin:0 0 6px;padding:6px 10px}
+body.docopen .dock .bar{margin:0 0 6px}
+@media(max-width:700px){body.docopen .dock .menu.small,body.docopen .dock .tool{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.docopen .dock .menu.small button,body.docopen .dock .tool>*{flex:none}}
+details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;font-weight:700;color:var(--acc);width:max-content}
+</style>
 <div class="wrap" id="appBox" hidden>
 <header class="hd"><div><b>객실팀</b><small>HOUSEKEEPING</small></div><div class="r">수불 마감 | <span id="today"></span></div></header>
 <div class="ttl"><h1>객실/사우나 수불서</h1><p>월 마감 입출고 · 검수 · 엑셀</p><span class="per" id="month">불러오는 중</span></div>
@@ -82,6 +100,7 @@ main{padding:0}
 .place .seg button i{display:none;font-style:normal}.place.big .seg button i{display:block;font-size:44px}
 .place .seg button small{display:none}.place.big .seg button small{display:block;font-size:14px;font-weight:500;color:var(--sub)}
 </style>
+<div class="dock" id="dock"></div>
 <div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i>🛏</i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨</small></button><button id="pSauna" aria-pressed="false"><i>♨️</i>사우나<small>소모품 · 저장품</small></button></span></div>
 <div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><span id="who"></span> · <span id="save">저장 대기</span></div></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
@@ -252,7 +271,7 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 .mgsel{touch-action:none;user-select:none;-webkit-user-select:none}.mgsel td{cursor:cell!important}
 .btn[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
-  <p class="muted">파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p>
+  <details class="help muted"><summary>ⓘ 입력 안내</summary>파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</details>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
   <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><span class="muted" id="attSave"></span></div>
   <div class="paint" id="attPal" hidden></div>
@@ -1122,6 +1141,26 @@ $('#mgmtFill').addEventListener('click', () => mgmtOpen(false));
 $('#invLoad').addEventListener('click', invLoad);
 
 /* ---------- 대화상자 ---------- */
+// 12/16 상단 고정 묶음: 객실/사우나 · 수불서 도구 줄 · 서류 고르기 · 시트 탭 · 첨부 서류 도구 · 색칠/합치기 줄 · 서류 시트 탭
+(function dock() {
+  const d = $('#dock'); if (!d) return;
+  const att = document.createElement('div'); att.id = 'dockAtt';
+  ['#v-att > .tool', '#attPal', '#attMgBar', '#attTabs'].forEach(q => { const e = document.querySelector(q); if (e) att.appendChild(e); });
+  ['#place', '.bar', '#menu', '#tabs'].forEach(q => { const e = document.querySelector(q); if (e) d.appendChild(e); });
+  d.appendChild(att);
+  const sync = () => {
+    const vAtt = $('#v-att'), menu = $('#menu'), rb = $('#roomBox');
+    att.hidden = !(vAtt && vAtt.classList.contains('on'));
+    menu.style.display = rb && rb.hidden && !document.body.classList.contains('docmode') ? 'none' : '';
+    const open = !!document.querySelector('.view.on') && (document.body.classList.contains('docmode') || menu.classList.contains('small'));
+    document.body.classList.toggle('docopen', open);
+    const top = document.querySelector('.top'); document.documentElement.style.setProperty('--topH', (top && top.offsetParent !== null ? top.offsetHeight : 0) + 'px');
+  };
+  const mo = new MutationObserver(sync);
+  document.querySelectorAll('.view').forEach(v => mo.observe(v, { attributes: true, attributeFilter: ['class'] }));
+  [$('#menu'), $('#roomBox'), document.body].forEach(e => e && mo.observe(e, { attributes: true, attributeFilter: ['class', 'hidden'] }));
+  addEventListener('resize', sync); sync();
+})();
 function dialog(title, bodyHtml, actions) {
   const d = $('#dlg'); $('#dlgT').textContent = title; $('#dlgB').innerHTML = bodyHtml;
   $('#dlgA').innerHTML = ''; actions.forEach(([t, cls, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = async () => { if (fn && await fn() === false) return; d.close(); }; $('#dlgA').appendChild(b); });

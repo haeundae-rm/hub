@@ -56,7 +56,7 @@ async function page(browser, opt = {}) {
 
   ok((await p.textContent('.top h1')).includes('객실/사우나 수불서') && (await p.textContent('.ttl h1')) === '객실/사우나 수불서', '허브 모양 머리 · 이름 「객실/사우나 수불서」');
   await p.click('#pSauna'); ok(await p.locator('#menu button[data-m="sso"]').isVisible() && await p.locator('#tabs').isHidden(), '사우나 고르면 소모품 · 저장품 메뉴');
-  await p.click('#pRoom'); ok(await p.locator('#roomBox').isVisible() && await p.locator('#menu.big').count() === 1, '객실로 돌아옴 (메뉴)'); await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
+  await p.click('#pRoom'); ok(await p.locator('#menu').isVisible() && await p.locator('#menu.big').count() === 1, '객실로 돌아옴 (메뉴)'); await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   await p.screenshot({ path: '/tmp/subul_desktop.png' });
   console.log('2) 입고 입력 → 금액 · TOTAL 다시 계산 · 저장');
   const cell = p.locator('#sheetwrap tr[data-id]', { hasText: '헤어캡' }).locator('td.e[data-k="2"]');
@@ -234,6 +234,12 @@ async function page(browser, opt = {}) {
     const ExcelJS = require(path.dirname(EXCELJS) + '/../'); const wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(f);
     const ws = wb.getWorksheet('종합'), c = ws.getCell('E22');
     ok(wb.worksheets.map(w => w.name).join(',') === '종합,전수조사' && c.formula && /COUNTIF/.test(c.formula) && c.result === 3, '엑셀 받기: 종합 · 전수조사 두 시트, 수식 그대로 (결과 3)');
+  }
+  { // 12/16 상단 고정: 서류를 열고 아래로 내려도 도구 · 시트 탭이 화면 위에 남음
+    await p.evaluate(() => window.scrollTo(0, 3000)); await p.waitForTimeout(200);
+    const t = await p.evaluate(() => { const r = document.getElementById('attDl').getBoundingClientRect(), m = document.querySelector('#menu button[aria-pressed=true]').getBoundingClientRect(); return [Math.round(r.top), Math.round(m.top), document.body.classList.contains('docopen'), Math.round(document.getElementById('dock').getBoundingClientRect().height)]; });
+    ok(t[2] && t[0] >= 0 && t[0] < 260 && t[1] >= 0 && t[1] < 200, '아래로 내려도 서류 고르기 · 도구 줄이 위에 붙어 있음 ' + t.join(','));
+    await p.screenshot({ path: '/tmp/subul_dock.png' }); await p.evaluate(() => window.scrollTo(0, 0));
   }
   console.log('7-4) 🎨 칸 색칠 — 구매신청서 · 냉장고TV · 수불서');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
