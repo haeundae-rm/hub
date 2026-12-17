@@ -1441,10 +1441,28 @@ const canPrio = x => !!x && !x.yl && (x.st === '1' || x.st === '4' || x.st === '
 //   프런트 연락 → 「퇴실」 누르면 그 방이 1(퇴실)로 바뀌고 담당 메이드 휴대폰이 울림 (meta/late_{날} — 메이드 휴대폰이 읽음, 규칙 그대로)
 //   지정할 수 있는 방 = 퇴실 예정(4) · 재실(2) · 연박 · 미정비(3) (공실 · 완료 · 이미 퇴실(1)은 빠짐)
 const canLate = x => !!x && !x.done && (x.st === '4' || x.st === '2' || x.st === '3' || !!x.yl);
+// 🟢 퇴실 감지 자동 반영 (12/17 09:11 소장님 「정비보고서에는 바로 반영」 · 09:12 결정 「2 재실 방까지 모두」): 오늘 「4 예정」 · 「2 재실」 방 → 「1 퇴실」
+//   (2 → 1 은 서버 연동으로 메이드 폰 「재실 · 고객 외출 시 정비」 표시도 사라짐 — 소장님 알고 결정) 그 밖(공실 · 이월 등)은 녹색 모서리만
+//   처리한 감지는 exitw/{오늘}.rooms.{호실}.ap 로 남김 → 사람이 4로 되돌려도 같은 감지로 다시 안 바꿈. PC 가 새로 감지하면(ap 없음) 다시 봄
+const XW_SEEN = new Set();
+function xwAuto() {
+  if (!P || !window.JBR || !window.JBR.xw || !window.JBR.sv || !live(TODAY)) return;
+  const m = window.JBR.xw(TODAY) || {}, d = dayData(TODAY); if (!d) return;
+  const ch = {}, hit = [], mark = {};
+  Object.keys(m).forEach(r => {
+    const e = m[r], key = r + '@' + (e && e.at); if (!e || e.ap || XW_SEEN.has(key)) return; XW_SEEN.add(key);
+    const i = P.rooms.indexOf(r), x = i < 0 ? null : d.rooms[i];
+    if (x && (x.st === '4' || x.st === '2')) { const b = packX(x); x.st = '1'; x.yl = false; ch[r] = { b, a: packX(x) }; hit.push(r); mark[r] = { ap: '1' }; }
+    else mark[r] = { ap: x ? 'st' + (x.st || '0') : 'none' };
+  });
+  if (Object.keys(mark).length && window.JBR.xwMark) window.JBR.xwMark(TODAY, mark);
+  if (hit.length) { window.JBR.sv.rooms(TODAY, ch); toast('🟢 하비스 퇴실 감지 → ' + hit.join(', ') + '호 「1 퇴실」'); if (day === TODAY) draw(); }
+}
+setInterval(() => { try { xwAuto(); } catch (e) { console.warn('xwAuto', e); } }, 15000);
 // 🟢 퇴실 감지 (12/17): 하비스 인디게이터 판독 PC 가 「재실 · 외출 → 퇴실(녹색)」을 본 시각. 시험 기간 = 표시만 (방 상태는 안 바꿈)
 //   아직 「1 퇴실」이 아니면 진한 초록 (사람보다 먼저 봄), 이미 1이면 옅게 (맞았다는 확인)
 const xwMap = () => (window.JBR && window.JBR.xw && window.JBR.xw(day)) || {};
-function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 아직 퇴실 아님') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
+function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
 const lateMap = () => (window.JBR && window.JBR.late && window.JBR.late(day)) || LATE[day] || {};
 const lateOf = r => lateMap()[r];
 function lateHtml(d) {
@@ -2803,7 +2821,7 @@ window.JBR = {
   },
   edited: () => Object.values(ED).some(x => x.edited) || !!gEdit,
   reset() { delete ED[day]; undo = undo.filter(u => u.ds !== day); draw(); },
-  day: () => day, toast: m => toast(m), redraw: () => { if (P && P.days[day]) draw(); },
+  day: () => day, toast: m => toast(m), redraw: () => { try { xwAuto(); } catch (e) { console.warn('xwAuto', e); } if (P && P.days[day]) draw(); },
   setCfg(m, d) { AWC[m] = d || null; if (tab === 'close') draw(); },
   cfgOf: m => AWC[m] || null,
   data: () => P, calc: ds => calc(ds), roster: ds => rosterOf(ds),   // 📝 유니에스 일일업무보고 (12/4): 화면 위 「금일 정비수 · 정비 인원 · 인당」과 같은 계산을 그대로 씀

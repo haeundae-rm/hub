@@ -38,7 +38,7 @@ input{font:inherit;width:100%;min-height:44px;border:1.5px solid var(--line);bor
   <div id="appBox" hidden style="display:flex;flex-direction:column;gap:16px">
     <div class="card"><h2>인디게이터 화면 연결</h2><div id="hb"></div></div>
     <div class="card"><h2 id="todayH">오늘 감지한 퇴실</h2><div id="today"></div>
-      <p class="note">회사 PC 프로그램이 하비스 롱 인디게이터에서 <b>주황(재실) · 살색(외출) → 녹색(퇴실)</b>으로 바뀐 방을 두 번 연속 확인했을 때만 적어요. 지금은 시험 기간이라 정비보고서 값은 바꾸지 않고, 정비보고서 방 칸에 「감지 시각」만 작게 보여요.</p></div>
+      <p class="note">회사 PC 프로그램이 하비스 롱 인디게이터에서 <b>주황(재실) · 살색(외출) → 녹색(퇴실)</b>으로 바뀐 방을 두 번 연속 확인했을 때만 적어요. 정비보고서가 열려 있으면 그 방이 「4 예정」이나 「2 재실」이면 바로 「1 퇴실」로 바꿔요(변경 기록에 남아 ⏪로 되돌릴 수 있음). 그 밖의 방은 정비보고서 방 칸 오른쪽 위 녹색 모서리로만 알려요.</p></div>
     <div class="card" id="codeBox" hidden><h2>PC 연결 번호 (소장 · 부소장)</h2><div id="code"></div></div>
   </div>
 </div>
@@ -85,7 +85,7 @@ function drawHb() {
 function drawDay() {
   const r = (DAY && DAY.rooms) || {}, ks = Object.keys(r).filter(k => r[k]).sort((a, b) => (r[b].at || 0) - (r[a].at || 0));
   $('todayH').textContent = '오늘 감지한 퇴실 ' + ks.length + '실';
-  $('today').innerHTML = ks.length ? '<table><tr><th>호실</th><th>감지 시각</th><th>바뀌기 전</th></tr>' + ks.map(k => '<tr><td class="room">' + esc(k) + '</td><td>' + esc(r[k].hm || '') + '</td><td>' + esc(r[k].from || '') + '</td></tr>').join('') + '</table>' : '<p class="sub">아직 없어요.</p>';
+  $('today').innerHTML = ks.length ? '<table><tr><th>호실</th><th>감지 시각</th><th>바뀌기 전</th><th>정비보고서</th></tr>' + ks.map(k => '<tr><td class="room">' + esc(k) + '</td><td>' + esc(r[k].hm || '') + '</td><td>' + esc(r[k].from || '') + '</td><td>' + (r[k].ap === '1' ? '✅ 1 퇴실 반영' : r[k].ap ? '표시만 (' + esc(String(r[k].ap).replace(/^st/, '').replace(/^0$/, '빈칸')) + ')' : '정비보고서 열리면 반영') + '</td></tr>').join('') + '</table>' : '<p class="sub">아직 없어요.</p>';
 }
 function drawCode() {
   if (!role || !role.boss) { $('codeBox').hidden = true; return; }

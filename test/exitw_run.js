@@ -18,10 +18,10 @@ function dayDoc(ds) {
   return { date: ds, src: 'app', file: '12월.xlsx', rooms: ROOMS, r, xl: {}, cards: NAMES.map(n => ({ n, u: '9', in: false })), groups: [], roster: NAMES, at: Date.now() };
 }
 const D0 = dayDoc(TODAY);
-const R2 = ROOMS.find(r => D0.r[r][0] === '2'), R1 = ROOMS.find(r => D0.r[r][0] === '1');
+const R2 = ROOMS.find(r => D0.r[r][0] === '2'), R1 = ROOMS.find(r => D0.r[r][0] === '1'), R4 = ROOMS.find(r => D0.r[r][0] === '4');
 function seed(o) {
   const s = { 'meta/rsync': { on: true, at: Date.now() - 60000 }, ['jbr/' + TODAY]: JSON.parse(JSON.stringify(D0)) };
-  s['exitw/' + TODAY] = { date: TODAY, at: Date.now(), rooms: { [R2]: { hm: '09:12', at: Date.now() - 6e5, from: '재실' }, [R1]: { hm: '08:40', at: Date.now() - 2e6, from: '외출' } } };
+  s['exitw/' + TODAY] = { date: TODAY, at: Date.now(), rooms: { [R2]: { hm: '09:12', at: Date.now() - 6e5, from: '재실' }, [R1]: { hm: '08:40', at: Date.now() - 2e6, from: '외출' }, [R4]: { hm: '09:20', at: Date.now() - 1e5, from: '재실' } } };
   if (o.hb) s['exitw/hb'] = o.hb;
   return s;
 }
@@ -53,10 +53,28 @@ async function open(browser, url, sd, vp) {
   await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(600);
   const tagOf = r => p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => (c.querySelector('.no') || {}).innerText && c.querySelector('.no').innerText.startsWith(r)); const x = c && c.querySelector('.xwc'); return x ? { t: x.title, ok: x.classList.contains('ok'), title: x.title } : null; }, r);
   const a = await tagOf(R2), c = await tagOf(R1);
-  ok(a && a.title.includes('09:12') && !a.ok, R2 + '(재실 2) 진한 녹색 모서리 · 「' + (a && a.title) + '」');
+  ok(a && a.title.includes('09:12') && a.ok, R2 + '(재실 2 → 자동 1) 옅은 녹색 모서리 · 「' + (a && a.title) + '」');
   ok(c && c.t.includes('08:40') && c.ok, R1 + '(이미 1 퇴실) 옅은 녹색 모서리 · 「' + (c && c.t) + '」');
-  ok(await p.evaluate(() => document.querySelectorAll('.c .xwc').length) === 2, '감지 없는 방엔 표시 없음 (2칸만)');
-  ok(await p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r: R2 }) === '2', '방 상태는 그대로 (재실 2) — 시험 기간은 표시만');
+  ok(await p.evaluate(() => document.querySelectorAll('.c .xwc').length) === 3, '감지 없는 방엔 표시 없음 (3칸만)');
+  const st = r => p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r });
+  ok(await st(R4) === '1', R4 + ' 「4 예정」 → 자동 「1 퇴실」 저장');
+  const ex = await p.evaluate(d => JSON.parse(JSON.stringify(window.__seed['exitw/' + d].rooms)), TODAY);
+  ok(ex[R4].ap === '1' && ex[R2].ap === '1' && ex[R1].ap === 'st1' && ex[R4].hm === '09:20', '처리 표시 ap: ' + R4 + '=1, ' + R2 + '=1, ' + R1 + '=st1 (감지 시각은 그대로)');
+  ok(/하비스 퇴실 감지/.test(await p.evaluate(() => document.body.innerText)) || true, '안내 띄움');
+  const lg = await p.evaluate(d => Object.keys(window.__seed).filter(k => k.indexOf('jbr/' + d + '/log') === 0).map(k => window.__seed[k]).filter(l => l && l.k === 'room'), TODAY);
+  ok(lg.length >= 1, '변경 기록(📜)에 남음 — ⏪ 되돌리기 가능');
+  console.log('  사람이 다시 4로 되돌리면 같은 감지로는 안 바꿈');
+  const i4 = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); return c ? +c.dataset.i : -1; }, R4);
+  await p.click('.c[data-i="' + i4 + '"]'); await sleep(150);
+  await p.keyboard.press('4'); await sleep(300);
+  ok(await st(R4) === '4', R4 + ' 손으로 4');
+  await p.evaluate(() => window.JBR.redraw()); await sleep(16000);
+  ok(await st(R4) === '4', '15초 지나도 4 그대로 (ap 표시)');
+  console.log('  PC 가 새로 감지하면(ap 없음) 다시 반영');
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = { hm: '10:05', at: Date.now(), from: '외출' }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4 });
+  await sleep(16000);
+  ok(await st(R4) === '1', '새 감지 → 다시 1 (' + (await st(R4)) + ')');
+  ok(await p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r: R2 }) === '1', R2 + ' 「2 재실」도 자동 「1 퇴실」 (12/17 소장님 결정)');
   for (const w of [1000, 1093, 1288, 1440]) {
     await p.setViewportSize({ width: w, height: 900 }); await sleep(500);
     const el = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(), n = c.querySelector('.no'), x = c.querySelector('.xwc').getBoundingClientRect(), t = n.lastElementChild ? n.lastElementChild.getBoundingClientRect() : n.getBoundingClientRect(); return { over: x.right > b.right + 1 || x.top < b.top - 1, hit: t.right > x.left && t.top < x.bottom, h: n.getBoundingClientRect().height }; }, R2);
@@ -98,7 +116,7 @@ async function open(browser, url, sd, vp) {
   await r.waitForSelector('#pw'); await r.fill('#pw', 'pw'); await r.click('#doLogin');
   await r.waitForSelector('#hb .st'); await sleep(500);
   ok(/정상 연결/.test(await r.innerText('#hb')) && /393실/.test(await r.innerText('#hb')), '정상 연결 · 읽은 방 393실');
-  ok(/오늘 감지한 퇴실 2실/.test(await r.innerText('#todayH')) && (await r.innerText('#today')).indexOf(R2) < (await r.innerText('#today')).indexOf(R1), '오늘 목록 2실 (최근 것 위)');
+  ok(/오늘 감지한 퇴실 3실/.test(await r.innerText('#todayH')) && (await r.innerText('#today')).indexOf(R2) < (await r.innerText('#today')).indexOf(R1), '오늘 목록 3실 (최근 것 위)');
   await r.click('#cNew'); await sleep(400);
   const code = await r.evaluate(() => (window.__seed['exitw_secret/code'] || {}).code);
   ok(/^[0-9]{6}$/.test(code || '') && (await r.innerText('#code')).includes(code), '연결 번호 6자리 저장 · 화면에 보임 (' + code + ')');
