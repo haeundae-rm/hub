@@ -10,6 +10,7 @@ let user = JSON.parse(sessionStorage.getItem('fu') || 'null') || (window.__anonU
 // 실시간 흉내 (window.__live, 키 서명 시험): 쓰면 듣고 있던 화면에 다시 알려 줌
 const LS = [];
 const fire = () => { if (window.__live) setTimeout(() => LS.forEach(f => f()), 0); };
+if (typeof window !== 'undefined') window.__fsFire = fire;   // 시험이 저장소를 직접 바꾼 뒤 듣는 화면에 알림 (exitw_run)
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 // 12/1: 진짜 Firestore 처럼 배열 안 배열은 거절 (근태현황 저장이 이걸로 몰래 실패했었음)
 const noNest = (v, inArr) => { if (Array.isArray(v)) { if (inArr) throw Object.assign(new Error('Nested arrays are not supported'), { code: 'invalid-argument' }); v.forEach(x => noNest(x, true)); } else if (isObj(v) && v !== SERVER_TIME) Object.values(v).forEach(x => noNest(x, false)); };

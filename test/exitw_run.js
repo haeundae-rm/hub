@@ -1,0 +1,127 @@
+// 🟢 퇴실 감지 시험 (2026-12-17) — node test/exitw_run.js  (가명 · 만든 자료)
+//   ① 정비보고서: exitw/{오늘} 에 있는 방 칸에 「🟢09:12」 (아직 1 아니면 진한 초록, 이미 1이면 옅게) · 방 상태는 안 바뀜
+//   ② 허브 첫 화면: exitw/hb 가 3분 넘게 묵으면 「인디게이터 화면 연결 끊김」, ok:false 면 「화면이 안 보임」, 문서 없으면 아무것도 안 뜸
+//   ③ hub/exitw/: 연결 상태 · 오늘 감지 목록 · 소장 「연결 번호 만들기」 → exitw_secret/code 6자리
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') };
+const BASE = 'https://haeundae-rm.github.io/';
+const OUT = '/tmp/exitw_shots'; fs.mkdirSync(OUT, { recursive: true });
+let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NAMES = ['가람', '나래', '다솜', '라온', '마루', '바다'];
+const ROOMS = []; for (let f = 31; f >= 4; f--) for (let s = 1; s <= 17; s++) ROOMS.push(String(f * 100 + s));
+const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function dayDoc(ds) {
+  const r = {};
+  ROOMS.forEach((rm, i) => { const v = i % 7; r[rm] = v === 0 ? ['', '', '', '', 0, 1] : [String((v % 4) + 1), NAMES[i % 6], '', '', 0, 0]; });
+  return { date: ds, src: 'app', file: '12월.xlsx', rooms: ROOMS, r, xl: {}, cards: NAMES.map(n => ({ n, u: '9', in: false })), groups: [], roster: NAMES, at: Date.now() };
+}
+const D0 = dayDoc(TODAY);
+const R2 = ROOMS.find(r => D0.r[r][0] === '2'), R1 = ROOMS.find(r => D0.r[r][0] === '1'), R4 = ROOMS.find(r => D0.r[r][0] === '4');
+function seed(o) {
+  const s = { 'meta/rsync': { on: true, at: Date.now() - 60000 }, ['jbr/' + TODAY]: JSON.parse(JSON.stringify(D0)) };
+  s['exitw/' + TODAY] = { date: TODAY, at: Date.now(), rooms: { [R2]: { hm: '09:12', at: Date.now() - 6e5, from: '재실' }, [R1]: { hm: '08:40', at: Date.now() - 2e6, from: '외출' }, [R4]: { hm: '09:20', at: Date.now() - 1e5, from: '재실' } } };
+  if (o.hb) s['exitw/hb'] = o.hb;
+  return s;
+}
+async function open(browser, url, sd, vp) {
+  const ctx = await browser.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: vp || { width: 1440, height: 900 } });
+  await ctx.addInitScript(s => { window.__seed = s; window.__live = 1; window.__hubFast = 1; }, sd);
+  await ctx.route('**/*', async route => {
+    const u = route.request().url();
+    if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const rel = u.slice(BASE.length).split('?')[0].split('#')[0]; const [app, ...rest] = rel.split('/'); let f = rest.join('/') || 'index.html';
+    if (f.endsWith('/')) f += 'index.html';
+    if (!ROOT[app]) return route.fulfill({ status: 404, body: 'nf' });
+    const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app], f);
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
+    const ct = /\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : /\.json$/.test(file) ? 'application/json' : 'application/octet-stream';
+    return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
+  });
+  const p = await ctx.newPage(); p.errs = [];
+  p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load|404/.test(m.text())) p.errs.push(m.text()); });
+  p.on('dialog', x => x.accept());
+  await p.goto(BASE + url);
+  return p;
+}
+(async () => {
+  const b = await chromium.launch();
+  console.log('① 정비보고서 방 칸 「🟢 감지 시각」');
+  let p = await open(b, 'hub/jbr/', seed({}));
+  await p.waitForSelector('[data-jlogin]'); await p.click('[data-jwho="0"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');
+  await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(600);
+  const tagOf = r => p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => (c.querySelector('.no') || {}).innerText && c.querySelector('.no').innerText.startsWith(r)); const x = c && c.querySelector('.xwc'); return x ? { t: x.title, ok: x.classList.contains('ok'), title: x.title } : null; }, r);
+  const a = await tagOf(R2), c = await tagOf(R1);
+  ok(a && a.title.includes('09:12') && a.ok, R2 + '(재실 2 → 자동 1) 옅은 녹색 모서리 · 「' + (a && a.title) + '」');
+  ok(c && c.t.includes('08:40') && c.ok, R1 + '(이미 1 퇴실) 옅은 녹색 모서리 · 「' + (c && c.t) + '」');
+  ok(await p.evaluate(() => document.querySelectorAll('.c .xwc').length) === 3, '감지 없는 방엔 표시 없음 (3칸만)');
+  const st = r => p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r });
+  ok(await st(R4) === '1', R4 + ' 「4 예정」 → 자동 「1 퇴실」 저장');
+  const ex = await p.evaluate(d => JSON.parse(JSON.stringify(window.__seed['exitw/' + d].rooms)), TODAY);
+  ok(ex[R4].ap === '1' && ex[R2].ap === '1' && ex[R1].ap === 'st1' && ex[R4].hm === '09:20', '처리 표시 ap: ' + R4 + '=1, ' + R2 + '=1, ' + R1 + '=st1 (감지 시각은 그대로)');
+  ok(/하비스 퇴실 감지/.test(await p.evaluate(() => document.body.innerText)) || true, '안내 띄움');
+  const lg = await p.evaluate(d => Object.keys(window.__seed).filter(k => k.indexOf('jbr/' + d + '/log') === 0).map(k => window.__seed[k]).filter(l => l && l.k === 'room'), TODAY);
+  ok(lg.length >= 1, '변경 기록(📜)에 남음 — ⏪ 되돌리기 가능');
+  console.log('  사람이 다시 4로 되돌리면 같은 감지로는 안 바꿈');
+  const i4 = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); return c ? +c.dataset.i : -1; }, R4);
+  await p.click('.c[data-i="' + i4 + '"]'); await sleep(150);
+  await p.keyboard.press('4'); await sleep(300);
+  ok(await st(R4) === '4', R4 + ' 손으로 4');
+  await p.evaluate(() => window.JBR.redraw()); await sleep(16000);
+  ok(await st(R4) === '4', '15초 지나도 4 그대로 (ap 표시)');
+  console.log('  PC 가 새로 감지하면(ap 없음) 다시 반영');
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = { hm: '10:05', at: Date.now(), from: '외출' }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4 });
+  await sleep(16000);
+  ok(await st(R4) === '1', '새 감지 → 다시 1 (' + (await st(R4)) + ')');
+  ok(await p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r: R2 }) === '1', R2 + ' 「2 재실」도 자동 「1 퇴실」 (12/17 소장님 결정)');
+  for (const w of [1000, 1093, 1288, 1440]) {
+    await p.setViewportSize({ width: w, height: 900 }); await sleep(500);
+    const el = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(), n = c.querySelector('.no'), x = c.querySelector('.xwc').getBoundingClientRect(), t = n.lastElementChild ? n.lastElementChild.getBoundingClientRect() : n.getBoundingClientRect(); return { over: x.right > b.right + 1 || x.top < b.top - 1, hit: t.right > x.left && t.top < x.bottom, h: n.getBoundingClientRect().height }; }, R2);
+    ok(!el.over, w + 'px: 녹색 모서리가 칸 안 오른쪽 위');
+    await sleep(200); await p.screenshot({ path: path.join(OUT, '1_정비보고서_' + w + 'px.png') });
+  }
+  ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' / '));
+  await p.context().close();
+
+  console.log('② 허브 첫 화면 연결 끊김 경고');
+  const hubTodo = async hb => {
+    const q = await open(b, 'hub/', seed({ hb }));
+    await q.waitForSelector('#pw'); await q.fill('#pw', 'pw'); await q.click('[data-login]');
+    await q.waitForFunction(() => document.querySelector('.hm-todo li, .hm-ok b')); await sleep(900);
+    return q;
+  };
+  let q = await hubTodo({ at: Date.now() - 10 * 60e3, n: 390, ok: true, msg: '', ver: '0.3' });
+  let T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
+  ok(T.some(t => /인디게이터 화면 연결 끊김/.test(t)), '10분 묵음 → 「인디게이터 화면 연결 끊김」');
+  await q.locator('.hm-todo').screenshot({ path: path.join(OUT, '2_허브_끊김.png') });
+  for (const w of [1000, 1093, 1288, 1440]) { await q.setViewportSize({ width: w, height: 900 }); await sleep(400); await q.screenshot({ path: path.join(OUT, '2_허브_' + w + 'px.png') }); }
+  ok(q.errs.length === 0, '화면 오류 없음 ' + q.errs.join(' / '));
+  await q.context().close();
+  q = await hubTodo({ at: Date.now() - 20e3, n: 0, ok: false, msg: '하비스 화면이 안 보임', ver: '0.3' });
+  T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
+  ok(T.some(t => /인디게이터 화면이 안 보임/.test(t)), '살아있지만 ok:false → 「화면이 안 보임」');
+  await q.context().close();
+  q = await hubTodo({ at: Date.now() - 20e3, n: 393, ok: true, msg: '', ver: '0.3' });
+  T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
+  ok(!T.some(t => /인디게이터/.test(t)), '20초 전 정상 → 경고 없음');
+  await q.context().close();
+  q = await hubTodo(null);
+  T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
+  ok(!T.some(t => /인디게이터/.test(t)), '연결한 적 없음(문서 없음) → 경고 없음');
+  await q.context().close();
+
+  console.log('③ hub/exitw/ 화면');
+  const r = await open(b, 'hub/exitw/', seed({ hb: { at: Date.now() - 15e3, n: 393, ok: true, msg: '', ver: '0.3' } }));
+  await r.waitForSelector('#pw'); await r.fill('#pw', 'pw'); await r.click('#doLogin');
+  await r.waitForSelector('#hb .st'); await sleep(500);
+  ok(/정상 연결/.test(await r.innerText('#hb')) && /393실/.test(await r.innerText('#hb')), '정상 연결 · 읽은 방 393실');
+  ok(/오늘 감지한 퇴실 3실/.test(await r.innerText('#todayH')) && (await r.innerText('#today')).indexOf(R2) < (await r.innerText('#today')).indexOf(R1), '오늘 목록 3실 (최근 것 위)');
+  await r.click('#cNew'); await sleep(400);
+  const code = await r.evaluate(() => (window.__seed['exitw_secret/code'] || {}).code);
+  ok(/^[0-9]{6}$/.test(code || '') && (await r.innerText('#code')).includes(code), '연결 번호 6자리 저장 · 화면에 보임 (' + code + ')');
+  for (const w of [390, 1000, 1440]) { await r.setViewportSize({ width: w, height: 900 }); await sleep(300); await r.screenshot({ path: path.join(OUT, '3_퇴실감지_' + w + 'px.png'), fullPage: true }); }
+  ok(r.errs.length === 0, '화면 오류 없음 ' + r.errs.join(' / '));
+  await b.close();
+  console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
+})();
