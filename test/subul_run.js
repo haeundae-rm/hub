@@ -198,6 +198,13 @@ async function page(browser, opt = {}) {
   ok(await cellTxt('L33') === '72' && await p.locator('#attWrap td.ov').count() === 0, '비우면 다시 자동 계산 (72)');
   await p.click('#attWrap td[data-a="B5"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('11/02 수정'); await p.keyboard.press('Tab'); await p.waitForTimeout(300);
   ok(await cellTxt('B5') === '11/02 수정', '날짜 같은 글자 칸도 직접 고침');
+  // 💾 저장 단추 (12/17): 칸을 쓰는 중에 누르면 그 칸까지 바로 저장
+  ok(await p.locator('#attSaveNow').isVisible(), '첨부 서류에 💾 저장 단추');
+  await p.click('#attWrap td[data-a="I25"]'); await p.keyboard.type('7'); await p.waitForTimeout(100);
+  await p.click('#attSaveNow'); await p.waitForTimeout(500);
+  ok(/저장됨/.test(await p.textContent('#attSave')) && JSON.parse((await p.evaluate(() => window.__DB['subul/att_amen'])).json).v['11월'].I25 === 7, '쓰던 칸 + 저장 → 바로 저장 (기다림 없이) · ‘✓ 저장됨’ ' + await p.textContent('#attSave'));
+  ok(!(await p.locator('#attSaveNow.need').count()), '저장 뒤 주황 표시 꺼짐');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(1500);
   const sv = await p.evaluate(() => window.__DB['subul/att_amen']);
   ok(sv && Object.keys(sv).every(k => ['json', 'by', 'at'].includes(k)) && JSON.parse(sv.json).v['11월'].I24 === 2, 'subul/att_amen 저장 (json · by · at 만 — 규칙 v43)');
   await p.click('#attTabs button:has-text("총괄")');
@@ -575,6 +582,13 @@ async function page(browser, opt = {}) {
   }
   ({ p } = await page(browser));
   await p.waitForSelector('#sheetwrap tr[data-id]', { timeout: 15000 });
+  console.log('7-9) 수불서 💾 저장 단추');
+  ok(await p.locator('#saveNow').isVisible(), '수불서에 💾 저장 단추');
+  { const td = p.locator('#sheetwrap tr[data-id] td.e[data-k="2"]').first(); const id = await td.evaluate(t => t.closest('tr').dataset.id);
+    await td.click(); await p.keyboard.press('Control+a'); await p.keyboard.type('321'); await p.waitForTimeout(100);
+    await p.click('#saveNow'); await p.waitForTimeout(600);
+    const got = await p.evaluate(() => Object.keys(window.__DB).filter(k => /^subul\/s\d$/.test(k)).some(k => window.__DB[k].json.includes('321')));
+    ok(got && /저장됨/.test(await p.textContent('#save')), '쓰던 칸 + 저장 → 바로 저장 · ‘✓ 저장됨’ (' + await p.textContent('#save') + ')'); }
   console.log('8) 하우스키퍼 계정은 못 들어감');
   await p.context().close();
   ({ p } = await page(browser, { init: `window.__USER = { uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', email: 'unieshaeundae+hk@gmail.com', anon: false };` }));
