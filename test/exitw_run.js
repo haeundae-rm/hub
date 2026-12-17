@@ -134,6 +134,15 @@ async function open(browser, url, sd, vp) {
   q = await hubTodo({ at: Date.now() - 20e3, n: 0, ok: false, msg: '하비스 화면이 안 보임', ver: '0.3' });
   T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
   ok(T.some(t => /인디게이터 화면이 안 보임/.test(t)), '살아있지만 ok:false → 「화면이 안 보임」');
+  // 12/17 17시: PC가 다시 잘 읽으면 첫 화면을 새로 열지 않아도 경고가 사라져야 함 (exitw/hb 실시간)
+  await q.evaluate(() => { window.__seed['exitw/hb'] = { at: Date.now(), n: 417, ok: true, msg: '', ver: '0.4.5' }; window.__fsFire && window.__fsFire(); }); await sleep(700);
+  T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
+  ok(!T.some(t => /인디게이터/.test(t)), '실시간: 다시 정상 → 새로 안 열어도 경고 사라짐');
+  await q.evaluate(() => { window.__seed['exitw/hb'] = { at: Date.now(), n: 0, ok: false, msg: '다른 창이 하비스 화면을 가리고 있어요 (이 프로그램 검은 창) → 그 창을 내리거나 옆으로 옮겨 주세요', ver: '0.4.5' }; window.__fsFire && window.__fsFire(); }); await sleep(700);
+  T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
+  ok(T.some(t => /다른 창이 하비스 화면을 가리고 있어요/.test(t)), '실시간: 가림 경고가 바로 뜸');
+  await q.locator('.hm-todo').screenshot({ path: path.join(OUT, '2_허브_가림.png') });
+  ok(q.errs.length === 0, '화면 오류 없음 ' + q.errs.join(' / '));
   await q.context().close();
   q = await hubTodo({ at: Date.now() - 20e3, n: 393, ok: true, msg: '', ver: '0.3' });
   T = await q.locator('.hm-todo li').allInnerTexts().catch(() => []);
