@@ -75,6 +75,17 @@ async function open(browser, url, sd, vp) {
   await sleep(16000);
   ok(await st(R4) === '1', '새 감지 → 다시 1 (' + (await st(R4)) + ')');
   ok(await p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r: R2 }) === '1', R2 + ' 「2 재실」도 자동 「1 퇴실」 (12/17 소장님 결정)');
+  console.log('  12/17 10:04 소장님: 퇴실 → 공실(흰색) = 오늘 배정된 방이면 「정비완료」');
+  const R0 = ROOMS.find(r => D0.r[r][1] === '' && !D0.r[r][4]);
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r1] = Object.assign({}, s.rooms[o.r1], { cl: { hm: '10:30', at: Date.now() } }); s.rooms[o.r0] = { cl: { hm: '10:31', at: Date.now() } }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r1: R1, r0: R0 });
+  await sleep(16000);
+  const dn = r => p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][4], { d: TODAY, r });
+  ok(await dn(R1) === 1, R1 + ' (배정 · 1 퇴실) 공실 감지 → 「정비완료」');
+  ok(!(await dn(R0)), R0 + ' (배정 없음) → 완료 안 함');
+  const ex2 = await p.evaluate(d => JSON.parse(JSON.stringify(window.__seed['exitw/' + d].rooms)), TODAY);
+  ok(ex2[R1].cap === '1' && ex2[R0].cap === 'nomaid' && ex2[R1].ap === 'st1', '처리 표시 cap: ' + R1 + '=1, ' + R0 + '=nomaid · 퇴실 처리 표시 ap 그대로');
+  const t1 = await tagOf(R1); ok(t1 && /10:30 공실/.test(t1.title) && /자동으로 정비완료/.test(t1.title), '모서리 설명에 「10:30 공실(정비 끝) → 자동으로 정비완료」');
+  ok(await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); return !!c && c.classList.contains('done'); }, R1), R1 + ' 칸이 완료 모양');
   for (const w of [1000, 1093, 1288, 1440]) {
     await p.setViewportSize({ width: w, height: 900 }); await sleep(500);
     const el = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(), n = c.querySelector('.no'), x = c.querySelector('.xwc').getBoundingClientRect(), t = n.lastElementChild ? n.lastElementChild.getBoundingClientRect() : n.getBoundingClientRect(); return { over: x.right > b.right + 1 || x.top < b.top - 1, hit: t.right > x.left && t.top < x.bottom, h: n.getBoundingClientRect().height }; }, R2);
