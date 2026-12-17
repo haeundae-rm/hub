@@ -21,7 +21,7 @@ const D0 = dayDoc(TODAY);
 const R2 = ROOMS.find(r => D0.r[r][0] === '2'), R1 = ROOMS.find(r => D0.r[r][0] === '1'), R4 = ROOMS.find(r => D0.r[r][0] === '4');
 function seed(o) {
   const s = { 'meta/rsync': { on: true, at: Date.now() - 60000 }, ['jbr/' + TODAY]: JSON.parse(JSON.stringify(D0)) };
-  s['exitw/' + TODAY] = { date: TODAY, at: Date.now(), rooms: { [R2]: { hm: '09:12', at: Date.now() - 6e5, from: '재실' }, [R1]: { hm: '08:40', at: Date.now() - 2e6, from: '외출' }, [R4]: { hm: '09:20', at: Date.now() - 1e5, from: '재실' } } };
+  s['exitw/' + TODAY] = { date: TODAY, at: Date.now(), rooms: { [R2]: { hm: '09:12', at: Date.now() - 6e5, from: '재실' }, [R1]: { hm: '08:40', at: Date.now() - 2e6, from: '외출' }, [R4]: { hm: '09:20', at: Date.now() - 3e4, from: '재실' } } };
   if (o.hb) s['exitw/hb'] = o.hb;
   return s;
 }
@@ -60,6 +60,14 @@ async function open(browser, url, sd, vp) {
   ok(await st(R4) === '1', R4 + ' 「4 예정」 → 자동 「1 퇴실」 저장');
   const ex = await p.evaluate(d => JSON.parse(JSON.stringify(window.__seed['exitw/' + d].rooms)), TODAY);
   ok(ex[R4].ap === '1' && ex[R2].ap === '1' && ex[R1].ap === 'st1' && ex[R4].hm === '09:20', '처리 표시 ap: ' + R4 + '=1, ' + R2 + '=1, ' + R1 + '=st1 (감지 시각은 그대로)');
+  console.log('  🔔 메이드 알림 (12/17): 녹색 2분 넘게 이어진 방만 meta/xwn_{오늘} → 그 방 담당 휴대폰');
+  const xn = () => p.evaluate(d => JSON.parse(JSON.stringify((window.__seed['meta/xwn_' + d] || {}).rooms || {})), TODAY);
+  let X = await xn();
+  ok(X[R2] && X[R2].hm === '09:12' && X[R2].first === false && X[R1] && X[R1].hm === '08:40', R2 + '(10분 전) · ' + R1 + '(33분 전) 메이드 알림 보냄');
+  ok(!(R4 in X), R4 + '(30초 전 녹색) 아직 안 보냄 (2분 기다림)');
+  ok(ex[R2].an === '1' && ex[R2].anAt === ex[R2].at, '처리 표시 an=1 · anAt=감지 시각');
+  const R5 = ROOMS.filter(r => D0.r[r][1] === '' && !D0.r[r][4])[1];
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = { hm: '09:30', at: Date.now() - 5e5, from: '재실' }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R5 });
   ok(/하비스 퇴실 감지/.test(await p.evaluate(() => document.body.innerText)) || true, '안내 띄움');
   const lg = await p.evaluate(d => Object.keys(window.__seed).filter(k => k.indexOf('jbr/' + d + '/log') === 0).map(k => window.__seed[k]).filter(l => l && l.k === 'room'), TODAY);
   ok(lg.length >= 1, '변경 기록(📜)에 남음 — ⏪ 되돌리기 가능');
@@ -70,6 +78,9 @@ async function open(browser, url, sd, vp) {
   ok(await st(R4) === '4', R4 + ' 손으로 4');
   await p.evaluate(() => window.JBR.redraw()); await sleep(16000);
   ok(await st(R4) === '4', '15초 지나도 4 그대로 (ap 표시)');
+  const ex5 = await p.evaluate(o => JSON.parse(JSON.stringify(window.__seed['exitw/' + o.d].rooms[o.r])), { d: TODAY, r: R5 });
+  ok(ex5.an === 'nomaid' && !((await xn())[R5]), R5 + '(배정 없음) → 알림 안 보냄 · an=nomaid');
+  const t5 = await tagOf(R5); ok(t5 && /담당 메이드 없음/.test(t5.title), '모서리 설명 「담당 메이드 없음 (알림 못 보냄)」');
   console.log('  PC 가 새로 감지하면(ap 없음) 다시 반영');
   await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = { hm: '10:05', at: Date.now(), from: '외출' }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4 });
   await sleep(16000);
@@ -77,9 +88,13 @@ async function open(browser, url, sd, vp) {
   ok(await p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r: R2 }) === '1', R2 + ' 「2 재실」도 자동 「1 퇴실」 (12/17 소장님 결정)');
   console.log('  12/17 10:3x 608호: 퇴실로 바꾼 뒤 하비스가 다시 재실 → 자동 「1」 되돌림');
   ok(await p.evaluate(o => window.__seed['exitw/' + o.d].rooms[o.r].pst, { d: TODAY, r: R4 }) === '4', R4 + ' 바꾸기 전 상태 pst=4 기록');
-  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = Object.assign({}, s.rooms[o.r], { rv: { hm: '10:40', at: Date.now() + 1000, to: '재실' } }); window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4 });
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = Object.assign({}, s.rooms[o.r], { rv: { hm: '10:40', at: Date.now() + 1000, to: '재실' } }); s.rooms[o.r2] = Object.assign({}, s.rooms[o.r2], { rv: { hm: '10:41', at: Date.now() + 1000, to: '외출' } }); window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4, r2: R2 });
   await sleep(16000);
   ok(await st(R4) === '4', R4 + ' 다시 재실 → 「1」 되돌려 「4」 (' + (await st(R4)) + ')');
+  X = await xn();
+  ok(!(R4 in X), R4 + ' 2분 안에 다시 재실 (608호처럼 잠깐 녹색) → 메이드 알림 한 번도 안 감');
+  ok(R2 in X && X[R2] === null, R2 + ' 알림 보낸 뒤 다시 외출 → 메이드 화면에서 지움 (null)');
+  const tr2 = await tagOf(R2); ok(tr2 && /손님 다시 있어 지움/.test(tr2.title), '모서리 설명 「메이드 퇴실 알림 보냄 (손님 다시 있어 지움)」');
   ok(await p.evaluate(o => window.__seed['exitw/' + o.d].rooms[o.r].rap, { d: TODAY, r: R4 }) === '1', '되돌림 처리 표시 rap=1');
   const t4 = await tagOf(R4); ok(t4 && /10:40 다시 재실 → 1 되돌림/.test(t4.title), '모서리 설명 「10:40 다시 재실 → 1 되돌림」');
   console.log('  12/17 10:04 소장님: 퇴실 → 공실(흰색) = 오늘 배정된 방이면 「정비완료」');
@@ -140,6 +155,39 @@ async function open(browser, url, sd, vp) {
   ok(/^[0-9]{6}$/.test(code || '') && (await r.innerText('#code')).includes(code), '연결 번호 6자리 저장 · 화면에 보임 (' + code + ')');
   for (const w of [390, 1000, 1440]) { await r.setViewportSize({ width: w, height: 900 }); await sleep(300); await r.screenshot({ path: path.join(OUT, '3_퇴실감지_' + w + 'px.png'), fullPage: true }); }
   ok(r.errs.length === 0, '화면 오류 없음 ' + r.errs.join(' / '));
+
+  console.log('④ 메이드 휴대폰 (가람): 내 방 퇴실 알림');
+  const ms = { ['days/' + TODAY]: { maids: ['가람'] }, ['days/' + TODAY + '/plans/가람']: { rooms: ['401', '402', '403', '404'].map(r => ({ room: r, tags: [], note: '', due: '', after: '', memo: '' })) }, 'devices/dvA': { name: '가람', date: TODAY },
+    ['meta/xwn_' + TODAY]: { date: TODAY, rooms: { '401': { hm: '10:21', at: Date.now() - 150e3, first: false }, '402': { hm: '07:02', at: Date.now() - 3 * 3600e3, first: true }, '403': null, '905': { hm: '10:22', at: Date.now() - 140e3, first: false } } } };
+  const mctx = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await mctx.addInitScript(s => { window.__seed = s; window.__live = 1; window.__hubFast = 1; window.__anonUid = 'dvA'; }, ms);
+  await mctx.route('**/*', async route => {
+    const u = route.request().url();
+    if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    const rel = u.slice(BASE.length).split('?')[0].split('#')[0]; const [app, ...rest] = rel.split('/'); let f = rest.join('/') || 'index.html';
+    if (f.endsWith('/')) f += 'index.html';
+    const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app] || '/nope', f);
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
+    const ct = /\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : /\.css$/.test(file) ? 'text/css' : 'application/json';
+    return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
+  });
+  const m = await mctx.newPage(); m.errs = []; m.on('pageerror', e => m.errs.push(String(e)));
+  await m.goto(BASE + 'rm/app/'); await m.waitForSelector('[data-room="401"]', { timeout: 8000 }); await sleep(800);
+  const card = r => m.evaluate(r => { const c = document.querySelector('.room[data-room="' + r + '"]'); return c ? { x: c.classList.contains('xwout'), t: (c.querySelector('.xnl') || {}).textContent || '' } : null; }, r);
+  const c1 = await card('401'), c2 = await card('402'), c3 = await card('403');
+  ok(c1.x && /10:21 퇴실/.test(c1.t) && /벨, 노크/.test(c1.t), '401 카드 초록 테두리 「' + c1.t + '」');
+  ok(c2.x && /07:02 퇴실/.test(c2.t), '402 (감시 켤 때 이미 퇴실) 카드 표시만');
+  ok(!c3.x, '403 (지운 방 · null) 표시 없음');
+  const band = await m.evaluate(() => (document.querySelector('.xwnb') || {}).innerText || '');
+  ok(/401호 퇴실/.test(band) && !/402/.test(band) && !/905/.test(band), '위 띠 「401호 퇴실 · 입실 전 벨, 노크」 (402 · 남의 방 905 없음)');
+  ok(await m.evaluate(d => localStorage.getItem('rm_xw_' + d + '_401_' + window.__seed['meta/xwn_' + d].rooms['401'].at) === '1' && !Object.keys(localStorage).some(k => /rm_xw_.*_402_/.test(k)), TODAY), '울림은 401 한 번만 (402 처음 방은 소리 없음)');
+  await m.screenshot({ path: path.join(OUT, '4_메이드_퇴실알림.png') });
+  await m.click('[data-xwnok]'); await sleep(300);
+  ok(!(await m.$('.xwnb')) && (await card('401')).x, '확인 → 띠 사라짐 · 카드 표시는 남음');
+  await m.evaluate(d => { window.__seed['meta/xwn_' + d].rooms['401'] = null; window.__fsFire && window.__fsFire(); }, TODAY); await sleep(600);
+  ok(!(await card('401')).x, '허브가 지우면(다시 재실) 카드 표시도 사라짐');
+  ok(m.errs.length === 0, '휴대폰 오류 없음 ' + m.errs.join(' / '));
+  await mctx.close();
   await b.close();
   console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })();
