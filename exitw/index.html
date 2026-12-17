@@ -83,9 +83,12 @@ function drawHb() {
     (stale ? '<p class="sub">PC가 꺼졌거나, 프로그램이 멈췄거나, 인터넷이 끊겼을 수 있어요. 그 PC에서 「시작.bat」 → 2번을 다시 눌러 주세요.</p>' : '');
 }
 function drawDay() {
-  const r = (DAY && DAY.rooms) || {}, ks = Object.keys(r).filter(k => r[k]).sort((a, b) => (r[b].at || 0) - (r[a].at || 0));
-  $('todayH').textContent = '오늘 감지한 퇴실 ' + ks.length + '실';
-  $('today').innerHTML = ks.length ? '<table><tr><th>호실</th><th>감지 시각</th><th>바뀌기 전</th><th>정비보고서</th></tr>' + ks.map(k => '<tr><td class="room">' + esc(k) + '</td><td>' + esc(r[k].hm || '') + '</td><td>' + esc(r[k].from || '') + '</td><td>' + (r[k].ap === '1' ? '✅ 1 퇴실 반영' : r[k].ap ? '표시만 (' + esc(String(r[k].ap).replace(/^st/, '').replace(/^0$/, '빈칸')) + ')' : '정비보고서 열리면 반영') + '</td></tr>').join('') + '</table>' : '<p class="sub">아직 없어요.</p>';
+  const r = (DAY && DAY.rooms) || {}, t = k => Math.max(r[k].at || 0, (r[k].cl && r[k].cl.at) || 0), ks = Object.keys(r).filter(k => r[k]).sort((a, b) => t(b) - t(a));
+  const nOut = ks.filter(k => r[k].hm).length, nCl = ks.filter(k => r[k].cl).length;
+  $('todayH').textContent = '오늘 감지한 퇴실 ' + nOut + '실' + (nCl ? ' · 공실(정비 끝) ' + nCl + '실' : '');
+  const apT = x => !x.hm ? '' : x.ap === '1' ? '✅ 1 퇴실 반영' : x.ap ? '표시만 (' + esc(String(x.ap).replace(/^st/, '').replace(/^0$/, '빈칸')) + ')' : '정비보고서 열리면 반영';
+  const clT = x => !x.cl ? '' : esc(x.cl.hm || '') + ' ' + (x.cap === '1' ? '✅ 정비완료 반영' : x.cap === 'nomaid' ? '(배정 없음)' : x.cap === 'done' ? '(이미 완료)' : x.cap ? '(' + esc(String(x.cap).replace(/^st/, '상태 ')) + ')' : '반영 대기');
+  $('today').innerHTML = ks.length ? '<table><tr><th>호실</th><th>감지 시각</th><th>바뀌기 전</th><th>정비보고서</th><th>공실(정비 끝)</th></tr>' + ks.map(k => '<tr><td class="room">' + esc(k) + '</td><td>' + esc(r[k].hm || '') + '</td><td>' + esc(r[k].from === '처음' ? '켤 때 이미 퇴실' : r[k].from || '') + '</td><td>' + apT(r[k]) + '</td><td>' + clT(r[k]) + '</td></tr>').join('') + '</table>' : '<p class="sub">아직 없어요.</p>';
 }
 function drawCode() {
   if (!role || !role.boss) { $('codeBox').hidden = true; return; }
