@@ -1450,15 +1450,23 @@ const XW_SEEN = new Set();
 function xwAuto() {
   if (!P || !window.JBR || !window.JBR.xw || !window.JBR.sv || !live(TODAY)) return;
   const m = window.JBR.xw(TODAY) || {}, d = dayData(TODAY); if (!d) return;
-  const ch = {}, hit = [], fin = [], mark = {};
+  const ch = {}, hit = [], fin = [], back = [], mark = {};
   Object.keys(m).forEach(r => {
     const e = m[r]; if (!e) return;
     const i = P.rooms.indexOf(r), x = i < 0 ? null : d.rooms[i];
     const k1 = r + '@' + e.at;
     if (e.hm && !e.ap && !XW_SEEN.has(k1)) {
       XW_SEEN.add(k1);
-      if (x && (x.st === '4' || x.st === '2')) { const b = ch[r] ? ch[r].b : packX(x); x.st = '1'; x.yl = false; ch[r] = { b, a: packX(x) }; hit.push(r); mark[r] = { ap: '1' }; }
+      if (x && (x.st === '4' || x.st === '2')) { const b = ch[r] ? ch[r].b : packX(x); const pst = x.st, pyl = !!x.yl; x.st = '1'; x.yl = false; ch[r] = { b, a: packX(x) }; hit.push(r); mark[r] = { ap: '1', pst: pst + (pyl ? 'y' : '') }; }
       else mark[r] = { ap: x ? 'st' + (x.st || '0') : 'none' };
+    }
+    // 12/17 10:3x 608호: 퇴실로 바꿨는데 하비스가 다시 재실 · 외출 (알림 때 칸이 잠깐 바뀐 것) → 자동 「1」을 원래(pst)로 되돌림. 사람이 그새 다른 값으로 바꿨으면 손대지 않음
+    const k3 = r + '~' + (e.rv && e.rv.at);
+    if (e.rv && e.rv.at && e.rv.at > (e.at || 0) && !e.rap && !XW_SEEN.has(k3)) {
+      XW_SEEN.add(k3);
+      const ap = (mark[r] && mark[r].ap) || e.ap, pst = (mark[r] && mark[r].pst) || e.pst;
+      if (x && ap === '1' && pst && x.st === '1' && !x.done) { const b = ch[r] ? ch[r].b : packX(x); x.st = pst.charAt(0); x.yl = pst.charAt(1) === 'y'; ch[r] = { b, a: packX(x) }; back.push(r); mark[r] = Object.assign(mark[r] || {}, { rap: '1' }); }
+      else mark[r] = Object.assign(mark[r] || {}, { rap: !x ? 'none' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0') });
     }
     const k2 = r + '#' + (e.cl && e.cl.at);
     if (e.cl && e.cl.at && !e.cap && !XW_SEEN.has(k2)) {
@@ -1468,9 +1476,9 @@ function xwAuto() {
     }
   });
   if (Object.keys(mark).length && window.JBR.xwMark) window.JBR.xwMark(TODAY, mark);
-  if (hit.length || fin.length) {
+  if (hit.length || fin.length || back.length) {
     window.JBR.sv.rooms(TODAY, ch);
-    toast('🟢 하비스 ' + [hit.length ? '퇴실 → ' + hit.join(', ') + '호 「1 퇴실」' : '', fin.length ? '공실 → ' + fin.join(', ') + '호 「정비완료」' : ''].filter(Boolean).join(' · '));
+    toast('🟢 하비스 ' + [hit.length ? '퇴실 → ' + hit.join(', ') + '호 「1 퇴실」' : '', fin.length ? '공실 → ' + fin.join(', ') + '호 「정비완료」' : '', back.length ? '다시 재실 → ' + back.join(', ') + '호 「1」 되돌림' : ''].filter(Boolean).join(' · '));
     if (day === TODAY) draw();
   }
 }
@@ -1478,7 +1486,7 @@ setInterval(() => { try { xwAuto(); } catch (e) { console.warn('xwAuto', e); } }
 // 🟢 퇴실 감지 (12/17): 하비스 인디게이터 판독 PC 가 「재실 · 외출 → 퇴실(녹색)」을 본 시각. 시험 기간 = 표시만 (방 상태는 안 바꿈)
 //   아직 「1 퇴실」이 아니면 진한 초록 (사람보다 먼저 봄), 이미 1이면 옅게 (맞았다는 확인)
 const xwMap = () => (window.JBR && window.JBR.xw && window.JBR.xw(day)) || {};
-function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from === '처음' ? ' (감시 켤 때 이미 퇴실)' : e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + (e.cl && e.cl.hm ? ' · ' + esc(e.cl.hm) + ' 공실(정비 끝)' + (e.cap === '1' ? ' → 자동으로 정비완료' : '') : '') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
+function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from === '처음' ? ' (감시 켤 때 이미 퇴실)' : e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + (e.rv && e.rv.hm && e.rv.at > (e.at || 0) ? ' · ' + esc(e.rv.hm) + ' 다시 ' + esc(e.rv.to || '재실') + (e.rap === '1' ? ' → 1 되돌림' : '') : '') + (e.cl && e.cl.hm ? ' · ' + esc(e.cl.hm) + ' 공실(정비 끝)' + (e.cap === '1' ? ' → 자동으로 정비완료' : '') : '') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
 const lateMap = () => (window.JBR && window.JBR.late && window.JBR.late(day)) || LATE[day] || {};
 const lateOf = r => lateMap()[r];
 function lateHtml(d) {
@@ -2730,7 +2738,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.17-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.17-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2847,8 +2855,8 @@ window.JBR = {
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.17-3"></script>
+<script src="kplt.js?v=2026.12.17-4"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.17-3"></script>
+<script type="module" src="jbr.js?v=2026.12.17-4"></script>
 </body>
 </html>

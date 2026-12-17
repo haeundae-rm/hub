@@ -75,6 +75,13 @@ async function open(browser, url, sd, vp) {
   await sleep(16000);
   ok(await st(R4) === '1', '새 감지 → 다시 1 (' + (await st(R4)) + ')');
   ok(await p.evaluate(o => window.__seed['jbr/' + o.d].r[o.r][0], { d: TODAY, r: R2 }) === '1', R2 + ' 「2 재실」도 자동 「1 퇴실」 (12/17 소장님 결정)');
+  console.log('  12/17 10:3x 608호: 퇴실로 바꾼 뒤 하비스가 다시 재실 → 자동 「1」 되돌림');
+  ok(await p.evaluate(o => window.__seed['exitw/' + o.d].rooms[o.r].pst, { d: TODAY, r: R4 }) === '4', R4 + ' 바꾸기 전 상태 pst=4 기록');
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = Object.assign({}, s.rooms[o.r], { rv: { hm: '10:40', at: Date.now() + 1000, to: '재실' } }); window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4 });
+  await sleep(16000);
+  ok(await st(R4) === '4', R4 + ' 다시 재실 → 「1」 되돌려 「4」 (' + (await st(R4)) + ')');
+  ok(await p.evaluate(o => window.__seed['exitw/' + o.d].rooms[o.r].rap, { d: TODAY, r: R4 }) === '1', '되돌림 처리 표시 rap=1');
+  const t4 = await tagOf(R4); ok(t4 && /10:40 다시 재실 → 1 되돌림/.test(t4.title), '모서리 설명 「10:40 다시 재실 → 1 되돌림」');
   console.log('  12/17 10:04 소장님: 퇴실 → 공실(흰색) = 오늘 배정된 방이면 「정비완료」');
   const R0 = ROOMS.find(r => D0.r[r][1] === '' && !D0.r[r][4]);
   await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r1] = Object.assign({}, s.rooms[o.r1], { cl: { hm: '10:30', at: Date.now() } }); s.rooms[o.r0] = { cl: { hm: '10:31', at: Date.now() } }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r1: R1, r0: R0 });
