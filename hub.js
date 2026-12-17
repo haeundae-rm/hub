@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.17-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.17-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.17-1';
-import * as PIN from './pin.js?v=2026.12.17-1';
-import { setupClose } from './close.js?v=2026.12.17-1';
-import { setupSupAtt } from './supatt.js?v=2026.12.17-1';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.17-1';
-import { setupHand } from './handatt.js?v=2026.12.17-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.17-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.17-1';
-import { setupMeal } from './meal.js?v=2026.12.17-1';
-import * as BD from './bday.js?v=2026.12.17-1';
-import { noDirty } from './dirtynone.js?v=2026.12.17-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.17-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.17-2';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.17-2';
+import * as PIN from './pin.js?v=2026.12.17-2';
+import { setupClose } from './close.js?v=2026.12.17-2';
+import { setupSupAtt } from './supatt.js?v=2026.12.17-2';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.17-2';
+import { setupHand } from './handatt.js?v=2026.12.17-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.17-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.17-2';
+import { setupMeal } from './meal.js?v=2026.12.17-2';
+import * as BD from './bday.js?v=2026.12.17-2';
+import { noDirty } from './dirtynone.js?v=2026.12.17-2';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.17-1';
+const VER = '2026.12.17-2';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -53,7 +53,8 @@ const LINKS = [
   { ic: '🛏', t: '정비 지원', s: '정비보조 · 하우스맨 명단 · 정비보조 화면', href: '../dirty/' },
   { ic: '🧾', t: '입퇴사 서류', s: '근로계약서 · 입사서류 · 사직서 (별도 비밀번호 · 새 창)', href: '../unies-contract/', tab: 1 },
   { ic: '📋', t: '연차 관리', s: '룸메이드 연차 · 휴가신청서 승인 · 내 근무 휴대폰 승인', href: './leave/' },
-  { ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)', href: '../inventory/' }
+  { ic: '📦', t: '재고조사', s: '객실 · 사우나 재고 (부소장)', href: '../inventory/' },
+  { ic: '🟢', t: '퇴실 감지', s: '하비스 인디게이터 판독 PC 연결 · 오늘 감지한 퇴실 · 연결 번호', href: './exitw/' }   // 12/17
 ];
 
 const $ = s => document.querySelector(s);
@@ -151,7 +152,7 @@ async function load(force) {
   // 연차 신청서 승인 대기 수 (count — 문서를 받지 않음, 1천 건까지 읽기 1건)
   const [hr, lvq, ng, hs] = await Promise.all([hrP, isHk() ? null : safe(S.count('leave_apps', [['status', '==', '대기'], ['deleted', '==', false]])),
     Promise.all([addDays(d, -1), d].map(x => safe(S.get('night/' + x)))), safe(S.get('hksched/cfg'))]);
-  const [pr, la] = await Promise.all([safe(S.get('meta/prio_' + d)), safe(S.get('meta/late_' + d))]);   // 12/6 첫 화면 「오늘 일정」: 우선정비 · 늦은퇴실 시각 (정비보고서가 쓰는 문서, 읽기 2건)   // hs: 근무 스케줄 새 확정 알림 (11/22)
+  const [pr, la, xw] = await Promise.all([safe(S.get('meta/prio_' + d)), safe(S.get('meta/late_' + d)), safe(S.get('exitw/hb'))]);   // 12/17 🟢 퇴실 감지 PC 살아있음 (규칙 v53, 1건)   // 12/6 첫 화면 「오늘 일정」: 우선정비 · 늦은퇴실 시각 (정비보고서가 쓰는 문서, 읽기 2건)   // hs: 근무 스케줄 새 확정 알림 (11/22)
   // 🔑 플로어키 (2026-11-19): 켜져 있을 때만 오늘 배정 · 변경 · 키 줄 · 대조를 읽음 (꺼져 있으면 meta/keys 1건)
   const kc = await safe(S.get('meta/keys'));
   let ks = null, jd = null;
@@ -178,7 +179,7 @@ async function load(force) {
     nd = noDirty(base, cfg && !cfg.__err ? cfg.rule : null, calc);
   }
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
-  view.st = { d, tm, nd, up, upPl, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la };
+  view.st = { d, tm, nd, up, upPl, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la, xw };
   view.busy = false; view.at = Date.now(); draw();
 }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
@@ -858,7 +859,7 @@ const TILES = [
   { g:2,o:3,k:'sum', go: 'close', ic: '📊', t: '결산', s: '근태 · 룸메이드 결산 · 연차' },
   { g:2,o:4,k:'link', go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];
-const FIELD = ['../rm/', '../dirty/', '../unies-contract/'];
+const FIELD = ['../rm/', '../dirty/', '../unies-contract/', './exitw/'];
 let route = { sec: '', tab: '' }, fromHome = false;
 // 🧩 정비보고서 창 안에서 여는 허브 (11/27): ?embed=asg | notes | blocks → 로그인되면 그 창을 바로 엶. 자동 배정을 사용자가 닫으면(올리는 중 아니면) 정비보고서 창에 알려서 겹창을 닫음
 const EMBQ = new URLSearchParams(location.search).get('embed') || '';
@@ -960,11 +961,21 @@ function todoItems(v) {
   if (typeof v.lvq === 'number' && v.lvq) L.push({ lv: 'bad', title: '휴가신청서 승인 대기 ' + v.lvq + '건', sub: '연차 관리에서 승인 · 반려', href: './leave/' });
   keyTodo(v).forEach(x => L.push(x));
   lostTodo(v).forEach(x => L.push(x));
+  xwTodo(v).forEach(x => L.push(x));
   nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 승인 대기', sub: n.need, href: './night/#' + n.date }));
   const r = v.hr;
   if (r && !r.__err && r.past.length) L.push({ lv: 'wait', title: '퇴사일 지난 분 ' + r.past.length + '명', sub: '아직 재직으로 남아 있어요 · 입퇴사 서류에서 퇴사 처리', go: 'people' });
   const rk = x => x.lv === 'bad' ? 0 : x.lv === 'info' ? 2 : 1;
   return L.sort((a, b) => rk(a) - rk(b));   // 12/9 금색 안내(info)는 맨 아래
+}
+// 🟢 퇴실 감지 (12/17): 회사 PC 하비스 인디게이터 판독 프로그램이 30초마다 exitw/hb 를 씀 → 3분 넘게 없으면 끊김. 한 번도 연결 안 했으면(문서 없음) 안 띄움
+function xwTodo(v, now) {
+  const h = v && v.xw; if (!h || h.__err || !h.at) return [];
+  const at = typeof h.at === 'number' ? h.at : h.at.toMillis ? h.at.toMillis() : 0, age = (now || Date.now()) - at;
+  const t = new Date(at + 9 * 3600e3).toISOString().slice(11, 16);
+  if (age > 3 * 60e3) return [{ lv: 'bad', title: '인디게이터 화면 연결 끊김', sub: '퇴실 감지 PC 마지막 소식 ' + t + ' · PC · 프로그램 · 인터넷 확인', href: './exitw/' }];
+  if (h.ok === false) return [{ lv: 'bad', title: '인디게이터 화면이 안 보임', sub: '퇴실 감지 PC는 켜져 있지만 하비스 화면을 못 읽어요' + (h.msg ? ' · ' + h.msg : ''), href: './exitw/' }];
+  return [];
 }
 // 🧳 습득물 (2026-11-22): 오늘 접수 중 확인 안 한 것 · 경찰 인계 대기 · 30일 폐기 대상 (meta/lost_sum = 서버 함수 lostDaily 가 매일 아침 셈)
 function lostTodo(v) {
