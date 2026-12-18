@@ -82,6 +82,9 @@ main{padding:10px max(2vw,12px) 40px}
 .awb{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.awb .kpi{flex:1;min-width:180px}.awt td{padding:3px 4px}.awt select,.awt input{font:inherit;padding:4px 6px;border:1px solid #ccd;border-radius:6px}.awt tr.awc td{background:#FFF6E5}.aws{margin-top:14px}.aws h3{margin:0 0 6px}.aws table td{padding:3px 6px}.aws .lack{color:var(--bad);font-weight:800}.aws .offd{color:#9a5200}td.aw{color:#9A3412;font-weight:800}
 .check .good{color:var(--ok);font-weight:700}.check .warn{color:var(--org);font-weight:700}
 .cards{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ordsw{display:inline-flex;align-items:center;height:24px;margin-left:10px;border:1px solid #D5DAE1;border-radius:12px;background:#F3F5F8;padding:2px;gap:2px;vertical-align:middle}   /* 🔤 12/18 카드 순서 알약 */
+.ordsw button{border:0;background:transparent;border-radius:10px;height:100%;padding:0 9px;font:600 11px 'Noto Sans KR',sans-serif;color:#7B8494;cursor:pointer;white-space:nowrap}
+.ordsw button.on{background:#fff;color:#1B2A4A;box-shadow:0 1px 2px #1B2A4A26;font-weight:800}
 .card{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:5px 9px;display:flex;gap:6px;align-items:center;font-size:13px;min-height:34px}
 .card .u{font:700 13px Inter,sans-serif;color:var(--navy)}
 .card.off{background:#7F8A96;color:#fff;border-color:#7F8A96}.card.off .u{color:#fff}
@@ -942,6 +945,8 @@ const people = (room, x) => room === '2901' ? x.nm.split(',').map(s => s.trim())
 // 인계 유닛: 자동 배정이 넣은 날은 카드 h, 엑셀(옮긴 날 · 사본)은 카드 숫자(엑셀 카드 윗칸)
 function handOf(k) { if (k.h != null && k.h !== '' && isFinite(+k.h)) return +k.h; if (k.u !== '' && k.u != null && isFinite(+k.u)) return +k.u; return null; }
 let onlyDiff = false;
+let cOrd = localStorage.getItem('jbrCardOrd') === 'ga' ? 'ga' : 'fl';   // 🔤 12/18 소장님: 메이드 카드 줄 순서 — fl 층 순서(담당 A키 높은 층부터) · ga 가나다. 보이는 순서만 (저장 · 배정 무관), 컴퓨터마다 기억
+const ordPill = () => R().cards.length ? '<span class="ordsw" role="group" aria-label="메이드 카드 순서" title="메이드 카드 줄 순서"><button data-cord="fl" class="' + (cOrd === 'fl' ? 'on' : '') + '" aria-pressed="' + (cOrd === 'fl') + '">층</button><button data-cord="ga" class="' + (cOrd === 'ga' ? 'on' : '') + '" aria-pressed="' + (cOrd === 'ga') + '">가나다</button></span>' : '';
 // 📊 PLT · 키즈 배정 현황 (12/4 소장님): 메이드 카드 줄 끝 단추 → 카드 아래 창. 계산은 kplt.js (엑셀 배정현황과 같음)
 let kpOpen = false, kpKind = localStorage.getItem('jbr_kpk') === 'kids' ? 'kids' : 'plt', kpAll = false;
 function kpDays(upTo) {   // 정비보고서 날들 → 하루 요약 (고친 즉시 = ED 우선) + 창 밖 옛날 날(jbr.js)
@@ -1242,8 +1247,8 @@ function svBar() {
   const lb = 'style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0"';
   if (P.days[day] && P.days[day].virtual) return '<div class="check svb"><b style="color:#1E5FA8">🗓 아직 초안 전인 날</b> — 엑셀 빈 시트처럼 전 객실 4로 보여요. 방을 골라 시설 · 우선정비 · 메모 등을 표기하면 <b>그 순간 이 날 초안이 만들어지고</b> 저장돼요 (🚧 기간 작업은 저절로 시설 메모)</div>';
   if (live(day)) return '<div class="check svb" style="flex-wrap:wrap">' + (sv.canReset && sv.canReset(day) ? '<button class="rstb" data-jreset="1" title="전 객실 4(퇴실 예정)로 다시 — 지금 표시한 연박 · 공실 · 재실 · 메모가 지워져요">↺ 초안 처음으로</button>' : '') + '<b class="good">💾 저장 켜짐</b> — 고치는 즉시 저장소에 (방 하나씩) · <span id="svst">' + sv.status() + '</span> · <button data-jlog="1" ' + lb + '>📜 변경 기록</button>' +
-    (sv.canBack && sv.canBack(day) ? ' · <button data-jback="1" ' + lb + ' style="border:0;background:none;color:#B23A48;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">⚠ 비상: 엑셀로 돌아가기</button>' : '') + '</div>';
-  return '';
+    (sv.canBack && sv.canBack(day) ? ' · <button data-jback="1" ' + lb + ' style="border:0;background:none;color:#B23A48;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">⚠ 비상: 엑셀로 돌아가기</button>' : '') + ordPill() + '</div>';
+  const op = ordPill(); return op ? '<div class="check svb">' + op + '</div>' : '';
 }
 function drawGrid() {
   const d = R(), c = calc(day), gi = gIndex(d), pr = prioRooms();
@@ -1294,7 +1299,10 @@ function drawGrid() {
       ns.map(n => '<span class="card pre"><span>' + esc(n) + '</span><span class="u num">' + hk[n] + '</span></span>').join('')
       : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + pplBtn() + kpBtn() + amBtn() + arrBtn() + '</div>'; }
   const mProg = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { const o = mProg[n] || (mProg[n] = { a: 0, f: 0 }); o.a++; if (x.done) o.f++; }); });   // 12/6 메이드별 완료 막대
-  if (d.cards.length) h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + d.cards.map((k, i) => {
+  // 🔤 12/18 카드 줄 순서 (저장 줄 오른쪽 [층 | 가나다] 알약): 휴무 · 퇴사는 늘 맨 뒤. data-card 는 원래 번호 그대로
+  const offR = k => /휴|퇴사/.test(k.u) ? 1 : 0, topF = n => { const x = flOf[String(n).replace(/\s+/g, '')]; return x && x.a.length ? Math.max(...x.a) : x && x.b.length ? Math.max(...x.b) - .5 : -1; };
+  const ordIx = d.cards.map((k, i) => i).sort((p, q) => { const a = d.cards[p], b = d.cards[q]; return offR(a) - offR(b) || (cOrd === 'ga' ? String(a.n).localeCompare(String(b.n), 'ko') : topF(b.n) - topF(a.n)) || p - q; });
+  if (d.cards.length) h += '<div class="cards' + (onlyDiff ? ' odiff' : '') + '">' + ordIx.map(i => [d.cards[i], i]).map(([k, i]) => {
     const st = /휴/.test(k.u) ? 'off' : k.u === '퇴사' ? 'quit' : k.in ? 'in' : '';
     const u = c.per[k.n] || 0, df = dif[i], flt = flTxt(k.n), mp = mProg[k.n];
     return '<button class="card cfl ' + st + (focus === k.n ? ' focus' : '') + (df ? ' df' : '') + '" data-card="' + i + '" data-n="' + esc(k.n) + '"><span class="flr">' + flt + '</span><span class="r1"><span>' + esc(k.n) + '</span><span class="u num">' + (st === 'off' ? '휴무' : st === 'quit' ? '퇴사' : u) + '</span>' + (df ? '<b class="hd ' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + Math.abs(df) + '</b>' : '') + '<em class="pv"></em></span>' + (st === 'off' || st === 'quit' ? '' : '<span class="cin" data-cin="' + i + '" role="switch" aria-checked="' + !!k.in + '" title="' + (k.in ? '정비 들어감' + (k.it ? ' ' + k.it : '') + ' — 누르면 끄기' : '누르면 「정비 들어감」 표시') + '"></span>') + (mp && mp.a ? '<span class="mb" title="완료 ' + mp.f + ' / 배정 ' + mp.a + '실"><i style="width:' + Math.round(mp.f / mp.a * 100) + '%"></i></span>' : '') + '</button>';
@@ -2154,6 +2162,7 @@ document.addEventListener('click', async e => {
     else if (gEdit.k < 0) d.groups.push(g); else d.groups[gEdit.k] = g;
     saveGroups(d); gEdit = null; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r))); selG = true; draw(); toast('「' + name + '」 ' + g.rooms.length + '실 — 격자에 색 띠가 붙었어요'); return;
   }
+  if (t.dataset.cord) { cOrd = t.dataset.cord === 'ga' ? 'ga' : 'fl'; try { localStorage.setItem('jbrCardOrd', cOrd); } catch (_) {} draw(); return; }
   if (t.dataset.odiff) { onlyDiff = !onlyDiff; draw(); return; }
   if (t.dataset.kp) { kpOpen = !kpOpen; draw(); return; }
   if (t.dataset.amo) { amOpen = !amOpen; amMsg = ''; amErr = ''; if (amOpen) { if (!amWord) { const W = amWords(R()); const v = W.find(x => /비품\s?교체/.test(x[0])); amWord = v ? v[0] : ''; } amLoad(); } draw(); return; }   // 🧰 (12/15) 비품교체가 있으면 먼저 골라 둠
@@ -2772,7 +2781,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.18-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.18-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2874,13 +2883,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.18-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.18-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.18-1"></script>
+<script src="kplt.js?v=2026.12.18-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.18-1"></script>
+<script type="module" src="jbr.js?v=2026.12.18-2"></script>
 </body>
 </html>
