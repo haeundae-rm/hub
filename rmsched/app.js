@@ -517,7 +517,7 @@ function workHtml() {
 function helperHtml() {
   const w = S.w;
   return `<div class="card"><h3>정비보조 출근 <small>날짜 칸을 누르면 출근 ↔ 빈칸 · 이름 · 가능요일은 바로 고쳐요</small></h3><div class="scroll"><table class="sum hp"><tr><th class="rh">성명</th><th>가능요일</th>${DAYS.map((d, i) => `<th class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}<br>${md(addDays(w.mon, i))}</th>`).join('')}<th>계</th><th></th></tr>
-    ${w.helpers.map((x, i) => `<tr><td class="rh"><input type="text" data-hpn="${i}" data-f="name" value="${esc(x.name)}" placeholder="이름" style="min-width:96px;text-align:left" aria-label="정비보조 이름"></td>
+    ${w.helpers.map((x, i) => `<tr><td class="rh"><span class="hpno">${i + 1}</span><input type="text" data-hpn="${i}" data-f="name" value="${esc(x.name)}" placeholder="이름" style="min-width:96px;text-align:left" aria-label="정비보조 이름"></td>
       <td><input type="text" data-hpn="${i}" data-f="can" value="${esc(x.can)}" placeholder="예: 월화수" style="min-width:110px" aria-label="${esc(x.name)} 가능요일"></td>
       ${x.d.map((v, d) => `<td data-hp="${i}" data-d="${d}" style="cursor:pointer;min-width:58px;white-space:nowrap;${v ? 'background:#C6E7B4;color:#2E6B1E;font-weight:700' : x.can && x.can.includes(DAYS[d]) ? 'background:#FCE4E4' : ''}">${v ? '출근' : ''}</td>`).join('')}
       <td class="calc">${x.d.filter(Boolean).length}</td><td><button class="dan" data-hpdel="${i}" style="min-height:32px;padding:2px 8px" aria-label="${esc(x.name)} 빼기">✕</button></td></tr>`).join('')}
@@ -654,7 +654,7 @@ function setHtml() {
       <td style="white-space:nowrap"><button data-rosins="${i}" style="min-height:32px;padding:2px 8px" title="이 아래에 한 줄 넣기" aria-label="이 아래에 추가">＋</button> <button class="dan" data-rosdel="${i}" style="min-height:32px;padding:2px 8px" aria-label="명단에서 빼기">✕</button></td></tr>`).join('')}
     </tbody></table></div><button id="rosAdd" style="margin-top:8px">＋ 직원 추가</button></div>`;
   h += `<div class="card"><h3>정비보조 명단</h3><div class="scroll"><table class="sum"><tr><th class="rh">성명</th><th>가능요일 (예: 월화수)</th><th></th></tr>
-    ${c.helpers.map((x, i) => `<tr><td class="rh"><input type="text" data-hl="${i}" data-f="name" value="${esc(x.name)}"></td><td><input type="text" data-hl="${i}" data-f="can" value="${esc(x.can)}"></td><td><button class="dan" data-hldel="${i}" style="min-height:32px;padding:2px 8px" aria-label="빼기">✕</button></td></tr>`).join('')}
+    ${c.helpers.map((x, i) => `<tr><td class="rh"><span class="hpno">${i + 1}</span><input type="text" data-hl="${i}" data-f="name" value="${esc(x.name)}"></td><td><input type="text" data-hl="${i}" data-f="can" value="${esc(x.can)}"></td><td><button class="dan" data-hldel="${i}" style="min-height:32px;padding:2px 8px" aria-label="빼기">✕</button></td></tr>`).join('')}
     </table></div><button id="hlAdd" style="margin-top:8px">＋ 정비보조 추가</button><p class="lbl" style="margin:8px 0 0">정비보조 명단은 새 주차부터 반영돼요${S.w ? ' · <button id="hlToWeek" style="min-height:30px;padding:2px 10px">이번 주에도 반영</button>' : ''}</p></div>`;
   h += `<div class="card"><h3>백업</h3><div class="tools"><button id="bkOut">전체 백업 내려받기 (.json)</button><button id="bkIn">백업 불러오기</button>${S.w ? '<button id="bkAuto">🕘 이 주차 자동 저장본</button>' : ''}${S.w ? '<button id="delW" class="dan">이 주차 지우기</button>' : ''}</div>
     <p class="lbl" style="margin:0">${'저장은 객실 통합 관리(Firebase)에 돼요. 소장 · 부소장 계정이면 어느 기기에서 열어도 같은 내용이 보여요.'}</p></div>`;
