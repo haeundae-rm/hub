@@ -165,6 +165,7 @@ button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;borde
 .hrow .imptop{flex:none;border:1px solid #FF9C8A;background:#C62828;color:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:clamp(11px,.8vw,13px);font-weight:800;white-space:nowrap;cursor:pointer;margin-left:4px}.hrow .imptop[hidden]{display:none}.hrow .imptop.on,.hrow .imptop:hover{background:#fff;color:#C62828}.hrow .imptop.alld{background:none;color:#FFB4A8;border-color:#ffffff40;font-weight:600}
 .wpop.ipop{border-color:#F3A5A5}.ipop .wh b{color:#C62828}.ipop tr{cursor:pointer}.ipop tr:hover td{background:#FFF4F4}.ipop td.im{color:#C62828;font-weight:800}.ipop tr.dn td{color:#9aa1ab}.ipop tr.dn td.im{color:#C62828aa}
 #pv .qo b.qimp{color:#C62828;font-weight:900}
+.c .mm.many span{-webkit-line-clamp:1}   /* 12/18: 메모 칩 3개 이상(단추 메모 2 + 아래 줄 메모)이면 한 줄씩 — 칸 안에 다 보이게 · 전체는 마우스 · 편집 칸 */
 .c .mm.one span{-webkit-line-clamp:3}   /* 11/28 소장님 (2차): 긴 메모는 아래 줄까지 — 메모 하나면 3줄, 둘이면 2줄씩 · 넘치면 … · 전체는 칸에 마우스 · 오른쪽 편집 칸 */
 .c .mm{flex-wrap:nowrap;flex-direction:column;align-items:flex-start;gap:1px;max-height:38px;overflow:hidden}
 #spop{position:fixed;z-index:72;left:50%;top:50%;transform:translate(-50%,-50%);max-height:calc(100vh - 24px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:12px 14px;width:min(360px,94vw);display:flex;flex-direction:column;gap:8px}#spop b{font-size:15px}#spop small{font-size:12px;color:var(--mute)}#spop .sl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}#spop .inp{font-size:16px}#spop .srow{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;border-bottom:1px solid var(--line);padding:4px 0}#spop .srow.end{opacity:.5}#spop .mpc{display:flex;flex-wrap:wrap;gap:4px}#spop .mpc button{border:1px solid #BCD7F2;background:#EEF5FD;color:#1C4E80;border-radius:8px;padding:5px 12px;font-weight:700;min-width:38px}#spop .mpc button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -550,12 +551,17 @@ const SMELLS = ['담배', '생선', '음식', '하수구', '향수', '화장품'
 const SMELL_DROP = ['연고', '화장품냄새'];   // 12/4 소장님: 「연고」(전에 이 컴퓨터에서 직접 쓴 냄새라 최근 단추로 남아 있던 것) 빼기 · 옛 이름 「화장품냄새」도
 // 11/29 소장님: 시설 · 회수도 악취처럼 누르는 단추 (메모 칸은 그대로) → 「시설(전등)」 「회수(다리미)」
 const FACS = ['전등', '영선', '걸레받이', '비데', '샤워기', '하수구캡', '팝업고장', '샤워부스 선반', '변기막힘', '냉장고문', '세면대', '싱크대'], PICKUPS = ['VIP린넨', '온수매트', '다리미', '아기욕조', '아기의자', '추가이불', '와인잔'];
-const memoKind = m => { m = String(m || ''); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
+// 12/18 소장님 (2212호): 메모 두 칸이 다 단추 메모(예: 르씨엘 + 악취)면 직접 쓴 메모를 못 넣었음 → 둘째 단추 메모 아래 줄에 붙임 「악취(화장품)\n직접 메모」
+//   단추 메모 판정 · 항목은 첫 줄만 보고, 단추를 바꾸거나 빼도 아래 줄(직접 메모)은 남김
+const mHead = m => String(m || '').split('\n')[0], mTail = m => String(m || '').split('\n').slice(1).join('\n');
+const withTail = (h, old) => { const t = mTail(old); return h ? h + (t ? '\n' + t : '') : t; };
+const mParts = m => { const s = String(m || ''); return s && memoKind(s) && mTail(s) ? [mHead(s), mTail(s)] : s ? [s] : []; };   // 격자 칩: 단추 메모 · 붙인 메모 따로
+const memoKind = m => { m = mHead(m); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
 const isBtnMemo = m => !!memoKind(m);
 // ☑ 12/4 소장님: 시설 · 회수는 여러 개 — 단추 = 넣기/빼기 (다시 누르면 빠짐), 직접 쓰고 Enter = 더하기 → 「회수(다리미·와인잔)」
 //   묶는 글자는 「·」 (쉼표는 메이드 휴대폰 글에서 빠짐 — rm engine shown)
 const MULTI = { 시설: 1, 회수: 1 };
-const mItems = (kind, m) => { const s = String(m || ''); if (memoKind(s) !== kind || /작업완료$/.test(s)) return []; const x = new RegExp('^' + kind + '\\((.*)\\)$').exec(s);
+const mItems = (kind, m) => { const s = mHead(m); if (memoKind(s) !== kind || /작업완료$/.test(s)) return []; const x = new RegExp('^' + kind + '\\((.*)\\)$').exec(s);
   const rest = x ? x[1] : s.replace(new RegExp('^' + kind + '\\s*'), ''); return rest.split(/\s*[·,]\s*/).map(t => t.trim()).filter(Boolean); };
 const mText = (kind, arr) => arr.length ? kind + '(' + arr.join('·') + ')' : kind;
 const mRoomItems = (kind, x) => mItems(kind, [x && x.m1, x && x.m2].find(m => memoKind(m) === kind));
@@ -1335,7 +1341,7 @@ function drawGrid() {
       if (adr && x.nm && adr[room] === x.nm) cls.push('adr');   // 12/5 자동 배정 초안 (옅게)
       if (!x.done && ((pr[room] && pr[room].top) || x.m1 === '우선' || x.m2 === '우선' || /우선/.test(x.m1 + x.m2))) cls.push('pr');   // 우선정비 지정 · '우선' 메모 = 같은 주황 빛
       if (!x.done && lateOf(room) && !lateOf(room).out) cls.push('lt');   // 🟣 늦은 퇴실 (11/27)
-      const bk = bkOn[room], dk = downKind(x), memos0 = dk ? [dk + ' · ' + x.m1].concat(x.m2 ? [x.m2.replace(/^미정비( · )?/, '')].filter(Boolean) : []) : [x.m1, x.m2].filter(Boolean);
+      const bk = bkOn[room], dk = downKind(x), memos0 = dk ? [dk + ' · ' + x.m1].concat(x.m2 ? [x.m2.replace(/^미정비( · )?/, '')].filter(Boolean) : []) : [x.m1, x.m2].flatMap(mParts);
       const rc = rcOn[room];
       let memos = bk && !memos0.some(m => m.includes(bk.name || '시설')) ? memos0.concat(['🚧 ' + (bk.name || '기간 작업') + ' ~' + (+bk.to.slice(5, 7)) + '/' + (+bk.to.slice(8))]) : memos0;
       if (rc && !memos.some(m => /^🏨/.test(m))) memos = memos.concat(['🏨 ' + (rc.memo || '장기 투숙') + (rc.clean ? ' · 재실' : '')]);   // 앞날(흐린 날) · 메모가 지워진 날도 보이게
@@ -1345,7 +1351,7 @@ function drawGrid() {
       if (cpOn()) { if (CP.fix[room]) cls.push('cpon', 'cpfix'); else { if (!CP.ok[room]) cls.push('cpoff'); if (CP.sel.has(room)) cls.push('cpon'); } }
       g += '<div class="' + cls.join(' ') + '" data-i="' + i + '"' + jdStyle + (cpw || memos.length ? ' title="' + esc(room + ' ' + (cpw ? cpw + ' / ' : '') + memos.join(' / ')) + '"' : '') + '>' + (room in gi ? '<div class="gb" style="background:' + GCOL[gi[room] % 10] + '"></div>' : '') + 
         '<div class="no">' + room + tyTag(room) + (x.done ? '<b class="dn">✓</b>' : '') + '</div>' + xwTag(room, x) + nmCell(room, x) +
-        (memos.length ? '<div class="mm' + (memos.length === 1 ? ' one' : '') + '">' + memos.map(mchip).join('') + '</div>' : '') +
+        (memos.length ? '<div class="mm' + (memos.length === 1 ? ' one' : memos.length >= 3 ? ' many' : '') + '">' + memos.map(mchip).join('') + '</div>' : '') +
         (/간단/.test(x.st) ? '<div class="smp">간단</div>' : '') + '</div>';
     }
   }
@@ -1541,7 +1547,7 @@ function drawMpop(btn) {
   let o = document.getElementById('mpop'); if (o) o.remove(); if (!mpop) return;
   if (btn && btn.getBoundingClientRect) mpop.at = btn.getBoundingClientRect(); else if (mpop.at) btn = { getBoundingClientRect: () => mpop.at };
   const K = DETAIL[mpop.kind], d = R(), one = mpop.idx.length === 1 ? d.rooms[mpop.idx[0]] : null;
-  const curM = one ? [one.m1, one.m2].find(m => memoKind(m) === mpop.kind) || '' : ''; let curV = /해제|탈취완료|작업완료/.test(curM) ? '' : curM.replace(/^(룸체→?|악취\(?|시설\(?|회수\(?|우선)\s*|\)$|까지$/g, '').trim();
+  const curM = one ? mHead([one.m1, one.m2].find(m => memoKind(m) === mpop.kind) || '') : ''; let curV = /해제|탈취완료|작업완료/.test(curM) ? '' : curM.replace(/^(룸체→?|악취\(?|시설\(?|회수\(?|우선)\s*|\)$|까지$/g, '').trim();
   const mul = MULTI[mpop.kind], picked = mul ? mpop.idx.map(i => mRoomItems(mpop.kind, d.rooms[i])) : [];
   if (mul) curV = '';   // 여러 개: 칸은 더할 것만 (지금 들어간 것은 ✓ 단추로)
   if (mpop.kind === '우선' && !curV && prCur()) curV = prCur().until || '';
@@ -1604,8 +1610,8 @@ function mpSave(how, val) {
     apply(okI, x => {
       const slot = memoKind(x.m1) === kind ? 'm1' : memoKind(x.m2) === kind ? 'm2' : ''; let a = mItems(kind, slot ? x[slot] : '');
       a = off ? a.filter(t => t !== val) : a.concat(add.filter(t => !a.includes(t)));
-      if (off && !a.length) { if (slot) x[slot] = ''; if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }   // 마지막 하나를 빼면 메모도 지움
-      const t = mText(kind, a); if (slot) x[slot] = t; else if (!x.m1) x.m1 = t; else x.m2 = t; });
+      if (off && !a.length) { if (slot) x[slot] = withTail('', x[slot]); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }   // 마지막 하나를 빼면 메모도 지움 (붙인 메모는 남김)
+      const t = mText(kind, a); if (slot) x[slot] = withTail(t, x[slot]); else if (!x.m1) x.m1 = t; else x.m2 = t; });
     const rs = idx.map(i => P.rooms[i]).slice(0, 3).join(', ') + (idx.length > 3 ? ' 외' : ''), one = idx.length === 1 ? [R().rooms[idx[0]]].map(x => [x.m1, x.m2].find(m => memoKind(m) === kind) || '')[0] : null;
     toast(rs + ' → ' + (how === 'tog' ? '「' + val + '」 ' + (off ? '뺌' : '넣음') : add.length ? '「' + add.join('·') + '」 더함' : kind) + (one != null ? ' · 지금 ' + (one || kind + ' 메모 없음') : ' (방마다 다른 항목은 그대로)') + (skipF.length ? ' · ⚠ ' + skipF.slice(0, 3).join(', ') + ' 은 메모 두 칸이 차 있어 뺌' : ''));
     if (how === 'tog') { drawMpop(); return; }   // 창은 열어 둠 — 이어서 다른 것도 누르기
@@ -1624,8 +1630,8 @@ function mpSave(how, val) {
     if (!idx2.length) { toast('퇴실 · 퇴실 예정 · 이월 · 재실 방만 우선정비로 지정할 수 있어요'); return; } }
   apply(idx2, x => {
     const slot = memoKind(x.m1) === kind ? 'm1' : memoKind(x.m2) === kind ? 'm2' : '';
-    if (!text) { if (slot) x[slot] = ''; if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }
-    if (slot) x[slot] = text; else if (!x.m1) x.m1 = text; else x.m2 = text;
+    if (!text) { if (slot) x[slot] = withTail('', x[slot]); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }
+    if (slot) x[slot] = withTail(text, x[slot]); else if (!x.m1) x.m1 = text; else x.m2 = text;
     if (kind === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
   // ↔ 상대 방 표시 (11/28 소장님 「같이」): 룸체→2603 이면 2603 에 「402에서 옴」 — '룸체' 글자는 안 씀 (2603 이 '룸 변경 후 정비'로 잡히지 않게). 고치거나 지우면 예전 상대 방 표시도 정리
   if (kind === '룸체' && idx.length === 1) {
@@ -1793,7 +1799,7 @@ function reEntry(idx) {
   else { apply(back, x => { x.nm = x.m1; x.m1 = x.m2; x.m2 = ''; x.yl = false; if (!x.st) x.st = '4'; }); toast('재입을 되돌렸어요 (4 퇴실 예정)'); }
 }
 // 재입 · 미정비: 내려 적은 이름은 빼고
-function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].filter(m => m && !isBtnMemo(m)).join('\n'); }
+function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].map(m => isBtnMemo(m) ? mTail(m) : m).filter(Boolean).join('\n'); }
 // 완료는 정비할 방에만: 1 금일 퇴실 · 2 재실청소 · 3 미정비 이월 · 4 퇴실 예정 (+ 간단 재정비). 연박(상태 없음) · 공실은 안 됨 (11/26 소장님)
 const canDone = x => !!x && (/^[1-4]$/.test(x.st) || /간단/.test(x.st));
 // 12/5 소장님 (옛 엑셀 각 층 오른쪽 열 = 미완 · 공실): 층별로 셈
@@ -2191,7 +2197,7 @@ document.addEventListener('click', async e => {
   if ((t.dataset.memo === '우선' || t.dataset.memo === '늦은퇴실') && !idx.length) { const w = t.dataset.memo === '우선' ? 'prio' : 'late'; drawer = drawer === w ? '' : w; gEdit = null; draw(); return; }
   if (t.dataset.memo && DETAIL[t.dataset.memo] && idx.length) { mpop = { kind: t.dataset.memo, idx: idx.slice() }; drawMpop(t); return; }
   if (t.dataset.memo) { const m = t.dataset.memo; let moved = 0;
-    apply(idx, x => { if (x.m1 === m) x.m1 = ''; else if (x.m2 === m) x.m2 = ''; else { if (!x.m1) x.m1 = m; else x.m2 = m;
+    apply(idx, x => { if (mHead(x.m1) === m) { x.m1 = mTail(x.m1); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } } else if (mHead(x.m2) === m) x.m2 = mTail(x.m2); else { if (!x.m1) x.m1 = m; else x.m2 = m;
       if (m === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
     if (moved) toast('연박 ' + moved + '실 룸체인지 → 퇴실(1)로 바꿨어요'); return; }
   if (t.dataset.done) { t.blur(); toggleDone(idx); return; }
@@ -2363,9 +2369,9 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); const txt = e.target.value.split('\n').map(l => l.trim()).filter(Boolean).join('\n'), idx = [...sel]; if (!idx.length) return;
     let full = 0;
     apply(idx, x => { const dk = downKind(x); if (dk) { const t2 = txt.split('\n').join(' · '); x.m2 = dk === '미정비' ? '미정비' + (t2 ? ' · ' + t2 : '') : t2; return; }   // 재입 · 미정비 방: 이름(메모1)은 그대로
-      const kw = [x.m1, x.m2].filter(m => m && isBtnMemo(m));   // 버튼 메모는 그대로, 나머지 칸에 직접 쓴 메모
-      if (kw.length >= 2 && txt) { full++; return; } x.m1 = kw[0] || ''; x.m2 = ''; if (txt) { if (!x.m1) x.m1 = txt; else x.m2 = txt; } if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; } });   // 12/6: 룸체 = 퇴실이라 연박(노랑)도 풀기
-    toast(full ? '메모 칸 두 개가 버튼 메모로 차 있는 방 ' + full + '실은 못 넣었어요' : txt ? '메모를 남겼어요' : '직접 쓴 메모를 지웠어요'); focusCmd(); return;
+      const kw = [x.m1, x.m2].filter(m => m && isBtnMemo(m)).map(mHead);   // 버튼 메모는 그대로, 나머지 칸에 직접 쓴 메모
+      x.m1 = kw[0] || ''; x.m2 = kw[1] || ''; if (txt) { if (!x.m1) x.m1 = txt; else if (!x.m2) x.m2 = txt; else { x.m2 += '\n' + txt; full++; } }   /* 12/18: 두 칸 다 단추 메모면 둘째 칸 아래 줄에 */ if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; } });   // 12/6: 룸체 = 퇴실이라 연박(노랑)도 풀기
+    toast(full ? '메모를 남겼어요 (단추 메모 두 개인 방 ' + full + '실은 둘째 메모 아래 줄에)' : txt ? '메모를 남겼어요' : '직접 쓴 메모를 지웠어요'); focusCmd(); return;
   }
   if ((e.target.id === 'pplname' || e.target.id === 'pplu') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pplAdd(); return; }   // 👥 인원 추가
   if (e.target.id === 'quick' && e.key === 'Enter') {
@@ -2405,7 +2411,7 @@ function buildReport() {
   const cell = i => {
     const x = d.rooms[i], r = P.rooms[i]; if (!x) return '<td><div class="qn">' + r + '</div></td>';
     const cl = /^[1-4]$/.test(x.st) ? 's' + x.st : /간단/.test(x.st) ? 'q6' : x.yl ? 'yl' : '';
-    const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ');
+    const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ').split('\n').join(' · ');
     return '<td><div class="qw">' + (r in gi ? '<div class="qb" style="background:' + GCOL[gi[r] % 10] + '"></div>' : '') + (x.done ? '<span class="qck">✓</span>' : '') +
       '<div class="qn' + (cl ? ' ' + cl : '') + '">' + r + '</div><div class="qm">' + esc(nmShort(r, x)) + '</div>' + (memo ? '<div class="qo" data-r="' + r + '" data-n="' + esc(nmShort(r, x)) + '">' + memo.split(' · ').map(t => isImp(t) ? '<b class="qimp">' + impHtml(t) + '</b>' : esc(t)).join(' · ') + '</div>' : '') + '</div></td>';
   };
@@ -2517,7 +2523,7 @@ function gridSheet(ds, name) {
     const g = r in gi ? GCOL[gi[r] % 10] : '', top = g ? ['thick', g] : ['thin', L], side = { l: ['thin', L], r: ['thin', L] };
     if (!x) return [{ v: r, s: { sz: 7, c: '#444444', h: 'center', bd: Object.assign({ t: top }, side) } }, { v: '', s: { bd: side } }, { v: '', s: { bd: Object.assign({ b: ['thin', L] }, side) } }];
     const k = /^[1-4]$/.test(x.st) ? 's' + x.st : /간단/.test(x.st) ? 'q6' : x.yl ? 'yl' : '';
-    const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ');
+    const dk = downKind(x), memo = [/간단/.test(x.st) ? '간단' : '', dk ? dk + ' ' + x.m1 : x.m1, dk === '미정비' ? x.m2.replace(/^미정비( · )?/, '') : x.m2].filter(Boolean).join(' · ').split('\n').join(' · ');
     return [{ v: r + (x.done ? ' ✓' : ''), s: Object.assign({ b: 1, sz: 7.5, c: x.done ? XC.ok : '#222222', h: 'center', bd: Object.assign({ t: top }, side) }, k ? { bg: XC[k] } : {}) },
       { v: nmShort(r, x), s: { b: 1, sz: 8.5, h: 'center', shrink: 1, bd: side } },   // 12/3 이름 작게 (10 → 8.5pt) → 메모 줄 넓힘
       { v: memo, s: { sz: 6.5, c: '#333333', h: 'center', v: 'top', wrap: 1, bd: Object.assign({ b: ['thin', L] }, side) } }]; };
