@@ -115,9 +115,14 @@ async function flush(k) {
   const Q = q[k]; if (Q.busy) { Q.again = true; return; }
   Q.busy = true; setSave('저장 중…');
   try {
-    if (k === 'w' && S.w) { S.w.at = Date.now(); await Store.setWeek(clone(S.w)); pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
+    // 12/18: 오래 열어 둔 화면이 옛 내용으로 덮어쓰지 않게 — 저장 직전 서버 것이 내가 연 뒤에 바뀌었으면 덮어쓰지 않고 새로 불러옴
+    //   (3주차 휴무 · 신청순이 다른 화면에 열려 있던 빈 주차로 통째로 덮인 일). 새 주차 · 엑셀 가져오기 · 빈 주차는 'force' 로 한 번 덮어씀
+    let stale = null;
+    if (k === 'w' && S.w && S.wBase !== 'force') { try { const cur = await Store.getWeek(S.w.mon); if (cur && isNum(cur.at) && cur.at > (S.wBase || 0)) stale = cur; } catch (e) {} }
+    if (stale) { S.w = stale; S.wBase = stale.at; S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
+    else if (k === 'w' && S.w) { S.w.at = Date.now(); await Store.setWeek(clone(S.w)); S.wBase = S.w.at; pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
     if (k === 'c') await Store.setCfg(clone(S.cfg));
-    const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16));
+    if (!stale) { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
   } catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
   Q.busy = false; if (Q.again) { Q.again = false; flush(k); }
 }
@@ -191,7 +196,7 @@ async function startHk() {
 async function openWeek(mon) {
   if (S.w) await flushNow();
   const w = await Store.getWeek(mon); if (!w) return toast('그 주차를 찾지 못했어요');
-  S.w = w; S.undo = [];
+  S.w = w; S.wBase = isNum(w.at) ? w.at : 0; S.undo = [];
   if (!Array.isArray(S.w.work)) S.w.work = [];
   await syncPrevWeek();
   await loadBlocks(); syncWork();
@@ -615,7 +620,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'copyHk') { copy(hkText()); return; }
     if (b.id === 'copyNt') { copy(C.noticeText(S.w)); return; }
     if (b.id === 'impX2') { $('fileIn').click(); return; }
-    if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
+    if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.wBase = 'force'; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
     // 명단 · 기본값
     if (b.id === 'rosAdd') { const f = S.cfg.roster.findIndex(x => x.group === '고정'); S.cfg.roster.splice(f < 0 ? S.cfg.roster.length : f, 0, { name: '', group: '', base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); return; }
     if (b.dataset.rosins != null) { const i = +b.dataset.rosins, g = S.cfg.roster[i].group; S.cfg.roster.splice(i + 1, 0, { name: '', group: g, base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); setTimeout(() => { const el = document.querySelector(`input[data-ros="${i + 1}"][data-f="name"]`); if (el) el.focus(); }); return; }
@@ -1110,8 +1115,10 @@ function syncScroll() {
 function fillFromRoster(w) { S.cfg.roster.filter(b => b.name).forEach(b => w.rows.push(C.newRow({ name: b.name, group: b.group, st: (b.off || Array(7).fill('')).slice(), u: (b.base || Array(7).fill(null)).map(num), prev: 0 }))); }
 function newWeekDlg() {
   if (!S.w) { toast('먼저 엑셀을 가져오거나 빈 주차를 만들어 주세요'); return; }
-  const last = S.weeks[S.weeks.length - 1];
   const go = async () => {
+    // 12/18: 오래 열어 둔 화면은 주차 목록이 옛것이라 이미 있는 주차를 경고 없이 덮어쓸 수 있음 → 만들기 전에 서버 목록을 다시 읽음
+    try { const L = await Store.listWeeks(); if (L.length) { S.weeks = L; drawBar(); } } catch (e) {}
+    const last = S.weeks[S.weeks.length - 1];
     const base = last === S.w.mon ? S.w : await Store.getWeek(last);
     const pre = C.newWeekFrom(base, S.cfg), nw = pre.week;
     const pat = a => { const out = []; let i = 0; while (i < 7) { let j = i; while (j + 1 < 7 && a[j + 1] === a[i]) j++; out.push((i === j ? DAYS[i] : DAYS[i] + '~' + DAYS[j]) + ' ' + (isNum(a[i]) ? a[i] : '-')); i = j + 1; } return out.join(', '); };
@@ -1131,7 +1138,7 @@ function newWeekDlg() {
       const w = nw;
       w.no = num(m.querySelector('#nwNo').value) || w.no;
       closeDlg(); await flushNow();
-      S.w = w; S.undo = []; S.di = 0; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
+      S.w = w; S.wBase = 'force'; S.undo = []; S.di = 0; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
       S.tab = 'week'; saveW(); drawBar(); draw(); toast(C.weekTitle(w) + '를 만들었어요');
     };
   };
@@ -1165,7 +1172,7 @@ $('fileIn').addEventListener('change', async e => {
       const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; closeDlg(); if (a === 'x') return;
       await flushNow();
       if (!S.cfg.roster.length) { S.cfg.fullDays = w.fullDays; S.cfg.rooms = w.rooms; S.cfg.helpers = w.helpers.map(h => ({ name: h.name, can: h.can })); S.w = w; syncRoster(); }
-      S.w = w; S.undo = []; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
+      S.w = w; S.wBase = 'force'; S.undo = []; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
       S.di = info.day ? C.dowIdx(info.day) : 0; S.tab = 'week'; saveW(); drawBar(); draw(); toast('가져왔어요');
     };
   } catch (err) { toast('가져오지 못했어요: ' + (err.message || err)); }
