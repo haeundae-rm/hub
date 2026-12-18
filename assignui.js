@@ -3,13 +3,13 @@
 // 2단계 (11/13): 객실 옮기기(고치기) · 2901 바꾸기 → ✅ 확정 → 앱에 올리기 (초안일 때만: 이름 넣은 정비보고서로 engine makeRows → 허브 '정비보고서 올리기'와 같은 길 → 메이드 휴대폰·더티 배분)
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
-import { DEF_CFG, compare } from './assign.js?v=2026.12.16-2';
+import { DEF_CFG, compare } from './assign.js?v=2026.12.19-1';
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
-import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.16-2';
+import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.19-1';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.13-1';
 
-const VER = '2026.12.16-2';   // 11/19 엔진(assign.js)·worker 새로 받게
+const VER = '2026.12.19-1';   // 11/19 엔진(assign.js)·worker 새로 받게
 const ROYAL = ['3001', '3002', '3101', '3102'];
 let H = null;   // 허브에서 받은 것 { S, esc, ymd, addDays, md, admin, user }
 let A = null;   // 화면 상태
@@ -153,6 +153,15 @@ function buildRows(fromCards) {
     return { name: n, on: n in last || !Object.keys(last).length, unit: u };
   });
 }
+// ＋ 인원 추가 (12/19 소장님): 명단에 없는 분도 이름을 적어 그날 출근자로
+function addRows(m) { Object.keys(m).forEach(n => { const r = A.rows.find(x => x.name === n); if (r) { r.on = true; r.unit = m[n]; } else A.rows.push({ name: n, on: true, unit: m[n] }); (A.added = A.added || new Set()).add(n); }); }
+function addPerson() {
+  const ni = document.getElementById('asaddn'), ui = document.getElementById('asaddu'), n = String((ni && ni.value) || '').replace(/\s+/g, ''), u = Number((ui && ui.value) || 9);
+  if (!n) { A.addMsg = '이름을 적어 주세요'; draw(); return; }
+  if (!(u >= 1 && u <= 15)) { A.addMsg = '인계 유닛은 1~15 숫자로 적어 주세요'; draw(); return; }
+  const had = A.rows.find(x => x.name === n), wasOn = had && had.on; addRows({ [n]: u }); A.res = null; A.cmp = null;
+  A.addMsg = wasOn ? n + ' 님은 이미 출근자예요 — 유닛만 ' + u + '로 바꿨어요' : '👥 ' + n + ' 님 ' + u + '유닛 출근으로 넣었어요' + (had || A.staff.includes(n) ? '' : ' (명단에 없는 이름 — 오타가 아닌지 확인해 주세요)'); draw();
+}
 function ho() { const o = {}; A.rows.forEach(r => { if (r.on && r.unit > 0) o[r.name] = Number(r.unit); }); trList().forEach(t => { o[t.name] = t.n; }); return o; }
 // 🎓 교육생 (11/19, 11/16 하우스맨 의견): 그날만 — 이름 · 객실 수 · 가능 층 · 최대 층 수. 이 휴대폰에 날짜별로 기억
 const parseFloors = t => { const out = []; String(t || '').split(/[,·\s]+/).forEach(p => { const m = /^(\d{1,2})\s*[-~]\s*(\d{1,2})$/.exec(p); if (m) { for (let f = Math.min(+m[1], +m[2]); f <= Math.max(+m[1], +m[2]); f++) out.push(f); } else if (/^\d{1,2}$/.test(p)) out.push(+p); }); return [...new Set(out)].filter(f => f >= 2 && f <= 31); };
@@ -250,8 +259,15 @@ async function pickApp() {
     const cards = {}; ((hk && hk.rm) || []).forEach(x => { const u = Number(x.u); if (x.n && u > 0) cards[String(x.n).replace(/\s+/g, '')] = u; });
     A.fromHk = Object.keys(cards).length ? { n: Object.keys(cards).length, u: Object.values(cards).reduce((a, b) => a + b, 0) } : null;
     A.fromCards = null;
-    if (A.fromHk) buildRows(cards); else buildRows();
-    A.hk0 = Object.assign({}, cards);   // HK 전파 원래 유닛 (−/+ 로 바꾼 것 표시용)
+    // 12/19 (소장님): 정비보고서 👥 인원 추가로 만든 카드(HK 전파에 없는 분)도 출근자로 — 유닛은 카드에 적은 인계 유닛, 없으면 정량, 없으면 9
+    //   👥 빼기로 뺀 분(문서 out)은 HK 전파에 있어도 휴무로
+    const outS = new Set(((d.out) || []).map(n => String(n).replace(/\s+/g, ''))); A.outJ = [];
+    Object.keys(cards).forEach(n => { if (outS.has(n) && !(d.cards || []).some(c => String(c.n || '').replace(/\s+/g, '') === n)) { delete cards[n]; A.outJ.push(n); } });
+    const q0 = quota(), extra = {}; A.added = new Set();
+    (d.cards || []).forEach(c => { const n = String(c.n || '').replace(/\s+/g, ''); if (!n || n === '관리자' || n in cards) return;
+      const u = Number(c.h != null && c.h !== '' ? c.h : q0[n] != null ? q0[n] : 9); if (u > 0) { extra[n] = u; A.added.add(n); } });
+    if (A.fromHk) { const all = Object.assign({}, cards, extra); A.fromHk = { n: Object.keys(all).length, u: Object.values(all).reduce((x, y) => x + y, 0) }; buildRows(all); } else { buildRows(); addRows(extra); }
+    A.hk0 = Object.assign({}, cards); A.rows.forEach(r => { if (outS.has(r.name) && r.on && !A.added.has(r.name) && !(d.cards || []).some(c => String(c.n || '').replace(/\s+/g, '') === r.name)) { r.on = false; if (!A.outJ.includes(r.name)) A.outJ.push(r.name); } });   // HK 전파 원래 유닛 (−/+ 로 바꾼 것 표시용)
     A.jdoc = d; A.asgd = d.asg || null;
     // 이번 달 오버 · 다운 횟수 (확정 때 asg.ov 에 쌓인 것) — 몰림 방지 · 근거 자료 (11/26 채택)
     A.od = {}; try { const ym = A.date.slice(0, 7), L = await H.S.getQuery('jbr', [['date', '>=', ym + '-01']]);
@@ -966,8 +982,13 @@ function draw() {
     const list = A.showAll ? A.rows : A.rows.filter(r => r.on);
     h += '<div class="card"><h2>2 · 출근자 · 인계 유닛 <small>' + on.length + '명 · ' + sum + '유닛</small></h2>' +
       '<p class="note" style="margin:0 0 8px">관리자 인계표(RM 방배정표)대로 맞춰 주세요. 이름을 누르면 출근/휴무, 숫자는 인계 유닛이에요. 정량: 8 = 정규A 전환자, 7·4 = 신입.</p>' +
-      '<div class="asg-rows">' + list.map(r => '<div class="asg-r' + (r.on ? '' : ' off') + '"><button data-as="tog" data-v="' + esc(r.name) + '">' + (r.on ? '✅ ' : '휴 ') + esc(r.name) + (q[r.name] != null ? '<small>정량 ' + q[r.name] + '</small>' : '') + (A.src === 'app' && A.od && A.od[r.name] && (A.od[r.name].o || A.od[r.name].d) ? '<small style="color:#6B7A90">이번 달 오버 ' + A.od[r.name].o + ' · 다운 ' + A.od[r.name].d + '</small>' : '') + '</button>' +
+      '<div class="asg-rows">' + list.map(r => '<div class="asg-r' + (r.on ? '' : ' off') + '"><button data-as="tog" data-v="' + esc(r.name) + '">' + (r.on ? '✅ ' : '휴 ') + esc(r.name) + (A.added && A.added.has(r.name) ? '<small style="color:#1F7A3A;font-weight:800">＋ 추가</small>' : '') + (q[r.name] != null ? '<small>정량 ' + q[r.name] + '</small>' : '') + (A.src === 'app' && A.od && A.od[r.name] && (A.od[r.name].o || A.od[r.name].d) ? '<small style="color:#6B7A90">이번 달 오버 ' + A.od[r.name].o + ' · 다운 ' + A.od[r.name].d + '</small>' : '') + '</button>' +
         (r.on ? '<span class="asg-u"><button data-as="u-" data-v="' + esc(r.name) + '">−</button><b>' + r.unit + '</b><button data-as="u+" data-v="' + esc(r.name) + '">+</button>' + (A.src === 'app' && A.hk0 && A.hk0[r.name] != null && A.hk0[r.name] !== Number(r.unit) ? '<small style="color:' + (Number(r.unit) > A.hk0[r.name] ? 'var(--warn)' : '#1E6FB8') + ';font-weight:800;margin-left:4px">' + (Number(r.unit) > A.hk0[r.name] ? '+' : '') + (Number(r.unit) - A.hk0[r.name]) + '</small>' : '') + '</span>' : '') + '</div>').join('') + '</div>' +
+      '<div class="asg-add"><b>＋ 인원 추가</b><input id="asaddn" class="inp" placeholder="이름" list="asaddl" autocomplete="off"><datalist id="asaddl">' + A.rows.filter(r => !r.on).map(r => '<option value="' + esc(r.name) + '">').join('') + '</datalist>' +
+        '<input id="asaddu" class="inp" type="number" min="1" max="15" value="9" aria-label="인계 유닛"><button class="big-btn sec" data-as="addp">넣기</button></div>' +
+      (on.length ? '<div class="asg-add"><b>－ 인원 빼기</b>' + on.map(r => '<button class="asg-out" data-as="outp" data-v="' + esc(r.name) + '">✕ ' + esc(r.name) + '</button>').join('') + '</div>' : '') +
+      (A.addMsg ? '<p class="note" style="margin:4px 0 0">' + esc(A.addMsg) + '</p>' : '') +
+      (A.outJ && A.outJ.length ? '<p class="note" style="margin:4px 0 0">정비보고서 👥 에서 뺀 분은 휴무로 뒀어요: ' + esc(A.outJ.join(', ')) + '</p>' : '') +
       '<div class="btn2"><button class="big-btn sec" data-as="all">' + (A.showAll ? '출근자만 보기' : '휴무자도 보기 (' + (A.rows.length - on.length) + ')') + '</button></div>' +
       (A.src === 'app' ? diffHtml() : '') +
       (() => { const g = gapInfo(); return A.src !== 'app' && g && g.over ? '<p class="err" style="margin-top:8px">⚠️ 정비 대상 <b>' + g.units + '유닛</b> / 인계 <b>' + g.ho + '유닛</b> → <b>' + g.over + '유닛 넘침</b> (한 분당 약 +' + g.per + '). 이월할 객실은 정비보고서 메모에 <b>미정비</b>를 적고 파일을 다시 넣어 주세요.</p>' : ''; })() +
@@ -1144,6 +1165,8 @@ document.addEventListener('click', async e => {
   if (a === 'tog') { const r = A.rows.find(x => x.name === v); if (r) { r.on = !r.on; A.res = null; A.cmp = null; } draw(); return; }
   if (a === 'u-' || a === 'u+') { const r = A.rows.find(x => x.name === v); if (r) { r.unit = Math.max(1, Math.min(15, Number(r.unit) + (a === 'u+' ? 1 : -1))); A.res = null; A.cmp = null; } draw(); return; }
   if (a === 'all') { A.showAll = !A.showAll; draw(); return; }
+  if (a === 'addp') { addPerson(); return; }
+  if (a === 'outp') { const r = A.rows.find(x => x.name === v); if (r) { r.on = false; A.res = null; A.cmp = null; A.addMsg = '－ ' + v + ' 님을 뺐어요 (휴무). 다시 넣으려면 「휴무자도 보기」에서 이름을 누르거나 위 칸에 이름을 적어요'; } draw(); return; }
   if (a === 'rqai') { rqAi(); return; }
   if (a === 'rqon') { const r = A.rq.rules[Number(v)]; if (r) r.on = !r.on; A.res = null; A.cmp = null; rqSave(); draw(); return; }
   if (a === 'rqall') { A.rq.rules.forEach(r => { r.on = true; }); A.res = null; A.cmp = null; rqSave(); draw(); return; }

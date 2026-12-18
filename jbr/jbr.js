@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.18-4';
+const VER = '2026.12.19-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -332,9 +332,12 @@ const SV = {
     save(ds, 'merge', { date: ds, r, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'room', n: Object.keys(ch).length, ch });
   },
   // 👥 인원 추가 · 빼기 (12/9 소장님): 출근 카드 통째 저장 — [{n, u, in, h}] (h = 인계 유닛)
-  cards(ds, cs, what) {
+  //   12/19 (소장님): o = {out: 뺀 이름} | {back: 다시 넣은 이름} → 문서 out[] (자동 배정 「불러오기」가 HK 전파에서도 그분을 뺌)
+  cards(ds, cs, what, o) {
     const c = cs.map(k => { const o = { n: String(k.n || '').trim().slice(0, 20), u: k.u == null ? '' : k.u, in: !!k.in }; if (k.h != null && k.h !== '') o.h = Number(k.h); return o; }).filter(k => k.n);
-    save(ds, 'merge', { date: ds, cards: c, src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'cards', what: String(what || '').slice(0, 80), n: c.length });
+    const d = { date: ds, cards: c, src: 'app', at: S.SERVER_TIME, by: by() };
+    if (o) { const cur = new Set(((docOf(ds) || {}).out) || []); if (o.out) cur.add(o.out); if (o.back) cur.delete(o.back); d.out = [...cur]; const x = docOf(ds); if (x) x.out = d.out; }
+    save(ds, 'merge', d, { k: 'cards', what: String(what || '').slice(0, 80), n: c.length });
   },
   // 🟢 정비 들어감 (12/9 소장님 · 옛 엑셀 카드 「IN」): 메이드 카드 오른쪽 위 점을 누르면 켜고 끄기. 값 = 켠 시각 'HH:MM', 끄면 ''
   cin(ds, n, on) {

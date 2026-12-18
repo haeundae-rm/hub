@@ -113,6 +113,8 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 #actf,#rmf{display:block;width:100%;height:calc(100% - 60px - env(safe-area-inset-top));border:0;background:var(--bg)}
 /* 자동 배정 (2026-11-13) */
 .asg-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.asg-add{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0;padding:8px;border:1.5px dashed var(--line);border-radius:12px}.asg-add b{font-size:14px}.asg-add .inp{flex:1 1 90px;min-width:0;padding:8px;border:1.5px solid var(--line);border-radius:10px;font:inherit}.asg-add input[type=number]{flex:0 0 64px}.asg-add .big-btn{width:auto;margin:0;padding:8px 14px}
+.asg-out{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 10px;font:700 13px inherit;color:#9A3412;cursor:pointer}
 .asg-r{display:flex;align-items:center;justify-content:space-between;gap:4px;border:1.5px solid var(--line);border-radius:12px;padding:4px 4px 4px 8px;background:var(--surface)}
 .asg-r.off{opacity:.55}.asg-r>button{border:0;background:none;font:700 14px inherit;color:var(--ink);text-align:left;cursor:pointer;padding:6px 0;display:flex;flex-direction:column;white-space:nowrap;min-width:0}
 @media (max-width:420px){.asg-rows{grid-template-columns:1fr}}
@@ -447,9 +449,9 @@ body{font-variant-numeric:tabular-nums}
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.18-4"></script>
-<script src="autoreload.js?v=2026.12.18-4"></script>
-<script type="module" src="hub.js?v=2026.12.18-4"></script>
+<script src="ui/dlg.js?v=2026.12.19-1"></script>
+<script src="autoreload.js?v=2026.12.19-1"></script>
+<script type="module" src="hub.js?v=2026.12.19-1"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

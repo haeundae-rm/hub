@@ -111,6 +111,15 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
   await p.screenshot({ path: SHOT + '/cp_2_확정뒤_' + (process.env.W || 1500) + '.png' });
   ok(new RegExp('📦 미정비 ' + picked.length + '실 · [\\d.]+유닛 남겼어요 \\(직접 선택\\)').test(ft) && /HK 전파/.test(ft), '겹창에 「미정비 ' + picked.length + '실 남겼어요 (직접 선택)」 · 출근자 그대로 · 합 ' + JSON.stringify(q0));
   ok(/✅ 정비할 방 \d+유닛 = 출근자 유닛 합/.test(ft), '차이 0 → 자동 배정 켜짐');
+  { // 12/19 (소장님): 자동 배정 창에서 바로 「＋ 인원 추가」 — 명단에 없는 분도 이름 · 유닛 적어 출근자로
+    const n0 = (await fr.locator('#asp .asg-r:not(.off)').count());
+    await fr.locator('#asaddn').fill('하늘가명'); await fr.locator('#asaddu').fill('7'); await fr.locator('#asp [data-as="addp"]').click(); await sleep(150);
+    const row = fr.locator('#asp .asg-r:not(.off)', { hasText: '하늘가명' });
+    ok(await row.count() === 1 && /＋ 추가/.test(await row.innerText()) && /\b7\b/.test(await row.innerText()) && (await fr.locator('#asp .asg-r:not(.off)').count()) === n0 + 1, '＋ 인원 추가 → 출근자 줄에 「＋ 추가」 7유닛');
+    ok(/7유닛 출근으로 넣었어요[^\n]*명단에 없는 이름/.test(await fr.locator('#asp').innerText()) && await fr.locator('#asp [data-as="run"]').isDisabled(), '안내 문구 · 유닛이 늘어 차이가 생기면 자동 배정 잠김');
+    await row.scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOT + '/add_인원추가_' + (process.env.W || 1500) + '.png' });
+    await fr.locator('#asp [data-as="outp"][data-v="하늘가명"]').click(); await sleep(150);
+    ok(await fr.locator('#asp .asg-r:not(.off)', { hasText: '하늘가명' }).count() === 0 && /✅ 정비할 방 \d+유닛 = 출근자 유닛 합/.test(await fr.locator('#asp').innerText()), '「－ 인원 빼기 ✕ 하늘가명」 → 휴무 · 차이 0 으로 돌아옴'); }
   await fr.locator('#asp [data-as="run"]').click(); await sleep(200); await fr.locator('#asp [data-as="askyes"]').click();
   await fr.locator('#asp [data-as="send"]').waitFor({ timeout: 120000 });
   { // 12/10 💡 방마다 「왜 이분께」 한 줄
@@ -210,9 +219,16 @@ const doc = (p, k) => p.evaluate(k => JSON.parse(JSON.stringify(window.__seed[k]
     await p.click('[data-pplrm="' + who + '"]'); await sleep(150); await p.click('#askYes'); await sleep(500);
     dd = await doc(p, 'jbr/' + T1);
     ok(!dd.cards.some(c => c.n === who) && had.length > 0 && had.every(k => !dd.r[k][1]), '「✕ ' + who + '」 → 확인 → 카드 빠지고 그분 ' + had.length + '실 이름 비움');
-    await p.click('[data-pplo]'); await sleep(100); }
+    await p.click('[data-pplo]'); await sleep(100);
+    // 12/19: 👥 로 만든 카드(HK 전파에 없는 분)는 자동 배정 「불러오기」 때 출근자로 들어옴 (카드에 적은 인계 유닛)
+    await p.click('#tabs [data-asgo="asg"]'); await sleep(200); const fa = p.frameLocator('#asgx iframe');
+    const dt = fa.locator('#asp [data-as="date"][data-v="' + T1 + '"]'); if (await dt.count()) { await dt.click(); await sleep(200); } await fa.locator('#asp [data-as="app"]').click(); await fa.locator('#asp [data-as="addp"]').waitFor({ timeout: 20000 }); await sleep(200);
+    const mr = fa.locator('#asp .asg-r:not(.off)', { hasText: '마루' });
+    ok(await mr.count() === 1 && /＋ 추가/.test(await mr.innerText()) && /\b7\b/.test(await mr.innerText()), '👥 로 만든 카드 → 자동 배정 다시 불러오면 출근자 「＋ 추가」 7유닛');
+    ok(await fa.locator('#asp .asg-r:not(.off)', { hasText: who }).count() === 0 && new RegExp('👥 에서 뺀 분은 휴무로 뒀어요: ' + who).test(await fa.locator('#asp').innerText()), '👥 로 뺀 ' + who + ' → 자동 배정에서도 휴무 (HK 전파에 있어도)');
+    await fa.locator('#asp [data-as="addp"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOT + '/add_빼기_' + (process.env.W || 1500) + '.png' }); }
   console.log('④ 그냥 닫기(✕) → 자동으로 정비보고서로');
-  await p.click('#tabs [data-asgo="asg"]'); await p.frameLocator('#asgx iframe').locator('#asp [data-as="close"]').click({ timeout: 10000 }); await sleep(600);
+  if (!(await p.locator('#asgx').count())) await p.click('#tabs [data-asgo="asg"]'); await p.frameLocator('#asgx iframe').locator('#asp [data-as="close"]').click({ timeout: 10000 }); await sleep(600);
   ok(await p.locator('#asgx').count() === 0, '자동 배정 ✕ → 겹창도 닫힘');
   console.log('⑤ 📝 배정 의견');
   await p.click('#tabs [data-asgo="asg"]'); await sleep(300); await p.click('#asgx [data-asgo="notes"]');
