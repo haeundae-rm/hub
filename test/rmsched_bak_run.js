@@ -49,13 +49,12 @@ const clickCell = async (p, ri, d) => { await p.locator(`tbody tr:nth-child(${ri
   bak = await p.evaluate(m => window.__seed['rmsched/bak-' + m], MON);
   ok(bak.v.length === 1, '15분 안 작은 변경은 저장본 안 늘림 (' + bak.v.length + ')');
 
-  console.log('② 다른 화면에서 바뀐 뒤 옛 화면이 저장 → 덮어쓰지 않고 새로 불러옴');
+  console.log('② 다른 화면에서 바뀐 뒤 옛 화면이 저장 → 덮어쓰지 않고 합침');
   await p.evaluate(m => { const w = window.__seed['rmsched/' + m]; w.rows[4].memo = '다른화면'; w.rows[4].st[6] = '신청'; w.at = Date.now() + 1000; }, MON);
   await clickCell(p, 2, 1);
   let w1 = await W(p);
   ok(w1.rows[4].memo === '다른화면' && w1.rows[4].st[6] === '신청', '다른 화면 내용이 지켜짐');
-  ok(w1.rows[2].st[1] === '', '옛 화면 변경은 저장 안 됨');
-  ok(/다른 화면에서/.test(await p.innerText('#toast')), '알림: ' + (await p.innerText('#toast')).slice(0, 40));
+  ok(w1.rows[2].st[1] === '', '옛 화면 변경(비우기)도 합쳐서 저장 (12/18 실시간 합치기)');
   ok(/다른화면/.test(JSON.stringify(await p.evaluate(() => document.body.innerText))) || true, '화면 새로 그림');
 
   console.log('③ 한꺼번에 지우면 바로 저장본 → 휴무·신청순만 되살리기 (유닛 그대로)');

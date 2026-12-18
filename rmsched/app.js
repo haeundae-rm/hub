@@ -116,6 +116,98 @@ const q = { w: { t: 0, busy: false, again: false }, c: { t: 0, busy: false, agai
 function setSave(t) { $('saveSt').textContent = (Store.local ? '이 브라우저에만 · ' : '') + t; }
 function saveW() { clearTimeout(q.w.t); setSave('저장 대기…'); q.w.t = setTimeout(() => flush('w'), 800); }
 function saveC() { clearTimeout(q.c.t); q.c.t = setTimeout(() => flush('c'), 800); }
+// ---------- 🔄 실시간 반영 · 합치기 (12/18 부소장님: 소장 · 부소장 두 화면을 같이 켜도 서로 고친 게 바로 보이고, 버려지지 않게)
+//   주차(rmsched/{월요일}) · 기본값(rmsched/cfg)을 실시간 구독. 다른 화면 것이 오면 '내가 마지막으로 받은/보낸 판(기준)'과
+//   지금 내 화면의 차이만 골라 새 판 위에 다시 얹음 → 서로 다른 칸은 둘 다 남고, 같은 칸을 같은 순간 고치면 나중 저장이 남음
+//   직원 줄(rows)처럼 id 가 있는 목록은 id 로 맞춰 합침 (추가 · 삭제 · 순서도), 나머지 목록은 같은 길이면 칸마다
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const idList = (a, b) => Array.isArray(a) && Array.isArray(b) && (a.length || b.length) && [...a, ...b].every(x => isObj(x) && x.id != null);
+const J = v => JSON.stringify(v);
+const same = (a, b) => !mDiff(a, b).length;   // 키 순서가 달라도 같은 내용이면 같음
+function mDiff(a, b, p = [], out = []) {
+  if (J(a) === J(b)) return out;
+  if (idList(a, b)) {
+    const ai = a.map(x => x.id), bi = b.map(x => x.id), A = new Set(ai), B = new Set(bi);
+    ai.forEach(id => { if (!B.has(id)) out.push({ p, rm: id }); });
+    b.forEach((x, i) => { if (!A.has(x.id)) out.push({ p, add: x, after: i ? bi[i - 1] : null }); else mDiff(a.find(y => y.id === x.id), x, p.concat({ id: x.id }), out); });
+    const ac = ai.filter(id => B.has(id)), bc = bi.filter(id => A.has(id));
+    if (J(ac) !== J(bc)) out.push({ p, order: bi });
+    return out;
+  }
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) { b.forEach((x, i) => mDiff(a[i], x, p.concat(i), out)); return out; }
+  if (isObj(a) && isObj(b)) {
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { if (!(k in b)) out.push({ p: p.concat(k), del: 1 }); else mDiff(a[k], b[k], p.concat(k), out); });
+    return out;
+  }
+  out.push({ p, v: clone(b) }); return out;
+}
+function mGo(o, seg) { if (o == null) return undefined; if (isObj(seg)) return Array.isArray(o) ? o.find(x => isObj(x) && x.id === seg.id) : undefined; return o[seg]; }
+function mApply(t, ops) {
+  ops.forEach(op => {
+    const P = op.p; let par = t;
+    if ('v' in op || op.del) {
+      if (!P.length) return;   // 통째 바꿈은 하지 않음
+      for (let i = 0; i < P.length - 1; i++) { par = mGo(par, P[i]); if (par == null) return; }
+      const last = P[P.length - 1];
+      if (isObj(last)) { if (!Array.isArray(par)) return; const j = par.findIndex(x => isObj(x) && x.id === last.id); if (j >= 0 && 'v' in op) par[j] = clone(op.v); return; }
+      if (typeof par !== 'object') return;
+      if (op.del) { if (Array.isArray(par)) return; delete par[last]; } else par[last] = clone(op.v);
+      return;
+    }
+    for (const seg of P) { par = mGo(par, seg); if (par == null) return; }
+    if (!Array.isArray(par)) return;
+    if (op.rm != null) { const j = par.findIndex(x => isObj(x) && x.id === op.rm); if (j >= 0) par.splice(j, 1); }
+    else if (op.add) { if (par.some(x => isObj(x) && x.id === op.add.id)) return; const j = op.after == null ? -1 : par.findIndex(x => isObj(x) && x.id === op.after); par.splice(op.after == null ? 0 : j >= 0 ? j + 1 : par.length, 0, clone(op.add)); }
+    else if (op.order) { const pos = id => { const k = op.order.indexOf(id); return k < 0 ? 1e9 : k; }; const idx = new Map(par.map((x, i) => [x, i])); par.sort((x, y) => (pos(x.id) - pos(y.id)) || (idx.get(x) - idx.get(y))); }
+  });
+  return t;
+}
+// 받은 판(remote) 위에 내 화면의 아직 반영 안 된 차이를 얹음 · 되돌리기 목록도 같이 옮김
+function adoptWeek(remote, why) {
+  const mine = mDiff(S.wBaseObj, S.w), old = S.w;
+  const next = mApply(clone(remote), mine);
+  if (!Array.isArray(next.work)) next.work = [];
+  S.undo = S.undo.map(u => { try { return J(mApply(clone(next), mDiff(old, JSON.parse(u)))); } catch (e) { return null; } }).filter(Boolean);
+  S.w = next; S.wBaseObj = clone(remote); S.wBase = isNum(remote.at) ? remote.at : S.wBase;   // (참고용 — 비교는 S.wBaseObj 로)
+  return mine.length;
+}
+function adoptCfg(remote) {
+  const mine = mDiff(S.cBaseObj, S.cfg);
+  S.cfg = mApply(clone(remote), mine); S.cBaseObj = clone(remote);
+  return mine.length;
+}
+// 고치는 중(입력 칸 · 편집 창 · 대화창)에는 화면을 다시 그리지 않고 기다렸다가 손을 떼면 그림
+const editing = () => { const a = document.activeElement; return !!(a && a !== document.body && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'button') || !!popAt || !$('dlg').hidden; };
+function liveDraw() { if (editing()) { S.liveDirty = true; return; } S.liveDirty = false; drawBar(); draw(); }
+setInterval(() => { if (S.liveDirty && !editing()) liveDraw(); }, 600);
+let wUnsub = null, wUnsubMon = null, cUnsub = null;
+function watchWeek() {
+  if (Store.local || !DB.listenDoc || !S.w) return;
+  const mon = S.w.mon; if (wUnsubMon === mon && wUnsub) return;
+  if (wUnsub) { try { wUnsub(); } catch (e) {} } wUnsub = null; wUnsubMon = mon;
+  try {
+    wUnsub = DB.listenDoc('rmsched/' + mon, (d, m) => {
+      if (!d || (m && m.pending) || !S.w || S.w.mon !== mon || S.wBase === 'force') return;
+      if (S.wBaseObj && same(S.wBaseObj, d)) return;   // 내가 보낸 것 · 이미 받은 것 (시계 대신 내용으로 비교)
+      const mine = adoptWeek(d);
+      if (mine) saveW();   // 내가 고친 게 남아 있으면 합친 판으로 다시 저장
+      setSave('🔄 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16) + ' 다른 화면 반영');
+      liveDraw();   // HK 전파 사본은 저장한 화면이 이미 씀
+    }, () => {});
+  } catch (e) { wUnsub = null; }
+}
+function watchCfg() {
+  if (Store.local || !DB.listenDoc || cUnsub) return;
+  try {
+    cUnsub = DB.listenDoc('rmsched/cfg', (d, m) => {
+      if (!d || (m && m.pending) || !S.cfg) return;
+      if (S.cBaseObj && same(S.cBaseObj, d)) return;
+      const mine = adoptCfg(d);
+      if (mine) saveC();
+      if (S.tab === 'setup') liveDraw();
+    }, () => {});
+  } catch (e) { cUnsub = null; }
+}
 async function flush(k) {
   const Q = q[k]; if (Q.busy) { Q.again = true; return; }
   Q.busy = true; setSave('저장 중…');
@@ -124,12 +216,16 @@ async function flush(k) {
     //   (3주차 휴무 · 신청순이 다른 화면에 열려 있던 빈 주차로 통째로 덮인 일). 새 주차 · 엑셀 가져오기 · 빈 주차는 'force' 로 한 번 덮어씀
     let stale = null, cur = null;
     if (k === 'w' && S.w) { try { cur = await Store.getWeek(S.w.mon); } catch (e) { cur = null; } }
-    if (k === 'w' && S.w && S.wBase !== 'force' && cur && isNum(cur.at) && cur.at > (S.wBase || 0)) stale = cur;
-    if (k === 'w' && S.w && cur && !stale) await bakMaybe(cur, S.w);   // 12/18: 덮어쓰기 전 서버 것을 자동 저장본으로
-    if (stale) { S.w = stale; S.wBase = stale.at; S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
-    else if (k === 'w' && S.w) { S.w.at = Date.now(); await Store.setWeek(clone(S.w)); S.wBase = S.w.at; pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
-    if (k === 'c') await Store.setCfg(clone(S.cfg));
-    if (!stale) { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
+    if (k === 'w' && S.w && S.wBase !== 'force' && cur && (S.wBaseObj ? !same(S.wBaseObj, cur) : isNum(cur.at) && cur.at > (S.wBase || 0))) stale = cur;   // 12/18: 내가 마지막으로 알던 판과 다르면 합침
+    if (k === 'w' && S.w && cur) await bakMaybe(cur, S.w);   // 12/18: 덮어쓰기 전 서버 것을 자동 저장본으로
+    if (stale) { adoptWeek(stale); liveDraw(); }   // 12/18: 버리지 않고 합친 뒤 아래에서 저장
+    if (k === 'w' && S.w) { S.w.at = Math.max(Date.now(), (isNum(S.wBase) ? S.wBase : 0) + 1); const sent = clone(S.w); S.wBase = sent.at; S.wBaseObj = sent; await Store.setWeek(clone(sent)); pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
+    if (k === 'c') {
+      let cc = null; try { cc = await Store.getCfg(); } catch (e) {}
+      if (cc && S.cBaseObj && !same(S.cBaseObj, cc)) { adoptCfg(cc); if (S.tab === 'setup') liveDraw(); }   // 12/18: 다른 화면이 고친 기본값과 합침
+      const sentC = clone(S.cfg); S.cBaseObj = sentC; await Store.setCfg(clone(sentC));
+    }
+    { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
   } catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
   Q.busy = false; if (Q.again) { Q.again = false; flush(k); }
 }
@@ -242,7 +338,7 @@ async function start() {
   if (S.started) return; S.started = true;
   await Store.init();
   try {
-    S.cfg = (await Store.getCfg()) || defCfg();
+    S.cfg = (await Store.getCfg()) || defCfg(); S.cBaseObj = clone(S.cfg); watchCfg();
     S.weeks = await Store.listWeeks();
     setTimeout(bakPrune, 5000);
     const t = today(), mon = C.mondayOf(t);
@@ -276,7 +372,7 @@ async function startHk() {
 async function openWeek(mon) {
   if (S.w) await flushNow();
   const w = await Store.getWeek(mon); if (!w) return toast('그 주차를 찾지 못했어요');
-  S.w = w; S.wBase = isNum(w.at) ? w.at : 0; S.undo = [];
+  S.w = w; S.wBase = isNum(w.at) ? w.at : 0; S.wBaseObj = clone(w); S.undo = []; watchWeek();
   if (!Array.isArray(S.w.work)) S.w.work = [];
   await syncPrevWeek();
   await loadBlocks(); syncWork();
@@ -702,7 +798,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'copyHk') { copy(hkText()); return; }
     if (b.id === 'copyNt') { copy(C.noticeText(S.w)); return; }
     if (b.id === 'impX2') { $('fileIn').click(); return; }
-    if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.wBase = 'force'; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
+    if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.wBase = 'force'; S.wBaseObj = clone(w); setTimeout(watchWeek, 0); S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
     // 명단 · 기본값
     if (b.id === 'rosAdd') { const f = S.cfg.roster.findIndex(x => x.group === '고정'); S.cfg.roster.splice(f < 0 ? S.cfg.roster.length : f, 0, { name: '', group: '', base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); return; }
     if (b.dataset.rosins != null) { const i = +b.dataset.rosins, g = S.cfg.roster[i].group; S.cfg.roster.splice(i + 1, 0, { name: '', group: g, base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); setTimeout(() => { const el = document.querySelector(`input[data-ros="${i + 1}"][data-f="name"]`); if (el) el.focus(); }); return; }
@@ -1328,7 +1424,7 @@ function newWeekDlg() {
       const w = nw;
       w.no = num(m.querySelector('#nwNo').value) || w.no;
       closeDlg(); await flushNow();
-      S.w = w; S.wBase = 'force'; S.undo = []; S.di = 0; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
+      S.w = w; S.wBase = 'force'; S.wBaseObj = clone(w); S.undo = []; setTimeout(watchWeek, 0); S.di = 0; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
       S.tab = 'week'; saveW(); drawBar(); draw(); toast(C.weekTitle(w) + '를 만들었어요');
     };
   };
@@ -1362,7 +1458,7 @@ $('fileIn').addEventListener('change', async e => {
       const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; closeDlg(); if (a === 'x') return;
       await flushNow();
       if (!S.cfg.roster.length) { S.cfg.fullDays = w.fullDays; S.cfg.rooms = w.rooms; S.cfg.helpers = w.helpers.map(h => ({ name: h.name, can: h.can })); S.w = w; syncRoster(); }
-      S.w = w; S.wBase = 'force'; S.undo = []; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
+      S.w = w; S.wBase = 'force'; S.wBaseObj = clone(w); S.undo = []; setTimeout(watchWeek, 0); if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
       S.di = info.day ? C.dowIdx(info.day) : 0; S.tab = 'week'; saveW(); drawBar(); draw(); toast('가져왔어요');
     };
   } catch (err) { toast('가져오지 못했어요: ' + (err.message || err)); }
@@ -1434,7 +1530,7 @@ $('jsonIn').addEventListener('change', async e => {
   try {
     const B = JSON.parse(await f.text()); if (B.app !== 'rmsched') throw new Error('이 앱의 백업 파일이 아니에요');
     if (!await ask(`백업(${B.at})의 기본값과 주차 ${Object.keys(B.weeks).length}개${B.hol ? ', 국공휴 출근 현황' : ''}를 불러올까요? 같은 주차는 덮어써요.`, '불러오기')) return;
-    S.cfg = B.cfg; await Store.setCfg(S.cfg);
+    S.cfg = B.cfg; S.cBaseObj = clone(S.cfg); await Store.setCfg(S.cfg);
     for (const m of Object.keys(B.weeks)) { await Store.setWeek(B.weeks[m]); if (!S.weeks.includes(m)) S.weeks.push(m); }
     if (B.hol && B.hol.year) { await Store.setHol(B.hol); S.hol = null; }
     S.weeks.sort(); await openWeek(S.weeks[S.weeks.length - 1]); toast('불러왔어요');
