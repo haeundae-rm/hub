@@ -776,6 +776,61 @@ $('pop').addEventListener('click', e => {
   change(w => { w.rows.find(x => x.id === id).u[d] = v; }, { quiet: true }); draw();
 });
 $('pop').addEventListener('change', e => { if (e.target.id === 'popU' && popAt) { const { id, d } = popAt, v = num(e.target.value); change(w => { w.rows.find(x => x.id === id).u[d] = v; }); } });
+// ---------- 표 칸 이동 (Tab · Shift+Tab · 방향키 · Enter) — 엑셀처럼
+// 값이 바뀌면 화면을 다시 그리므로(draw) 옮겨 갈 칸을 data-* 로 기억했다가 다시 그린 뒤 찾아 포커스
+function navKey(el) {
+  const a = [...el.attributes].filter(x => x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  return a ? el.tagName.toLowerCase() + a : el.id ? '#' + CSS.escape(el.id) : null;
+}
+const navOk = el => el && !el.disabled && !el.readOnly && el.type !== 'checkbox' && el.type !== 'file' && el.offsetParent !== null;
+const navIn = td => td && [...td.querySelectorAll('input,select')].find(navOk);
+function navGo(cur, to) {
+  if (!to) return;
+  const key = navKey(to);
+  to.focus(); if (to.select && to.tagName === 'INPUT') to.select();
+  setTimeout(() => {   // 바뀐 값 저장으로 표가 다시 그려졌으면 같은 칸을 다시 찾기
+    if (document.activeElement === to && to.isConnected) return;
+    const n = key && $('view').querySelector(key); if (!n) return;
+    n.focus(); if (n.select && n.tagName === 'INPUT') n.select();
+  }, 0);
+}
+function navTarget(el, dir) {
+  const td = el.closest('td,th'), tr = td && td.parentElement, tb = el.closest('table');
+  if (!td || !tb) return null;
+  if (dir === 'next' || dir === 'prev') {
+    const all = [...tb.querySelectorAll('input,select')].filter(navOk), i = all.indexOf(el);
+    return all[i + (dir === 'next' ? 1 : -1)] || null;
+  }
+  if (dir === 'left' || dir === 'right') {
+    const cells = [...tr.cells], step = dir === 'right' ? 1 : -1;
+    for (let i = td.cellIndex + step; i >= 0 && i < cells.length; i += step) { const n = navIn(cells[i]); if (n) return n; }
+    return null;
+  }
+  const rows = [...tb.rows], step = dir === 'down' ? 1 : -1;
+  for (let r = rows.indexOf(tr) + step; r >= 0 && r < rows.length; r += step) { const n = navIn(rows[r].cells[td.cellIndex]); if (n) return n; }
+  return null;
+}
+$('view').addEventListener('keydown', e => {
+  const t = e.target;
+  if (!/^(INPUT|SELECT)$/.test(t.tagName) || !t.closest('table') || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const txt = t.tagName === 'INPUT' && t.type === 'text';
+  let dir = null;
+  if (e.key === 'Tab') dir = e.shiftKey ? 'prev' : 'next';
+  else if (e.key === 'Enter' && t.tagName === 'INPUT') dir = e.shiftKey ? 'up' : 'down';
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (t.tagName === 'SELECT') return; dir = e.key === 'ArrowUp' ? 'up' : 'down'; }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (t.tagName === 'SELECT') return;
+    if (txt) {   // 글자 칸은 커서가 맨 앞/맨 끝일 때만 옆 칸으로 (전체 선택 상태면 바로 이동)
+      const a = t.selectionStart, b = t.selectionEnd, L = t.value.length, all = a === 0 && b === L;
+      if (!all && (e.key === 'ArrowLeft' ? !(a === 0 && b === 0) : !(a === L && b === L))) return;
+    }
+    dir = e.key === 'ArrowLeft' ? 'left' : 'right';
+  }
+  if (!dir) return;
+  const to = navTarget(t, dir);
+  if (!to) { if (dir === 'next' || dir === 'prev') return; e.preventDefault(); return; }   // 표 끝에서 Tab 은 원래대로 다음 버튼 등으로
+  e.preventDefault(); navGo(t, to);
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); closeDlg(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
 document.addEventListener('pointerdown', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('td.c')) closePop(); });
 
