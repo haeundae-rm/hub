@@ -279,44 +279,17 @@ async function addPhotos(si, files) {
 }
 
 // ---------- Shift Log · 스마트오더 (다른 프로젝트 report.py 를 그대로 옮김 — 집계 기준 바꾸지 말 것)
-const R = [
-  ['수건', /수간|수건|수교|타[올월]|(?<![가-힣])수\s?\d/], ['생수', /(?<![가-힣])물\s?\d|생수/], ['에어컨 리모컨', /에어컨|리모[컨콘]/],
-  ['도어오픈', /모바일\s?키|키가\s?잘|키\s?마지막|door\s?open|키\s?재발급|도어록\s?오픈|문\s?(잠겨|열려)|잠김|도어\s?오픈|문\s?열어|키\s?분실|(?<!룸)(?<!룸 )체인(?!지)|카드\s?키/],
-  ['유아용품', /욕조|유침|아기|범보|유아|베이비/],
-  ['침구·린넨', /침대패드|배게|까는\s?요|요\s?속피|(?<![가-힣])요\s|배개|브린회|린넨|로린회|스프레드|스프래드|스프솜|이불|요피|베개|추이|침구|무침|토퍼|매트리스|요\s?\d|이불피/],
-  ['악취·탈취', /악취|탈취|냄새|비린내/],
-  ['정비·재실청소', /침대\s?(이동|위치)|더티|인스펙|침대\s?(원위치|옮)|원복|정비|청소|무재실|비품\s?채|재정비|재실\s?청소|비품\s?교체|우선\s?정비|미정비/],
-  ['객실확인', /(?<![a-zA-Z])do(?![a-zA-Z])|D\/O|퇴실\s?확인|객확|객실\s?확인|(?<![A-Z])DO(?![A-Z])/],
-  ['룸체인지', /룸\s?이동|룸\s?변경|r\/c|R\/C|룸\s?체|객실\s?변경/],
-  ['TV·태블릿·전자기기', /와이파|넷플릭스|디즈니|인터넷|셋톱|인덕션|전기포트|방\s?불|블루투스|리드선|방범|[태테]블릿|셋탑|착신|멀티탭|티비|TV|tv|채널|전화기|충전기|와이파이|wifi|WIFI/],
-  ['시설 하자', /천장|가림막|덮개|창틀|스티커|낙서|무드등|전파음|콘센트|거름망|[소쇼]파|의슬|끌림방지|보호대|욕실화|스크래치|얼룩|변막|펌프|커튼|전원\s?(키|카드)|투입구|공조|앵글|줄눈|샤워|세면대|배수|변기|수리|보수|조명|전등|고장|깨|파손|몰딩|누수|막힘|비데|환풍기|방충망|도어\s?확인|문이|수전|타일|난방|온도|소화기|냉장고|시트지/],
-  ['소모품·어메니티', /비닐\s?봉지|대봉|고무줄|두루마리|컨디셔너|어메니티|각티슈|안내문|bath mat|갑티슈|주방세제|발매|비닐봉투|안내지|비누|휴지|쓰봉|쓰레기\s?봉투|발매트|칫솔|치약|샴푸|린스|바디|커피|티백|종이컵|물티슈|면봉|빗|슬리퍼|로션/],
-  ['비품 대여', /돌돌이|랜턴|뚫어뻥|뒤집개|국자|[싱씽]크대\s?(마개|망|중간)|소주잔|체온계|방비|치즈플레이트|뽁뽁이|냄비|수세미|밥그릇|밥솥|주걱|밀대|온매|과일\s?바구니|받침대|온수\s?매트|수저|찬기|멀티|종이|펜|파우치|주콘마|티포크|티스푼|후라이팬|과도|건조대|제습기|와인|냉온조|드라이기|커피포트|와인잔|가위|옷걸이|청소기|의자|건전지|오프너|컵|접시|젓가락|숟가락|칼|도마|다리미|담요|가습기|선풍기|우산/],
-  ['모기·해충', /홈매트|홈키파|에프킬라|모기|벌레|해충/], ['소음·흡연 민원', /소리|조용|담배|소란|소음|쿵쿵|시끄/],
-  ['분실물', /카드.{0,10}나온|택배|그립톡|로스트|케이블.{0,10}010|퇴실.{0,60}010|010.{0,30}퇴실|패팅|안경|분실|놔두|두고|습득|이어폰/],
-  ['쓰레기 회수', /쓰레기|음쓰|일쓰|분리수거/],
-  ['운영 인계', /퇴실\s?연장|르씨엘|IBK|점검\s?완료|증설|리필|카트|음식물|HABIS|하비스|퇴실했|선입력|프런트로|환경여사|꽃배달|와치플|손망실|응급|레이트\s?체크|퇴실\s?예정|룸쇼|얼리아웃|레포트|키퍼|누락|VC|VD|메이드|영업팀장|지시|마감|당직|가입력|재입|연박|단체|전산|입실\s?시간|공유|인계|참고|학단|난방/]
-];
-const SL_LABELS = R.map(r => r[0]).concat(['기타']);
-const EXC_SL = new Set(['기타', '정비·재실청소', '운영 인계', '시설 하자']);
-function slLabels(txt, cat) {
-  const rx = R.map(([l, p]) => [l, p]).concat(KW.filter(k => k && k.l && k.w).map(k => [k.l, new RegExp(String(k.w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))]));
-  let out = [...new Set(rx.filter(([, p]) => p.test(txt)).map(([l]) => l))];
-  out = SL_LABELS.filter(l => out.includes(l));   // 순서 = 규칙 순서
-  if (out.includes('에어컨 리모컨') && !/에어컨/.test(txt) && /티비|TV/.test(txt)) out = out.filter(l => l !== '에어컨 리모컨');
-  if (cat === '시설하자' && !out.includes('시설 하자')) out = ['시설 하자'].concat(out);
-  return out.length ? out : ['기타'];
-}
-// 🧺 비품 대여 → 구체 비품명 (12/10 소장님: 「비품대여」만 말고 무슨 비품인지 · 비품별 요청 순위). 분류(건수)는 위 규칙 그대로, 이름만 뽑음
-//   긴 말 먼저(와인잔 > 와인, 종이컵은 비품 아님). 이름 = 맞은 글자(띄어쓰기 뺌) · 온매 → 온수매트 · 씽크대 → 싱크대
-const EQ_RX = new RegExp(['와인\\s?잔', '와인\\s?오프너', '커피\\s?포트', '온수\\s?매트', '온매', '[싱씽]크대\\s?(?:마개|망|중간)', '과일\\s?바구니', '치즈\\s?플레이트', '후라이\\s?팬', '멀티\\s?(?:탭|쿠커)?', '종이컵', '소주잔', '티포크', '티스푼', '와인',
-  '돌돌이', '랜턴', '뚫어뻥', '뒤집개', '국자', '체온계', '방비', '뽁뽁이', '냄비', '수세미', '밥그릇', '밥솥', '주걱', '밀대', '받침대', '수저', '찬기', '종이', '펜', '파우치', '주콘마', '과도', '건조대', '제습기', '냉온조', '드라이기', '가위', '옷걸이', '청소기', '의자', '건전지', '오프너', '컵', '접시', '젓가락', '숟가락', '칼', '도마', '다리미', '담요', '가습기', '선풍기', '우산'].join('|'), 'g');
-function eqNames(txt) {
-  const out = new Set();
-  (String(txt).match(EQ_RX) || []).forEach(m => { let n = m.replace(/\s/g, '').replace(/^씽/, '싱'); if (n === '종이컵') return; if (n === '온매') n = '온수매트'; out.add(n); });
-  KW.filter(k => k && k.l === '비품 대여' && k.w && String(txt).includes(k.w)).forEach(k => out.add(String(k.w).trim()));
-  return [...out];
-}
+// 📋 12/18 소장님 새 규칙: 분류는 shiftlog_rules.json + shiftlog.js (고객 / 룸메이드 / 사우나 구분 · 세부 내역) — 여기엔 단어를 넣지 않음
+//   보고서 = 고객 요청 장 · 룸메이드 요청 장 두 장(통합 1장 뺌) · 사우나 · 시설하자 건수 제외 · 저장은 집계 숫자만(원문 · 줄마다 결과 저장 안 함) · 날짜 · 시각 = 한국 시간
+let SLC = null, SLR = null;
+const SLREADY = Promise.all([import('./shiftlog.js' + new URL(import.meta.url).search), fetch(new URL('./shiftlog_rules.json' + new URL(import.meta.url).search, import.meta.url)).then(r => { if (!r.ok) throw new Error('분류 규칙 파일 ' + r.status); return r.json(); })])
+  .then(([m, r]) => { SLC = m; SLR = r; }).catch(e => { console.warn(e); throw e; });
+SLREADY.catch(() => {});
+const OLD_LABELS = ['수건', '생수', '에어컨 리모컨', '도어오픈', '유아용품', '침구·린넨', '악취·탈취', '정비·재실청소', '객실확인', '룸체인지', 'TV·태블릿·전자기기', '시설 하자', '소모품·어메니티', '비품 대여', '모기·해충', '소음·흡연 민원', '분실물', '쓰레기 회수', '운영 인계'];
+const slLabelList = () => (SLR ? [...new Set(SLR.categories.map(c => c.name))] : OLD_LABELS).concat(['기타']);   // 「단어 추가」 고르는 유형
+const EXC_SL = () => new Set(SLR ? SLR.report.excludeFromRanking : ['기타', '정비·재실청소', '운영 인계', '시설 하자']);
+const kwExtra = () => KW.filter(k => k && k.l && k.w).map(k => ({ name: k.l, pattern: String(k.w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags: '' }));
+const SLG = [['cust', '고객 요청', 'slc'], ['maid', '룸메이드 요청', 'slm']];
 const EQ_L = '비품 대여', eqLab = (l, names) => l === EQ_L && names && names.length ? l + ' (' + names.join('·') + ')' : l;
 function soName(x) {
   x = String(x).replace(/^\d+\s*x\s*/, '').trim();
@@ -348,12 +321,14 @@ async function readXl(file) {
 }
 // rows → 집계 (report.py 와 같은 숫자). kind 'sl' | 'so'
 function tally(kind, rows, f, file) {
-  const [d0, d1] = slRange(f), recs = []; let raw = 0, fac = 0, cancel = 0, form = '';
+  const [d0, d1] = slRange(f), recs = []; let raw = 0, fac = 0, cancel = 0, sauna = 0, form = '';
   if (kind === 'sl') {
     const hd = rows[0] || [], ci = n => hd.findIndex(h => String(h).replace(/\s/g, '') === n);
-    const iT = ci('작성일') >= 0 ? ci('작성일') : 0, iC = ci('카테고리') >= 0 ? ci('카테고리') : 2, iX = ci('내용') >= 0 ? ci('내용') : 3;
+    const iT = ci('작성일') >= 0 ? ci('작성일') : 0, iC = ci('카테고리') >= 0 ? ci('카테고리') : 2, iX = ci('내용') >= 0 ? ci('내용') : 3, xr = kwExtra();
     rows.slice(1).forEach(r => { const t = toTime(r[iT]); if (!t || t.ds < d0 || t.ds > d1) return; raw++; const cat = String(r[iC] || '').trim();
-      if (cat === '시설하자') { fac++; return; } const txt = String(r[iX] || ''); const lab = slLabels(txt, cat); recs.push({ ds: t.ds, h: t.h, lab, txt, eq: lab.includes(EQ_L) ? eqNames(txt) : [] }); });
+      if (cat === SLR.report.excludeFromCountCategory) { fac++; return; } const txt = String(r[iX] || ''); const c = SLC.classifyEntry(SLR, { text: txt, category: cat }, xr);
+      if (SLR.report.excludeRequesterFromPages.includes(c.requester)) { sauna++; return; }
+      recs.push({ ds: t.ds, h: t.h, lab: c.labels, who: c.requester, subs: c.subs, txt }); });
   } else {
     const h = rows.findIndex(r => String(r[0] || '').trim() === '상태'); if (h < 0) throw new Error('「상태」로 시작하는 머리 줄을 못 찾았어요 — 스마트오더 주문 내역 엑셀이 맞나요?');
     const hd = rows[h].map(x => String(x).trim()), ci = n => hd.indexOf(n);
@@ -363,29 +338,44 @@ function tally(kind, rows, f, file) {
     rows.slice(h + 1).forEach(r => { if (!String(r[iS] || '').trim() && !String(r[iI] || '').trim()) return; const t = toTime(r[iD], r[iTm]); if (!t || t.ds < d0 || t.ds > d1) return; raw++;
       if (String(r[iS]).includes('취소')) { cancel++; return; } recs.push({ ds: t.ds, h: t.h, lab: [soName(r[iI])] }); });
   }
-  const exc = kind === 'sl' ? EXC_SL : new Set();
+  const exc = kind === 'sl' ? EXC_SL() : new Set();
   const all = Array.from({ length: 7 }, (_, i) => addD(d0, i)), dsL = all.filter(d => recs.some(x => x.ds === d)), missing = all.filter(d => !dsL.includes(d));
-  const grid = Array.from({ length: 24 }, (_, h) => dsL.map(d => recs.filter(x => x.h === h && x.ds === d).length));
-  const allc = {}; recs.forEach(x => x.lab.forEach(l => { allc[l] = (allc[l] || 0) + 1; }));
-  const top3 = Array.from({ length: 24 }, (_, h) => { const c = {}; recs.filter(x => x.h === h).forEach(x => x.lab.forEach(l => { if (!exc.has(l)) c[l] = (c[l] || 0) + 1; }));
-    return Object.entries(c).sort((a, b) => b[1] - a[1] || (allc[b[0]] || 0) - (allc[a[0]] || 0)).slice(0, 3); });
-  const top5 = Object.entries(allc).filter(([l]) => !exc.has(l)).sort((a, b) => b[1] - a[1] || 0).slice(0, 5);
-  // 🧺 비품별 요청 순위(기간 전체) · 시간대별 많이 나온 비품 2개
-  const rankEq = L => { const c = {}; L.forEach(x => (x.eq || []).forEach(n => { c[n] = (c[n] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')); };
-  const eq = rankEq(recs).slice(0, 10), eqh = Array.from({ length: 24 }, (_, h) => rankEq(recs.filter(x => x.h === h)).slice(0, 2).map(x => x[0]));
-  const un = kind === 'sl' ? recs.filter(x => x.lab.length === 1 && x.lab[0] === '기타').map(x => x.txt) : [];
-  return { kind, from: d0, to: d1, days: dsL, missing, grid, top3, top5, total: recs.length, raw, fac, cancel, form, file: String(file || '').slice(0, 80), at: Date.now(), unN: un.length, _un: un, eq, eqh };
+  // 시간 × 날짜 표 · 시간대별 1~3위 · 기간 TOP 5 (동률이면 기간 전체 많은 순) — L = 그 장에 들어가는 글
+  const stat = L => {
+    const grid = Array.from({ length: 24 }, (_, h) => dsL.map(d => L.filter(x => x.h === h && x.ds === d).length));
+    const allc = {}; L.forEach(x => x.lab.forEach(l => { allc[l] = (allc[l] || 0) + 1; }));
+    const rank = c => Object.entries(c).sort((a, b) => b[1] - a[1] || (allc[b[0]] || 0) - (allc[a[0]] || 0));
+    const top3 = Array.from({ length: 24 }, (_, h) => { const c = {}; L.filter(x => x.h === h).forEach(x => x.lab.forEach(l => { if (!exc.has(l)) c[l] = (c[l] || 0) + 1; })); return rank(c).slice(0, 3); });
+    const top5 = rank(Object.fromEntries(Object.entries(allc).filter(([l]) => !exc.has(l)))).slice(0, 5);
+    return { total: L.length, grid, top3, top5 };
+  };
+  if (kind === 'sl') {
+    const G = {};
+    SLG.forEach(([g]) => { const L = recs.filter(x => x.who === g), r = stat(L);
+      // TOP 5 카드 세 줄: 세부 내역이 있는 유형 = 세부 상위 3 (「기타」는 맨 뒤) · 없는 유형(수건 · 생수 · 에어컨 리모컨 …) = 피크 시간 · 최다 날 · 함께 요청 (12/18 시범 보고서 모양)
+      r.top5 = r.top5.map(([l, n]) => { const M = L.filter(x => x.lab.includes(l)), cnt = f => { const c = {}; M.forEach(x => [].concat(f(x)).forEach(v => { if (v != null) c[v] = (c[v] || 0) + 1; })); return Object.entries(c); };
+        if ((SLR.subItems[l] || []).length > 1) return [l, n, cnt(x => x.subs && x.subs[l]).sort((a, b) => (a[0] === '기타') - (b[0] === '기타') || b[1] - a[1]).slice(0, 3)];
+        const big = E => E.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0], hh = big(cnt(x => x.h)), dd = big(cnt(x => x.ds)), co = big(cnt(x => x.lab.filter(y => y !== l && y !== '기타')));
+        const p2 = v => String(v).padStart(2, '0');
+        return [l, n, [hh && ['피크 ' + p2(hh[0]) + '–' + p2(+hh[0] + 1) + '시', hh[1]], dd && ['최다 ' + dd[0].slice(5).replace('-', '/') + '(' + WD[dow(dd[0])] + ')', dd[1]], co && ['함께 요청: ' + co[0], co[1]]].filter(Boolean)]; });
+      G[g] = r; });
+    const un = recs.filter(x => x.lab.length === 1 && x.lab[0] === '기타').map(x => x.txt);
+    return { kind, v: 2, rv: SLR.version || '', from: d0, to: d1, days: dsL, missing, total: recs.length, raw, fac, sauna, cust: G.cust, maid: G.maid, file: String(file || '').slice(0, 80), at: Date.now(), unN: un.length, _un: un };
+  }
+  const r = stat(recs);
+  return Object.assign(r, { kind, from: d0, to: d1, days: dsL, missing, raw, fac, cancel, form, file: String(file || '').slice(0, 80), at: Date.now() });
 }
 async function upload(kind, file) {
   try {
-    msg = ''; const rows = await readXl(file); SLX[kind] = { rows, file: file.name };
+    msg = ''; if (kind === 'sl') await SLREADY.catch(() => { throw new Error('분류 규칙을 불러오지 못했어요 — 새로고침해 주세요'); });
+    const rows = await readXl(file); SLX[kind] = { rows, file: file.name };
     const r = tally(kind, rows, F, file.name);
     if (!r.total) { msg = (kind === 'sl' ? 'Shift Log' : '스마트오더') + ' 엑셀에서 ' + md(r.from) + '~' + md(r.to) + ' 기간 줄을 못 찾았어요. 파일과 기간을 확인해 주세요.'; redraw(); return; }
     const keep = Object.assign({}, r); delete keep._un; doc[kind] = keep; SLX[kind].un = r._un; touch(); redraw();
   } catch (e) { msg = '엑셀을 읽지 못했어요: ' + ((e && e.message) || e); redraw(); }
 }
 async function addKw(word, label) {
-  word = String(word || '').trim(); if (!word || !SL_LABELS.includes(label)) return;
+  word = String(word || '').trim(); if (!word || !slLabelList().includes(label)) return;
   const list = KW.concat([{ l: label, w: word }]).slice(-200);   // Firestore 는 배열 안 배열을 못 저장 → { l, w }
   try { await S.set('meta/wk_kw', { list, at: Date.now(), by: (ctx.by && ctx.by()) || '' }); KW = list; } catch (e) { msg = '단어를 저장하지 못했어요'; }
   if (SLX.sl && SLX.sl.rows) { const r = tally('sl', SLX.sl.rows, F, SLX.sl.file); const keep = Object.assign({}, r); delete keep._un; doc.sl = keep; SLX.sl.un = r._un; touch(); }
@@ -448,10 +438,11 @@ function prep() {
   h += '<section class="wk-card"><h2><i>4</i>Shift Log · 스마트오더 <small>한화 시스템에서 내려받은 엑셀을 올려 주세요 · 집계 ' + mdw(d0) + ' ~ ' + mdw(d1) + '</small></h2><div class="wk-two">' +
     [['sl', 'Shift Log', 'ShiftLog_*.xlsx'], ['so', '스마트오더', '스마트오더 주문 내역 V.1 / V.2']].map(([k, nm, hint]) => { const r = doc[k];
       return '<div class="wk-up"><b>' + nm + '</b> <small class="mu">' + hint + '</small>' +
-        (r ? '<p>✓ <b>' + n0(r.total) + '건</b> · ' + r.days.length + '일' + (k === 'sl' ? ' · 시설하자 ' + r.fac + '건 뺌' : ' · 취소 ' + r.cancel + '건 뺌 · ' + r.form) + ' <small class="mu">' + esc(r.file) + '</small></p>' +
+        (r ? '<p>✓ <b>' + n0(r.total) + '건</b> · ' + r.days.length + '일' + (k === 'sl' ? (r.v === 2 ? ' · 고객 ' + n0(r.cust.total) + ' · 룸메이드 ' + n0(r.maid.total) + ' · 사우나 ' + r.sauna + '건 뺌' : '') + ' · 시설하자 ' + r.fac + '건 뺌' : ' · 취소 ' + r.cancel + '건 뺌 · ' + r.form) + ' <small class="mu">' + esc(r.file) + '</small></p>' +
           (r.missing && r.missing.length ? '<p class="warn">원본에 없는 날: ' + r.missing.map(md).join(', ') + ' — 있는 날만으로 만들었어요</p>' : '') +
+          (r.v === 2 ? SLG.map(([g, nm]) => '<p class="mu">' + nm + ' TOP 5 · ' + r[g].top5.map((x, i) => (i + 1) + ' ' + esc(x[0]) + ' ' + x[1]).join(' · ') + '</p>').join('') :
           '<p class="mu">TOP 5 · ' + r.top5.map((x, i) => (i + 1) + ' ' + esc(eqLab(x[0], (r.eq || []).slice(0, 3).map(y => y[0]))) + ' ' + x[1]).join(' · ') + '</p>' +
-          (r.eq && r.eq.length ? '<p class="mu">비품 대여 순위 · ' + r.eq.slice(0, 8).map((x, i) => (i + 1) + ' ' + esc(x[0]) + ' ' + x[1]).join(' · ') + '</p>' : '') : '<p class="mu">아직 안 올렸어요</p>') +
+          (r.eq && r.eq.length ? '<p class="mu">비품 대여 순위 · ' + r.eq.slice(0, 8).map((x, i) => (i + 1) + ' ' + esc(x[0]) + ' ' + x[1]).join(' · ') + '</p>' : '')) : '<p class="mu">아직 안 올렸어요</p>') +
         '<label class="wb2">엑셀 ' + (r ? '다시 ' : '') + '올리기<input type="file" accept=".xlsx,.xls" data-w="xl" data-k="' + k + '" hidden></label>' +
         (r ? ' <button class="wb2 sec" data-w="xlOff" data-k="' + k + '">빼기</button>' : '') +
         (k === 'sl' && r ? unmatched(r) : '') + '</div>'; }).join('') + '</div></section>';
@@ -514,7 +505,7 @@ function sumFacts() {
   const W = week(), pv = prevWeek(), ch = pv && W.have && pv.n ? ((W.sumN / W.have) * 7 - pv.n) / pv.n * 100 : null;
   const nums = ['일 평균 정비 ' + f1(W.avgN) + '실' + (ch == null ? '' : ' (전주 대비 ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%)'), '인당 평균 정비 ' + f2(W.per) + '실', '룸메이드 총원 ' + n0(lastTot(W)) + '명 · 일 평균 근무 ' + f1(W.avgW) + '명 · 정비보조 일 평균 ' + f1(W.avgSup) + '명'];
   const pick = x => ({ topic: x.topic || '', t: x.t || '', sub: (x.sub || []).slice(0, 6), memo: x.memo || '' });
-  const top = r => r ? r.total + '건 · TOP 5 ' + r.top5.map(x => x[0] + ' ' + x[1]).join(', ') : '';
+  const t5 = L => L.map(x => x[0] + ' ' + x[1]).join(', '), top = r => !r ? '' : r.v === 2 ? r.total + '건 · ' + SLG.map(([g, nm]) => nm + ' ' + r[g].total + '건 TOP 5 ' + t5(r[g].top5)).join(' · ') : r.total + '건 · TOP 5 ' + t5(r.top5);
   return { per: wkLabel(addD(F, -7)) + ' (' + md(addD(F, -7)) + ' ~ ' + md(addD(F, -1)) + ')', nums,
     parts: PARTS.map(([k, , nm]) => [nm, (doc.cur[k] || []).filter(x => x.st !== 'drop').map(x => Object.assign(pick(x), { st: x.st || '' }))]),
     next: PARTS.map(([k, , nm]) => [nm, (doc.next[k] || []).map(pick)]),
@@ -551,7 +542,7 @@ function unmatched(r) {
   const pct = r.total ? r.unN / r.total * 100 : 0;
   return '<div class="wk-un"><p class="' + (pct > 3 ? 'warn' : 'mu') + '">분류 안 된 글 ' + r.unN + '건 (' + pct.toFixed(1) + '%)' + (pct > 3 ? ' — 3% 넘어요. 아래 글에서 단어를 골라 유형을 정해 주세요' : '') + '</p>' +
     (un.length ? '<details' + (pct > 3 ? ' open' : '') + '><summary>글 보기</summary><ul>' + un.slice(0, 40).map(t => '<li>' + esc(t.slice(0, 80)) + '</li>').join('') + '</ul>' +
-      '<div class="row"><input class="wk-in sm" id="kwWord" placeholder="단어 예) 넷플릭스"><select id="kwLab">' + SL_LABELS.map(l => '<option>' + l + '</option>').join('') + '</select><button class="wb2" data-w="kw">이 단어를 이 유형으로</button></div></details>' : '') + '</div>';
+      '<div class="row"><input class="wk-in sm" id="kwWord" placeholder="단어 예) 넷플릭스"><select id="kwLab">' + slLabelList().map(l => '<option>' + l + '</option>').join('') + '</select><button class="wb2" data-w="kw">이 단어를 이 유형으로</button></div></details>' : '') + '</div>';
 }
 function list(which, k) {
   const L = doc[which][k] || [];
@@ -718,8 +709,9 @@ function actSlides() {
   return [sum].concat(boards);
 }
 function shiftSlide(k) {
-  const r = doc[k]; if (!r || !r.total) return null;
-  const sl = k === 'sl', mx = Math.max(1, ...r.grid.flat()), rt = r.grid.map(x => x.reduce((a, b) => a + b, 0)), ct = r.days.map((_, i) => r.grid.reduce((a, x) => a + x[i], 0)), mxr = Math.max(1, ...rt);
+  const G = SLG.find(x => x[2] === k);   // 12/18: slc = 고객 요청 장 · slm = 룸메이드 요청 장 (예전 주 문서는 sl 한 장 그대로)
+  const r = G ? (doc.sl && doc.sl.v === 2 && doc.sl[G[0]] ? Object.assign({}, doc.sl, doc.sl[G[0]]) : null) : doc[k]; if (!r || !r.total) return null;
+  const sl = k === 'sl' || !!G, mx = Math.max(1, ...r.grid.flat()), rt = r.grid.map(x => x.reduce((a, b) => a + b, 0)), ct = r.days.map((_, i) => r.grid.reduce((a, x) => a + x[i], 0)), mxr = Math.max(1, ...rt);
   const bands = [[0, 7, '심야·새벽'], [7, 12, '오전'], [12, 18, '오후'], [18, 24, '저녁·야간']], bt = bands.map(([a, b]) => rt.slice(a, b).reduce((x, y) => x + y, 0)), bi = bt.indexOf(Math.max(...bt));
   const peak = rt.indexOf(Math.max(...rt)), pd = ct.indexOf(Math.max(...ct));
   const cell = v => v ? '<td class="nz" style="background:rgba(214,98,36,' + (0.08 + 0.55 * v / mx).toFixed(2) + ')">' + v + '</td>' : '<td class="z">0</td>';
@@ -727,11 +719,13 @@ function shiftSlide(k) {
   let body = '';
   bands.forEach(([a, b, nm], bI) => { for (let h = a; h < b; h++) body += '<tr class="' + (h === a && bI ? 'bs' : '') + '">' + (h === a ? '<td class="band" rowspan="' + (b - a) + '">' + nm + '<em>' + bt[bI] + '건</em></td>' : '') + '<td class="tm">' + String(h).padStart(2, '0') + '–' + String(h + 1).padStart(2, '0') + '시</td>' + r.grid[h].map(cell).join('') +
     '<td class="tot"><i class="br"><i style="width:' + Math.round(rt[h] / mxr * 100) + '%"></i></i>' + rt[h] + '</td>' + rk(r.top3[h], 0, h) + rk(r.top3[h], 1, h) + rk(r.top3[h], 2, h) + '</tr>'; });
-  return { h: '<div class="kk">HANWHA RESORT HAEUNDAE · 객실과 운영 보고</div><h1 class="sm">' + (sl ? 'Shift Log 시간대별 접수 현황 및 요청 내용 분석' : '스마트오더 시간대별 고객 요청 분석') + '</h1>' +
-    '<div class="slb">집계 기간 <b>' + r.from.replace(/-/g, '. ').slice(0) + '.(' + WD[dow(r.from)] + ') ~ ' + md(r.to).replace('/', '. ') + '.(' + WD[dow(r.to)] + ')</b><br>' + (sl ? 'Shift Log 전체 접수 기준 (객실오더·이슈)' : '하우스맨 태블릿 접수 기준') + '</div>' +
+  return { h: '<div class="kk">HANWHA RESORT HAEUNDAE · 객실과 운영 보고</div><h1 class="sm">' + (G ? 'Shift Log ' + G[1] + ' 시간대별 분석' : sl ? 'Shift Log 시간대별 접수 현황 및 요청 내용 분석' : '스마트오더 시간대별 고객 요청 분석') + '</h1>' +
+    '<div class="slb">집계 기간 <b>' + r.from.replace(/-/g, '. ').slice(0) + '.(' + WD[dow(r.from)] + ') ~ ' + md(r.to).replace('/', '. ') + '.(' + WD[dow(r.to)] + ')</b><br>' + (G ? 'Shift Log ' + G[1] + ' 기준 (객실오더·이슈)' : sl ? 'Shift Log 전체 접수 기준 (객실오더·이슈)' : '하우스맨 태블릿 접수 기준') + '</div>' +
     '<div class="slk">' + [['총 접수', n0(r.total), '건'], ['일평균', f1(r.total / (r.days.length || 1)), '건 / 일'], ['최다 시간대', String(peak).padStart(2, '0') + '–' + String(peak + 1).padStart(2, '0') + '시', rt[peak] + '건', 1], ['최다 일자', mdw(r.days[pd]), ct[pd] + '건', 1], [['심야·새벽 (00–07시)', '오전 (07–12시)', '오후 (12–18시)', '저녁·야간 (18–24시)'][bi] + ' 비중', Math.round(bt[bi] / r.total * 100), '% · ' + bt[bi] + '건', 1]]
       .map(x => '<div' + (x[3] ? ' class="acc"' : '') + '><small>' + x[0] + '</small><b>' + x[1] + '<em>' + x[2] + '</em></b></div>').join('') + '</div>' +
-    '<div class="slt">' + (sl ? '기간 전체 요청 TOP 5' : '기간 전체 요청 아이템 TOP 5') + ' ' + r.top5.map((x, i) => '<span class="chip2"><i>' + (i + 1) + '</i>' + esc(eqLab(x[0], eqT)) + ' <b>' + x[1] + '</b></span>').join('') + '</div>' +
+    (G ? '<div class="slt5"><p>기간 전체 ' + G[1] + ' TOP 5 <small>· 세부 내역 상위 3</small></p>' + r.top5.map((x, i) => '<div><b><i>' + (i + 1) + '</i>' + esc(x[0]) + '<em>' + x[1] + '</em></b>' +
+      [0, 1, 2].map(j => { const d = (x[2] || [])[j]; return '<span>' + (d ? esc(d[0]) + '<u>' + d[1] + '</u>' : '&nbsp;') + '</span>'; }).join('') + '</div>').join('') + '</div>' :
+    '<div class="slt">' + (sl ? '기간 전체 요청 TOP 5' : '기간 전체 요청 아이템 TOP 5') + ' ' + r.top5.map((x, i) => '<span class="chip2"><i>' + (i + 1) + '</i>' + esc(eqLab(x[0], eqT)) + ' <b>' + x[1] + '</b></span>').join('') + '</div>') +
     (sl && r.eq && r.eq.length ? '<div class="slt eqr">비품 대여 요청 순위 ' + r.eq.slice(0, 8).map((x, i) => '<span class="chip2"><i>' + (i + 1) + '</i>' + esc(x[0]) + ' <b>' + x[1] + '</b></span>').join('') + '</div>' : '') +
     '<table class="slg"><colgroup><col style="width:62px"><col style="width:62px">' + r.days.map(() => '<col style="width:44px">').join('') + '<col style="width:92px"><col><col><col></colgroup><thead><tr><th>구분</th><th>시간대</th>' + r.days.map(d => '<th>' + md(d) + '<small>(' + WD[dow(d)] + ')</small></th>').join('') + '<th>합계</th><th class="rh">1위</th><th class="rh">2위</th><th class="rh">3위</th></tr></thead><tbody>' + body + '</tbody>' +
     '<tfoot><tr><td colspan="2">일자별 합계</td>' + ct.map(c => '<td>' + c + '</td>').join('') + '<td>' + n0(r.total) + '건</td><td colspan="3"></td></tr></tfoot></table>', slg: 1 };
@@ -855,7 +849,7 @@ function onKey(e) {
 window.addEventListener('resize', () => { fitDeck(); if (present != null) redraw(); });
 window.addEventListener('beforeunload', () => { if (dirty) save(); });
 
-export const __t = { CK: () => CK, wkLabel, bump, tally, slLabels, soName, toTime, nextFri, seedFirst };
+export const __t = { CK: () => CK, wkLabel, bump, tally, slReady: () => SLREADY, soName, toTime, nextFri, seedFirst };
 
 const CSS = `
 body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:none}
@@ -931,9 +925,14 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .zin .kk{font-size:12px;font-weight:700;letter-spacing:2px;color:#96702F}
 .zin h1{margin:6px 0 4px;font-size:29px;color:#0B2A4A;font-weight:800}.zin h1.sm{font-size:24px}
 .zin .mu{color:#6B7A8C}.sl .up{color:#1E7A55}.sl .dn{color:#9B3B3B}
-.slb{position:absolute;right:48px;top:36px;text-align:right;font-size:12.5px;color:#5d6676;line-height:1.5}.slb b{color:#14233f}
+.slb{position:absolute;right:0;top:14px;text-align:right;font-size:12.5px;color:#5d6676;line-height:1.5}.slb b{color:#14233f}
 .slk{display:flex;gap:8px;margin:8px 0 6px;padding-top:6px;border-top:2px solid #14233f}.slk div{flex:1;border:1px solid #dfe3ea;border-top:3px solid #14233f;padding:3px 10px;background:#fafbfd}.slk div.acc{border-top-color:#d66224}
 .slk small{display:block;font-size:11px;color:#6b7383}.slk b{font-size:20px;color:#14233f}.slk b em{font-style:normal;font-size:11.5px;color:#6b7383;font-weight:400;margin-left:4px}
+.slt5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 6px;margin-bottom:6px}.slt5 p{grid-column:1/-1;margin:0;font-size:12.5px;color:#5d6676}.slt5 p small{font-size:11.5px}
+.slt5 p{font-weight:700;color:#14233f}.slt5 p small{font-weight:400;color:#6b7383}
+.slt5 div{border:1px solid #dfe3ea;border-radius:4px;min-width:0;overflow:hidden}.slt5 b{display:flex;align-items:center;gap:4px;font-size:12.5px;color:#14233f;white-space:nowrap;background:#f3f5f9;border-bottom:1px solid #dfe3ea;padding:3px 7px}
+.slt5 b i{font-style:normal;flex:none;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#14233f;color:#fff;font-size:10px}.slt5 b em{font-style:normal;margin-left:auto;color:#d66224}
+.slt5 span{display:flex;gap:6px;padding:0 7px;font-size:11.5px;line-height:17px;color:#3a4252;white-space:nowrap}.slt5 span:nth-of-type(1){padding-top:2px}.slt5 span:last-child{padding-bottom:3px}.slt5 u{text-decoration:none;margin-left:auto;font-weight:700;color:#14233f}
 .slt{font-size:12.5px;color:#5d6676;margin-bottom:5px}.chip2{display:inline-block;border:1px solid #dfe3ea;border-radius:10px;padding:0 8px 0 2px;margin-left:4px;color:#1d2433}.chip2 i{font-style:normal;display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#14233f;color:#fff;font-size:10px;margin-right:3px}.chip2 b{color:#d66224}
 table.slg{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px}table.slg th{background:#14233f;color:#fff;font-weight:600;padding:1px 2px;font-size:11px}table.slg th small{display:block;font-weight:400;font-size:9px;color:#c9d2e3;line-height:1}table.slg th.rh{background:#b8862b}
 table.slg td{text-align:center;padding:0 3px;border-bottom:1px solid #edf0f4;height:16.4px;line-height:16px;white-space:nowrap;overflow:hidden}

@@ -171,7 +171,9 @@ export function deck(D) {
   });
   // Shift Log · 스마트오더 — 카드 하나에 꽉 차게 (안쪽은 다른 프로젝트 보고서 모양 그대로, 크기만 맞춤)
   photos('hk');
-  ['sl', 'so'].forEach(k => { const x = D.shift(k); tag(k, k === 'sl' ? 'Shift Log' : '스마트오더'); if (x) add('<div class="card zf" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><div class="zin">' + x + '</div></div>'); });
+  // 12/18 소장님: Shift Log 는 고객 요청 · 룸메이드 요청 두 장(통합 장 뺌) — 예전 주 문서(v 없음)는 한 장 그대로
+  const SK = doc.sl && doc.sl.v === 2 ? [['slc', 'Shift Log 고객 요청'], ['slm', 'Shift Log 룸메이드 요청']] : [['sl', 'Shift Log']];
+  SK.concat([['so', '스마트오더']]).forEach(([k, lab]) => { const x = D.shift(k); tag(k, lab); if (x) add('<div class="card zf" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><div class="zin">' + x + '</div></div>'); });
 
   cmpSlide('ROOM MAID', '룸메이드 주요 추진 업무', ['파트', '주제', '금주 내용 (전주 금 ~ 금주 목)', '주제', '차주 내용'], [['rm', 'RM']]);
   photos('rm');
