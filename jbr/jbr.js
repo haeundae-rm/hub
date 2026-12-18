@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.17-6';
+const VER = '2026.12.18-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -116,11 +116,27 @@ export function schedRoster(m, days, sched) {
   return order.filter(n => nowIn.has(n) || worked.has(n));
 }
 
+// 🗄 매달 바깥 보관 (12/18 소장님): 소장 · 부소장이 열어 두면 지난달 결산 엑셀 + 원본 자료를 구글 드라이브로 (jbr/archive.js). 하루 한 번 꼴, 바뀐 때만
+let archBusy = false, archLast = 0, archT = 0;
+function archLater() { if (archT) return; archT = setTimeout(() => { archT = 0; archTick(); }, window.__archMs || 90e3); }   // 자료가 온 뒤 1분 반 (처음 그리기 · 저장을 방해하지 않게). 바쁜 때도 밀리지 않게 다시 맞추지 않음
+async function archTick() {
+  if (archBusy || !role || !/^(소장|부소장)$/.test(role.label) || meta.fromCache || sv.pend || Date.now() - archLast < 30 * 60e3) return;
+  if (!(window.JBR && window.JBR.monthBook)) return;
+  archBusy = true; archLast = Date.now();
+  try {
+    const A = await import('./archive.js?v=' + VER), m = A.prevMonth(TODAY);
+    const cfg = await S.get('jbr/cfg-' + m).catch(() => null);
+    const r = await A.run({ S, m, docs, cfg, by: by(), ver: VER, book: () => window.JBR.monthBook(m) });
+    if (r.ok && window.JBR.toast) window.JBR.toast('🗄 ' + +m.slice(5) + '월 정비보고서를 구글 드라이브에 보관했어요 (자동)');
+  } catch (e) { console.warn('자동 보관', e); if (window.JBR && window.JBR.toast) window.JBR.toast('⚠ 지난달 정비보고서 드라이브 자동 보관 실패 — 30분 뒤 다시 해요 (' + ((e && e.message) || e) + ')'); }
+  archBusy = false;
+}
+
 function push() {
   const P = toP(docs, hks);
   if (!P) { $('#main').innerHTML = '<div class="box" style="max-width:640px;margin:30px auto"><h3>아직 올라온 정비보고서가 없어요</h3><p class="hint">오더테이커 PC 정비 레포트 관리자 화면의 「정비보고서 연결」이 켜져 있으면 1분 안에 오늘 것이 올라와요. </p></div>'; tag(); return; }
   if (window.JBR) window.JBR.set(P); else window.__jbrQ = P;
-  tag();
+  tag(); archLater();
 }
 function tag() {
   const el = $('#liveTag'); if (!el) return;
