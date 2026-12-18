@@ -2749,27 +2749,34 @@ function shAtt(R) {
 }
 const CL_SH = { room: shRoom, bill: shBill, ot: shOt, unit: shUnit, exc: shExc, att: shAtt }, CL_NM = { room: '객실정비현황', bill: '청구금액', ot: '연장근로', unit: '유닛누계', exc: '초과정비수', att: '근태현황' };
 let X_ = null;
+// 🗄 월 전체 엑셀 (12/18: 「⬇ 월 엑셀」과 매달 구글 드라이브 자동 보관이 같은 것을 씀 — 결산 화면 숫자 그대로)
+async function monthBook(m, X) {
+  const ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+  let sheets, fn;
+  const R = drawClose({ m }), ds = R.ds, src = ds.map(srcOf), nE = src.filter(x => x !== '앱').length, nA = src.length - nE;
+  const sub = '한화리조트 해운대 · 앱 계산 (' + ds.length + '일: 엑셀 사본 ' + nE + '일' + (nA ? ' · 앱 ' + nA + '일' : '') + ') · 정비 단가 ' + OPT.rate.toLocaleString() + '원 · 연장 ' + OPT.otMin + ' 이상 −' + OPT.otBase + ' × ' + OPT.ot.toLocaleString() + '원 · 교육생 청구 ' + (OPT.trainee ? '포함' : '제외');
+  const kp = [['정비수 (청구 기준)', R.S], ['청구 금액 (원)', R.S * OPT.rate], ['연장근로 유닛', R.OT], ['연장근로 금액 (원)', R.OT * OPT.ot], ['로얄 (실)', R.roy], ['패밀리 정비수', R.fam], ['교육생 유닛 (청구 포함분)', R.trS], ['명단 (명)', R.names.length], ['날짜 수', ds.length]];
+  // 11/30: 요약도 표 모양 (선 · 천 단위 쉼표 · 금액 「원」 · 가운데 맞춤)
+  const kl = { sz: 10, c: '#374151', bg: '#F4F6FA', bd: 'all', ind: 1 }, kv = nf => ({ b: 1, sz: 13, c: '#1B2A4A', h: 'right', bd: 'all', ind: 1, nf });
+  const sum = { name: '요약', rows: [[{ v: ym + ' 객실 정비 결산', s: 'title2' }], [{ v: sub, s: 'sub' }], [], [{ v: '항  목', s: { b: 1, c: '#FFFFFF', bg: '#1B2A4A', h: 'center', bd: 'all' } }, { v: '값', s: { b: 1, c: '#FFFFFF', bg: '#1B2A4A', h: 'center', bd: 'all' } }]]
+    .concat(kp.map(([k, v]) => [{ v: k, s: kl }, { v, s: kv(/원/.test(k) ? '#,##0"원"' : /유닛/.test(k) ? '' : '#,##0') }]))
+    .concat([[], [{ v: '날짜별 자료: ' + ds.map((x, i) => (+x.slice(8)) + '일 ' + src[i]).join(' · '), s: 'foot' }]]), cols: [30, 22], merge: ['A' + (kp.length + 6) + ':B' + (kp.length + 6)], heights: Object.assign({ 0: 34, 3: 22, [kp.length + 5]: 15 * Math.ceil(ds.length / 6) }, Object.fromEntries(kp.map((_, i) => [4 + i, 24]))) };
+  sheets = [sum, shRoom(R), shBill(R), shOt(R), shUnit(R)].concat(shAtt(R))
+    .concat([awardSheet(m, R)]).concat(ds.map(x => gridSheet(x, (+x.slice(8)) + '일')));
+  fn = '정비결산_' + m + '.xlsx';
+  return { sheets, fn };
+}
+// 근태현황(📅) 자료가 다 읽힐 때까지 (자동 보관은 결산 탭을 안 열어도 돌기 때문) — 최대 30초
+async function ktReady(m) { ktLoad(m); for (let i = 0; i < 60 && (!KT_SRC[m] || KT_SRC[m].busy); i++) await new Promise(r => setTimeout(r, 500)); }
 async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.17-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.18-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
-    else {
-      const R = drawClose({ m }), ds = R.ds, src = ds.map(srcOf), nE = src.filter(x => x !== '앱').length, nA = src.length - nE;
-      const sub = '한화리조트 해운대 · 앱 계산 (' + ds.length + '일: 엑셀 사본 ' + nE + '일' + (nA ? ' · 앱 ' + nA + '일' : '') + ') · 정비 단가 ' + OPT.rate.toLocaleString() + '원 · 연장 ' + OPT.otMin + ' 이상 −' + OPT.otBase + ' × ' + OPT.ot.toLocaleString() + '원 · 교육생 청구 ' + (OPT.trainee ? '포함' : '제외');
-      const kp = [['정비수 (청구 기준)', R.S], ['청구 금액 (원)', R.S * OPT.rate], ['연장근로 유닛', R.OT], ['연장근로 금액 (원)', R.OT * OPT.ot], ['로얄 (실)', R.roy], ['패밀리 정비수', R.fam], ['교육생 유닛 (청구 포함분)', R.trS], ['명단 (명)', R.names.length], ['날짜 수', ds.length]];
-      // 11/30: 요약도 표 모양 (선 · 천 단위 쉼표 · 금액 「원」 · 가운데 맞춤)
-      const kl = { sz: 10, c: '#374151', bg: '#F4F6FA', bd: 'all', ind: 1 }, kv = nf => ({ b: 1, sz: 13, c: '#1B2A4A', h: 'right', bd: 'all', ind: 1, nf });
-      const sum = { name: '요약', rows: [[{ v: ym + ' 객실 정비 결산', s: 'title2' }], [{ v: sub, s: 'sub' }], [], [{ v: '항  목', s: { b: 1, c: '#FFFFFF', bg: '#1B2A4A', h: 'center', bd: 'all' } }, { v: '값', s: { b: 1, c: '#FFFFFF', bg: '#1B2A4A', h: 'center', bd: 'all' } }]]
-        .concat(kp.map(([k, v]) => [{ v: k, s: kl }, { v, s: kv(/원/.test(k) ? '#,##0"원"' : /유닛/.test(k) ? '' : '#,##0') }]))
-        .concat([[], [{ v: '날짜별 자료: ' + ds.map((x, i) => (+x.slice(8)) + '일 ' + src[i]).join(' · '), s: 'foot' }]]), cols: [30, 22], merge: ['A' + (kp.length + 6) + ':B' + (kp.length + 6)], heights: Object.assign({ 0: 34, 3: 22, [kp.length + 5]: 15 * Math.ceil(ds.length / 6) }, Object.fromEntries(kp.map((_, i) => [4 + i, 24]))) };
-      sheets = [sum, shRoom(R), shBill(R), shOt(R), shUnit(R)].concat(shAtt(R))
-        .concat([awardSheet(m, R)]).concat(ds.map(x => gridSheet(x, (+x.slice(8)) + '일')));
-      fn = '정비결산_' + m + '.xlsx';
-    }
+    else { const B = await monthBook(m, X); sheets = B.sheets; fn = B.fn; }
     const a = document.createElement('a'), u = URL.createObjectURL(X.book(sheets)); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
     toast('⬇ ' + fn + ' 저장했어요 (다운로드 폴더)');
   } catch (e) { toast('엑셀을 만들지 못했어요: ' + (e && e.message || e)); }
@@ -2865,13 +2872,15 @@ window.JBR = {
   cfgOf: m => AWC[m] || null,
   data: () => P, calc: ds => calc(ds), roster: ds => rosterOf(ds),   // 📝 유니에스 일일업무보고 (12/4): 화면 위 「금일 정비수 · 정비 인원 · 인당」과 같은 계산을 그대로 씀
   sv: null,
-  today: () => TODAY, dayTick
+  today: () => TODAY, dayTick,
+  // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.18-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.17-6"></script>
+<script src="kplt.js?v=2026.12.18-1"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.17-6"></script>
+<script type="module" src="jbr.js?v=2026.12.18-1"></script>
 </body>
 </html>
