@@ -23,7 +23,12 @@ const Store = {
   async init() {},
   async getCfg() { return clone(await DB.get('rmsched/cfg')); },
   async setCfg(c) { await DB.set('rmsched/cfg', c); },
-  async listWeeks() { return (await DB.getQuery('rmsched', [])).map(d => d.id).filter(id => /^\d{4}-\d\d-\d\d$/.test(id)).sort(); },
+  async listWeeks() { const ids = (await DB.getQuery('rmsched', [])).map(d => d.id); Store.bakIds = ids.filter(id => /^bak-\d{4}-\d\d-\d\d$/.test(id)); return ids.filter(id => /^\d{4}-\d\d-\d\d$/.test(id)).sort(); },
+  bakIds: [],
+  // 12/18 자동 저장본: rmsched/bak-{월요일} = 그 주차의 지난 저장본 (압축) 최근 BAK_MAX 개 — 규칙 v29 rmsched/{d} 안이라 규칙 추가 없음
+  async getBak(mon) { return clone(await DB.get('rmsched/bak-' + mon)); },
+  async setBak(mon, b) { await DB.set('rmsched/bak-' + mon, b); },
+  async delBak(id) { await DB.del('rmsched/' + id); },
   async getWeek(mon) { return clone(await DB.get('rmsched/' + mon)); },
   async setWeek(w) { await DB.set('rmsched/' + w.mon, w); },
   async getHol(y) { return clone(await DB.get('rmsched/hol-' + y)); },
@@ -117,14 +122,75 @@ async function flush(k) {
   try {
     // 12/18: 오래 열어 둔 화면이 옛 내용으로 덮어쓰지 않게 — 저장 직전 서버 것이 내가 연 뒤에 바뀌었으면 덮어쓰지 않고 새로 불러옴
     //   (3주차 휴무 · 신청순이 다른 화면에 열려 있던 빈 주차로 통째로 덮인 일). 새 주차 · 엑셀 가져오기 · 빈 주차는 'force' 로 한 번 덮어씀
-    let stale = null;
-    if (k === 'w' && S.w && S.wBase !== 'force') { try { const cur = await Store.getWeek(S.w.mon); if (cur && isNum(cur.at) && cur.at > (S.wBase || 0)) stale = cur; } catch (e) {} }
+    let stale = null, cur = null;
+    if (k === 'w' && S.w) { try { cur = await Store.getWeek(S.w.mon); } catch (e) { cur = null; } }
+    if (k === 'w' && S.w && S.wBase !== 'force' && cur && isNum(cur.at) && cur.at > (S.wBase || 0)) stale = cur;
+    if (k === 'w' && S.w && cur && !stale) await bakMaybe(cur, S.w);   // 12/18: 덮어쓰기 전 서버 것을 자동 저장본으로
     if (stale) { S.w = stale; S.wBase = stale.at; S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
     else if (k === 'w' && S.w) { S.w.at = Date.now(); await Store.setWeek(clone(S.w)); S.wBase = S.w.at; pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
     if (k === 'c') await Store.setCfg(clone(S.cfg));
     if (!stale) { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
   } catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
   Q.busy = false; if (Q.again) { Q.again = false; flush(k); }
+}
+// ---------- 🕘 자동 저장본 (12/18 부소장님: 3주차 휴무가 통째로 지워진 뒤 — 되살릴 수 있게)
+//   저장할 때마다 덮어쓰기 직전 서버 내용을 rmsched/bak-{월요일} 에 남김: 마지막 저장본 뒤 BAK_GAP 이 지났거나,
+//   휴무 칸 · 신청순이 한꺼번에 BAK_DROP 개 이상 줄어드는 저장이면 바로. 최근 BAK_MAX 개만 · BAK_KEEP 일 지난 주차 저장본은 지움
+const BAK_MAX = 30, BAK_GAP = 15 * 60e3, BAK_DROP = 3, BAK_KEEP = 35;
+const bakCache = {};
+function wStat(w) { let off = 0, ord = 0; (w && w.rows || []).forEach(r => { if (!r.name) return; (r.st || []).forEach(x => { if (x && x !== '독립') off++; }); if (isNum(r.ord)) ord++; }); return { off, ord }; }
+async function zip(str) {
+  try { if (!window.CompressionStream) throw 0; const cs = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip')); const buf = new Uint8Array(await new Response(cs).arrayBuffer()); let b = ''; for (let i = 0; i < buf.length; i += 8192) b += String.fromCharCode.apply(null, buf.subarray(i, i + 8192)); return 'gz:' + btoa(b); } catch (e) { return str; }
+}
+async function unzip(v) {
+  if (!/^gz:/.test(v)) return v; const bin = atob(v.slice(3)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+async function bakLoad(mon) { if (!bakCache[mon]) { let b = null; try { b = await Store.getBak(mon); } catch (e) {} bakCache[mon] = b && Array.isArray(b.v) ? b : { mon, v: [] }; } return bakCache[mon]; }
+async function bakPush(w, why) {
+  if (!w || Store.local) return false;
+  const B = await bakLoad(w.mon), at = isNum(w.at) ? w.at : Date.now();
+  if (B.v.length && B.v[B.v.length - 1].at === at) return false;   // 같은 판은 한 번만
+  B.v.push({ at, saved: Date.now(), by: S.by || '', why: why || '', n: wStat(w), z: await zip(JSON.stringify(w)) });
+  while (B.v.length > BAK_MAX) B.v.shift();
+  try { await Store.setBak(w.mon, B); return true; } catch (e) { B.v.pop(); return false; }
+}
+async function bakMaybe(cur, next) {
+  try {
+    const B = await bakLoad(cur.mon), last = B.v[B.v.length - 1], a = wStat(cur), b = wStat(next);
+    const drop = (a.off - b.off >= BAK_DROP) || (a.ord - b.ord >= BAK_DROP) || (next.rows || []).length < (cur.rows || []).length;
+    if (!last || drop || Date.now() - (last.saved || 0) >= BAK_GAP) await bakPush(cur, drop ? '크게 바뀌기 전' : '');
+  } catch (e) {}
+}
+async function bakPrune() {
+  const cut = addDays(today(), -BAK_KEEP);
+  for (const id of Store.bakIds || []) if (id.slice(4) < cut) { try { await Store.delBak(id); } catch (e) {} }
+}
+async function bakDlg() {
+  if (!S.w) return;
+  await flushNow();
+  delete bakCache[S.w.mon]; const B = await bakLoad(S.w.mon), now = wStat(S.w);
+  const tm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return md(d.slice(0, 10)) + ' ' + d.slice(11, 16); };
+  const list = B.v.slice().reverse();
+  const m = dlg(`<h3>🕘 자동 저장본 · ${esc(C.weekTitle(S.w))}</h3>
+    <p class="lbl" style="margin:0 0 8px">지금: 휴무 칸 ${now.off} · 신청순 ${now.ord}명. 고칠 때마다 이전 내용이 자동으로 남아요 (최근 ${BAK_MAX}개). 되살려도 ↶ 되돌리기로 다시 돌아갈 수 있어요.</p>
+    ${list.length ? `<div style="max-height:52vh;overflow:auto">${list.map((x, i) => `<div class="tools" style="justify-content:space-between;border-bottom:1px solid #E5E9F0;padding:6px 0"><span><b>${tm(x.at)}</b> ${x.by ? '· ' + esc(x.by) : ''} <span class="lbl">휴무 칸 ${x.n ? x.n.off : '-'} · 신청순 ${x.n ? x.n.ord : '-'}명${x.why ? ' · ' + esc(x.why) : ''}</span></span><span><button data-bk="${B.v.length - 1 - i}" data-mode="off">휴무·신청순만</button> <button data-bk="${B.v.length - 1 - i}" data-mode="all">전체</button></span></div>`).join('')}</div>`
+      : '<p>아직 남은 저장본이 없어요. 이 주차를 고치면 그때부터 자동으로 남아요.</p>'}
+    <div class="acts"><button data-a="x">닫기</button></div>`);
+  m.querySelector('.dlg').onclick = async e => {
+    const t = e.target; if (t.dataset && t.dataset.a === 'x') return closeDlg();
+    if (!t.dataset || t.dataset.bk == null) return;
+    const x = B.v[+t.dataset.bk]; let snap = null; try { snap = JSON.parse(await unzip(x.z)); } catch (err) { return toast('저장본을 읽지 못했어요'); }
+    const only = t.dataset.mode === 'off';
+    if (!await ask(`${tm(x.at)} 저장본으로 ${only ? '휴무(신청 · 사유 · 휴 · 캔슬 · 교육) · 신청순만 되살릴까요? 유닛 · 메모 · 명단은 지금 그대로예요.' : '이 주차 전체를 되살릴까요? (유닛 · 메모 · 명단 · 일일 스케줄 모두)'}`, '되살리기')) return;
+    closeDlg();
+    await bakPush(S.w, '되살리기 전');
+    if (only) {
+      let n = 0;
+      change(w => { w.rows.forEach(r => { const o = r.name && snap.rows.find(y => y.name === r.name); if (!o) return; r.st = r.st.map((s0, d) => { const v = o.st[d] || ''; const keep = s0 === '독립' && !v; return keep ? s0 : v; }); r.ord = isNum(o.ord) ? o.ord : null; r.early = !!o.early; n++; }); });
+      toast(n + '명의 휴무 · 신청순을 되살렸어요');
+    } else { const mon = S.w.mon; change(w => { Object.keys(w).forEach(k => delete w[k]); Object.assign(w, snap, { mon }); }); toast('되살렸어요'); }
+  };
 }
 // ---------- HK 전파용 사본: rmsched_hk/{YYYY-MM-DD} — 하우스키퍼(야간 · 오더테이커)가 읽는 그날 HK 전파 (전체) 내용만
 //   주차를 저장할 때 · 주차를 열 때 그 주 7일을 다시 씀 (바뀐 날만). 규칙에 rmsched_hk 가 아직 없으면 조용히 건너뜀
@@ -165,6 +231,7 @@ async function start() {
   try {
     S.cfg = (await Store.getCfg()) || defCfg();
     S.weeks = await Store.listWeeks();
+    setTimeout(bakPrune, 5000);
     const t = today(), mon = C.mondayOf(t);
     const pick = S.weeks.includes(mon) ? mon : S.weeks[S.weeks.length - 1];
     if (location.hash === '#hk') S.tab = 'hk';   // 허브 하우스키퍼 칸 → 'HK 전파' 탭으로 바로 (11/25)
@@ -243,7 +310,7 @@ function drawBar() {
       <button class="ds-nav" id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">›</button>
       <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2></div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
-    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>` + (isPh()
+    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본</button>' : ''}` + (isPh()
     ? `<details class="wkmore"><summary>주차 관리 ▾</summary><div><button id="newW" class="pri">＋ 새 주차 만들기</button><button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan">🗑 주차 삭제</button>' : ''}</div></details>`
     : `
     <button id="newW" class="pri">＋ 새 주차 만들기</button>
@@ -256,6 +323,7 @@ $('weekBar').addEventListener('click', e => {
   if (b.id === 'prevW') openWeek(S.weeks[i - 1]);
   else if (b.id === 'nextW') openWeek(S.weeks[i + 1]);
   else if (b.id === 'undoBtn') undo();
+  else if (b.id === 'bakBtn') bakDlg();
   else if (b.id === 'newW') newWeekDlg();
   else if (b.id === 'impX') $('fileIn').click();
   else if (b.id === 'expX') exportX();
@@ -574,7 +642,7 @@ function setHtml() {
   h += `<div class="card"><h3>정비보조 명단</h3><div class="scroll"><table class="sum"><tr><th class="rh">성명</th><th>가능요일 (예: 월화수)</th><th></th></tr>
     ${c.helpers.map((x, i) => `<tr><td class="rh"><input type="text" data-hl="${i}" data-f="name" value="${esc(x.name)}"></td><td><input type="text" data-hl="${i}" data-f="can" value="${esc(x.can)}"></td><td><button class="dan" data-hldel="${i}" style="min-height:32px;padding:2px 8px" aria-label="빼기">✕</button></td></tr>`).join('')}
     </table></div><button id="hlAdd" style="margin-top:8px">＋ 정비보조 추가</button><p class="lbl" style="margin:8px 0 0">정비보조 명단은 새 주차부터 반영돼요${S.w ? ' · <button id="hlToWeek" style="min-height:30px;padding:2px 10px">이번 주에도 반영</button>' : ''}</p></div>`;
-  h += `<div class="card"><h3>백업</h3><div class="tools"><button id="bkOut">전체 백업 내려받기 (.json)</button><button id="bkIn">백업 불러오기</button>${S.w ? '<button id="delW" class="dan">이 주차 지우기</button>' : ''}</div>
+  h += `<div class="card"><h3>백업</h3><div class="tools"><button id="bkOut">전체 백업 내려받기 (.json)</button><button id="bkIn">백업 불러오기</button>${S.w ? '<button id="bkAuto">🕘 이 주차 자동 저장본</button>' : ''}${S.w ? '<button id="delW" class="dan">이 주차 지우기</button>' : ''}</div>
     <p class="lbl" style="margin:0">${'저장은 객실 통합 관리(Firebase)에 돼요. 소장 · 부소장 계정이면 어느 기기에서 열어도 같은 내용이 보여요.'}</p></div>`;
   return h;
 }
@@ -630,6 +698,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'hlToWeek') { change(w => { const old = {}; w.helpers.forEach(h => { old[h.name] = h.d; }); w.helpers = S.cfg.helpers.filter(h => h.name).map(h => ({ name: h.name, can: h.can, d: old[h.name] || Array(7).fill(false) })); }); toast('이번 주 정비보조 명단을 바꿨어요'); return; }
     if (b.id === 'syncRos') { syncRoster(); return; }
     if (b.id === 'bkOut') { backupOut(); return; }
+    if (b.id === 'bkAuto') { bakDlg(); return; }
     if (b.id === 'bkIn') { $('jsonIn').click(); return; }
     if (b.id === 'delW') { delWeekDlg(); return; }
     return;
