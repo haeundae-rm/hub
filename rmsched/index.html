@@ -248,7 +248,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <link rel="stylesheet" href="../ui/base.css?v=2">
 <style>
 /* 12/18 🕘 저장본 버튼: 다른 버튼과 구분되게 초록 */
-#bakBtn{background:#E6F6EC;color:#17703F;border:1.5px solid #7CC79A;font-weight:700}#bakBtn:hover{background:#CDEED9;border-color:#3FA86A}
+#bakBtn,#saveNowBtn{background:#E6F6EC;color:#17703F;border:1.5px solid #7CC79A;font-weight:700}#bakBtn:hover,#saveNowBtn:hover{background:#CDEED9;border-color:#3FA86A}
+#saveNowBtn{background:#1F5FD0;color:#fff;border-color:#1F5FD0}#saveNowBtn:hover{background:#174BA6;border-color:#174BA6}
 
 /* 12/14 위쪽 줄이기: 점검 띠 → 탭 줄 오른쪽 · 근무표/정비보조/작업객실 + 칸을 누르면 도구 → 한 줄, 단추 조금 작게 */
 .tabrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
@@ -286,6 +287,6 @@ body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.p
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="core.js?v=2026.12.15-1"></script>
-<script type="module" src="app.js?v=2026.12.18-4"></script>
+<script type="module" src="app.js?v=2026.12.18-5"></script>
 </body>
 </html>

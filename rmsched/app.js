@@ -192,6 +192,19 @@ async function bakDlg() {
     } else { const mon = S.w.mon; change(w => { Object.keys(w).forEach(k => delete w[k]); Object.assign(w, snap, { mon }); }); toast('되살렸어요'); }
   };
 }
+// 💾 저장 (12/18 부소장님: 실시간 저장은 그대로 + 혹시 몰라 직접 누르는 저장) — 기다리던 저장을 바로 하고, 지금 내용을 저장본 목록에도 하나 남김
+async function saveNow() {
+  if (!S.w) return; const bt = $('saveNowBtn'); if (bt) bt.disabled = true;
+  try {
+    await flushNow();
+    if (Store.local) { toast('저장했어요'); return; }
+    delete bakCache[S.w.mon];
+    const added = await bakPush(clone(S.w), '💾 직접 저장');
+    const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);
+    toast(added ? `저장했어요 (${t}) · 🕘 저장본 목록에도 남겼어요` : `저장했어요 (${t}) · 바뀐 내용이 없어 저장본은 그대로예요`);
+  } catch (e) { toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
+  finally { const b2 = $('saveNowBtn'); if (b2) b2.disabled = false; }
+}
 // ---------- HK 전파용 사본: rmsched_hk/{YYYY-MM-DD} — 하우스키퍼(야간 · 오더테이커)가 읽는 그날 HK 전파 (전체) 내용만
 //   주차를 저장할 때 · 주차를 열 때 그 주 7일을 다시 씀 (바뀐 날만). 규칙에 rmsched_hk 가 아직 없으면 조용히 건너뜀
 const hkSent = {};
@@ -310,7 +323,7 @@ function drawBar() {
       <button class="ds-nav" id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">›</button>
       <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2></div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
-    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본</button>' : ''}` + (isPh()
+    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="saveNowBtn" title="지금 내용을 바로 저장하고 저장본 목록에도 남겨요 (평소에도 자동 저장돼요)">💾 저장</button><button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본</button>' : ''}` + (isPh()
     ? `<details class="wkmore"><summary>주차 관리 ▾</summary><div><button id="newW" class="pri">＋ 새 주차 만들기</button><button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan">🗑 주차 삭제</button>' : ''}</div></details>`
     : `
     <button id="newW" class="pri">＋ 새 주차 만들기</button>
@@ -324,6 +337,7 @@ $('weekBar').addEventListener('click', e => {
   else if (b.id === 'nextW') openWeek(S.weeks[i + 1]);
   else if (b.id === 'undoBtn') undo();
   else if (b.id === 'bakBtn') bakDlg();
+  else if (b.id === 'saveNowBtn') saveNow();
   else if (b.id === 'newW') newWeekDlg();
   else if (b.id === 'impX') $('fileIn').click();
   else if (b.id === 'expX') exportX();
