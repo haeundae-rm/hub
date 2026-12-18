@@ -57,6 +57,7 @@ rules_version = '2';
 //                   exitw/hb(살아있음) · exitw/{YYYY-MM-DD}(퇴실 감지 호실 · 시각)만 씀. 호실 · 색 상태 · 시각뿐 (고객 이름 없음). 읽기는 관리자(하우스키퍼 포함)
 //                   · 정비보고서(관리자 · 하우스키퍼)가 「4 예정 → 1 퇴실」 자동 반영 뒤 그 방에 ap 표시를 남김(같은 감지로 두 번 안 바꿈). 그 밖은 v52 와 한 글자도 같음
 //   v54 2026-12-18: 🔒 정비보고서 jbr/{날짜 | cfg-월} 문서 지우기(delete) 막음 — 관리자 · 하우스키퍼 공용 계정 포함 누구도 못 지움. 쓰기(만들기 · 고치기)는 v53 과 같음 (앱에 지우기 기능 없음). 그 밖은 v53 과 한 글자도 같음
+//   v55 2026-12-18: 🔔 메이드 휴대폰 서버 푸시 push_rm/{uid} 추가 (push 블록 바로 아래) — 메이드 레포트 앱이 알림 허용된 휴대폰을 등록(등록된 본인 이름만), 「시험 알림」은 test 칸. 보내기는 서버 함수 rmPush · rmPushTest. 그 밖은 v54 와 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -663,6 +664,19 @@ service cloud.firestore {
         && request.resource.data.app == 'dirty' && isName(request.resource.data.name)
         && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 400
         && request.resource.data.at == request.time && str(request.resource.data.ua, 200) && str(request.resource.data.ver, 20);
+    }
+    // ---------- 🔔 메이드 휴대폰 서버 푸시 (v55, 2026-12-18, 메이드 레포트 rm/app/push.js · 서버 함수 rmPush · rmPushTest)
+    //   문서 이름 = 로그인 uid. 이름은 이 휴대폰에 등록된 메이드 본인 이름만 (devices/{uid}.name). 토큰은 남이 못 읽게
+    //   test = 「시험 알림」 누른 시각 (서버가 이 휴대폰에만 보냄). 목록 · 지우기는 관리자 (서버 함수는 규칙과 상관없음)
+    match /push_rm/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list, delete: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'token', 'at', 'ua', 'ver', 'test'])
+        && isMe(request.resource.data.name)
+        && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 400
+        && request.resource.data.at == request.time && str(request.resource.data.ua, 200) && str(request.resource.data.ver, 20)
+        && (!('test' in request.resource.data) || request.resource.data.test == request.time);
     }
     // ---------- 🧳 습득물 관리대장 (v27, 2026-11-22, 정비 레포트 lost.js · 허브 hub/lost/ · 서버 함수 lostDaily)
     //   lost/{날짜_객실_…} 대장 한 줄. 메이드: 등록된 휴대폰에서 본인(과 2인 1조 짝) 이름으로 '앱 접수'만 (확인 · 조치는 비워서)

@@ -139,3 +139,58 @@ exports.jbrSync = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seou
   logger.info('정비보고서 서버 반영', { day, n: done.length });
   return hb({ state: 'ok', planned: c.hash, n: 0, hold: null, go: null, lastApply: now, lastN: done.length });
 });
+
+// 🔔 메이드 휴대폰 서버 푸시 (2026-12-18, 소장님 「시작합시다」) — 앱을 꺼 두거나 폰이 잠겨 있어도 알림
+//   허브 정비보고서가 meta/xwn_{날}(🟢 하비스 퇴실) · meta/late_{날}(🔔 늦은 퇴실) · meta/prio_{날}(🟠 우선정비) 를 고치면
+//   새로 생긴 방만 → 지금 담당 메이드(+ 2인 1조 짝) 휴대폰(push_rm/{uid}, 메이드 레포트 앱이 알림 허용된 폰을 저절로 등록)에 보냄
+//   meta 의 다른 문서(rsync_srv 등)는 이름만 보고 바로 끝냄 (읽기 0). 계산은 rmpush.js, 결과는 meta/rmpush_fn
+const R = require('./rmpush');
+async function sendAll(msgs) {
+  let sent = 0, fail = 0; const gone = [];
+  if (!msgs.length) return { sent, fail, gone };
+  const res = await getMessaging().sendEach(msgs.map(m => ({
+    token: m.token,
+    data: { title: m.title, body: m.body, tag: m.tag, url: m.url },   // 데이터만 → 휴대폰 sw.js 가 띄움 (앱 화면이 보이면 안 띄우고 앱이 소리)
+    webpush: { headers: { Urgency: 'high', TTL: '1800' } }
+  })));
+  res.responses.forEach((r, i) => {
+    if (r.success) { sent++; return; }
+    fail++;
+    const code = r.error && r.error.code;
+    logger.warn('메이드 푸시 실패', { code, ids: msgs[i].ids });
+    if (R.dead(code)) gone.push(...msgs[i].ids);
+  });
+  await Promise.all(gone.map(id => db().doc('push_rm/' + id).delete().catch(() => {})));
+  return { sent, fail, gone };
+}
+exports.rmPush = onDocumentWritten({ document: 'meta/{id}', retry: false }, async (ev) => {
+  const k = R.kindOf(ev.params.id);
+  if (!k) return;
+  const before = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const after = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const now = Date.now(), evs = R.fresh(k.kind, before, after, now);
+  if (!evs.length) return;
+  const D = 'days/' + k.day, rooms = [...new Set(evs.map(e => e.room))];
+  const [pl, ch, tm, lt, ph] = await Promise.all([db().collection(D + '/plans').get(), db().collection(D + '/changes').get(), db().doc('meta/teams').get(),
+    k.kind === 'xwn' ? db().doc('meta/late_' + k.day).get() : null, db().collection('push_rm').get()]);
+  const plans = {}; pl.docs.forEach(x => { plans[x.id] = x.data().rooms || []; });
+  const own = R.owners(plans, ch.docs.map(x => ({ id: x.id, data: x.data() })));
+  // 완료 기록은 그 방 · 그 담당만 (recs/{방}_{이름})
+  const ids = []; rooms.forEach(r => (own[r] || []).forEach(n => ids.push(r + '_' + n)));
+  const done = {};
+  await Promise.all(ids.map(id => db().doc(D + '/recs/' + id).get().then(s => { if (s.exists && s.data().status !== '취소') done[id] = true; }).catch(() => {})));
+  const p = R.plan(evs, own, done, (tm.exists && tm.data().mate) || {}, lt && lt.exists ? (lt.data().rooms || {}) : {}, ph.docs.map(x => ({ id: x.id, data: x.data() })), now);
+  const r = await sendAll(p.msgs);
+  await db().doc('meta/rmpush_fn').set({ at: FieldValue.serverTimestamp(), day: k.day, kind: k.kind, rooms, sent: r.sent, fail: r.fail, gone: r.gone.length,
+    none: p.none, skip: p.skip, to: [...new Set(p.msgs.map(m => m.names.join('·')))].slice(0, 20) }).catch(e => logger.error('meta/rmpush_fn 저장 실패', e));
+  logger.info('메이드 푸시', { kind: k.kind, rooms, sent: r.sent, fail: r.fail, none: p.none, skip: p.skip });
+});
+// 🔔 「시험 알림」 단추 — 메이드 앱이 push_rm/{uid}.test 를 찍으면 그 휴대폰에만 서버에서 보냄 (진짜 길 그대로 확인)
+exports.rmPushTest = onDocumentWritten({ document: 'push_rm/{uid}', retry: false }, async (ev) => {
+  const before = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const after = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const t = R.testOf(before, after, Date.now());
+  if (!t) return;
+  const r = await sendAll([Object.assign({ ids: [ev.params.uid] }, t)]);
+  logger.info('메이드 시험 푸시', { name: after.name, sent: r.sent, fail: r.fail });
+});
