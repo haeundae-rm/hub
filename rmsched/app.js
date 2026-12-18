@@ -716,7 +716,8 @@ $('view').addEventListener('click', e => {
   if (td.dataset.pv) { prevDlg(r); return; }
   if (td.dataset.d != null) {
     const d = +td.dataset.d;
-    if (S.brush === 'edit') { openPop(td, r, d); return; }
+    gSel = { id: r.id, d }; gMark();
+    if (S.brush === 'edit') { openPop(td, r, d); if (!S.ph) gFocusPop(); return; }
     const v = S.brush === 'clear' ? '' : S.brush;
     change(w => { const x = w.rows.find(y => y.id === r.id); x.st[d] = x.st[d] === v ? '' : v; });
   }
@@ -776,6 +777,57 @@ $('pop').addEventListener('click', e => {
   change(w => { w.rows.find(x => x.id === id).u[d] = v; }, { quiet: true }); draw();
 });
 $('pop').addEventListener('change', e => { if (e.target.id === 'popU' && popAt) { const { id, d } = popAt, v = num(e.target.value); change(w => { w.rows.find(x => x.id === id).u[d] = v; }); } });
+// ---------- 근무표 칸 이동 (12/18) — 엑셀처럼 Tab · Shift+Tab · 방향키 · Enter
+// 고른 칸(파란 테두리)을 기억 → 화살표로 옮기고, 편집 창이 열려 있으면 유닛을 저장하며 옆 칸 편집 창으로 넘어감
+let gSel = null;
+const gRows = () => [...document.querySelectorAll('#view table.g:not(.d):not(.ros) tr[data-r]')];
+const gCell = (id, d) => { const tr = gRows().find(x => x.dataset.r === id); return tr && tr.querySelector(`td.c[data-d="${d}"]`); };
+function gMark() {
+  document.querySelectorAll('#view td.c.ksel').forEach(x => x.classList.remove('ksel'));
+  const c = gSel && S.tab === 'week' && gCell(gSel.id, gSel.d); if (c) c.classList.add('ksel');
+  return c;
+}
+new MutationObserver(() => { if (gSel) gMark(); }).observe($('view'), { childList: true });   // 다시 그려도 표시 유지
+function gFocusPop(ch) { const i = $('popU'); if (!i) return; i.focus(); if (ch != null) { i.value = ch; } else i.select(); }
+function gCommitPop() {   // 편집 창 유닛 칸에 친 값을 저장 (다른 칸으로 옮기기 전)
+  const i = $('popU'); if (!i || !popAt) return;
+  const { id, d } = popAt, r = S.w.rows.find(x => x.id === id); if (!r) return;
+  const v = num(i.value); if ((v == null ? null : v) !== (isNum(r.u[d]) ? r.u[d] : null)) change(w => { w.rows.find(x => x.id === id).u[d] = v; }, { quiet: true });
+  i.defaultValue = i.value;   // 같은 값으로 change 가 또 나지 않게
+}
+function gMove(dr, dd, wrap) {
+  const rows = gRows().map(x => x.dataset.r); if (!gSel || !rows.length) return;
+  let ri = rows.indexOf(gSel.id), d = gSel.d + dd; if (ri < 0) ri = 0;
+  if (wrap && d > 6) { if (ri >= rows.length - 1) return; ri++; d = 0; }
+  if (wrap && d < 0) { if (ri <= 0) return; ri--; d = 6; }
+  d = Math.max(0, Math.min(6, d)); ri = Math.max(0, Math.min(rows.length - 1, ri + dr));
+  const wasOpen = !!popAt;
+  if (wasOpen) { gCommitPop(); draw(); }
+  gSel = { id: rows[ri], d };
+  const c = gMark(); if (!c) return;
+  c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (wasOpen) { const r = S.w.rows.find(x => x.id === gSel.id); if (r) { openPop(c, r, d); gFocusPop(); } }
+}
+document.addEventListener('keydown', e => {
+  if (!S.w || S.tab !== 'week' || S.hkOnly || !$('dlg').hidden || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t = e.target, inPop = t.id === 'popU';
+  if (!inPop && (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(t.tagName) || t.isContentEditable)) return;
+  if (!inPop && $('pop').contains(t)) return;
+  if (!gSel || !gCell(gSel.id, gSel.d)) return;
+  const K = e.key;
+  const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[K];
+  if (mv) { e.preventDefault(); gMove(mv[0], mv[1], false); return; }
+  if (K === 'Tab') { e.preventDefault(); gMove(0, e.shiftKey ? -1 : 1, true); return; }
+  if (K === 'Enter') {
+    e.preventDefault();
+    if (inPop) { gMove(e.shiftKey ? -1 : 1, 0, false); return; }
+    gCell(gSel.id, gSel.d).click(); if (popAt) gFocusPop(); return;   // 칸 누른 것과 같음 (편집 창 열기 · 붓 칠하기)
+  }
+  if (!inPop && (K === 'F2' || /^[0-9]$/.test(K)) && S.brush === 'edit') {   // 숫자를 치면 바로 유닛 입력
+    e.preventDefault(); const c = gCell(gSel.id, gSel.d), r = S.w.rows.find(x => x.id === gSel.id);
+    openPop(c, r, gSel.d); gFocusPop(K === 'F2' ? null : K);
+  }
+});
 // ---------- 표 칸 이동 (Tab · Shift+Tab · 방향키 · Enter) — 엑셀처럼
 // 값이 바뀌면 화면을 다시 그리므로(draw) 옮겨 갈 칸을 data-* 로 기억했다가 다시 그린 뒤 찾아 포커스
 function navKey(el) {
