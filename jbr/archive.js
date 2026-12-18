@@ -8,7 +8,7 @@
 //   서버 계산을 따로 만들지 않은 까닭: 결산 숫자 계산이 정비보고서 화면 안에만 있음 → 똑같이 다시 만들면 숫자가 어긋날 수 있음. 화면 계산을 그대로 씀
 //   서버가 「아직 안 보관됨」을 알려 줌: Apps Script 가 매일 아침 3일~10일에 지난달 보관이 없으면 소장님 메일로 알림
 
-export const URL_GAS = 'https://script.google.com/macros/s/AKfycbPLACEHOLDER/exec';   // 배포 뒤 채움 (cloud/archive_gas/README.md)
+export const URL_GAS = 'https://script.google.com/macros/s/AKfycbzPK53RPOgxIxRIYr9QE2F0clqxI5ib72yS7xDchkepXJRNeC5485CXXuGuMhGwM_g_ig/exec';   // Apps Script 「정비보고서 보관」 (소장님 계정, 12/18 배포 — 고칠 땐 같은 배포에 새 버전)
 export const RE_MIN = 20 * 3600e3;   // 같은 달을 다시 올리는 간격 (바뀌었을 때만, 하루 한 번 꼴)
 
 // 'YYYY-MM-DD' → 지난달 'YYYY-MM'
