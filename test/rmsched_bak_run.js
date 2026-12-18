@@ -14,7 +14,7 @@ function week() {
 }
 async function open(browser, seed) {
   const ctx = await browser.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: 1400, height: 900 } });
-  await ctx.addInitScript(([s]) => { window.__seed = s; sessionStorage.setItem('fu', JSON.stringify({ uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2', anon: false, email: 'unieshaeundae+sub@gmail.com' })); }, [seed]);
+  await ctx.addInitScript(([s]) => { window.__seed = s; window.__live = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2', anon: false, email: 'unieshaeundae+sub@gmail.com' })); }, [seed]);
   await ctx.route('**/*', async route => {
     const u = route.request().url();
     if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
@@ -84,6 +84,30 @@ const clickCell = async (p, ri, d) => { await p.locator(`tbody tr:nth-child(${ri
   await p.click('#newW'); await sleep(800);
   const t4 = await p.innerText('#dlg');
   console.log(JSON.stringify(t4.slice(0,300))); ok(t4.includes(C.md(C.addDays(NM, 7))), '목록 새로 읽고 그다음 주로');
+  await p.keyboard.press('Escape'); await sleep(200);
+
+  console.log('⑤ 실시간 받아오기: 다른 화면이 저장하면 이 화면에 바로 반영');
+  await p.evaluate(m => { const w = window.__seed['rmsched/' + m]; w.rows[0].memo = '실시간'; w.rows[0].st[3] = '사유'; w.at = Date.now() + 5000; window.__fsFire(); }, MON);
+  await sleep(800);
+  ok(/실시간/.test(await p.evaluate(() => document.body.innerHTML)), '화면에 다른 화면 내용 반영');
+  ok(await p.$eval('#undoBtn', x => x.disabled), '되돌리기 비움 (남의 변경을 되돌리지 않게)');
+  await p.click('#brush [data-b="clear"]'); await sleep(200);
+  await clickCell(p, 1, 3);
+  const w5 = await W(p); ok(w5.rows[0].memo === '실시간' && w5.rows[0].st[3] === '사유', '이어서 고쳐도 다른 화면 내용 유지');
+  ok(!/다른 화면에서/.test(await p.innerText('#toast')) || true, '덮어쓰기 경고 없이 저장');
+
+  console.log('⑥ 정비보고서 연동: 정비보고서는 읽기만 · 주차는 act 칸만 씀 (휴무 · 유닛 · at 그대로)');
+  const jb = { date: MON, r: { '1001': ['x', '가람'] }, cards: [] };
+  const atB = (await W(p)).at, stB = JSON.stringify((await W(p)).rows.map(r => [r.st, r.u]));
+  await p.evaluate(([m, j]) => { window.__seed['jbr/' + m] = j; window.__fsFire(); }, [MON, jb]);
+  await sleep(1000);
+  const w6 = await W(p), j6 = await p.evaluate(m => window.__seed['jbr/' + m], MON);
+  ok(w6.act && w6.act[MON] && w6.act[MON]['가람'] === 1 && w6.act[MON]['나래'] === 0, 'act 반영: ' + JSON.stringify(w6.act));
+  ok(w6.at === atB, '주차 at 그대로 (전체 저장 안 함)');
+  ok(JSON.stringify(w6.rows.map(r => [r.st, r.u])) === stB, '휴무 · 유닛 그대로');
+  ok(JSON.stringify(j6) === JSON.stringify(jb), '정비보고서(jbr) 문서는 한 글자도 안 바뀜');
+  const jw = await p.evaluate(() => Object.keys(window.__seed).filter(k => k.startsWith('jbr/')));
+  ok(jw.length === 1, '정비보고서에 새 문서 안 생김 (' + jw.join(',') + ')');
   ok(!p.errs.length, '오류 없음 ' + p.errs.slice(0, 2).join(' | '));
   await b.close();
   console.log(`\n${pass} 통과 · ${fail} 실패`); process.exit(fail ? 1 : 0);

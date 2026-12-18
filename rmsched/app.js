@@ -117,7 +117,7 @@ function setSave(t) { $('saveSt').textContent = (Store.local ? '이 브라우저
 function saveW() { clearTimeout(q.w.t); setSave('저장 대기…'); q.w.t = setTimeout(() => flush('w'), 800); }
 function saveC() { clearTimeout(q.c.t); q.c.t = setTimeout(() => flush('c'), 800); }
 async function flush(k) {
-  const Q = q[k]; if (Q.busy) { Q.again = true; return; }
+  const Q = q[k]; Q.t = 0; if (Q.busy) { Q.again = true; return; }
   Q.busy = true; setSave('저장 중…');
   try {
     // 12/18: 오래 열어 둔 화면이 옛 내용으로 덮어쓰지 않게 — 저장 직전 서버 것이 내가 연 뒤에 바뀌었으면 덮어쓰지 않고 새로 불러옴
@@ -127,7 +127,7 @@ async function flush(k) {
     if (k === 'w' && S.w && S.wBase !== 'force' && cur && isNum(cur.at) && cur.at > (S.wBase || 0)) stale = cur;
     if (k === 'w' && S.w && cur && !stale) await bakMaybe(cur, S.w);   // 12/18: 덮어쓰기 전 서버 것을 자동 저장본으로
     if (stale) { S.w = stale; S.wBase = stale.at; S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
-    else if (k === 'w' && S.w) { S.w.at = Date.now(); await Store.setWeek(clone(S.w)); S.wBase = S.w.at; pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
+    else if (k === 'w' && S.w) { S.w.at = Date.now(); S.wBase = S.w.at; await Store.setWeek(clone(S.w)); if (wkMon !== S.w.mon) watchWeek(); pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
     if (k === 'c') await Store.setCfg(clone(S.cfg));
     if (!stale) { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
   } catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
@@ -269,12 +269,30 @@ async function openWeek(mon) {
   await loadBlocks(); syncWork();
   await loadHol(Number(mon.slice(0, 4)));
   pushHk(clone(S.w));
-  watchAct();
+  watchAct(); watchWeek();
   const t = today(), tm = addDays(t, 1); S.di = (tm >= mon && tm <= addDays(mon, 6)) ? C.dowIdx(tm) : (t >= mon && t <= addDays(mon, 6)) ? C.dowIdx(t) : 0;   // 11/25: 처음엔 내일(인계 대상) 칸
   drawBar(); draw();
 }
 // 12/5 소장님: 정비보고서(jbr/{날})의 실제 출근을 읽어 와 이 주 w.act 에 담음 — 정비보고서는 읽기만 (안 건드림)
 //   지난 날 · 오늘만 · 정비보고서가 고쳐지면 바로 따라옴. 다르면 근무표 칸에 '추가 출근' / '추가 휴무' 표시 + 출근일수는 실제대로
+// 12/18 실시간 받아오기: 열려 있는 주차를 듣고 있다가 다른 화면이 저장하면 바로 이 화면에도 반영 (옛 화면이 남지 않게)
+//   내가 아직 저장 안 한 변경이 있으면 건드리지 않음 — 그때는 저장 직전 서버 확인(12/18-1)이 막아 줌
+let wkUnsub = null, wkMon = null;
+function watchWeek() {
+  if (wkUnsub) { try { wkUnsub(); } catch (e) {} wkUnsub = null; } wkMon = null;
+  if (!S.w || Store.local || !DB.listenDoc) return;
+  const mon = S.w.mon; wkMon = mon;
+  try {
+    wkUnsub = DB.listenDoc('rmsched/' + mon, (doc, meta) => {
+      if (!doc || (meta && meta.pending) || !S.w || S.w.mon !== mon) return;
+      if (!isNum(doc.at) || doc.at <= (S.wBase === 'force' ? Infinity : (S.wBase || 0))) return;
+      if (q.w.t || q.w.busy) return;
+      const act = S.w.act; S.w = doc; S.wBase = doc.at; S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; if (act && !doc.act) S.w.act = act;
+      setSave('다른 화면 변경 반영됨 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16));
+      if ($('dlg').hidden && $('pop').hidden) { drawBar(); draw(); }
+    }, () => {});
+  } catch (e) { wkUnsub = null; }
+}
 let actUnsub = null;
 function watchAct() {
   if (actUnsub) { try { actUnsub(); } catch (e) {} actUnsub = null; }
@@ -287,7 +305,8 @@ function watchAct() {
       const names = S.w.rows.filter(r => r.name).map(r => r.name), act = {};
       docs.map(d => d.data).filter(x => x && x.date >= mon && x.date <= last).forEach(x => { const o = C.actFromReport(x, names); if (o) act[x.date] = o; });
       if (JSON.stringify(act) === JSON.stringify(S.w.act || {})) return;
-      S.w.act = act; saveW(); if (S.tab === 'week') draw();
+      // 12/18: 주차 전체를 저장하지 않고 '실제 출근(act)' 칸만 합쳐 씀 — 오래 열린 화면이 휴무를 덮어쓰던 원인. 정비보고서(jbr)는 읽기만
+      S.w.act = act; try { DB.merge('rmsched/' + mon, { act }); } catch (e) {} if (S.tab === 'week') draw();
     }, () => {});
   } catch (e) { actUnsub = null; }
 }
