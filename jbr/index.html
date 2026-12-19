@@ -2206,14 +2206,13 @@ document.addEventListener('click', async e => {
   if (t.dataset.ask) { closeAsk(t.dataset.ask === 'yes'); return; }
   if (t.dataset.st != null) { setSt(idx, t.dataset.st); return; }
   if (t.dataset.memo === '미정비') {   // 11/26 엑셀처럼: 배정된 방 미정비 = 이름 한 칸 아래 + 메모2 미정비 (정비수에서 빠짐) · 다시 누르면 되돌림
-    // 12/19 소장님 (2707호 영상): 완료 ✓ 된 방은 메이드가 정비를 1회 한 방 → 룸체 등으로 미정비가 돼도 이름 · 완료 그대로 + 「미정비」 메모만 (정비수 · 임금 유지)
-    //   완료 안 된 방만 예전처럼 이름 한 칸 아래 (정비수에서 빠짐)
-    const d = R(), keep = idx.filter(i => d.rooms[i] && d.rooms[i].nm && d.rooms[i].done && !doneMij(d.rooms[i])), kb = idx.filter(i => doneMij(d.rooms[i])),
-      a = idx.filter(i => d.rooms[i] && d.rooms[i].nm && !d.rooms[i].done && !doneMij(d.rooms[i])), b = idx.filter(i => downKind(d.rooms[i]) === '미정비');
-    if (keep.length || a.length) {
-      if (keep.length) apply(keep, x => { if (!x.m1) x.m1 = '미정비'; else if (!x.m2) x.m2 = '미정비'; else x.m2 = '미정비\n' + x.m2; });
-      if (a.length) apply(a, x => { const o = otherMemo(x); x.m1 = x.nm; x.m2 = '미정비' + (o ? ' · ' + o : ''); x.nm = ''; x.done = false; });
-      toast('미정비 ' + (keep.length + a.length) + '실' + (keep.length ? ' — 완료 ' + keep.length + '실은 정비한 분 이름 그대로 (정비수 유지)' : '') + (a.length ? (keep.length ? ' · 정비 전 ' : ' — 정비 전 ') + a.length + '실은 정비자 한 칸 아래로 (정비수 · 유닛에서 빠짐)' : '')); return; }
+    // 12/19 소장님 (2707호 영상): 미정비는 정비 유무와 관계없이 배정된 메이드 이름 · 완료 그대로 + 「미정비」 메모만 (정비수 · 임금 유지)
+    //   정비 안 한 방을 정비수에서 빼려면 사람이 Backspace(배정 취소)로 지움 · 재입(7)은 예전처럼 이름 한 칸 아래
+    const d = R(), keep = idx.filter(i => d.rooms[i] && d.rooms[i].nm && !doneMij(d.rooms[i])), kb = idx.filter(i => doneMij(d.rooms[i])), b = idx.filter(i => downKind(d.rooms[i]) === '미정비');
+    if (keep.length) {
+      apply(keep, x => { if (!x.m1) x.m1 = '미정비'; else if (!x.m2) x.m2 = '미정비'; else x.m2 = '미정비\n' + x.m2; });
+      const nd = keep.filter(i => !R().rooms[i].done).length;
+      toast('미정비 ' + keep.length + '실 — 배정된 분 이름 그대로 (정비수 유지)' + (nd ? ' · 정비 안 한 방이면 Backspace 로 배정 지우기' : '')); return; }
     if (kb.length || b.length) {
       if (kb.length) apply(kb, x => { ['m1', 'm2'].forEach(k => { if (mHead(x[k]) === '미정비') x[k] = mTail(x[k]); }); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } });
       if (b.length) apply(b, x => { x.nm = x.m1; x.m1 = x.m2.replace(/^미정비( · )?/, ''); x.m2 = ''; });
