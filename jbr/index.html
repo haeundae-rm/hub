@@ -1805,6 +1805,8 @@ function unassign(idx, sure) {
 const isName = v => !!v && (v === TRAINEE || rosterOf(day).includes(v) || R().cards.some(k => k.n === v));
 const downKind = x => !x || x.nm || !isName(x.m1) ? '' : /미정비/.test(x.m2) ? '미정비' : x.yl && !x.st ? '재입' : '';
 const otherMemo = x => [x.m1, x.m2].filter(Boolean).join(' · ');
+// 12/19 완료 뒤 미정비 (이름 · 완료 그대로 + 메모 「미정비」) — 정비수 · 임금엔 들어감
+const doneMij = x => !!x && !!x.nm && [x.m1, x.m2].some(m => mHead(m) === '미정비');
 function reEntry(idx) {
   const d = R(), on = idx.filter(i => d.rooms[i] && d.rooms[i].nm), back = idx.filter(i => downKind(d.rooms[i]) === '재입');
   if (!on.length && !back.length) { toast('재입은 정비자가 배정된 방에만 — 방을 먼저 고르세요'); return; }
@@ -2204,9 +2206,17 @@ document.addEventListener('click', async e => {
   if (t.dataset.ask) { closeAsk(t.dataset.ask === 'yes'); return; }
   if (t.dataset.st != null) { setSt(idx, t.dataset.st); return; }
   if (t.dataset.memo === '미정비') {   // 11/26 엑셀처럼: 배정된 방 미정비 = 이름 한 칸 아래 + 메모2 미정비 (정비수에서 빠짐) · 다시 누르면 되돌림
-    const d = R(), a = idx.filter(i => d.rooms[i] && d.rooms[i].nm), b = idx.filter(i => downKind(d.rooms[i]) === '미정비');
-    if (a.length) { apply(a, x => { const o = otherMemo(x); x.m1 = x.nm; x.m2 = '미정비' + (o ? ' · ' + o : ''); x.nm = ''; x.done = false; }); toast('미정비 ' + a.length + '실 — 정비자는 한 칸 아래로 (정비수 · 유닛에서 빠짐)'); return; }
-    if (b.length) { apply(b, x => { x.nm = x.m1; x.m1 = x.m2.replace(/^미정비( · )?/, ''); x.m2 = ''; }); toast('미정비를 되돌렸어요'); return; }
+    // 12/19 소장님 (2707호 영상): 미정비는 정비 유무와 관계없이 배정된 메이드 이름 · 완료 그대로 + 「미정비」 메모만 (정비수 · 임금 유지)
+    //   정비 안 한 방을 정비수에서 빼려면 사람이 Backspace(배정 취소)로 지움 · 재입(7)은 예전처럼 이름 한 칸 아래
+    const d = R(), keep = idx.filter(i => d.rooms[i] && d.rooms[i].nm && !doneMij(d.rooms[i])), kb = idx.filter(i => doneMij(d.rooms[i])), b = idx.filter(i => downKind(d.rooms[i]) === '미정비');
+    if (keep.length) {
+      apply(keep, x => { if (!x.m1) x.m1 = '미정비'; else if (!x.m2) x.m2 = '미정비'; else x.m2 = '미정비\n' + x.m2; });
+      const nd = keep.filter(i => !R().rooms[i].done).length;
+      toast('미정비 ' + keep.length + '실 — 배정된 분 이름 그대로 (정비수 유지)' + (nd ? ' · 정비 안 한 방이면 Backspace 로 배정 지우기' : '')); return; }
+    if (kb.length || b.length) {
+      if (kb.length) apply(kb, x => { ['m1', 'm2'].forEach(k => { if (mHead(x[k]) === '미정비') x[k] = mTail(x[k]); }); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } });
+      if (b.length) apply(b, x => { x.nm = x.m1; x.m1 = x.m2.replace(/^미정비( · )?/, ''); x.m2 = ''; });
+      toast('미정비를 되돌렸어요'); return; }
   }
   if ((t.dataset.memo === '우선' || t.dataset.memo === '늦은퇴실') && !idx.length) { const w = t.dataset.memo === '우선' ? 'prio' : 'late'; drawer = drawer === w ? '' : w; gEdit = null; draw(); return; }
   if (t.dataset.memo && DETAIL[t.dataset.memo] && idx.length) { mpop = { kind: t.dataset.memo, idx: idx.slice() }; drawMpop(t); return; }
@@ -2801,7 +2811,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.19-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.19-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2903,13 +2913,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.19-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.19-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.19-2"></script>
+<script src="kplt.js?v=2026.12.19-3"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.19-2"></script>
+<script type="module" src="jbr.js?v=2026.12.19-3"></script>
 </body>
 </html>
