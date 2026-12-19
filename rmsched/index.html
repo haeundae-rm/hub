@@ -135,8 +135,10 @@ table.wkt{table-layout:fixed}.sumh{margin:16px 0 8px;font-size:16px;font-weight:
 .scroll.noin{max-height:none}
 @media(min-width:1360px){.scroll.noin.wide{overflow:visible}.scroll.noin.wide thead th{top:64px}}
 @media(min-width:760px){.scroll.noin.vis{overflow:visible}.scroll.noin.vis thead th{top:64px}}
-.ntg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start;margin-top:14px}body.ph .ntg{grid-template-columns:minmax(0,1fr)}
-#ntMsg{width:100%;min-height:520px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:14.5px;line-height:1.7;resize:vertical;background:#fff;color:inherit}
+/* 12/19 공지용: 왼쪽 공지 표 · 오른쪽 위 요일별 휴무 · 아래 공지글 (좁으면 표 아래로) */
+.ntw{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.ntw>.scroll{flex:0 1 auto;max-width:100%;min-width:0}
+.ntg{flex:1 1 420px;min-width:min(100%,380px);display:flex;flex-direction:column;gap:14px}
+#ntMsg{width:100%;min-height:560px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:14.5px;line-height:1.7;resize:vertical;background:#fff;color:inherit}
 .nd details{border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--card)}.nd summary{cursor:pointer;padding:9px 12px;display:flex;gap:14px;align-items:center;list-style:none}
 .nd summary::-webkit-details-marker{display:none}.nd summary::before{content:'▸';color:var(--mut)}.nd details[open] summary::before{content:'▾'}.nd summary b{min-width:70px}.nd summary em{font-style:normal;font-weight:800;color:#1D3A6E}
 .nd .bk{color:#d45d5d;font-size:13px}.nd p{margin:0;padding:0 14px 10px 34px;line-height:1.7;font-size:14.5px}
@@ -302,6 +304,6 @@ body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.p
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="core.js?v=2026.12.19-4"></script>
-<script type="module" src="app.js?v=2026.12.19-4"></script>
+<script type="module" src="app.js?v=2026.12.19-5"></script>
 </body>
 </html>
