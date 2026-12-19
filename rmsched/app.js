@@ -234,7 +234,7 @@ function change(fn, opt = {}) {
   S.undo.push(JSON.stringify(S.w)); if (S.undo.length > 40) S.undo.shift();
   fn(S.w); saveW(); if (!opt.quiet) draw(); else drawUndo();
 }
-function undo() { if (!S.undo.length) return; S.w = JSON.parse(S.undo.pop()); saveW(); draw(); toast('되돌렸어요'); }
+function undo() { if (!S.undo.length) return; S.w = JSON.parse(S.undo.pop()); saveW(); drawBar(); draw(); toast('되돌렸어요'); }
 function drawUndo() { const b = $('undoBtn'); if (b) b.disabled = !S.undo.length; }
 
 // ---------- 시작
@@ -315,13 +315,29 @@ async function syncPrevWeek() {
 }
 async function flushNow() { if (q.w.t) { clearTimeout(q.w.t); q.w.t = 0; await flush('w'); } }
 
+// 12/19 부소장님: 주차 초안 / 확정 — 초안이면 체크아웃 '원래 + 미정비 추가' 두 칸, 확정하면 한 숫자로 합침
+const draftOf = w => C.isDraft(w, C.mondayOf(today()));
+function confHtml(w) {
+  if (draftOf(w)) return `<span class="wst dr" title="체크아웃 미정비 추가가 따로 보이는 초안이에요">초안</span><button id="confW" class="pri" title="체크아웃 미정비 추가를 합쳐서 확정해요">✅ 확정하기</button>`;
+  const c = w.conf, t = c && c.at ? new Date(c.at + 9 * 3600e3).toISOString() : '';
+  return `<span class="wst ok" title="${c && c.by ? esc(c.by) + ' 확정' : '확정된 주차'}">확정${t ? ' ' + md(t.slice(0, 10)) + ' ' + t.slice(11, 16) : ''}</span><button id="unconfW" class="sm" title="다시 초안으로 — 확정할 때 합친 미정비 추가를 다시 나눠 보여 줘요">확정 풀기</button>`;
+}
+async function confirmW() {
+  const w = S.w, a = (w.sum.coAdd || []).map((v, d) => isNum(v) ? (d < 7 ? DAYS[d] : '다음 월') + ' ' + (isNum(w.sum.co[d]) ? w.sum.co[d] : 0) + '+' + v + '=' + C.coEff(w, d) : '').filter(Boolean);
+  if (!await ask(`${C.weekTitle(w)}를 확정할까요? ${a.length ? '체크아웃에 미정비 추가를 합쳐요 — ' + a.join(' · ') : '체크아웃 미정비 추가는 없어요.'} ('확정 풀기'로 다시 나눌 수 있어요)`, '확정')) return;
+  change(x => C.confirmWeek(x, S.by)); drawBar(); toast('확정했어요');
+}
+async function unconfirmW() {
+  if (!await ask(`${C.weekTitle(S.w)} 확정을 풀고 초안으로 돌릴까요? 확정할 때 합친 미정비 추가는 다시 따로 보여요.`, '확정 풀기')) return;
+  change(x => C.unconfirmWeek(x)); drawBar(); toast('초안으로 돌렸어요');
+}
 // ---------- 위 띠: 주차 고르기 · 새 주차 · 엑셀
 function drawBar() {
   const w = S.w, i = w ? S.weeks.indexOf(w.mon) : -1;
   $('weekBar').innerHTML = (w ? `<div class="wk"><button class="ds-nav" id="prevW" ${i <= 0 ? 'disabled' : ''} aria-label="지난 주차">‹</button>
       <select id="weekSel" aria-label="주차">${S.weeks.slice().reverse().map(m => `<option value="${m}" ${m === w.mon ? 'selected' : ''}>${md(m)} ~ ${md(addDays(m, 6))}</option>`).join('')}</select>
       <button class="ds-nav" id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">›</button>
-      <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2></div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
+      <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2>${confHtml(w)}</div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
     <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="saveNowBtn" title="지금 내용을 바로 저장하고 저장본 목록에도 남겨요 (평소에도 자동 저장돼요)">💾 저장</button><button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본</button>' : ''}` + (isPh()
     ? `<details class="wkmore"><summary>주차 관리 ▾</summary><div><button id="newW" class="pri">＋ 새 주차 만들기</button><button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan">🗑 주차 삭제</button>' : ''}</div></details>`
@@ -336,6 +352,8 @@ $('weekBar').addEventListener('click', e => {
   if (b.id === 'prevW') openWeek(S.weeks[i - 1]);
   else if (b.id === 'nextW') openWeek(S.weeks[i + 1]);
   else if (b.id === 'undoBtn') undo();
+  else if (b.id === 'confW') confirmW();
+  else if (b.id === 'unconfW') unconfirmW();
   else if (b.id === 'bakBtn') bakDlg();
   else if (b.id === 'saveNowBtn') saveNow();
   else if (b.id === 'newW') newWeekDlg();
@@ -482,6 +500,12 @@ function weekView() {
 function weekHead() {
   return weekHolNote() + '<div class="wkhead">' + weekSubHtml() + '</div>';
 }
+// 12/19 초안: 체크아웃 칸을 '원래 | +미정비 추가(주황)' 두 칸으로 · 계산은 합계
+function coDraftRow() {
+  const w = S.w, A = w.sum.coAdd || [];
+  return `<tr class="codr"><td class="rh">체크아웃<br><small>원래 <b class="add">+미정비</b></small></td>${Array.from({ length: 8 }, (_, d) => { const nm = d < 7 ? DAYS[d] : '다음 월', t = C.coEff(w, d);
+    return `<td><div class="co2"><input type="number" inputmode="numeric" data-sum="co" data-d="${d}" value="${nv(w.sum.co[d])}" aria-label="체크아웃 ${nm}"><input type="number" inputmode="numeric" class="add" data-sum="coAdd" data-d="${d}" value="${nv(A[d])}" placeholder="+" aria-label="미정비 추가 ${nm}" title="미정비 추가 (직접 입력) · 확정하면 체크아웃에 합쳐져요"></div>${isNum(A[d]) ? `<small class="cot">합 ${t}</small>` : ''}</td>`; }).join('')}</tr>`;
+}
 function sumHtml() {
   const w = S.w, Cd = DAYS.map((_, d) => C.dayCalc(w, d)), nx = w.sum;
   const head = `<tr><th class="rh">일별 요약</th>${DAYS.map((d, i) => `<th class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}<br>${md(addDays(w.mon, i))}</th>`).join('')}<th>다음<br>월</th></tr>`;
@@ -493,7 +517,7 @@ function sumHtml() {
   const avail = v => v == null ? '' : v < 0 ? '-' : v;
   const nAvail = () => isNum(nx.res[7]) ? avail(w.rooms - nx.res[7] - (isNum(nx.spare[7]) ? nx.spare[7] : 0)) : '';
   return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 나머지는 자동 계산 · 요일 칸은 위 근무표와 같은 줄</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${S.ph ? COLP.sum : COLW.sum}px">${S.ph ? COLP.sumG : COLG.sum}${head}
-    ${inRow('res', '예약', 1)}${inRow('co', '체크아웃', 1)}${inRow('inroom', '재실정비')}${inRow('stay', '유숙')}${inRow('carry', '미정비 이월')}${inRow('spare', '여유공실', 1)}
+    ${inRow('res', '예약', 1)}${draftOf(w) ? coDraftRow() : inRow('co', '체크아웃', 1)}${inRow('inroom', '재실정비')}${inRow('stay', '유숙')}${inRow('carry', '미정비 이월')}${inRow('spare', '여유공실', 1)}
     ${calRow('미정비 가능수', x => `<td class="calc">${avail(x.avail)}</td>`, nAvail)}
     ${calRow('정비수', x => `<td class="calc">${x.jb}</td>`)}${calRow('출근인원', x => `<td class="calc">${x.ppl}</td>`)}
     ${calRow('C/O - 필요재입', x => `<td class="calc ${x.coRe < 0 ? 'neg' : ''}">${x.coRe == null ? '' : x.coRe < 0 ? '(' + -x.coRe + ')' : x.coRe}</td>`)}
@@ -742,7 +766,7 @@ $('view').addEventListener('click', e => {
 $('view').addEventListener('change', e => {
   const t = e.target, ds = t.dataset, v = num(t.value);
   if (ds.sum === 'carry') { const tx = t.value.trim(), cv = tx === '' ? null : isNum(num(tx)) ? num(tx) : tx; change(w => { w.sum.carry[+ds.d] = cv; }); return; }
-  if (ds.sum) { change(w => { if (ds.sum === 'prevSunRes') w.sum.prevSunRes = v; else w.sum[ds.sum][+ds.d] = v; }); return; }
+  if (ds.sum) { change(w => { if (ds.sum === 'coAdd' && !w.sum.coAdd) w.sum.coAdd = Array(8).fill(null); if (ds.sum === 'prevSunRes') w.sum.prevSunRes = v; else w.sum[ds.sum][+ds.d] = v; }); return; }
   if (t.id === 'fullDays') { change(w => { w.fullDays = v || 21; }); return; }
   if (t.id === 'rooms') { change(w => { w.rooms = v || 417; }); return; }
   if (ds.hpn != null) { change(w => { w.helpers[+ds.hpn][ds.f] = t.value.trim(); }); syncHelpers(); return; }
@@ -1380,7 +1404,7 @@ async function exportX() {
   const fn = `룸메이드_스케줄표_${Number(S.w.mon.slice(5, 7))}월${S.w.no}주차.xlsx`;
   try {
     toast('엑셀 만드는 중…');
-    const [F, r] = await Promise.all([import('./xlsfill.js?v=2026.12.05-1'), fetch('./template.xlsx')]);
+    const [F, r] = await Promise.all([import('./xlsfill.js?v=2026.12.19-1'), fetch('./template.xlsx')]);
     if (!r.ok) throw new Error('양식 파일을 못 읽었어요');
     const out = await F.fillSchedule(new Uint8Array(await r.arrayBuffer()), S.w, S.di);
     download(fn, new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
