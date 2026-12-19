@@ -276,6 +276,25 @@
       off: w.rows.filter(r => r.name && r.group !== '고정' && OFF.includes(r.st[i] || '')).map(r => r.name),
       back: w.rows.filter(r => r.name && r.st[i] === '캔슬').map(r => r.name) }));
   }
+  // 12/19 부소장님: 메이드님 공지글 (차주 휴무 · 변경 사항 · 출근일수 평균 · 국가공휴일 · 요일별 휴무) — 화면에서 고쳐 쓸 수 있음
+  //   holDays = 이 주의 공휴일 [{ date, name }]
+  function noticeMsg(w, holDays) {   // 틀: 예전 '9월 1주차 스케줄 공지' 글귀 그대로 (1~5번 · 맺음말), 위 요약 줄만 그 주 내용으로
+    const dl = i => `${md(addDays(w.mon, i))}(${DAYS[i]})`, by = st => w.rows.filter(r => r.name && r.st.includes(st)).map(r => `${r.name} ${r.st.map((x, i) => x === st ? dl(i) : '').filter(Boolean).join('·')}`);
+    const L = [`${weekTitle(w).replace(/^'\d+년\s*/, '')} 스케줄 공지`, '', '- 신청순으로 휴무 변경'];
+    if (w.rows.some(r => r.name && r.st.includes('사유'))) L.push('- 사유 휴무(확인완료)');
+    const T = w.rows.filter(r => r.name && r.group !== '고정').map(r => rowCalc(w, r).total).filter(n => n > 0);
+    if (T.length) { const avg = Math.round(T.reduce((x, y) => x + y, 0) / T.length * 10) / 10; L.push(`- 출근일수 가능한 균등화 (${Number(addDays(w.mon, 6).slice(5, 7))}월 출근일수 평균 ${avg}일 · ${md(addDays(w.mon, 6))}까지)`); }
+    else L.push('- 출근일수 가능한 균등화');
+    (holDays || []).forEach(h => L.push(`- ${md(h.date)}(${DAYS[dowIdx(h.date)]}) ${h.name}: 8유닛 미만 근무자는 휴무 적용`));
+    const c = by('캔슬'); if (c.length) L.push(`- 휴무 취소(출근): ${c.join(', ')}`);
+    L.push('', '1. 개별 휴무 변경은 근무자간 변경후 전달부탁드립니다.', '',
+      '2. 개인(구두신청) 휴무는 받지않습니다.', '예) 몇일날 꼭 쉬어야한다.XX', '- 카톡신청만 받습니다.', '',
+      '3. 전 근무자 출근 일수는 최대한 균등하게 맞출 예정', '',
+      '4. 휴무 신청은 매주 월요일 9시 카톡 신청만 받습니다.', '',
+      '5. 점유율 변동으로 스케줄이 소폭 변경될수도 있는점 참고바랍니다.', '',
+      '차주도 컨디션 조절 잘부탁드립니다');
+    return L.join('\n');
+  }
   function noticeText(w) {
     const L = [`📢 ${weekTitle(w)} 휴무 (${md(w.mon)}~${md(addDays(w.mon, 6))})`, ''];
     noticeDays(w).forEach(x => {
@@ -496,6 +515,6 @@
     return cut.length ? { memo: keep.join(' / '), cut } : { memo, cut };
   }
 
-  const API = { coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

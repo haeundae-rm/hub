@@ -650,6 +650,7 @@ function hkText() {
 }
 
 // =============== 공지용 ===============
+const ntMsgAuto = () => C.noticeMsg(S.w, S.hol ? S.hol.days.filter(d => d.date >= S.w.mon && d.date <= addDays(S.w.mon, 6)) : []);
 function noticeHtml() {
   const w = S.w;
   let h = `<div class="tools"><button class="pri" data-copyimg="ntPaper">이미지 복사</button><button id="copyNt">카톡용 글 복사</button><span class="lbl">메이드님들 카톡방에 올리는 주간 휴무 공지</span></div>`;
@@ -659,9 +660,14 @@ function noticeHtml() {
       ${r.st.map(st0 => { const st = st0 === '독립' || st0 === '캔슬' ? '' : st0;   // 12/5 소장님: 공지에선 독립 = 그냥 출근 · 12/19 부소장님: 캔슬(휴무 취소)도 빈칸 = 출근 (주간 스케줄엔 그대로)
         return `<td class="${st ? 'st-' + st : ''}" style="font-weight:700;min-width:52px">${esc(st)}</td>`; }).join('')}</tr>`).join('')}
     </table><div style="margin-top:10px;font-size:12.5px;color:#5d6b80">문의 · 객실팀 사무실 051-749-5210 · 051-749-5211 · 카카오톡 '룸메이드 오더방'</div></div></div>`;
-  h += `<div class="card" style="margin-top:14px"><h3>요일별 휴무 <small>요일을 누르면 명단이 보여요 · 고정 근무자 제외 · '카톡용 글 복사'는 아래 내용 그대로</small></h3><div class="nd">
+  h += `<div class="ntg"><div class="card" style="margin:0"><h3>요일별 휴무 <small>요일을 누르면 명단이 보여요 · 고정 근무자 제외 · '카톡용 글 복사'는 아래 내용 그대로</small></h3><div class="nd">
     ${C.noticeDays(w).map(x => `<details><summary><b>${x.d} ${md(x.date)}</b><span>휴무 <em>${x.off.length}</em>명</span>${x.back.length ? `<span class="bk">취소 ${x.back.length}명</span>` : ''}</summary>
       <p>${x.off.length ? x.off.map(esc).join(' · ') : '없음'}</p>${x.back.length ? `<p class="bk">↩ 취소(출근): ${x.back.map(esc).join(' · ')}</p>` : ''}</details>`).join('')}</div></div>`;
+  // 12/19 부소장님: 메이드님 공지글 — 자동으로 써 두고 고쳐 쓸 수 있음 (고친 글은 주차에 저장)
+  const own = typeof w.ntMsg === 'string';
+  h += `<div class="card" style="margin:0"><h3>📣 메이드님 공지글 <small>${own ? '직접 고친 글이에요 · 스케줄을 바꿨다면 \'자동으로 다시 쓰기\'' : '스케줄에서 자동으로 썼어요 · 바로 고쳐 쓸 수 있어요'}</small></h3>
+    <textarea id="ntMsg" data-ntmsg="1" aria-label="메이드님 공지글">${esc(own ? w.ntMsg : ntMsgAuto())}</textarea>
+    <div class="tools" style="margin-top:8px"><button class="pri" id="copyMsg">공지글 복사</button>${own ? '<button id="resetMsg">자동으로 다시 쓰기</button>' : ''}<span class="lbl">출근일수 평균 = 고정 근무자 제외 · 이 주 일요일까지 그달 누적 · 요일별 휴무 명단은 '카톡용 글 복사'로</span></div></div></div>`;
   return h;
 }
 
@@ -727,6 +733,8 @@ $('view').addEventListener('click', e => {
     if (b.dataset.share) { shareImg(b.dataset.share, b.dataset.fn, b.dataset.ttl); return; }
     if (b.id === 'copyHk') { copy(hkText()); return; }
     if (b.id === 'copyNt') { copy(C.noticeText(S.w)); return; }
+    if (b.id === 'copyMsg') { copy($('ntMsg').value); return; }
+    if (b.id === 'resetMsg') { change(w => { delete w.ntMsg; }); toast('스케줄에서 다시 썼어요'); return; }
     if (b.id === 'impX2') { $('fileIn').click(); return; }
     if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.wBase = 'force'; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
     // 명단 · 기본값
@@ -765,6 +773,7 @@ $('view').addEventListener('click', e => {
 // 입력 칸 (바뀐 뒤 한 번에)
 $('view').addEventListener('change', e => {
   const t = e.target, ds = t.dataset, v = num(t.value);
+  if (ds.ntmsg) { const tx = t.value; change(w => { if (tx.trim() === ntMsgAuto().trim()) delete w.ntMsg; else w.ntMsg = tx; }); return; }   // 12/19 공지글 고친 것 저장
   if (ds.sum === 'carry') { const tx = t.value.trim(), cv = tx === '' ? null : isNum(num(tx)) ? num(tx) : tx; change(w => { w.sum.carry[+ds.d] = cv; }); return; }
   if (ds.sum) { change(w => { if (ds.sum === 'coAdd' && !w.sum.coAdd) w.sum.coAdd = Array(8).fill(null); if (ds.sum === 'prevSunRes') w.sum.prevSunRes = v; else w.sum[ds.sum][+ds.d] = v; }); return; }
   if (t.id === 'fullDays') { change(w => { w.fullDays = v || 21; }); return; }
