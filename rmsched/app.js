@@ -445,14 +445,16 @@ function weekHtml() {
     // 12/5 소장님: 그룹 구분 줄은 '고정 근무'만 남김 (A · B · C 그룹 / 그룹 없음 줄은 없앰)
     if (r.group === '고정' && !fxShown) { h += `<tr class="gs"><td colspan="${P ? 12 : 15}">고정 근무 (기본휴무 유지)</td></tr>`; fxShown = true; }
     const k = C.rowCalc(w, r); no++;
+    const mm = C.memoDates(r.memo, w.mon);   // 12/19 부소장님: 메모 속 날짜 → 칸에 '메모 확인' 표시만 (휴무는 직접)
     h += `<tr class="${r.group === '고정' ? 'fx' : ''}" data-r="${r.id}">${P ? '' : `<td class="no">${no}</td><td class="gp">${esc(r.group)}</td>`}<td class="ord ${ordCls(r.ord) || 'nord'} ${dupO.has(r.id) ? 'dup' : ''}">${isNum(r.ord) ? r.ord : P ? '-' : '미신청'}</td>
       <td class="nm ${dupN.has(r.id) ? 'dup' : ''} ${P && r.memo ? 'hasmemo' : ''}" data-nm="1"${P && r.memo ? ` title="${esc(r.memo)}"` : ''}>${esc(r.name)}</td>`;
     for (let d = 0; d < 7; d++) {
       const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
       const ax = C.actDiff(w, r, d);   // 12/5 정비보고서 실제와 다름
       // 추가 출근 칸은 출근 칸처럼 보이게 (휴무 색 · 글자 없앰, 유닛은 그대로) — 스케줄 원래 값은 저장된 그대로, 칸에 마우스를 올리면 보임
-      const sh = ax === 'plus' ? '' : st, tip = ax ? ` title="정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${esc(st || '유닛 없음')})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈"` : '';
-      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
+      const sh = ax === 'plus' ? '' : st, mt = mm[d] ? '📝 메모: ' + mm[d].join(' / ') : '';
+      const tt = [ax ? `정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${st || '유닛 없음'})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈` : '', mt].filter(Boolean).join('\n'), tip = tt ? ` title="${esc(tt)}"` : '';
+      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''} ${mt ? 'mm' : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
@@ -462,7 +464,7 @@ function weekHtml() {
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
   h += `</tbody><tfoot><tr>${P ? `<td colspan="2" class="nm">출근<br>정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명<br>${x.jb}</td>`).join('')}<td colspan="3"></td>` : `<td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td>`}</tr></tfoot></table></div>
-  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
+  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span><i class="mml"></i>메모에 이 날짜 있음 (마우스를 올리면 메모 · 휴무는 직접 넣기)</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
   return h;
 }
 // 주간 스케줄 아래쪽 (일별 요약 · 정비보조 출근 · 작업객실): 한 번에 하나씩 — 스크롤 줄이기

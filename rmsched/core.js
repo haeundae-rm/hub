@@ -401,6 +401,52 @@
     return { year: y, days, rows: names.map(name => ({ name, v: {} })) };
   }
 
-  const API = { DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  // ---------- 12/19 부소장님: 특이사항 메모 속 날짜 → 그 주 칸에 '메모 확인' 표시만 (휴무는 자동으로 넣지 않음 — 병원 · 모임 · 근무요청 등 뜻이 제각각이라)
+  //   읽는 것: 12/25 · 12/21,12/24 · 12/14일 · 12월7일 · 12월12,13,19일 · 기간 12/7~20일 · 12/7~12/20 · 12월23일~3월1일
+  //   안 읽는 것: '12월8유닛'(일 없음) · 요일 반복(매주 화요일 등 — 기본유닛 · 기본휴무로) · 시작 없는 '~까지'
+  //   연도는 그 주와 가까운 쪽으로 (12월 주에 '1/3' = 다음 해)
+  function memoDates(memo, mon) {
+    const out = {};   // 요일 칸(0~6) → [메모 조각]
+    if (!memo || !mon) return out;
+    const sun = addDays(mon, 6), Y = Number(mon.slice(0, 4)), MM = Number(mon.slice(5, 7));
+    const mk = (m, d) => {
+      if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+      let y = Y; if (m - MM > 6) y--; else if (MM - m > 6) y++;
+      const s = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      return addDays(s, 0).slice(5) === s.slice(5) ? s : null;   // 2/30 같은 없는 날짜는 버림
+    };
+    // 메모를 ' / ' · 줄바꿈 · ' | ' 로 나눈 조각 (칸에 마우스를 올리면 그 조각만 보이게)
+    const segs = []; { const re = /\s+[\/|]\s+|\n/g; let a = 0, x; while ((x = re.exec(memo))) { segs.push([a, x.index]); a = x.index + x[0].length; } segs.push([a, memo.length]); }
+    const segOf = i => { const s = segs.find(([a, b]) => i >= a && i < b) || [0, memo.length]; return memo.slice(s[0], s[1]).trim(); };
+    const hit = (ds, i) => { if (!ds || ds < mon || ds > sun) return; const k = dowIdx(ds), t = segOf(i); (out[k] = out[k] || []).includes(t) || out[k].push(t); };
+    let rest = memo;
+    const blank = (i, n) => { rest = rest.slice(0, i) + ' '.repeat(n) + rest.slice(i + n); };
+    const D1 = '(\\d{1,2})\\s*(?:\\/|월\\s*)(\\d{1,2})\\s*일?';   // 12/7 · 12/7일 · 12월7일 (월 다음은 아래에서 '일' 확인)
+    // 1) 기간: 시작 ~ 끝 (끝은 '12/20' · '12월20일' · '20일' · '20')
+    const reR = new RegExp(D1 + '\\s*[~∼〜\\-]\\s*(?:(\\d{1,2})\\s*(?:\\/|월\\s*)(\\d{1,2})|(\\d{1,2}))\\s*일?', 'g');
+    let x;
+    while ((x = reR.exec(memo))) {
+      const m1 = +x[1], d1 = +x[2], m2 = x[3] ? +x[3] : m1, d2 = x[3] ? +x[4] : +x[5];
+      let a = mk(m1, d1), b = a && mk(m2, d2);
+      if (a && b && b < a) b = (Number(b.slice(0, 4)) + 1) + b.slice(4);   // 12월23일~3월1일 → 다음 해 3/1
+      if (!a || !b) continue;
+      const days = Math.round((toD(b) - toD(a)) / 864e5);
+      if (days < 0 || days > 200) continue;
+      for (let d = 0; d <= days; d++) hit(addDays(a, d), x.index);
+      blank(x.index, x[0].length);
+    }
+    // 2) 'M월 D,D,D일' (끝에 '일' 있어야 — '12월8유닛'은 날짜 아님)
+    const reK = /(\d{1,2})월\s*(\d{1,2}(?:\s*[,.·]\s*\d{1,2})*)\s*일/g;
+    while ((x = reK.exec(rest))) { x[2].split(/[,.·]/).forEach(d => hit(mk(+x[1], +d.trim()), x.index)); blank(x.index, x[0].length); }
+    // 3) 'M/D' · 'M/D,D' (뒤에 '/숫자'가 붙은 건 다음 날짜로)
+    const reS = /(\d{1,2})\/(\d{1,2})((?:\s*,\s*\d{1,2}(?!\d)(?!\s*\/))*)\s*일?/g;
+    while ((x = reS.exec(rest))) {
+      hit(mk(+x[1], +x[2]), x.index);
+      (x[3] || '').split(',').map(s => s.trim()).filter(Boolean).forEach(d => hit(mk(+x[1], +d), x.index));
+    }
+    return out;
+  }
+
+  const API = { memoDates, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);
