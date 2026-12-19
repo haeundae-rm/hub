@@ -13,7 +13,7 @@ import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.19-1';
+const VER = '2026.12.19-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -68,6 +68,7 @@ const recOn = ds => { const w = new Date(ds + 'T00:00:00Z').getUTCDay(), m = {};
 // 그날 그 방이 장기 투숙 규칙과 맞는지: 재실 청소 날 = 2, 아닌 날 = 연박(1 · 3 · 4 · 공실이면 틀림)
 const stayBad = (x, st, yl) => x.clean ? (st !== '2' ? '재실 청소(2)' : '') : ((st === '1' || st === '3' || st === '4' || (!st && !yl)) ? '연박' : '');
 const blockOn = ds => { const m = {}; BLK.forEach(b => { if (b.from <= ds && ds <= b.to) b.rooms.forEach(r => { m[String(r)] = b; }); }); return m; };
+const off = { kind: '', probeAt: 0, probing: false, wasOff: false, peak: 0, done: 0, carry: 0, hide: 0, t0: Date.now() }, OFFK = 'jbr_offpend';   // 📴 오프라인 띠 (12/19, 아래)
 let hks = [], me = '', sv = { pend: 0, fail: 0, lastOk: 0, err: '' }, role = null, login = { who: 0, err: '', busy: false }, unsub = [], docs = [], hb = null, meta = { fromCache: false, pending: 0 }, fill = '';
 
 // ---------- 사본들 → 화면 자료 (시제품 data.json 모양)
@@ -250,15 +251,16 @@ const docOf = ds => docs.find(x => x.date === ds);
 const FLD = ['상태', '정비자', '메모1', '메모2', '완료', '연박'];
 const clip = a => a.map((v, i) => (i < 4 ? String(v == null ? '' : v).slice(0, 200) : v ? 1 : 0));
 function svStatus() {
-  const off = !navigator.onLine || meta.fromCache;
-  if (sv.pend) return '<b style="color:#B26A00">⏳ 저장 대기 ' + sv.pend + '건</b>' + (off ? ' — 인터넷이 끊겨 있어요. 이 PC에 보관했다가 연결되면 자동으로 저장돼요 (창을 닫지 마세요)' : ' — 보내는 중');
+  const isOff = !navigator.onLine || meta.fromCache, n = pendN();
+  if (n) return '<b style="color:#B26A00">⏳ 저장 대기 ' + n + '건</b>' + (isOff ? ' — 연결이 끊겨 있어요. 이 PC에 보관했다가 연결되면 저절로 저장돼요' + (S.keep && S.keep.on === false ? ' (이 창은 임시 보관 — 닫지 마세요)' : '') : ' — 보내는 중');
   if (sv.broken) return '<b style="color:#B23A48">⚠ 연결이 꼬였어요 — F5(새로고침)를 눌러 주세요</b> · 새로고침 뒤 방금 바꾼 방이 그대로인지 확인해 주세요 <button type="button" onclick="location.reload()" style="margin-left:6px">🔄 새로고침</button>';
   if (sv.fail) return '<b style="color:#B23A48">❌ 저장 실패 ' + sv.fail + '건</b> (' + esc(sv.err) + ') — 화면은 저장소 값으로 돌아가요. 다시 로그인 후 고쳐 주세요';
-  return '<b class="good">✅ 모두 저장됨</b>' + (sv.lastOk ? ' ' + hm(sv.lastOk) : '') + (off ? ' · 오프라인' : '');
+  return '<b class="good">✅ 모두 저장됨</b>' + (sv.lastOk ? ' ' + hm(sv.lastOk) : '') + (isOff ? ' · 오프라인' : '');
 }
-function svPaint() { const el = document.getElementById('svst'); if (el) el.innerHTML = svStatus(); tag(); }
+function svPaint() { const el = document.getElementById('svst'); if (el) el.innerHTML = svStatus(); tag(); offPaint(); }
 function track(p) {
-  sv.pend++; svPaint();
+  if (!sv.pend) sv.since = Date.now();
+  sv.pend++; offNote(); svPaint();
   return Promise.resolve(p).then(() => { sv.lastOk = Date.now(); }, e => {
     sv.fail++; sv.err = (e && (e.code || e.message)) || String(e); console.warn('정비보고서 저장 실패', e);
     // 12/12: Firestore 안쪽이 꼬인 오류(INTERNAL ASSERTION FAILED · b815) = 이 창은 새로고침 전까지 저장이 다 막힘 → 긴 영어 대신 새로고침 안내
@@ -268,7 +270,7 @@ function track(p) {
       return;
     }
     if (window.JBR && window.JBR.toast) window.JBR.toast('❌ 저장 실패: ' + sv.err);
-  }).finally(() => { sv.pend--; svPaint(); });
+  }).finally(() => { sv.pend--; offNote(); svPaint(); });
 }
 const logOf = o => Object.assign({ at: S.SERVER_TIME, uid: me, by: (role && role.label) || '' }, o);   // 규칙: at = 서버 시각, uid = 로그인한 계정
 // 저장 + 기록을 한 묶음으로 (같이 되거나 같이 안 됨). store.batch 가 없는 옛 store 면 따로따로
@@ -306,7 +308,7 @@ const by = () => (role && role.label) || '';
 const SV = {
   live: ds => !!(docOf(ds) && docOf(ds).src === 'app'),   // 11/27: 앱 원본인 날만 (엑셀 사본인 날은 키를 잘못 눌러도 원본이 안 바뀜 → 엑셀 연결이 계속)
   status: svStatus,
-  pending: () => (sv.pend || 0) > 0,
+  pending: () => pendN() > 0,
   // 🌙 새 날짜 초안 (11/27 소장님): 기존 엑셀처럼 전 객실 '4 금일 퇴실 예정'만 — 전날 연박 · 미정비는 안 넘김. 연박 · 공실은 하우스맨이 전산 보고 표시
   //   오늘 · 내일 중 아직 없거나 엑셀 사본인 날. 11/28 전엔 연습(연습 끝내기로 되돌림), 메이드 휴대폰엔 안 감
   //   (11/27 15:00 소장님) 버튼은 한 날짜만 = 다음 근무일. 09시 전(새벽 · 아침)엔 오늘, 09시부터는 내일 — 키퍼가 새벽에 초안을 짜므로
@@ -451,8 +453,78 @@ window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/
 let ARR = {};
 if (window.JBR) { window.JBR.arr = ds => ARR[ds] || null;
   window.JBR.arrSave = (ds, s, b) => { const v = { s: String(s).slice(0, 600), b: String(b || '').slice(0, 4000), at: Date.now(), by: by() }; ARR = Object.assign({}, ARR, { [ds]: v }); track(S.merge('meta/arrive', { d: { [ds]: v } })); if (window.JBR.redraw) window.JBR.redraw(); }; }
-window.addEventListener('online', svPaint); window.addEventListener('offline', svPaint);
-window.addEventListener('beforeunload', e => { if (sv.pend) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('online', () => { off.probeAt = 0; svPaint(); }); window.addEventListener('offline', svPaint);
+// ---------- 📴 오프라인 띠 (12/19 소장님 「오프라인 모드로 업무 지속, 복구되면 올라가게」)
+//   끊겨도 고친 칸은 이 PC(브라우저 보관함)에 쌓였다가 연결되면 저절로 올라감 — store.js (정비보고서 창 = 자기 보관함, 창 닫았다 열어도 남음)
+//   여기서는 ① 끊긴 걸 머리줄 띠로 크게 알림 ② 인터넷 끊김 / 서버(구글) 문제 구분 (깃허브 version.json 이 열리면 인터넷은 정상)
+//   ③ 대기 n건 (새로고침 전에 쌓인 건 이 PC 에 숫자만 적어 둠 → 다시 열면 S.waitPending 이 끝날 때까지 대기로 셈) ④ 다 올라가면 초록 「올라감」
+function pendN() { return (sv.pend || 0) + off.carry; }
+function offNote() { try { const n = sv.pend + off.carry; if (n) localStorage.setItem(OFFK, String(n)); else localStorage.removeItem(OFFK); } catch (e) {} }
+function offNow() {   // 지금 서버와 끊겼나
+  if (navigator.onLine === false) return true;
+  if (meta.fromCache && Date.now() - off.t0 > 8000) return true;   // 처음 열 때 잠깐 보관함 값인 건 빼고
+  return !!(pendN() && Date.now() - (sv.since || Date.now()) > 15000);   // 15초 넘게 못 보냄
+}
+async function offProbe() {
+  if (off.probing || Date.now() - off.probeAt < 15000) return; off.probing = true; off.probeAt = Date.now();
+  let net = false;
+  if (navigator.onLine === false) net = true;
+  else { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000); const r = await fetch('../version.json?probe=' + Date.now(), { cache: 'no-store', signal: c.signal }); clearTimeout(t); net = !r.ok; } catch (e) { net = true; } }
+  off.kind = net ? 'net' : 'srv'; off.probing = false; offPaint();
+}
+function offPaint() {
+  let el = document.getElementById('offBand');
+  if (!el) { const h = document.querySelector('header'); if (!h) return; el = document.createElement('div'); el.id = 'offBand'; el.setAttribute('role', 'status'); h.insertBefore(el, document.getElementById('days')); }
+  const isOff = offNow(), n = pendN(), memo = S.keep && S.keep.on === false;
+  if (isOff) { if (!off.wasOff) { off.wasOff = true; off.kind = navigator.onLine === false ? 'net' : off.kind; off.done = 0; } off.peak = Math.max(off.peak, n); offProbe(); }
+  else if (off.wasOff && !n) { off.wasOff = false; off.done = Date.now(); clearTimeout(off.hide); off.hide = setTimeout(offPaint, 60000); }
+  let h = '', cls = '';
+  if (isOff) {
+    cls = off.kind === 'srv' ? 'srv' : 'net';
+    const keepTxt = n ? '<b>입력 ' + n + '건이 이 PC에 보관 중</b>이에요' : '지금 입력해도 <b>이 PC에 보관</b>돼요';
+    h = off.kind === 'srv'
+      ? '<span class="oi">⚠</span><span class="ot"><b>서버(구글)와 연결이 안 돼요</b> · 인터넷은 정상이에요 (핫스팟은 소용없어요) · ' + keepTxt + ' · 복구되면 저절로 올라가요 · 메이드 휴대폰엔 아직 안 보여요 · <b>결산 확정은 복구 뒤에</b></span>'
+      : '<span class="oi">⚠</span><span class="ot"><b>인터넷이 끊겼어요</b> · ' + keepTxt + ' · 연결되면 저절로 올라가요 · 메이드 휴대폰엔 아직 안 보여요</span><button type="button" class="ob" data-hotspot="1">📱 휴대폰 핫스팟으로 연결하기 (방법 보기)</button>';
+    if (memo) h += '<span class="om">이 창은 임시 보관이에요. 닫거나 새로고침하면 대기분이 사라져요 → 먼저 연 정비보고서 창에서 입력해 주세요</span>';
+    else h += '<span class="om">이 창을 닫거나 새로고침해도 보관분은 남아요. 다만 <b>입력은 이 PC 한 대에서만</b> 해 주세요</span>';
+  } else if (n && off.carry) {
+    cls = 'up'; h = '<span class="oi">⏳</span><span class="ot">지난번에 보관해 둔 입력 ' + n + '건을 올리는 중이에요…</span>';
+  } else if (off.done && Date.now() - off.done < 60000) {
+    cls = 'ok'; h = '<span class="oi">✅</span><span class="ot"><b>다시 연결됐어요</b> · 보관했던 입력' + (off.peak ? ' ' + off.peak + '건' : '') + '이 서버에 다 올라갔어요 (' + hm(off.done) + ') · 메이드 휴대폰에도 곧 보여요</span><button type="button" class="ob x" data-offx="1" aria-label="닫기">✕</button>';
+  } else if (!off.wasOff) off.peak = 0;
+  el.className = cls; el.innerHTML = h; el.hidden = !h;
+}
+function hotspotOpen() {
+  if (document.getElementById('hsDlg')) return;
+  const d = document.createElement('div'); d.id = 'hsDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  const st = (n, t, b) => '<div class="hs"><i>' + n + '</i><div><b>' + t + '</b><p>' + b + '</p></div></div>';
+  d.innerHTML = '<div class="hsb"><h3>📱 휴대폰 핫스팟으로 이 PC 연결하기 <small>(약 1분)</small></h3>' +
+    '<div class="hsc"><div class="hcol"><h4>① 휴대폰에서 핫스팟 켜기</h4>' +
+    st('갤럭시', '설정 → 연결 → 모바일 핫스팟 및 테더링 → <u>모바일 핫스팟</u> 켜기', '「모바일 핫스팟」 글자를 누르면 <b>이름</b>과 <b>비밀번호</b>가 보여요') +
+    st('아이폰', '설정 → <u>개인용 핫스팟</u> → 「다른 사람의 연결 허용」 켜기', '이름 = 설정 → 일반 → 정보 → 이름 · 비밀번호는 같은 화면에') +
+    '</div><div class="hcol"><h4>② PC에서 그 이름 고르기</h4>' +
+    st('1', '화면 <u>오른쪽 아래 와이파이 그림</u>(📶) 누르기', '와이파이 그림이 없고 선만 꽂힌 PC면 아래 「선으로 연결」') +
+    st('2', '목록에서 <u>휴대폰 이름</u> 고르기 → 연결 → 비밀번호 넣기', '') +
+    st('3', '이 띠가 초록 「다시 연결됐어요」로 바뀌면 끝', '보관해 둔 입력이 저절로 올라가요. 누를 단추는 없어요') +
+    '<p class="hsn"><b>선으로 연결 (와이파이 없는 PC):</b> 휴대폰 충전선을 PC에 꽂고 → 갤럭시 「모바일 핫스팟 및 테더링 → <u>USB 테더링</u>」 켜기 (아이폰은 개인용 핫스팟 켠 채 꽂으면 저절로)</p>' +
+    '</div></div><p class="hsn">💡 정비보고서는 데이터를 아주 조금 써요. 호텔 인터넷이 돌아오면 휴대폰 핫스팟은 꺼 주세요.<br>⚠ 띠에 「서버(구글)와 연결이 안 돼요」라고 나오면 인터넷 문제가 아니라서 핫스팟으로도 안 돼요. 그대로 입력하면 이 PC에 보관돼요.</p>' +
+    '<div class="hsf"><button type="button" class="pri" data-hsx="1">닫기</button></div></div>';
+  document.body.appendChild(d); const b = d.querySelector('[data-hsx]'); if (b) b.focus();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-hotspot]')) { hotspotOpen(); return; }
+  if (e.target.closest('[data-hsx]') || e.target.id === 'hsDlg') { const d = document.getElementById('hsDlg'); if (d) d.remove(); return; }
+  if (e.target.closest('[data-offx]')) { off.done = 0; offPaint(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = document.getElementById('hsDlg'); if (d) d.remove(); } });
+(() => {   // 지난번(새로고침 · 창 닫기 전)에 못 보낸 게 있었으면: 다 올라갈 때까지 대기로 셈
+  let n = 0; try { n = +(localStorage.getItem(OFFK) || 0); } catch (e) {}
+  if (!n || !S.waitPending) return;
+  off.carry = n; off.peak = n; off.wasOff = true; svPaint();
+  S.waitPending().then(() => { off.carry = 0; offNote(); svPaint(); }, () => { off.carry = 0; offNote(); svPaint(); });
+})();
+setInterval(() => { if (off.wasOff || pendN() || navigator.onLine === false || meta.fromCache) offPaint(); }, 3000);
+window.addEventListener('beforeunload', e => { if (sv.pend && !(S.keep && S.keep.on)) { e.preventDefault(); e.returnValue = ''; } });   // 12/19: PC 에 보관하는 창이면 닫아도 남으니 묻지 않음 (오프라인 때 창이 막히지 않게)
 
 // ---------- 로그인
 function drawLogin() {

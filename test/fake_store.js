@@ -54,3 +54,6 @@ export function batch(ops) {   // 묶음: 하나라도 거부면 아무것도 �
 export async function del(p) { delete D[p]; keepFx(p); }
 export function listenDoc(p, cb) { const f = () => cb(D[p] ? JSON.parse(JSON.stringify(D[p])) : null, { fromCache: false }); setTimeout(f, 0); if (window.__live) LS.push(f); return () => { const i = LS.indexOf(f); if (i >= 0) LS.splice(i, 1); }; }
 export function listenQuery(c, w, cb) { const f = () => getQuery(c, w).then(r => cb(r, { fromCache: false, pending: 0 })); f(); if (window.__live) LS.push(f); return () => { const i = LS.indexOf(f); if (i >= 0) LS.splice(i, 1); }; }
+// 📴 오프라인 띠 시험 (12/19): keep.on = 이 창이 PC 보관하는 창인지 (window.__keepOn === false 면 임시 보관 창 흉내) · waitPending = 대기분 다 올라가면 끝 (window.__hold)
+export const keep = { on: window.__keepOn === false ? false : true };
+export function waitPending() { return window.__hold || Promise.resolve(); }

@@ -513,6 +513,20 @@ button.ds-nav.ds-nav:hover:not(:disabled){background:#F2F5FA;border-color:#C9D2D
 button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 /* 숫자 글꼴 하나로 (12/6 디자인 작은 부품 5): 본문 글꼴 + 숫자 폭 같게 (표 · 시각 · 수량 줄이 맞음) */
 body{font-variant-numeric:tabular-nums}
+/* 📴 오프라인 띠 · 핫스팟 안내 (12/19) */
+#offBand{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 2px;padding:7px 12px;border-radius:8px;font-size:clamp(12px,.9vw,14px);line-height:1.4;color:#3A2600;background:#FFD66B;border:2px solid #E0A800}
+#offBand[hidden]{display:none}#offBand .oi{font-size:1.25em}#offBand .ot{flex:1 1 380px;min-width:0}
+#offBand.srv{background:#FFB3A6;border-color:#C2412D;color:#4A0E05}#offBand.ok{background:#C9F0D5;border-color:#2E9B57;color:#0E3B1F}#offBand.up{background:#E6EEF9;border-color:#7A9CC9;color:#1A2D4A}
+#offBand .om{flex-basis:100%;font-size:.9em;opacity:.85;padding-left:calc(1.25em + 12px)}
+#offBand .ob{flex:none;border:0;border-radius:8px;padding:6px 12px;background:#1B2A44;color:#fff;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}#offBand .ob:hover{background:#000}#offBand .ob.x{background:none;color:inherit;padding:2px 8px}
+#hsDlg{position:fixed;inset:0;z-index:200;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}
+#hsDlg .hsb{background:#fff;color:#1B2A44;border-radius:14px;max-width:920px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;box-shadow:0 10px 40px #0006}
+#hsDlg h3{margin:0 0 12px;font-size:20px}#hsDlg h3 small{font-weight:400;color:#667}#hsDlg h4{margin:0 0 8px;font-size:16px;color:#8A4B0F}
+#hsDlg .hsc{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:760px){#hsDlg .hsc{grid-template-columns:1fr}}
+#hsDlg .hs{display:flex;gap:10px;align-items:flex-start;background:#F5F7FB;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#hsDlg .hs>i{flex:none;font-style:normal;font-weight:800;background:#1B2A44;color:#fff;border-radius:16px;padding:3px 10px;font-size:13px;min-width:28px;text-align:center}
+#hsDlg .hs b{font-size:15px}#hsDlg .hs p{margin:3px 0 0;font-size:13px;color:#556}#hsDlg u{text-decoration:none;background:#FFE58A;padding:0 3px;border-radius:3px}
+#hsDlg .hsn{font-size:13px;color:#445;margin:8px 0 0}#hsDlg .hsf{text-align:right;margin-top:12px}#hsDlg .hsf button{font:inherit;font-size:15px;padding:8px 22px;border-radius:8px;border:0;background:#1B2A44;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2787,7 +2801,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.19-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.19-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2889,13 +2903,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.19-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.19-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.19-1"></script>
+<script src="kplt.js?v=2026.12.19-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.19-1"></script>
+<script type="module" src="jbr.js?v=2026.12.19-2"></script>
 </body>
 </html>
