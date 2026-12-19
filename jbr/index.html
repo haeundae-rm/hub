@@ -1805,6 +1805,8 @@ function unassign(idx, sure) {
 const isName = v => !!v && (v === TRAINEE || rosterOf(day).includes(v) || R().cards.some(k => k.n === v));
 const downKind = x => !x || x.nm || !isName(x.m1) ? '' : /미정비/.test(x.m2) ? '미정비' : x.yl && !x.st ? '재입' : '';
 const otherMemo = x => [x.m1, x.m2].filter(Boolean).join(' · ');
+// 12/19 완료 뒤 미정비 (이름 · 완료 그대로 + 메모 「미정비」) — 정비수 · 임금엔 들어감
+const doneMij = x => !!x && !!x.nm && [x.m1, x.m2].some(m => mHead(m) === '미정비');
 function reEntry(idx) {
   const d = R(), on = idx.filter(i => d.rooms[i] && d.rooms[i].nm), back = idx.filter(i => downKind(d.rooms[i]) === '재입');
   if (!on.length && !back.length) { toast('재입은 정비자가 배정된 방에만 — 방을 먼저 고르세요'); return; }
@@ -2204,9 +2206,18 @@ document.addEventListener('click', async e => {
   if (t.dataset.ask) { closeAsk(t.dataset.ask === 'yes'); return; }
   if (t.dataset.st != null) { setSt(idx, t.dataset.st); return; }
   if (t.dataset.memo === '미정비') {   // 11/26 엑셀처럼: 배정된 방 미정비 = 이름 한 칸 아래 + 메모2 미정비 (정비수에서 빠짐) · 다시 누르면 되돌림
-    const d = R(), a = idx.filter(i => d.rooms[i] && d.rooms[i].nm), b = idx.filter(i => downKind(d.rooms[i]) === '미정비');
-    if (a.length) { apply(a, x => { const o = otherMemo(x); x.m1 = x.nm; x.m2 = '미정비' + (o ? ' · ' + o : ''); x.nm = ''; x.done = false; }); toast('미정비 ' + a.length + '실 — 정비자는 한 칸 아래로 (정비수 · 유닛에서 빠짐)'); return; }
-    if (b.length) { apply(b, x => { x.nm = x.m1; x.m1 = x.m2.replace(/^미정비( · )?/, ''); x.m2 = ''; }); toast('미정비를 되돌렸어요'); return; }
+    // 12/19 소장님 (2707호 영상): 완료 ✓ 된 방은 메이드가 정비를 1회 한 방 → 룸체 등으로 미정비가 돼도 이름 · 완료 그대로 + 「미정비」 메모만 (정비수 · 임금 유지)
+    //   완료 안 된 방만 예전처럼 이름 한 칸 아래 (정비수에서 빠짐)
+    const d = R(), keep = idx.filter(i => d.rooms[i] && d.rooms[i].nm && d.rooms[i].done && !doneMij(d.rooms[i])), kb = idx.filter(i => doneMij(d.rooms[i])),
+      a = idx.filter(i => d.rooms[i] && d.rooms[i].nm && !d.rooms[i].done && !doneMij(d.rooms[i])), b = idx.filter(i => downKind(d.rooms[i]) === '미정비');
+    if (keep.length || a.length) {
+      if (keep.length) apply(keep, x => { if (!x.m1) x.m1 = '미정비'; else if (!x.m2) x.m2 = '미정비'; else x.m2 = '미정비\n' + x.m2; });
+      if (a.length) apply(a, x => { const o = otherMemo(x); x.m1 = x.nm; x.m2 = '미정비' + (o ? ' · ' + o : ''); x.nm = ''; x.done = false; });
+      toast('미정비 ' + (keep.length + a.length) + '실' + (keep.length ? ' — 완료 ' + keep.length + '실은 정비한 분 이름 그대로 (정비수 유지)' : '') + (a.length ? (keep.length ? ' · 정비 전 ' : ' — 정비 전 ') + a.length + '실은 정비자 한 칸 아래로 (정비수 · 유닛에서 빠짐)' : '')); return; }
+    if (kb.length || b.length) {
+      if (kb.length) apply(kb, x => { ['m1', 'm2'].forEach(k => { if (mHead(x[k]) === '미정비') x[k] = mTail(x[k]); }); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } });
+      if (b.length) apply(b, x => { x.nm = x.m1; x.m1 = x.m2.replace(/^미정비( · )?/, ''); x.m2 = ''; });
+      toast('미정비를 되돌렸어요'); return; }
   }
   if ((t.dataset.memo === '우선' || t.dataset.memo === '늦은퇴실') && !idx.length) { const w = t.dataset.memo === '우선' ? 'prio' : 'late'; drawer = drawer === w ? '' : w; gEdit = null; draw(); return; }
   if (t.dataset.memo && DETAIL[t.dataset.memo] && idx.length) { mpop = { kind: t.dataset.memo, idx: idx.slice() }; drawMpop(t); return; }
