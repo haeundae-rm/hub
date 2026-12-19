@@ -975,7 +975,7 @@ function pplHtml() {
     (sug.length ? '<div class="pplsug">' + sug.slice(0, 14).map(n => '<button data-pplpick="' + esc(n) + '">' + esc(n) + (hk[n] > 0 ? ' <small>' + hk[n] + '</small>' : '') + '</button>').join('') + '</div>' : '') +
     (d.cards.length ? '<div class="pplsug del">' + d.cards.map(k => '<button data-pplrm="' + esc(k.n) + '" title="카드 빼기' + (nOf(k.n) ? ' — 배정된 ' + nOf(k.n) + '실은 이름이 비어요' : '') + '">✕ ' + esc(k.n) + (nOf(k.n) ? ' <small>' + nOf(k.n) + '실</small>' : '') + '</button>').join('') + '</div>' : '') + '</div>';
 }
-function pplSave(cards, what) { const d = R(); d.cards = cards; window.JBR.sv.cards(day, cards, what); draw(); }
+function pplSave(cards, what, o) { const d = R(); d.cards = cards; window.JBR.sv.cards(day, cards, what, o); draw(); }
 function pplAdd() {
   const n = String(($('#pplname') || {}).value || '').replace(/\s+/g, ''), uv = String(($('#pplu') || {}).value || '').trim(), u = uv === '' ? null : Number(uv), d = R();
   pplName = n; pplU = uv;
@@ -983,7 +983,7 @@ function pplAdd() {
   if (d.cards.some(k => k.n === n)) { toast(n + ' 님 카드는 이미 있어요'); return; }
   if (u != null && !(u >= 0 && u <= 20)) { toast('인계 유닛은 0~20 숫자로 적어 주세요'); return; }
   pplName = ''; pplU = '';
-  pplSave(d.cards.concat([Object.assign({ n, u: 0, in: false }, u != null ? { h: u } : {})]), '추가 ' + n);
+  pplSave(d.cards.concat([Object.assign({ n, u: 0, in: false }, u != null ? { h: u } : {})]), '추가 ' + n, { back: n });
   toast('👥 ' + n + ' 님 카드를 만들었어요' + (rosterOf(day).includes(n) ? '' : ' (명단에 없는 이름 — 오타가 아닌지 확인해 주세요)'));
 }
 function pplRm(n, sure) {
@@ -991,7 +991,7 @@ function pplRm(n, sure) {
   if (!sure) { ask(n + ' 님 카드를 뺄까요?', idx.length ? '배정된 ' + idx.length + '실(' + compress(idx.map(i => P.rooms[i])) + ')은 정비자 이름이 비어요 — 격자에서 다른 분께 주세요' + (P.days[day].asg && P.days[day].asg.sentAt ? ' · 메이드 휴대폰에도 1분 안팎에 따라가요' : '') : '배정된 방은 없어요', () => pplRm(n, true), '카드 빼기', '그대로 두기'); return; }
   if (idx.length) apply(idx, (x, i) => { x.nm = P.rooms[i] === '2901' ? people(P.rooms[i], x).filter(m => m !== n).join(', ') : ''; if (!x.nm) x.done = false; });
   if (focus === n) focus = '';
-  pplSave(R().cards.filter(k => k.n !== n), '빼기 ' + n + (idx.length ? ' · ' + idx.length + '실 비움' : ''));
+  pplSave(R().cards.filter(k => k.n !== n), '빼기 ' + n + (idx.length ? ' · ' + idx.length + '실 비움' : ''), { out: n });
   toast('👥 ' + n + ' 님 카드를 뺐어요' + (idx.length ? ' — 이름이 빈 ' + idx.length + '실을 다른 분께 주세요' : ''));
 }
 function kpBtn() { return '<button class="kpb' + (kpOpen ? ' on' : '') + '" data-kp="1" title="PLT 2901 · 키즈 1807~1811 — 메이드별 누적 배정 (엑셀 관리대장 대신)">📊 PLT · 키즈<small>' + (kpOpen ? '닫기 ▴' : '배정 현황 ▾') + '</small></button>'; }
@@ -2787,7 +2787,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.18-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.19-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2889,13 +2889,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.18-4'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.19-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.18-4"></script>
+<script src="kplt.js?v=2026.12.19-1"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.18-4"></script>
+<script type="module" src="jbr.js?v=2026.12.19-1"></script>
 </body>
 </html>
