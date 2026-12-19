@@ -137,7 +137,7 @@
     cfg = cfg || {};
     const mon = addDays(prev.mon, 7), w = emptyWeek(mon, { fullDays: prev.fullDays, rooms: prev.rooms, helpers: cfg.helpers && cfg.helpers.length ? cfg.helpers : prev.helpers });
     const roster = {}; (cfg.roster || []).forEach(b => { roster[b.name] = b; });
-    const removed = [], ups = [];
+    const removed = [], ups = [], memoCut = [];   // 12/19 memoCut: 날짜가 지나 지운 메모 조각
     prev.rows.forEach(r => {
       if (r.name && /퇴사/.test(r.memo || '') && r.st.every(s => OFF.includes(s))) { removed.push(r.name); return; }
       const b = roster[r.name];
@@ -151,14 +151,16 @@
         ups.push({ name: r.name, was, now: u.slice(), done: u.every(v => !isNum(v) || v <= 0 || v >= 8) });
       }
       for (let d = 0; d < 7; d++) { const six = isNum(u[d]) && u[d] > 0 && u[d] <= 6; if (!st[d] && six) st[d] = '독립'; else if (st[d] === '독립' && !six) st[d] = ''; }   // 독립은 6유닛 이하만
+      const mp = opt.keepMemo ? { memo: r.memo, cut: [] } : memoPrune(r.memo, mon, prev.mon);   // 12/19: 지난 날짜 메모 조각 지움
+      if (mp.cut.length) memoCut.push({ name: r.name, cut: mp.cut, left: mp.memo });
       w.rows.push(newRow({ name: r.name, group: b && b.group != null ? b.group : r.group, joined: r.joined, ord: null, st, u,
-        prev: r.name ? (opt.resetCum || mon.slice(8) === '01' ? 0 : rowCalc(prev, r).total) : null, memo: r.memo }));   // 월요일이 1일이면 0부터
+        prev: r.name ? (opt.resetCum || mon.slice(8) === '01' ? 0 : rowCalc(prev, r).total) : null, memo: mp.memo }));   // 월요일이 1일이면 0부터
     });
     const S = prev.sum;
     w.sum.res[0] = S.res[7]; w.sum.co[0] = S.co[7]; w.sum.spare[0] = S.spare[7];
     for (let d = 1; d < 8; d++) w.sum.spare[d] = S.spare[d];
     w.sum.prevSunRes = S.res[6];
-    return { week: w, removed, ups, monthChange: mon.slice(0, 7) !== prev.mon.slice(0, 7) || addDays(mon, 6).slice(0, 7) !== mon.slice(0, 7) };
+    return { week: w, removed, ups, memoCut, monthChange: mon.slice(0, 7) !== prev.mon.slice(0, 7) || addDays(mon, 6).slice(0, 7) !== mon.slice(0, 7) };
   }
 
   // ---------- 엑셀 가져오기 (지금 쓰는 '룸메이드 스케줄표' 파일 그대로)
@@ -401,52 +403,80 @@
     return { year: y, days, rows: names.map(name => ({ name, v: {} })) };
   }
 
-  // ---------- 12/19 부소장님: 특이사항 메모 속 날짜 → 그 주 칸에 '메모 확인' 표시만 (휴무는 자동으로 넣지 않음 — 병원 · 모임 · 근무요청 등 뜻이 제각각이라)
+  // ---------- 12/19 부소장님: 특이사항 메모 속 날짜
+  //   ① 근무표: 그 주 날짜가 적힌 칸에 '메모 확인' 표시만 (휴무는 자동으로 넣지 않음 — 병원 · 모임 · 근무요청 등 뜻이 제각각이라)
+  //   ② 새 주차: 날짜가 모두 지난 메모 조각은 지움 (조각 = ' / ' · 줄바꿈 · ' | ' 로 나뉜 부분)
   //   읽는 것: 12/25 · 12/21,12/24 · 12/14일 · 12월7일 · 12월12,13,19일 · 기간 12/7~20일 · 12/7~12/20 · 12월23일~3월1일
   //   안 읽는 것: '12월8유닛'(일 없음) · 요일 반복(매주 화요일 등 — 기본유닛 · 기본휴무로) · 시작 없는 '~까지'
-  //   연도는 그 주와 가까운 쪽으로 (12월 주에 '1/3' = 다음 해)
-  function memoDates(memo, mon) {
-    const out = {};   // 요일 칸(0~6) → [메모 조각]
-    if (!memo || !mon) return out;
-    const sun = addDays(mon, 6), Y = Number(mon.slice(0, 4)), MM = Number(mon.slice(5, 7));
+  //   연도는 기준 주와 가까운 쪽으로 (12월 주에 '1/3' = 다음 해)
+  function memoSegs(memo) {   // [{ t: 조각 글, a: 시작 위치 }] — 날짜의 '/'와 헷갈리지 않게 앞이나 뒤에 빈칸이 있는 '/'만 나눔
+    const out = [], re = /\s+[\/|]\s*|\s*[\/|]\s+|\n/g; let a = 0, x;
+    while ((x = re.exec(memo))) { out.push({ t: memo.slice(a, x.index), a }); a = x.index + x[0].length; }
+    out.push({ t: memo.slice(a), a });
+    return out.filter(s => s.t.trim());
+  }
+  function segDates(t, ref) {   // 조각 속 날짜들 (YYYY-MM-DD) · open = '12월14일부터'처럼 끝이 없는 것
+    const Y = Number(ref.slice(0, 4)), MM = Number(ref.slice(5, 7)), dates = [];
     const mk = (m, d) => {
       if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
       let y = Y; if (m - MM > 6) y--; else if (MM - m > 6) y++;
       const s = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      return addDays(s, 0).slice(5) === s.slice(5) ? s : null;   // 2/30 같은 없는 날짜는 버림
+      return addDays(s, 0) === s ? s : null;   // 2/30 같은 없는 날짜는 버림
     };
-    // 메모를 ' / ' · 줄바꿈 · ' | ' 로 나눈 조각 (칸에 마우스를 올리면 그 조각만 보이게)
-    const segs = []; { const re = /\s+[\/|]\s+|\n/g; let a = 0, x; while ((x = re.exec(memo))) { segs.push([a, x.index]); a = x.index + x[0].length; } segs.push([a, memo.length]); }
-    const segOf = i => { const s = segs.find(([a, b]) => i >= a && i < b) || [0, memo.length]; return memo.slice(s[0], s[1]).trim(); };
-    const hit = (ds, i) => { if (!ds || ds < mon || ds > sun) return; const k = dowIdx(ds), t = segOf(i); (out[k] = out[k] || []).includes(t) || out[k].push(t); };
-    let rest = memo;
+    let rest = t, x, open = false;
     const blank = (i, n) => { rest = rest.slice(0, i) + ' '.repeat(n) + rest.slice(i + n); };
-    const D1 = '(\\d{1,2})\\s*(?:\\/|월\\s*)(\\d{1,2})\\s*일?';   // 12/7 · 12/7일 · 12월7일 (월 다음은 아래에서 '일' 확인)
     // 1) 기간: 시작 ~ 끝 (끝은 '12/20' · '12월20일' · '20일' · '20')
-    const reR = new RegExp(D1 + '\\s*[~∼〜\\-]\\s*(?:(\\d{1,2})\\s*(?:\\/|월\\s*)(\\d{1,2})|(\\d{1,2}))\\s*일?', 'g');
-    let x;
-    while ((x = reR.exec(memo))) {
-      const m1 = +x[1], d1 = +x[2], m2 = x[3] ? +x[3] : m1, d2 = x[3] ? +x[4] : +x[5];
-      let a = mk(m1, d1), b = a && mk(m2, d2);
+    const reR = /(\d{1,2})\s*(?:\/|월\s*)(\d{1,2})\s*일?\s*[~∼〜\-]\s*(?:(\d{1,2})\s*(?:\/|월\s*)(\d{1,2})|(\d{1,2}))\s*일?/g;
+    while ((x = reR.exec(t))) {
+      const m1 = +x[1], m2 = x[3] ? +x[3] : m1, d2 = x[3] ? +x[4] : +x[5];
+      const a = mk(m1, +x[2]); let b = a && mk(m2, d2);
       if (a && b && b < a) b = (Number(b.slice(0, 4)) + 1) + b.slice(4);   // 12월23일~3월1일 → 다음 해 3/1
       if (!a || !b) continue;
-      const days = Math.round((toD(b) - toD(a)) / 864e5);
-      if (days < 0 || days > 200) continue;
-      for (let d = 0; d <= days; d++) hit(addDays(a, d), x.index);
+      const n = Math.round((toD(b) - toD(a)) / 864e5);
+      if (n < 0 || n > 200) continue;
+      for (let d = 0; d <= n; d++) dates.push(addDays(a, d));
       blank(x.index, x[0].length);
     }
     // 2) 'M월 D,D,D일' (끝에 '일' 있어야 — '12월8유닛'은 날짜 아님)
-    const reK = /(\d{1,2})월\s*(\d{1,2}(?:\s*[,.·]\s*\d{1,2})*)\s*일/g;
-    while ((x = reK.exec(rest))) { x[2].split(/[,.·]/).forEach(d => hit(mk(+x[1], +d.trim()), x.index)); blank(x.index, x[0].length); }
+    const reK = /(\d{1,2})월\s*(\d{1,2}(?:\s*[,.·]\s*\d{1,2})*)\s*일(\s*(?:부터|이후))?/g;
+    while ((x = reK.exec(rest))) { x[2].split(/[,.·]/).forEach(d => dates.push(mk(+x[1], +d.trim()))); if (x[3]) open = true; blank(x.index, x[0].length); }
     // 3) 'M/D' · 'M/D,D' (뒤에 '/숫자'가 붙은 건 다음 날짜로)
-    const reS = /(\d{1,2})\/(\d{1,2})((?:\s*,\s*\d{1,2}(?!\d)(?!\s*\/))*)\s*일?/g;
+    const reS = /(\d{1,2})\/(\d{1,2})((?:\s*,\s*\d{1,2}(?!\d)(?!\s*\/))*)\s*일?(\s*(?:부터|이후))?/g;
     while ((x = reS.exec(rest))) {
-      hit(mk(+x[1], +x[2]), x.index);
-      (x[3] || '').split(',').map(s => s.trim()).filter(Boolean).forEach(d => hit(mk(+x[1], +d), x.index));
+      dates.push(mk(+x[1], +x[2]));
+      (x[3] || '').split(',').map(s => s.trim()).filter(Boolean).forEach(d => dates.push(mk(+x[1], +d)));
+      if (x[4]) open = true;
     }
+    return { dates: dates.filter(Boolean), open };
+  }
+  // ① 근무표 표시: 요일 칸(0~6) → [메모 조각]
+  function memoDates(memo, mon) {
+    const out = {};
+    if (!memo || !mon) return out;
+    const sun = addDays(mon, 6);
+    memoSegs(memo).forEach(s => {
+      const t = s.t.trim();
+      segDates(t, mon).dates.forEach(ds => { if (ds < mon || ds > sun) return; const k = dowIdx(ds); (out[k] = out[k] || []).includes(t) || out[k].push(t); });
+    });
     return out;
   }
+  // ② 새 주차: 날짜가 있고 그 날짜가 모두 새 주 월요일 전이면 그 조각을 지움 ('~부터'는 계속되는 일이라 그대로 · 날짜 없는 조각 · '퇴사' 조각도 그대로)
+  //   ref = 날짜를 읽을 기준(지난 주차 월요일) · mon = 새 주차 월요일 → { memo: 남은 메모, cut: [지운 조각] }
+  function memoPrune(memo, mon, ref) {
+    if (!memo) return { memo: memo || '', cut: [] };
+    const keep = [], cut = [];
+    const past = r => r.dates.length && !r.open && r.dates.every(d => d < mon);
+    memoSegs(memo).forEach(s => {
+      let t = s.t.trim();
+      // 괄호 안 날짜만 지났으면 괄호만 지움 — '금토일 근무(12월7일 근무요청)' → '금토일 근무'
+      if (!/퇴사/.test(t)) t = t.replace(/\s*\(([^()]*)\)/g, (all, inner) => { if (past(segDates(inner, ref || mon))) { cut.push(inner.trim()); return ''; } return all; }).trim();
+      if (!t) return;
+      const r = segDates(t, ref || mon);
+      if (r.dates.length && !r.open && !/퇴사/.test(t) && r.dates.every(d => d < mon)) cut.push(t); else keep.push(t);   // '퇴사' 조각은 늘 남김 (퇴사 자동 제외에 씀)
+    });
+    return cut.length ? { memo: keep.join(' / '), cut } : { memo, cut };
+  }
 
-  const API = { memoDates, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

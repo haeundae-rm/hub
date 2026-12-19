@@ -648,7 +648,7 @@ function setHtml() {
     <label class="lbl">월 만근일수 <input type="number" data-cfg="fullDays" value="${nv(c.fullDays)}" style="width:70px"></label>
     <label class="lbl">총 객실수 <input type="number" data-cfg="rooms" value="${nv(c.rooms)}" style="width:80px"></label>
     <span class="sp"></span>${S.w ? '<button id="syncRos">이번 주 명단으로 맞추기</button>' : ''}</div>
-    <p class="lbl" style="margin:0">새 주차: 기준일 +7일 · 신청순 · 캔슬 · 신청휴무 지움 · <b>명단 · 유닛은 지난 주차 그대로</b>(8유닛 미만인 날은 +1 · 최대 8, 6유닛 이하 = 독립, 빈 칸만 기본유닛) · 휴무는 <b>아래 기본휴무</b>로 다시 채움 · 지난주 누적 = 지난 합계 (매월 1일부터 새로) · 메모에 '퇴사'가 있고 7일 모두 휴무면 명단에서 뺌</p></div>`;
+    <p class="lbl" style="margin:0">새 주차: 기준일 +7일 · 신청순 · 캔슬 · 신청휴무 지움 · <b>명단 · 유닛은 지난 주차 그대로</b>(8유닛 미만인 날은 +1 · 최대 8, 6유닛 이하 = 독립, 빈 칸만 기본유닛) · 휴무는 <b>아래 기본휴무</b>로 다시 채움 · 지난주 누적 = 지난 합계 (매월 1일부터 새로) · 메모에 '퇴사'가 있고 7일 모두 휴무면 명단에서 뺌 · 메모 중 날짜가 모두 지난 부분은 지움 ('~부터' · 날짜 없는 부분은 그대로)</p></div>`;
   h += `<div class="card"><h3>룸메이드 기본유닛 · 기본휴무 <small>${c.roster.length}명 · 위 칸은 유닛, 아래 칸은 그 요일 기본 상태</small></h3><div class="scroll noin vis"><table class="ros g"><thead><tr><th class="nm">직원성명</th><th>그룹</th>${DAYS.map(d => `<th>${d}</th>`).join('')}<th></th></tr></thead><tbody>
     ${c.roster.map((b, i) => `<tr class="${b.group === '고정' ? 'fx' : ''}"><td class="nm" style="cursor:default"><input type="text" data-ros="${i}" data-f="name" value="${esc(b.name)}"></td>
       <td><select data-ros="${i}" data-f="group">${C.GROUPS.map(g => `<option ${b.group === g ? 'selected' : ''} value="${g}">${g || '-'}</option>`).join('')}</select></td>
@@ -1319,7 +1319,8 @@ function newWeekDlg() {
       <ul style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>명단 · 유닛은 지난 주차 그대로 가져와요 (6유닛 이하인 날만 <b>독립</b> · 7유닛 이상은 독립 해제)</li><li>기본휴무(고정 그룹 등)는 다시 채워요</li><li>신청순 · 신청휴무 · 사유 · 휴 · 캔슬을 지워요</li><li>${nw.mon.slice(8) === '01' ? '월요일이 1일이라 누적을 0부터 새로 세요' : `지난주 누적 = ${esc(C.weekTitle(base))} 합계`}</li>
       <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 출근 · 작업객실을 비워요 (다음 월 예약 · 체크아웃은 월요일로)</li>
       <li><div style="font-size:13px;line-height:1.7">${upHtml(pre)}</div></li>
-      ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}</ul>
+      ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}
+      <li><div style="font-size:13px;line-height:1.7">${pre.memoCut.length ? `<b>날짜가 지나 지우는 메모 (${pre.memoCut.length}명):</b> <span class="lbl">지난 주차 메모는 그대로 남아요</span><br>` + pre.memoCut.map(x => `${esc(x.name)} <s class="lbl">${esc(x.cut.join(' / '))}</s>${x.left ? ' → 남는 메모: ' + esc(x.left) : ' → 메모 비움'}`).join('<br>') : '날짜가 지난 메모가 없어요'}</div></li></ul>
       <div class="f" style="grid-template-columns:110px minmax(0,1fr)"><label for="nwNo">주차 번호</label><input type="number" id="nwNo" value="${nw.no}"></div>
       ${pre.monthChange && nw.mon.slice(8) !== '01' ? '<p class="lbl" style="margin:0 0 8px">📅 달이 바뀌는 주예요 — 1일부터 이번주 · 합계 출근일수를 새로 세요 (지난주 누적 칸 아래 작은 글씨 = 지난달 최종)</p>' : ''}
       ${S.weeks.includes(nw.mon) ? '<p class="neg"><b>이 주차가 이미 있어요. 만들면 덮어써요.</b></p>' : ''}
