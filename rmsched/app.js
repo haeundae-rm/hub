@@ -445,14 +445,16 @@ function weekHtml() {
     // 12/5 소장님: 그룹 구분 줄은 '고정 근무'만 남김 (A · B · C 그룹 / 그룹 없음 줄은 없앰)
     if (r.group === '고정' && !fxShown) { h += `<tr class="gs"><td colspan="${P ? 12 : 15}">고정 근무 (기본휴무 유지)</td></tr>`; fxShown = true; }
     const k = C.rowCalc(w, r); no++;
+    const mm = C.memoDates(r.memo, w.mon);   // 12/19 부소장님: 메모 속 날짜 → 칸에 '메모 확인' 표시만 (휴무는 직접)
     h += `<tr class="${r.group === '고정' ? 'fx' : ''}" data-r="${r.id}">${P ? '' : `<td class="no">${no}</td><td class="gp">${esc(r.group)}</td>`}<td class="ord ${ordCls(r.ord) || 'nord'} ${dupO.has(r.id) ? 'dup' : ''}">${isNum(r.ord) ? r.ord : P ? '-' : '미신청'}</td>
       <td class="nm ${dupN.has(r.id) ? 'dup' : ''} ${P && r.memo ? 'hasmemo' : ''}" data-nm="1"${P && r.memo ? ` title="${esc(r.memo)}"` : ''}>${esc(r.name)}</td>`;
     for (let d = 0; d < 7; d++) {
       const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
       const ax = C.actDiff(w, r, d);   // 12/5 정비보고서 실제와 다름
       // 추가 출근 칸은 출근 칸처럼 보이게 (휴무 색 · 글자 없앰, 유닛은 그대로) — 스케줄 원래 값은 저장된 그대로, 칸에 마우스를 올리면 보임
-      const sh = ax === 'plus' ? '' : st, tip = ax ? ` title="정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${esc(st || '유닛 없음')})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈"` : '';
-      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
+      const sh = ax === 'plus' ? '' : st, mt = mm[d] ? '📝 메모: ' + mm[d].join(' / ') : '';
+      const tt = [ax ? `정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${st || '유닛 없음'})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈` : '', mt].filter(Boolean).join('\n'), tip = tt ? ` title="${esc(tt)}"` : '';
+      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''} ${mt ? 'mm' : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
@@ -462,7 +464,7 @@ function weekHtml() {
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
   h += `</tbody><tfoot><tr>${P ? `<td colspan="2" class="nm">출근<br>정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명<br>${x.jb}</td>`).join('')}<td colspan="3"></td>` : `<td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td>`}</tr></tfoot></table></div>
-  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
+  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span><i class="mml"></i>메모에 이 날짜 있음 (마우스를 올리면 메모 · 휴무는 직접 넣기)</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
   return h;
 }
 // 주간 스케줄 아래쪽 (일별 요약 · 정비보조 출근 · 작업객실): 한 번에 하나씩 — 스크롤 줄이기
@@ -646,7 +648,7 @@ function setHtml() {
     <label class="lbl">월 만근일수 <input type="number" data-cfg="fullDays" value="${nv(c.fullDays)}" style="width:70px"></label>
     <label class="lbl">총 객실수 <input type="number" data-cfg="rooms" value="${nv(c.rooms)}" style="width:80px"></label>
     <span class="sp"></span>${S.w ? '<button id="syncRos">이번 주 명단으로 맞추기</button>' : ''}</div>
-    <p class="lbl" style="margin:0">새 주차: 기준일 +7일 · 신청순 · 캔슬 · 신청휴무 지움 · <b>명단 · 유닛은 지난 주차 그대로</b>(8유닛 미만인 날은 +1 · 최대 8, 6유닛 이하 = 독립, 빈 칸만 기본유닛) · 휴무는 <b>아래 기본휴무</b>로 다시 채움 · 지난주 누적 = 지난 합계 (매월 1일부터 새로) · 메모에 '퇴사'가 있고 7일 모두 휴무면 명단에서 뺌</p></div>`;
+    <p class="lbl" style="margin:0">새 주차: 기준일 +7일 · 신청순 · 캔슬 · 신청휴무 지움 · <b>명단 · 유닛은 지난 주차 그대로</b>(8유닛 미만인 날은 +1 · 최대 8, 6유닛 이하 = 독립, 빈 칸만 기본유닛) · 휴무는 <b>아래 기본휴무</b>로 다시 채움 · 지난주 누적 = 지난 합계 (매월 1일부터 새로) · 메모에 '퇴사'가 있고 7일 모두 휴무면 명단에서 뺌 · 메모 중 날짜가 모두 지난 부분은 지움 ('~부터' · 날짜 없는 부분은 그대로)</p></div>`;
   h += `<div class="card"><h3>룸메이드 기본유닛 · 기본휴무 <small>${c.roster.length}명 · 위 칸은 유닛, 아래 칸은 그 요일 기본 상태</small></h3><div class="scroll noin vis"><table class="ros g"><thead><tr><th class="nm">직원성명</th><th>그룹</th>${DAYS.map(d => `<th>${d}</th>`).join('')}<th></th></tr></thead><tbody>
     ${c.roster.map((b, i) => `<tr class="${b.group === '고정' ? 'fx' : ''}"><td class="nm" style="cursor:default"><input type="text" data-ros="${i}" data-f="name" value="${esc(b.name)}"></td>
       <td><select data-ros="${i}" data-f="group">${C.GROUPS.map(g => `<option ${b.group === g ? 'selected' : ''} value="${g}">${g || '-'}</option>`).join('')}</select></td>
@@ -1317,7 +1319,8 @@ function newWeekDlg() {
       <ul style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>명단 · 유닛은 지난 주차 그대로 가져와요 (6유닛 이하인 날만 <b>독립</b> · 7유닛 이상은 독립 해제)</li><li>기본휴무(고정 그룹 등)는 다시 채워요</li><li>신청순 · 신청휴무 · 사유 · 휴 · 캔슬을 지워요</li><li>${nw.mon.slice(8) === '01' ? '월요일이 1일이라 누적을 0부터 새로 세요' : `지난주 누적 = ${esc(C.weekTitle(base))} 합계`}</li>
       <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 출근 · 작업객실을 비워요 (다음 월 예약 · 체크아웃은 월요일로)</li>
       <li><div style="font-size:13px;line-height:1.7">${upHtml(pre)}</div></li>
-      ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}</ul>
+      ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}
+      <li><div style="font-size:13px;line-height:1.7">${pre.memoCut.length ? `<b>날짜가 지나 지우는 메모 (${pre.memoCut.length}명):</b> <span class="lbl">지난 주차 메모는 그대로 남아요</span><br>` + pre.memoCut.map(x => `${esc(x.name)} <s class="lbl">${esc(x.cut.join(' / '))}</s>${x.left ? ' → 남는 메모: ' + esc(x.left) : ' → 메모 비움'}`).join('<br>') : '날짜가 지난 메모가 없어요'}</div></li></ul>
       <div class="f" style="grid-template-columns:110px minmax(0,1fr)"><label for="nwNo">주차 번호</label><input type="number" id="nwNo" value="${nw.no}"></div>
       ${pre.monthChange && nw.mon.slice(8) !== '01' ? '<p class="lbl" style="margin:0 0 8px">📅 달이 바뀌는 주예요 — 1일부터 이번주 · 합계 출근일수를 새로 세요 (지난주 누적 칸 아래 작은 글씨 = 지난달 최종)</p>' : ''}
       ${S.weeks.includes(nw.mon) ? '<p class="neg"><b>이 주차가 이미 있어요. 만들면 덮어써요.</b></p>' : ''}

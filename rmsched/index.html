@@ -188,6 +188,10 @@ table.wkt thead th{font-size:15px}
 .g td.c{position:relative}.g td.c.ax-plus,.g td.c.ax-minus{padding-bottom:15px}.g td.c .axt{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:2px;font-style:normal;font-size:10.5px;font-weight:800;line-height:1.2;padding:0 4px;border-radius:4px;color:#fff;pointer-events:none}
 .g td.c.ax-plus{box-shadow:inset 0 0 0 2px #2E8B57}.g td.c.ax-plus .axt{background:#2E8B57}
 .g td.c.ax-minus{box-shadow:inset 0 0 0 2px #D64545}.g td.c.ax-minus .axt{background:#D64545}
+/* 12/19 메모 속 날짜 표시: 칸 오른쪽 위 주황 삼각형 (엑셀 메모 표시처럼) */
+.g td.c.mm::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 11px 11px 0;border-color:transparent #F97316 transparent transparent;pointer-events:none}
+body.ph .g td.c.mm::after{border-width:0 8px 8px 0}
+.legend i.mml{display:inline-block;position:relative;width:18px;height:14px;padding:0;background:#fff;border:1px solid #CBD5E1;vertical-align:middle;margin-right:4px}.legend i.mml::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 8px 8px 0;border-color:transparent #F97316 transparent transparent}
 .legend i.axl{font-style:normal;color:#fff;font-weight:800;margin-right:4px}.legend i.axl.p{background:#2E8B57}.legend i.axl.m{background:#D64545}
 .sum tr.carry td.rh{color:#B91C1C;background:#FDECEC}.sum tr.carry td input{background:#FDE2E2;color:#B91C1C;font-weight:700;border-color:#F2A0A0}   /* 미정비 이월 줄 붉은색 */
 /* 12/6 📱 휴대폰 보기 (body.ph — 화면 폭 760px 이하일 때만 붙음, PC 는 영향 없음) : 이름 + 7일이 한 화면에 */
@@ -289,7 +293,7 @@ body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.p
 <input type="file" id="jsonIn" accept=".json" hidden>
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
-<script src="core.js?v=2026.12.15-1"></script>
-<script type="module" src="app.js?v=2026.12.18-6"></script>
+<script src="core.js?v=2026.12.19-1"></script>
+<script type="module" src="app.js?v=2026.12.19-1"></script>
 </body>
 </html>
