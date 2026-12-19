@@ -654,7 +654,7 @@ const ntMsgAuto = () => C.noticeMsg(S.w, S.hol ? S.hol.days.filter(d => d.date >
 function noticeHtml() {
   const w = S.w;
   let h = `<div class="tools"><button class="pri" data-copyimg="ntPaper">이미지 복사</button><button id="copyNt">카톡용 글 복사</button><span class="lbl">메이드님들 카톡방에 올리는 주간 휴무 공지</span></div>`;
-  h += `<div class="scroll" style="border:0;background:none"><div class="paper ntc" id="ntPaper"><h2>${esc(C.weekTitle(w))} 룸메이드 휴무 공지</h2><div class="sub">${md(w.mon)} ~ ${md(addDays(w.mon, 6))} · 신청 = 신청 휴무 · 사유 = 사유 있는 휴무 · 휴 = 지정 휴무 · 빈칸 = 출근</div>
+  h += `<div class="ntw"><div class="scroll" style="border:0;background:none"><div class="paper ntc" id="ntPaper"><h2>${esc(C.weekTitle(w))} 룸메이드 휴무 공지</h2><div class="sub">${md(w.mon)} ~ ${md(addDays(w.mon, 6))} · 신청 = 신청 휴무 · 사유 = 사유 있는 휴무 · 휴 = 지정 휴무 · 빈칸 = 출근</div>
     <table class="g"><tr><th>신청순</th><th>직원성명</th>${DAYS.map((d, i) => `<th class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}<br>${md(addDays(w.mon, i))}</th>`).join('')}</tr>
     ${w.rows.filter(r => r.name).map(r => `<tr class="${r.group === '고정' ? 'fx' : ''}"><td class="${ordCls(r.ord) || 'nord'}" style="font-weight:700">${isNum(r.ord) ? r.ord : '미신청'}</td><td class="nm">${esc(r.name)}</td>
       ${r.st.map(st0 => { const st = st0 === '독립' || st0 === '캔슬' ? '' : st0;   // 12/5 소장님: 공지에선 독립 = 그냥 출근 · 12/19 부소장님: 캔슬(휴무 취소)도 빈칸 = 출근 (주간 스케줄엔 그대로)
@@ -667,7 +667,7 @@ function noticeHtml() {
   const own = typeof w.ntMsg === 'string';
   h += `<div class="card" style="margin:0"><h3>📣 메이드님 공지글 <small>${own ? '직접 고친 글이에요 · 스케줄을 바꿨다면 \'자동으로 다시 쓰기\'' : '스케줄에서 자동으로 썼어요 · 바로 고쳐 쓸 수 있어요'}</small></h3>
     <textarea id="ntMsg" data-ntmsg="1" aria-label="메이드님 공지글">${esc(own ? w.ntMsg : ntMsgAuto())}</textarea>
-    <div class="tools" style="margin-top:8px"><button class="pri" id="copyMsg">공지글 복사</button>${own ? '<button id="resetMsg">자동으로 다시 쓰기</button>' : ''}<span class="lbl">출근일수 평균 = 고정 근무자 제외 · 이 주 일요일까지 그달 누적 · 요일별 휴무 명단은 '카톡용 글 복사'로</span></div></div></div>`;
+    <div class="tools" style="margin-top:8px"><button class="pri" id="copyMsg">공지글 복사</button>${own ? '<button id="resetMsg">자동으로 다시 쓰기</button>' : ''}<span class="lbl">출근일수 평균 = 고정 근무자 제외 · 이 주 일요일까지 그달 누적 · 요일별 휴무 명단은 '카톡용 글 복사'로</span></div></div></div></div>`;
   return h;
 }
 
