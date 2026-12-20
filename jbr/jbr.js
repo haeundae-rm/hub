@@ -14,7 +14,7 @@ import { DEF_CFG } from '../assign.js';
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.20-3';
+const VER = '2026.12.20-4';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -429,10 +429,10 @@ const LATE = {
 };
 // 🟢 퇴실 감지 (12/17): exitw/{YYYY-MM-DD} = { rooms: { 호실: { hm, at, from } } } — 회사 PC 하비스 인디게이터 판독 프로그램이 씀 (규칙 v53, 읽기 관리자)
 //   시험 기간: 정비보고서 값은 안 바꾸고 방 칸에 감지 시각만 작게 (오더테이커가 넣은 「1 퇴실」과 비교용)
-const XW = {}, xwSub = {};
+const XW = {}, xwSub = {}, JH = {};   // JH = 하비스 「정비현황」 표 (12/20, exitw/{날}.jh — 판독 PC 가 5분마다)
 function xwWatch(ds) {
   if (xwSub[ds] || !role) return; xwSub[ds] = 1;
-  unsub.push(S.listenDoc('exitw/' + ds, x => { const r = (x && x.rooms) || {}; XW[ds] = {}; Object.keys(r).forEach(k => { if (r[k]) XW[ds][k] = r[k]; }); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));
+  unsub.push(S.listenDoc('exitw/' + ds, x => { const r = (x && x.rooms) || {}; XW[ds] = {}; Object.keys(r).forEach(k => { if (r[k]) XW[ds][k] = r[k]; }); JH[ds] = (x && x.jh) || null; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));
 }
 // 🟠 우선정비 (11/27 15:34): meta/prio_{YYYY-MM-DD} = { date, list: [{ id, name, rooms[], until 'HH:MM', rank, note, at, upd }], at, by }
 //   메이드 레포트 앱이 읽어 주황 표시 + 지정 · 시간 바뀜 알림. 목록을 통째로 씀 (몇 줄뿐)
@@ -448,7 +448,7 @@ const PRIOS = {
 };
 if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FROM, base: () => KPB, old: () => KPO, pltOk: kpPltOk, kidsEx: () => { const c = keysOf(), a = c.aKey || DEF_CFG.aKey || {}, n = String(a[18] || a['18'] || '').replace(/\s+/g, ''); return n ? [n] : []; } };   // 12/4 소장님: 키즈 18층 담당(층별 담당표 A키)은 키즈 횟수에서 뺌 — 따로 수당 · 매일 최대 3실 window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
-window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.otPub = otPub; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.xw = ds => { if (!role) return {}; xwWatch(ds); return XW[ds] || {}; }; window.JBR.xwMark = (ds, m) => { Object.keys(m).forEach(k => { if (XW[ds] && XW[ds][k]) XW[ds][k] = Object.assign({}, XW[ds][k], m[k]); }); track(S.merge('exitw/' + ds, { rooms: m })); }; window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS);
+window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.otPub = otPub; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.xw = ds => { if (!role) return {}; xwWatch(ds); return XW[ds] || {}; }; window.JBR.jh = ds => { if (!role) return null; xwWatch(ds); return JH[ds] || null; }; window.JBR.xwMark = (ds, m) => { Object.keys(m).forEach(k => { if (XW[ds] && XW[ds][k]) XW[ds][k] = Object.assign({}, XW[ds][k], m[k]); }); track(S.merge('exitw/' + ds, { rooms: m })); }; window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS);
   // 🟢 하비스 퇴실 → 메이드 알림 (12/17 소장님): meta/xwn_{날} = { date, rooms: { 호실: { hm, at, first } } } — 메이드 레포트 앱이 읽어 그 방 담당 휴대폰만 울림 (규칙 그대로: meta 쓰기 관리자)
   //   지우기 = 그 방 null (다시 재실로 바뀐 방)
   window.JBR.xwn = { put: (ds, rooms) => track(S.merge('meta/xwn_' + ds, { date: ds, rooms, at: S.SERVER_TIME, by: by() })) }; }
