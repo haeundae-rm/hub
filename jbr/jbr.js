@@ -14,7 +14,7 @@ import { DEF_CFG } from '../assign.js';
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.20-4';
+const VER = '2026.12.20-6';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -456,7 +456,7 @@ window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/
 //   meta/arrive { d:{ 'YYYY-MM-DD': { s:'FAQ:64/4/11,FOR:83/29/10' (도착/공실/지시, 12/5), b:'넣을 때 이미 완료였던 방들', at, by } } } (규칙 meta/* 관리자 쓰기 그대로 · jbr/ 날 문서는 안 건드림 → 서버 연동 영향 없음)
 let ARR = {};
 if (window.JBR) { window.JBR.arr = ds => ARR[ds] || null;
-  window.JBR.arrSave = (ds, s, b) => { const v = { s: String(s).slice(0, 600), b: String(b || '').slice(0, 4000), at: Date.now(), by: by() }; ARR = Object.assign({}, ARR, { [ds]: v }); track(S.merge('meta/arrive', { d: { [ds]: v } })); if (window.JBR.redraw) window.JBR.redraw(); }; }
+  window.JBR.arrSave = (ds, s, b, c) => { const v = { s: String(s).slice(0, 600), b: String(b || '').slice(0, 4000), c: String(c || '').slice(0, 600), at: Date.now(), by: by() }; ARR = Object.assign({}, ARR, { [ds]: v }); track(S.merge('meta/arrive', { d: { [ds]: v } })); if (window.JBR.redraw) window.JBR.redraw(); }; }
 window.addEventListener('online', () => { off.probeAt = 0; svPaint(); }); window.addEventListener('offline', svPaint);
 // ---------- 📴 오프라인 띠 (12/19 소장님 「오프라인 모드로 업무 지속, 복구되면 올라가게」)
 //   끊겨도 고친 칸은 이 PC(브라우저 보관함)에 쌓였다가 연결되면 저절로 올라감 — store.js (정비보고서 창 = 자기 보관함, 창 닫았다 열어도 남음)

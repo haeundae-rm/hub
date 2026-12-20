@@ -79,7 +79,19 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
   // 12/5 소장님: 한화 전산 「정비현황」 표 그대로 — 타입 순서 · 도착 예정 / 공실 / 지시 3칸 · Enter 로 옆 → 아래 · 소계 3개 (330 / 89 / 50)
   //   부족 = 도착 − (전산 공실 + 넣은 뒤 앱에서 새로 정비 완료) — 앱은 전산 입실(재실 전환)을 모르므로 오후엔 다시 넣어 덮어씀
   const ORD = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'];
-  const ROW = [[5, 2, 0], [64, 4, 11], [1, 1, 0], [9, 3, 3], [83, 29, 10], [3, 1, 0], [2, 0, 0], [155, 46, 18], [2, 1, 0], [2, 1, 0], [0, 1, 0], [0, 0, 8], [2, 0, 0], [2, 0, 0]];
+  const ROW = [[5, 2, 0], [64, 4, 11], [1, 1, 0], [9, 3, 3], [183, 29, 10], [3, 1, 0], [2, 0, 0], [255, 46, 18], [2, 1, 0], [2, 1, 0], [0, 1, 0], [0, 0, 8], [2, 0, 0], [2, 0, 0]];
+  // 12/20 소장님: 전산 표를 넣은 날 부족 = 도착 − (넣을 때 공실 + 오늘 배정된 정비 방(1 · 3 · 4, 이름 있음, 넣기 전 완료 뺌))
+  const TT = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'];
+  const RT = { 3101: 'RYH', 3102: 'RYL', 3001: 'RYH', 3002: 'RYL', 2901: 'PLT', 2909: 'HTT', 2910: 'HTT', 1707: 'FAW', 1708: 'FAW', 2712: 'HTL', 2812: 'HTL' };
+  for (let s = 7; s <= 11; s++) RT[1800 + s] = 'FAK';
+  [23, 24].forEach(f => { for (let s = 1; s <= 17; s++) if (s !== 5 && s !== 11) RT[f * 100 + s] = f === 24 && s <= 4 ? 'FQJ' : s <= 6 ? 'HTJ' : s <= 10 ? 'HTP' : 'FOB'; });
+  const tyOf = x => RT[x] || ((s => s <= 4 ? 'FAQ' : s >= 12 ? 'FOR' : 'HTL')(+x.slice(-2)));
+  const ASG = {}; ROOMS.forEach(x => { const v = r[x]; if (v[1] && /^[134]$/.test(v[0]) && !v[4]) ASG[tyOf(x)] = (ASG[tyOf(x)] || 0) + 1; });
+  // 12/20 (12/18 사진 대조): 넣을 때 앱은 정비 끝(공실 · 완료)인데 전산 공실은 그보다 적음 = 전산에 늦게 오를 방 → 넣기 전 완료 수까지 더함
+  const CL = {}, BN = {}; ROOMS.forEach(x => { const v = r[x], t = tyOf(x); if ((/^[134]$/.test(v[0]) && v[4]) || (!v[0] && !v[5])) CL[t] = (CL[t] || 0) + 1; if (/^[134]$/.test(v[0]) && v[4]) BN[t] = (BN[t] || 0) + 1; });
+  const LAG = {}; TT.forEach((t, i) => { LAG[t] = Math.max(0, Math.min(BN[t] || 0, (CL[t] || 0) - ROW[i][1])); });
+  const EXP = TT.map((t, i) => ({ t, s: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t] - (ASG[t] || 0)), w: ROW[i][0] })).filter(y => y.s > 0 && y.w > 0).sort((a, b) => b.s - a.s || b.w - a.w);
+  console.log('  기대 부족: ' + EXP.map(y => y.t + ' ' + y.s).join(' · ') + ' (배정 ' + JSON.stringify(ASG) + ' · 늦게 오른 완료 ' + JSON.stringify(LAG) + ')');
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
     const h0 = (await p.locator('.hrow').boundingBox()).height;
     await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
@@ -89,20 +101,20 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const flat = ROW.flat();
     for (const v of flat.slice(0, -1)) { await p.keyboard.type(String(v)); await p.keyboard.press('Enter'); await sleep(25); }
     await p.keyboard.type(String(flat[flat.length - 1])); await sleep(100);
-    ok(await p.inputValue('[data-arrt="HTL"]') === '155' && await p.inputValue('[data-arrt="HTL.v"]') === '46' && await p.inputValue('[data-arrt="HTL.o"]') === '18', '숫자 치고 Enter 만으로 도착 → 공실 → 지시 → 다음 줄 (HTL 155 / 46 / 18)');
+    ok(await p.inputValue('[data-arrt="HTL"]') === '255' && await p.inputValue('[data-arrt="HTL.v"]') === '46' && await p.inputValue('[data-arrt="HTL.o"]') === '18', '숫자 치고 Enter 만으로 도착 → 공실 → 지시 → 다음 줄 (HTL 155 / 46 / 18)');
     const sums = await p.$$eval('[data-arrsum]', L => L.map(x => x.textContent));
-    ok(sums.join('/') === '330/89/50', '소계 자동 ' + sums.join(' / ') + ' (전산 소계와 같음)');
+    ok(sums.join('/') === '530/89/50', '소계 자동 ' + sums.join(' / ') + ' (전산 소계와 같음)');
     const ap = await p.locator('.apop').boundingBox(); ok(ap.x >= 0 && ap.x + ap.width <= W + 1, W + 'px 입력 상자가 화면 안');
     await p.screenshot({ path: OUT + '/7_전산3칸_' + W + 'px.png', clip: { x: 0, y: Math.max(0, ap.y - 40), width: Math.min(W, 560), height: Math.min(1000, ap.height + 60) } });
     await p.keyboard.press('Enter'); await sleep(400);
     const bar = await p.locator('.arrb').innerText(), chips = await p.locator('.arrb .ach').allInnerTexts();
-    ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 330 · 공실 89 · 지시 50/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 · 지시 50」');
-    ok(/^HTL 부족 109/.test(chips[0]) && /^FAQ 부족 60/.test(chips[1]) && /^FOR 부족 54/.test(chips[2]), '부족 = 도착 − 전산 공실 (앱 공실 수 안 씀): ' + chips.slice(0, 3).join(' | '));
-    ok(/지시 10/.test(chips[2]) && /지시를 다 해도 44실 모자람/.test(await p.locator('.arrb .ach').nth(2).getAttribute('title')), 'FOR 칩 「지시 10」 · 갖다 대면 「지시를 다 해도 44실 모자람」');
+    ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 530 · 공실 89 \(\+늦게 오른 완료 \d+\) \+ 배정 \d+ · 완료 0\/\d+/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 + 배정 n · 완료 0/n」');
+    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('^' + y.t + ' 배정 ' + y.s + '실 모자람').test(chips[i])), '부족 = 도착 − (전산 공실 + 오늘 배정): ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
+    ok(/배정을 다 끝내도/.test(await p.locator('.arrb .ach').nth(0).getAttribute('title')), '칩에 갖다 대면 「공실 + 배정 = … 배정을 다 끝내도 n실 모자람」');
     // 머리줄 요약 (띠 닫아도)
     await p.click('.cards .arb'); await sleep(200);
     const top = await p.locator('#arrTop').innerText();
-    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && /HTL\s*−109/.test(top) && /FAQ\s*−60/.test(top) && /FOR\s*−54/.test(top) && /\+8/.test(top), '띠 닫아도 머리줄에 부족 큰 3타입 + 「+8」: ' + top.replace(/\s+/g, ' '));
+    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*−' + y.s).test(top)) && (EXP.length <= 3 || new RegExp('\\+' + (EXP.length - 3)).test(top)), '띠 닫아도 머리줄에 부족 큰 3타입: ' + top.replace(/\s+/g, ' '));
     const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#fsBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
     ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x + tb.width <= ab.x + 1) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
     await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
@@ -119,10 +131,11 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
       const forTodo = ROOMS.find(x => +x.slice(0, -2) <= 13 && +x.slice(-2) >= 12 && r[x][0] === '4');
       await p.click('.c[data-i="' + ROOMS.indexOf(forTodo) + '"]'); await sleep(150); await p.keyboard.press('Space'); await sleep(400);
       const c2 = (await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FOR/.test(x));
-      ok(/^FOR 부족 53/.test(c2) && /지시 9/.test(c2) && /그 뒤 정비 완료 \+1/.test(await p.locator('.arrb .who').innerText()), forTodo + ' 완료 → FOR 부족 53 · 지시 9 · 「그 뒤 정비 완료 +1」');
+      ok(/완료 1\/\d+/.test(await p.locator('.arrb .who').innerText()) && (!c2 || /완료 1\//.test(c2)), forTodo + ' 완료 → 「완료 1/n」 (배정 방이라 부족 수는 그대로)');
       await p.screenshot({ path: OUT + '/9_완료뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
       // 넣기 전에 이미 완료였던 방은 안 셈 (전산 공실에 이미 들어 있음)
-      ok(!/^FAQ 부족 (?!60)/.test((await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FAQ/.test(x))), '넣기 전 이미 완료된 FAQ 10실은 다시 안 셈 (FAQ 부족 60 그대로)');
+      { const fq = EXP.find(y => y.t === 'FAQ'), c3 = (await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FAQ/.test(x)) || '';
+        ok(fq ? new RegExp('^FAQ 배정 ' + fq.s + '실').test(c3) : !c3, '넣기 전 이미 완료된 FAQ 10실은 배정에 안 셈 (' + (c3 || 'FAQ 여유') + ')'); }
     }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   { const { ctx, p } = await open(390, 844, true); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
