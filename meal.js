@@ -119,10 +119,10 @@ export function setupMeal(c) {
   const itemHtml = s => { const x = split(s); return '<li><b>' + esc(x.n) + '</b>' + (x.o ? '<small>' + esc(x.o) + '</small>' : '') + '</li>'; };
 
   // 11/21 사용자: 첫 화면 카드는 자리를 많이 차지 → 위쪽 남색 띠의 작은 '🍚 오늘 식단' 버튼, 누르면 창
-  function btnHtml() { if (doc === undefined) load(false); return '<button class="ml-top" data-ml="open">🍚 오늘 식단</button>'; }
+  function btnHtml() { if (doc === undefined) load(false); return '<button class="ml-top" data-ml="open"><svg class="ml-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18a9 9 0 01-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/></svg>오늘 식단</button>'; }   // 12/20 밥 이모지 → 선 아이콘 (소장님)
   function dlgBody() {
     const d = ymd(), t = dayOf(d), lab = md(d) + ' (' + dowOf(d) + ')';
-    let h = '<div class="ml-dh"><h2>🍚 오늘 식단 <small>' + lab + '</small></h2><button class="ref" data-ml="close" aria-label="닫기">✕</button></div>';
+    let h = '<div class="ml-dh"><h2><svg class="ml-ic l" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18a9 9 0 01-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/></svg>오늘 식단 <small>' + lab + '</small></h2><button class="ref" data-ml="close" aria-label="닫기">✕</button></div>';
     if (doc === undefined) return h + '<p class="note">읽는 중…</p>';
     if (!t) return h + '<p class="note" style="margin:0 0 12px">이번 주 식단표가 아직 안 올라왔어요. 식당 식단표를 사진 찍어 올리면 메이드 휴대폰에도 점심 메뉴가 떠요.</p>' +
       '<button class="big-btn" data-ml="up">📷 식단표 사진 올리기</button><button class="ml-more" data-ml="week">주간 식단표 ›</button>';
