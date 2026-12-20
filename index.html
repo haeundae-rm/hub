@@ -465,7 +465,8 @@ body.lite .top .line .ml-top{background:#fff;border:1px solid #E2E8F0;color:#334
 /* 12/20 여는 순간: 밝은 머리띠는 처음부터 · 내용은 숫자까지 다 읽은 뒤 한 번에 나타남 (반쯤 열린 화면 안 보이게) */
 #main{transition:opacity .2s ease}
 body.boot #main{opacity:0;transition:none}
-body.lite .hm-sec{background:rgba(238,241,246,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}   /* 안쪽 화면 제목 줄: 회색 띠 대신 비치는 바탕 */
+body.lite .hm-sec{background:rgba(238,241,246,.86);box-shadow:0 0 0 100vmax rgba(238,241,246,.86);clip-path:inset(0 -100vmax);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}   /* 12/20: 화면 끝까지 같은 띠 (휴대폰에서 네모 띠가 보이던 것) */
+.card h2{flex-wrap:wrap}.card h2>.li-s{flex-shrink:0}   /* 안쪽 화면 제목 줄: 회색 띠 대신 비치는 바탕 */
 body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
 .ml-top{display:inline-flex;align-items:center;gap:6px}.ml-ic{flex:none;color:#B8894A}.ml-ic.l{width:20px;height:20px;vertical-align:-3px;margin-right:6px}
 .n7{font-family:Inter,var(--f-num);font-feature-settings:"tnum" 1;letter-spacing:-.02em}
@@ -571,10 +572,10 @@ body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-sha
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.20-18"></script>
-<script src="autoreload.js?v=2026.12.20-18"></script>
-<script type="module" src="ui/icons.js?v=1"></script>
-<script type="module" src="hub.js?v=2026.12.20-18"></script>
+<script src="ui/dlg.js?v=2026.12.20-19"></script>
+<script src="autoreload.js?v=2026.12.20-19"></script>
+<script type="module" src="ui/icons.js?v=2"></script>
+<script type="module" src="hub.js?v=2026.12.20-19"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
