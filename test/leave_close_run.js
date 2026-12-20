@@ -35,12 +35,12 @@ async function page(b, vp, seed) {
     await p.click('[data-tab="imp"]'); await sleep(400);
     const t = await p.innerText('#main');
     if (w === 1288) {
-      ok(!!(await p.$('#imp-closed')) && /닫힘/.test(t) && /이 화면이 원본/.test(t), '명단 있음 → 「구글 시트 옮기기 (닫힘)」 안내');
+      ok(!(await p.$('#imp-closed')) && !/구글 시트 연차 대장 옮기기/.test(t), '명단 있음 → 구글 시트 옮기기 카드 아예 없음 (12/20 「(닫힘)」 안내도 뺌)');
       ok(!(await p.$('#imp-file-btn')) && !(await p.$('#imp-check')) && !(await p.$('#imp-go')), '엑셀 고르기 · 대조 · 옮기기 단추 없음');
       ok(/하우스키핑 연차 대장 가져오기/.test(t), '하우스키핑 대장 가져오기는 그대로');
       ok(!p.errs.length, '화면 오류 없음 ' + p.errs.join(' | '));
     }
-    const el = await p.$('#imp-closed'); if (el) await el.scrollIntoViewIfNeeded();
+    
     await p.screenshot({ path: path.join(OUT, '1_옮기기_닫힘_' + w + '.png') });
     await p.context().close();
   }

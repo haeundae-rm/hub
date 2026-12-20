@@ -14,7 +14,7 @@ import { DEF_CFG } from '../assign.js';
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.20-8';
+const VER = '2026.12.20-9';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -138,7 +138,7 @@ async function archTick() {
 
 function push() {
   const P = toP(docs, hks);
-  if (!P) { $('#main').innerHTML = '<div class="box" style="max-width:640px;margin:30px auto"><h3>아직 올라온 정비보고서가 없어요</h3><p class="hint">오더테이커 PC 정비 레포트 관리자 화면의 「정비보고서 연결」이 켜져 있으면 1분 안에 오늘 것이 올라와요. </p></div>'; tag(); return; }
+  if (!P) { $('#main').innerHTML = '<div class="box" style="max-width:640px;margin:30px auto"><h3>아직 올라온 정비보고서가 없어요</h3><p class="hint">지난달부터 저장된 정비보고서가 하나도 안 보여요. 인터넷 연결을 확인하고 새로고침해 주세요. 그래도 같으면 소장님께 알려 주세요.</p></div>'; tag(); return; }
   if (window.JBR) window.JBR.set(P); else window.__jbrQ = P;
   tag(); archLater();
 }
@@ -154,7 +154,7 @@ function tag() {
 function watch() {
   unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; Object.keys(ltSub).forEach(k => delete ltSub[k]); Object.keys(prSub).forEach(k => delete prSub[k]);
   const from = ym(TODAY, -1) + '-01';
-  unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); if (!repOnce && docOf(TODAY) && !meta.fromCache) { repOnce = true; repLater(TODAY, 3000); } }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (규칙 v32 게시 전이면 이렇게 보여요)</p>'; }));
+  unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); if (!repOnce && docOf(TODAY) && !meta.fromCache) { repOnce = true; repLater(TODAY, 3000); } }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (인터넷 연결을 확인하고 새로고침해 주세요)</p>'; }));
   unsub.push(S.listenDoc('meta/rsync', x => { hb = x; tag(); }, () => {}));
   unsub.push(S.listenDoc('meta/arrive', x => { ARR = (x && x.d) || {}; kpRedraw(); }, () => {}));   // 🛬 타입별 도착 예정 (12/4)
   unsub.push(S.listenDoc('meta/kplt', x => { KPB = x || null; kpRedraw(); }, () => {})); kpOldFrom = ''; kpOld(from);   // 📊 PLT · 키즈 (12/4)

@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.20-8';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.20-8';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.20-8';
-import * as PIN from './pin.js?v=2026.12.20-8';
-import { setupClose } from './close.js?v=2026.12.20-8';
-import { setupSupAtt } from './supatt.js?v=2026.12.20-8';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.20-8';
-import { setupHand } from './handatt.js?v=2026.12.20-8';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.20-8';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.20-8';
-import { setupMeal } from './meal.js?v=2026.12.20-8';
-import * as BD from './bday.js?v=2026.12.20-8';
-import { noDirty } from './dirtynone.js?v=2026.12.20-8';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.20-9';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.20-9';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.20-9';
+import * as PIN from './pin.js?v=2026.12.20-9';
+import { setupClose } from './close.js?v=2026.12.20-9';
+import { setupSupAtt } from './supatt.js?v=2026.12.20-9';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.20-9';
+import { setupHand } from './handatt.js?v=2026.12.20-9';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.20-9';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.20-9';
+import { setupMeal } from './meal.js?v=2026.12.20-9';
+import * as BD from './bday.js?v=2026.12.20-9';
+import { noDirty } from './dirtynone.js?v=2026.12.20-9';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.20-8';
+const VER = '2026.12.20-9';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -922,12 +922,12 @@ function srvItems(v, now) {
   const mode = r.mode === 'live' ? 'live' : r.mode === 'off' ? 'off' : 'shadow', gap = Math.round((now - Number(r.at || 0)) / 60000);
   const it = (lv, title, sub) => ({ lv, title, sub, go: 'work/up' });
   if (mode === 'off') return [];
-  if (gap > 5) return [it(mode === 'live' ? 'bad' : 'wait', '☁ 서버 연동이 ' + gap + '분째 멈췄어요', mode === 'live' ? 'PC 연결 창이 5분 뒤부터 대신 맡아요 — 오더테이커 PC 창을 켜 두세요' : '비교 기록만 멈춤 — 메이드 휴대폰 반영은 PC 연결 창이 계속 해요')];
+  if (gap > 5) return [it(mode === 'live' ? 'bad' : 'wait', '☁ 서버 연동이 ' + gap + '분째 멈췄어요', mode === 'live' ? '그동안 메이드 휴대폰 반영이 멈춰요 — 비상: 아래 「📄 정비보고서 연결」 카드에서 오더테이커 PC 연결 창을 열어 두세요' : '비교 기록만 멈춤 — 메이드 휴대폰 반영은 PC 연결 창이 계속 해요')];
   if (r.state === 'hold' && r.hold) return [it('bad', '☁ 서버 반영 보류 — ' + (r.hold.n || 0) + '건이 한꺼번에 바뀌어요', '정비보고서가 크게 바뀌었어요 · 맞으면 오늘 정비 → 보고서 올리기에서 [반영]')];
   return [it('ok', '☁ 서버 연동 · ' + SRV_MODE[mode], hm(r.at) + ' 확인' + (r.state ? ' · ' + ({ ok: '이상 없음', wait: '바뀜 기다림', excel: '엑셀 사본인 날', noplan: '휴대폰에 보내기 전' }[r.state] || r.state) : ''))];
 }
 function srvCardHtml() {
-  const v = view.st || {}, r = v.srv && !v.srv.__err ? v.srv : null, c = v.scmp && !v.scmp.__err && v.scmp.day === v.d ? v.scmp : null;
+  const v = view.st || {}, r = v.srv && !v.srv.__err ? v.srv : null;
   const mode = r && r.mode === 'live' ? 'live' : r && r.mode === 'off' ? 'off' : 'shadow', boss = admin && admin.label === '소장';
   const x = r ? srvItems(v, Date.now())[0] : null;
   let h = '<div class="card"><h2>☁ 서버 연동 <small>정비보고서 → 메이드 휴대폰 (PC 창 없이)</small></h2>';
@@ -935,21 +935,17 @@ function srvCardHtml() {
   h += '<p class="' + (!x ? 'note' : x.lv === 'bad' ? 'err' : x.lv === 'wait' ? 'waitbox' : 'okbox') + '">' + (x ? (x.lv === 'ok' ? '✅ ' : x.lv === 'bad' ? '❗ ' : '⏳ ') + esc(x.title) + '<br><small>' + esc(x.sub) + '</small>' : '지금 모드: ' + esc(SRV_MODE[mode])) + '</p>';
   if (r.state === 'hold' && r.hold) h += '<div class="waitbox" style="margin:8px 0"><b>보류된 ' + (r.hold.n || 0) + '건</b> <small>(' + hm(r.hold.at) + ')</small><br><small>' + (r.hold.lines || []).slice(0, 12).map(esc).join('<br>') + ((r.hold.lines || []).length > 12 ? '<br>…' : '') + '</small>' +
     '<div class="btn2" style="margin-top:8px"><button class="big-btn" data-srvgo="' + esc(r.hold.hash) + '">맞아요 — 반영</button><button class="big-btn sec" data-ref="1">↻ 다시 보기</button></div><p class="note" style="margin:6px 0 0">아니면 정비보고서를 먼저 고치세요 (고치면 새로 계산해요).</p></div>';
-  // 그림자 비교 (오늘)
-  if (c) { const miss = (c.list || []).filter(e => e.pc === 'miss').slice(-5);
-    h += '<p class="note" style="margin:8px 0 4px"><b>오늘 비교</b> (서버 계산 ↔ PC 창이 실제로 넣은 것): 같음 <b>' + (c.same || 0) + '</b> · 다름 <b style="color:' + (c.miss ? 'var(--bad)' : 'inherit') + '">' + (c.miss || 0) + '</b> · 확인 중 ' + (c.wait || 0) + (c.pcPend ? ' · PC 대기 ' + c.pcPend : '') + '</p>' +
-      (miss.length ? '<p class="note" style="margin:0 0 8px">다른 것: ' + miss.map(e => hm(e.at) + ' ' + esc((e.pcMissing || []).slice(0, 4).join(', '))).join(' / ') + '</p>' : '');
-  } else h += '<p class="note ds-empty" style="margin:8px 0">오늘 비교 기록은 아직 없어요 (정비보고서가 바뀌면 쌓여요).</p>';
+  // 12/20 소장님 「옛 흔적 정리」: 그림자 비교 줄 · 「비교만」 단추 · 「처음 며칠은 PC 창도」 뺌 (12/4부터 실제 반영 — 비교 기록이 안 쌓임). 끄기는 비상용으로 남김
   h += '<p class="note" style="margin:8px 0 4px">모드 ' + (boss ? '(소장님만 바꿀 수 있어요)' : '— 소장 로그인에서만 바꿔요') + '</p><div class="seg2" style="margin:0">' +
-    [['shadow', '비교만'], ['live', '실제 반영'], ['off', '끄기']].map(([k, l]) => '<button data-srvmode="' + k + '" aria-pressed="' + (mode === k) + '"' + (boss ? '' : ' disabled') + '>' + l + '</button>').join('') + '</div>' +
-    '<p class="note" style="margin:6px 0 0">실제 반영 중엔 PC 연결 창이 쉬고, 서버가 5분 넘게 멈추면 PC 창이 다시 맡아요. 처음 며칠은 PC 창도 켜 두세요.</p></div>';
+    [['live', '실제 반영'], ['off', '끄기 (비상)']].map(([k, l]) => '<button data-srvmode="' + k + '" aria-pressed="' + (mode === k) + '"' + (boss ? '' : ' disabled') + '>' + l + '</button>').join('') + '</div>' +
+    '<p class="note" style="margin:6px 0 0">평소엔 「실제 반영」 그대로 두세요. 서버가 5분 넘게 멈추면 위에 빨간 줄이 떠요.</p></div>';
   return h;
 }
 async function srvAct(t) {
   if (t.hasAttribute('data-srvgo')) { if (!(await UI.ask('보류된 변경을 메이드 휴대폰에 반영할까요?'))) return;
     try { await S.merge('meta/rsync_srv', { go: t.getAttribute('data-srvgo'), goBy: (admin && admin.label) || '', goAt: S.SERVER_TIME }); UI.say('반영하라고 보냈어요 — 1분 안에 서버가 넣어요.'); load(true); } catch (e) { UI.say('저장 못 했어요: ' + (e && (e.code || e.message) || e)); } return; }
   const m = t.getAttribute('data-srvmode'); if (!m || !(admin && admin.label === '소장')) return;
-  const msg = { live: '서버가 메이드 휴대폰에 직접 반영해요 (PC 연결 창은 쉼).\n처음 며칠은 PC 창도 켜 두세요.', shadow: '서버는 계산 · 비교만 하고, 반영은 PC 연결 창이 해요.', off: '서버 연동을 꺼요. 반영은 PC 연결 창만 해요.' }[m];
+  const msg = { live: '서버가 메이드 휴대폰에 직접 반영해요 (평소 상태).', shadow: '서버는 계산 · 비교만 하고, 반영은 PC 연결 창이 해요.', off: '서버 연동을 꺼요 (비상용). 그동안은 오더테이커 PC 연결 창이 켜져 있어야 메이드 휴대폰에 들어가요.' }[m];
   if (!(await UI.ask('☁ 서버 연동을 「' + SRV_MODE[m] + '」로 바꿀까요?\n\n' + msg))) return;
   try { await S.merge('meta/rsync_srv', { mode: m, modeBy: admin.label, modeAt: S.SERVER_TIME }); load(true); } catch (e) { UI.say('저장 못 했어요: ' + (e && (e.code || e.message) || e)); }
 }
