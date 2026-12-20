@@ -69,6 +69,15 @@ async function mock(p, v) {   // 시안 비교용 (MOCK=1): 진짜 화면(B)을 
         const over = await p.$$eval('.cards .card[data-n]', L => L.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.dataset.n)); ok(!over.length, '글자 넘침 없음 ' + over.join(','));
         await p.locator('.cards .card[data-n="나래"]').click(); await sleep(150);
         ok(/나래/.test(await p.innerText('.ctip')), '카드 누르면 말풍선 그대로');
+        // 🛏 12/20 허브 「층별 담당 현황」(floors/current)을 고치면 카드가 바로 그 표를 따름 (배정 설정 meta/assign 보다 먼저)
+        await p.evaluate(() => { window.__seed['floors/current'] = { noB: [31, 30, 29, 28, 27], rows: [{ f: 31, a: '가람', b: '' }, { f: 30, a: '다솜', b: '' }, { f: 26, a: '마루', b: '나래' }, { f: 25, a: '구름', b: '노을' }, { f: 28, a: '새봄', b: '잘못' }] }; window.__fsFire(); }); await sleep(300);
+        const f2 = await p.$$eval('.cards .card[data-n]', L => Object.fromEntries(L.map(e => [e.dataset.n, e.querySelector('.flr').innerText.replace(/\s+/g, ' ').trim()])));
+        ok(f2['가람'] === '▸ 31층', '층별 담당 현황 저장 → 가람 31층만 (4층 빠짐): ' + f2['가람']);
+        ok(/26층\s*B키/.test(f2['나래']), '나래 30층 → 26층 B키: ' + f2['나래']);
+        ok(f2['구름'] === '▸ 25층', '구름 B키 → 25층 A키: ' + f2['구름']);
+        ok(f2['새봄'] === '▸ 28층', '새봄 28층 (B키 없는 층의 B 칸은 무시): ' + f2['새봄']);
+        ok(f2['라온'] === '담당층 없음', '표에서 빠진 라온: ' + f2['라온']);
+        await p.evaluate(() => { delete window.__seed['floors/current']; window.__fsFire(); }); await sleep(300);
       }
     }
     await ctx.close();

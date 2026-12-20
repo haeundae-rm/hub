@@ -11,9 +11,10 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
+import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.20-2';
+const VER = '2026.12.20-3';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -29,8 +30,10 @@ const ym = (d, n) => { const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1 + n; ret
 const hm = t => { if (!t) return ''; const d = seoul(Number(t)); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); };
 
 // 🏢 담당층 (11/29 소장님): 카드 이름 아래에 「층별 담당표」(자동 배정 ⚙️ = meta/assign.cfg aKey · bKey, 없으면 엔진 기본값) — 그날 배정이 아니라 배정 때 참고하는 고정 담당
-let FLC = null;
-const floorsOf = () => { const c = FLC || {}, o = {}, nm = v => String(v || '').replace(/\s+/g, '');
+//   12/20 소장님: 허브 「층별 담당 현황」(floors/current)을 고쳐도 카드가 그대로였음 — 카드는 배정 설정(meta/assign)만 봤기 때문 → 층별 담당 현황을 먼저, 실시간으로
+let FLC = null, FLR = null;
+const keysOf = () => floorKeys(FLR) || FLC || {};
+const floorsOf = () => { const c = keysOf(), o = {}, nm = v => String(v || '').replace(/\s+/g, '');
   [['a', c.aKey || DEF_CFG.aKey], ['b', c.bKey || DEF_CFG.bKey]].forEach(([k, M]) => Object.keys(M || {}).forEach(f => { const n = nm(M[f]); if (!n || !+f) return; const x = o[n] = o[n] || { a: [], b: [] }; if (!x[k].includes(+f)) x[k].push(+f); }));
   Object.values(o).forEach(x => { x.a.sort((p, q) => q - p); x.b.sort((p, q) => q - p); }); return o; };
 // 📊 PLT · 키즈 배정 현황 (12/4 소장님): meta/kplt { plt:{months:{'YYYY-MM':{n:{이름:횟수}, ppl:[이름]}}, file, at, by}, kids:{…} } = 엑셀 관리대장 지난 기록 (KP_FROM 전 달만)
@@ -158,6 +161,7 @@ function watch() {
   unsub.push(S.listenDoc('meta/kplt', x => { KPB = x || null; kpRedraw(); }, () => {})); kpOldFrom = ''; kpOld(from);   // 📊 PLT · 키즈 (12/4)
   unsub.push(S.listenDoc('meta/recur', x => { REC = ((x && x.list) || []).filter(r => r && r.room); REC_HIST = (x && x.hist) || []; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 📌 정기 표기 (11/28)
   unsub.push(S.listenDoc('meta/assign', x => { FLC = (x && x.cfg) || null; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🏢 층별 담당표 (11/29 카드 담당층)
+  unsub.push(S.listenDoc('floors/current', x => { FLR = x || null; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🛏 12/20 층별 담당 현황 → 카드 담당층 바로
   unsub.push(S.listenDoc('meta/blocks', x => { BLK = ((x && x.list) || []).filter(b => b && b.from && b.to && Array.isArray(b.rooms)); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));   // 🚧 기간 작업 (11/28)
   // 👥 룸메이드 스케줄표 HK 전파 사본 (명단 · 앞으로 출근자 · 유닛) — 규칙 v30: 하우스키퍼 읽기 가능
   // 🏆 시상 (jbr/cfg-YYYY-MM.awards) — 이번 달 · 지난달 · 그 전 달 (이월 가져오기용)
@@ -442,7 +446,7 @@ const PRIOS = {
     PRL[ds] = L.map(p => Object.assign({}, p, { rooms: p.rooms.slice() }));
     track(S.set('meta/prio_' + ds, { date: ds, list: L, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); }
 };
-if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FROM, base: () => KPB, old: () => KPO, pltOk: kpPltOk, kidsEx: () => { const c = FLC || {}, a = c.aKey || DEF_CFG.aKey || {}, n = String(a[18] || a['18'] || '').replace(/\s+/g, ''); return n ? [n] : []; } };   // 12/4 소장님: 키즈 18층 담당(층별 담당표 A키)은 키즈 횟수에서 뺌 — 따로 수당 · 매일 최대 3실 window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
+if (window.JBR) { window.JBR.floorsOf = floorsOf; window.JBR.kp = { from: KP_FROM, base: () => KPB, old: () => KPO, pltOk: kpPltOk, kidsEx: () => { const c = keysOf(), a = c.aKey || DEF_CFG.aKey || {}, n = String(a[18] || a['18'] || '').replace(/\s+/g, ''); return n ? [n] : []; } };   // 12/4 소장님: 키즈 18층 담당(층별 담당표 A키)은 키즈 횟수에서 뺌 — 따로 수당 · 매일 최대 3실 window.JBR.blocks = () => BLK; window.JBR.recOn = recOn; window.JBR.hkDay = ds => hkU(hks, ds);   // 📣 그날 HK 전파 출근 예정 {이름: 유닛} (초안 미리 보기 카드)
   window.JBR.stayBad = stayBad; window.JBR.recur = () => REC;
 window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/recur', { list, hist: REC_HIST.concat([{ at: Date.now(), by: b, what: String(what).slice(0, 120) }]).slice(-50), at: S.SERVER_TIME, by: b }); REC = list; }; window.JBR.blockOn = blockOn; window.JBR.ktSrc = ktSrc; window.JBR.ktLv = ktLv; window.JBR.ktLvSave = ktLvSave; window.JBR.otPub = otPub; window.JBR.supSrc = supSrc; window.JBR.sv = SV; window.JBR.late = Object.assign(ds => (role ? LATE.map(ds) : null), LATE); window.JBR.xw = ds => { if (!role) return {}; xwWatch(ds); return XW[ds] || {}; }; window.JBR.xwMark = (ds, m) => { Object.keys(m).forEach(k => { if (XW[ds] && XW[ds][k]) XW[ds][k] = Object.assign({}, XW[ds][k], m[k]); }); track(S.merge('exitw/' + ds, { rooms: m })); }; window.JBR.prio = Object.assign(ds => { if (!role) return null; prWatch(ds); return PRL[ds]; }, PRIOS);
   // 🟢 하비스 퇴실 → 메이드 알림 (12/17 소장님): meta/xwn_{날} = { date, rooms: { 호실: { hm, at, first } } } — 메이드 레포트 앱이 읽어 그 방 담당 휴대폰만 울림 (규칙 그대로: meta 쓰기 관리자)

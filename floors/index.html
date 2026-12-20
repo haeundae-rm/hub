@@ -242,7 +242,7 @@ $('save').onclick=async()=>{
     saving=true;$('save').textContent='저장 중…';
   delete nd.rooms;   // Firestore 는 배열 안 배열을 못 담음 (12/7 첫 저장 실패)
   nd.by=who;nd.at=DB.SERVER_TIME;
-  try{await DB.set('floors/current',nd);data=nd;setEdit(false);toast('저장했습니다')}
+  try{await DB.set('floors/current',nd);data=nd;setEdit(false);toast('저장했습니다 — 정비보고서 · 메이드 앱에 바로 반영돼요')}
   catch(e){toast('저장하지 못했습니다 — 관리자 권한을 확인해 주세요')}
   finally{saving=false;$('save').textContent='저장'}
 };
@@ -316,7 +316,7 @@ function openApp(role){
   $('loginBox').hidden=true;$('appBox').hidden=false;$('logout').hidden=!role;
   $('adm').hidden=!isAdmin;
   $('shareBtn').hidden=!isAdmin;   // 12/7: 카톡 공유 이미지는 관리자만 (근무자 화면엔 안 보임)
-  $('role').textContent=isAdmin?`${who} — 수정하기를 눌러 층 담당 · 린넨실 · 명단을 바꿀 수 있습니다.`:'보기 전용 — 수정은 소장 · 부소장만 가능합니다.';
+  $('role').textContent=isAdmin?`${who} — 수정하기를 눌러 층 담당 · 린넨실 · 명단을 바꿀 수 있습니다. 저장하면 정비보고서 카드 · 자동 배정 · 메이드 앱에 바로 반영됩니다.`:'보기 전용 — 수정은 소장 · 부소장만 가능합니다.';
   render();
   if(unsub)return;
   const t=setTimeout(()=>{$('upd').textContent='※ 최신 데이터를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'},10000);

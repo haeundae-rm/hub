@@ -4,6 +4,7 @@
 // 정비보고서 xlsx(오더테이커용) 채우기는 다음 단계
 // 저장: meta/assign { quota, lastHo, hist2901:[{date, names}], log:[{date, pct, ...}] } — 관리자만 씀 (규칙 meta: 읽기 로그인, 쓰기 관리자)
 import { DEF_CFG, compare } from './assign.js?v=2026.12.19-1';
+import { floorKeys } from './floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 A키 · B키 = 허브 「층별 담당 현황」(floors/current)이 으뜸
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.09-12';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.19-1';
 import './jbr/kplt.js?v=2026.12.04-11';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
@@ -117,8 +118,9 @@ export async function openAssign(hub, o) {
   try { const t = JSON.parse(lsGet('asg_tr') || 'null'); A.tr = t && t.date === A.date ? t.list : []; } catch (e) { A.tr = []; }
   rqLoad();
   if (o && o.view === 'blocks') { A.view = 'blocks'; A.back = 'close'; }
-  const [cfgDoc, staff, teams, bdoc, rdoc] = await Promise.all([S.get('meta/assign').catch(() => null), S.getQuery('staff', [['job', '==', '룸메이드']]).catch(() => []), S.get('meta/teams').catch(() => null), S.get('meta/blocks').catch(() => null), S.get('meta/recur').catch(() => null)]);
+  const [cfgDoc, staff, teams, bdoc, rdoc, fdoc] = await Promise.all([S.get('meta/assign').catch(() => null), S.getQuery('staff', [['job', '==', '룸메이드']]).catch(() => []), S.get('meta/teams').catch(() => null), S.get('meta/blocks').catch(() => null), S.get('meta/recur').catch(() => null), S.get('floors/current').catch(() => null)]);
   if (!A) return;
+  A.floors = fdoc || null;   // 🛏 12/20 층별 담당 현황
   A.recur = (rdoc && rdoc.list) || [];   // 🏨 장기 투숙 (11/28)
   A.blocks = (bdoc && bdoc.list) || []; A.bk = { draft: null, sel: new Set(), day: A.date, open: {}, msg: '' }; bmapUpd();
   // 2인 1조 (부부) — 정비 레포트 관리자 '2인 1조' 카드에 저장한 짝 (없으면 기본 두 조)
@@ -134,9 +136,10 @@ export async function openAssign(hub, o) {
 }
 function close() { const b = document.getElementById('asp'); if (b) b.remove(); document.body.classList.remove('sb-lock'); if (A && A.worker) A.worker.terminate(); A = null; }
 // 담당표·정량 (11/13 설정 화면): meta/assign.cfg 가 있으면 그것, 없으면 엔진 기본값(DEF_CFG). 예전 meta/assign.quota 도 이어받음
+//   12/20 소장님: A키 · B키는 허브 「층별 담당 현황」(floors/current)이 있으면 그것 — 한 곳에서 고치면 정비보고서 카드 · 자동 배정이 같이 따라감
 function cfg() {
-  const c = (A.cfgDoc && A.cfgDoc.cfg) || {};
-  return { aKey: c.aKey || DEF_CFG.aKey, bKey: c.bKey || DEF_CFG.bKey, royalOk: c.royalOk || DEF_CFG.royalOk, pltBlue: c.pltBlue || DEF_CFG.pltBlue, specOk: c.specOk || DEF_CFG.specOk || [],
+  const c = (A.cfgDoc && A.cfgDoc.cfg) || {}, fk = floorKeys(A.floors);
+  return { aKey: fk ? fk.aKey : c.aKey || DEF_CFG.aKey, bKey: fk ? fk.bKey : c.bKey || DEF_CFG.bKey, royalOk: c.royalOk || DEF_CFG.royalOk, pltBlue: c.pltBlue || DEF_CFG.pltBlue, specOk: c.specOk || DEF_CFG.specOk || [],
     quota: c.quota || Object.assign({}, DEF_CFG.quota, (A.cfgDoc && A.cfgDoc.quota) || {}) };
 }
 function quota() { return cfg().quota; }
@@ -723,12 +726,15 @@ function cfgSave() {
 function cfgHtml() {
   const esc = H.esc, F = A.cf, known = new Set(A.staff.concat(Object.values(F.aKey), Object.values(F.bKey)));
   const warn = n => n && A.staff.length && !A.staff.includes(n) ? ' <span class="cf-w" title="직원 명단(룸메이드 재직)에 없는 이름">명단에 없음</span>' : '';
+  const fl = !!floorKeys(A.floors), flHref = new URL('./floors/', import.meta.url).href;   // 🛏 12/20 층별 담당 현황이 있으면 여기선 보기만 (고치는 곳 한 곳)
   let h = '<div class="card"><h2>⚙️ 층별 담당표 <small>A키 = 층 대부분 · B키 = 호수 10·11·15·16·17 (27층 이상·4층은 A키만)</small></h2>' +
+    (fl ? '<p class="note" style="margin:0 0 8px">허브 「층별 담당 현황」 표를 그대로 따라요. 고치려면 그 화면에서 수정 → 저장하세요. 정비보고서 카드와 자동 배정에 바로 반영돼요. <a href="' + esc(flHref) + '" target="_blank" rel="noopener" style="font-weight:700">층별 담당 현황 열기 ›</a></p>' : '') +
     '<datalist id="cfnames">' + [...known].sort((a, b) => a.localeCompare(b, 'ko')).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
     '<div class="cf-grid"><b>층</b><b>A키</b><b>B키</b>';
   for (let f = 31; f >= 4; f--) {
     const a = F.aKey[f] || '', b = F.bKey[f] || '', hasB = f < 27 && f !== 4;
-    h += '<span class="cf-f">' + f + 'F</span><span><input list="cfnames" data-ck="a:' + f + '" value="' + esc(a) + '" placeholder="-">' + warn(a) + '</span>' +
+    h += fl ? '<span class="cf-f">' + f + 'F</span><span>' + (esc(a) || '-') + warn(a) + '</span><span>' + (hasB ? (esc(b) || '-') + warn(b) : '') + '</span>' :
+      '<span class="cf-f">' + f + 'F</span><span><input list="cfnames" data-ck="a:' + f + '" value="' + esc(a) + '" placeholder="-">' + warn(a) + '</span>' +
       '<span>' + (hasB ? '<input list="cfnames" data-ck="b:' + f + '" value="' + esc(b) + '" placeholder="-">' + warn(b) : '') + '</span>';
   }
   h += '</div><p class="note">비워 두면 그 층·구역은 담당 없이 남는 분이 맡아요. 같은 분이 두 층을 맡을 수 있어요 (예: 이분남 4·31층).</p></div>';
