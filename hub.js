@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.20-24';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.20-24';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.20-24';
-import { keepVcMax } from './vcmax.js?v=2026.12.20-24';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.20-24';
-import { setupClose } from './close.js?v=2026.12.20-24';
-import { setupSupAtt } from './supatt.js?v=2026.12.20-24';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.20-24';
-import { setupHand } from './handatt.js?v=2026.12.20-24';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.20-24';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.20-24';
-import { setupMeal } from './meal.js?v=2026.12.20-24';
-import * as BD from './bday.js?v=2026.12.20-24';
-import { noDirty } from './dirtynone.js?v=2026.12.20-24';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.21-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.21-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.21-1';
+import { keepVcMax } from './vcmax.js?v=2026.12.21-1';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.21-1';
+import { setupClose } from './close.js?v=2026.12.21-1';
+import { setupSupAtt } from './supatt.js?v=2026.12.21-1';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.21-1';
+import { setupHand } from './handatt.js?v=2026.12.21-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.21-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.21-1';
+import { setupMeal } from './meal.js?v=2026.12.21-1';
+import * as BD from './bday.js?v=2026.12.21-1';
+import { noDirty } from './dirtynone.js?v=2026.12.21-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.20-24';
+const VER = '2026.12.21-1';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -760,7 +760,7 @@ function hrLoad(d) {
     if (b && b.__err) return b;
     const one = x => Object.assign({ id: x.id }, x.data || {});
     const join = a.map(one).sort((x, y) => String(x.hired || '9').localeCompare(String(y.hired || '9')));
-    const lv = b.map(one).filter(p => p.status !== '퇴사' && p.left);
+    const lv = b.map(one).filter(p => p.status !== '퇴사' && p.left);   // past = 사직서 퇴사일 지남 → 퇴사로 봄 (12/21)
     return {
       join,
       soon: lv.filter(p => p.left >= d).sort((x, y) => x.left.localeCompare(y.left)),
@@ -778,11 +778,11 @@ function hrHtml(v) {
   const d = v.d, dd = x => { const n = Math.round((Date.parse(x + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 864e5); return n === 0 ? '오늘' : n > 0 ? n + '일 남음' : -n + '일 지남'; };
   const row = (p, sub) => '<li><b>' + esc(p.name || '(이름 없음)') + '</b><span>' + esc([p.job, sub].filter(Boolean).join(' · ')) + '</span></li>';
   h += '<div class="kv"><div><b>' + r.join.length + '</b><span>입사 진행</span></div><div><b>' + r.soon.length + '</b><span>퇴사 예정</span></div>' +
-    '<div' + (r.past.length ? ' style="background:var(--wait-soft)"' : '') + '><b' + (r.past.length ? ' style="color:var(--wait)"' : '') + '>' + r.past.length + '</b><span>퇴사일 지남</span></div></div>';
+    '<div><b>' + r.past.length + '</b><span>최근 퇴사</span></div></div>';
   if (!r.join.length && !r.soon.length && !r.past.length) h += '<p class="note ds-empty">입사 진행 중이거나 퇴사 예정인 분이 없어요. 입퇴사 서류 앱의 바뀐 내용은 1시간 안에 여기 나와요.</p>';
   if (r.join.length) h += '<h3 class="hrh">입사 진행 <small>서류 링크를 보냈고 아직 제출 전</small></h3><ul class="hrl">' + r.join.map(p => row(p, p.hired ? '입사 ' + md(p.hired) : '')).join('') + '</ul>';
   if (r.soon.length) h += '<h3 class="hrh">퇴사 예정</h3><ul class="hrl">' + r.soon.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul>';
-  if (r.past.length) h += '<h3 class="hrh" style="color:var(--wait)">퇴사일 지남 <small>아직 재직으로 남아 있어요</small></h3><ul class="hrl">' + r.past.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul><p class="note" style="margin-top:6px">입퇴사 서류 앱에서 퇴사 처리를 마치면 다음 갱신 때 빠져요.</p>';
+  if (r.past.length) h += '<h3 class="hrh">최근 퇴사 <small>사직서 퇴사일이 지나 자동으로 퇴사로 봐요 (30일까지 보임)</small></h3><ul class="hrl">' + r.past.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul>';
   return h + open + '</div>';
 }
 // 🛎️ 하우스키퍼 (11/21): 첫 화면 칸 → 안쪽에서 야간 업무 보고서 · 근무 스케줄 보기(11/22, sched/view.html) · 근무 스케줄 편성(sched/, 소장·부소장에게만 보임) · 연차 현황 고르기 (다른 칸과 같은 방식)
@@ -965,7 +965,7 @@ function todoItems(v) {
   xwTodo(v).forEach(x => L.push(x));
   nightWait(v).forEach(n => L.push({ lv: 'wait', title: '야간 보고서 ' + md(n.date) + ' 밤 승인 대기', sub: n.need, href: './night/#' + n.date }));
   const r = v.hr;
-  if (r && !r.__err && r.past.length) L.push({ lv: 'wait', title: '퇴사일 지난 분 ' + r.past.length + '명', sub: '아직 재직으로 남아 있어요 · 입퇴사 서류에서 퇴사 처리', go: 'people' });
+  // 12/21 소장님 「사직서를 제출했다면 자동 퇴사」: 퇴사일은 사직서를 내야 생김 → 퇴사일이 지나면 퇴사로 봄, 할 일 알림 안 띄움
   const rk = x => x.lv === 'bad' ? 0 : x.lv === 'info' ? 2 : 1;
   return L.sort((a, b) => rk(a) - rk(b));   // 12/9 금색 안내(info)는 맨 아래
 }
@@ -1025,7 +1025,6 @@ function badgeOf(t, v) {
   if (t.href === './leave/') return typeof v.lvq === 'number' && v.lvq ? B('bad', '승인 ' + v.lvq) : '';
   if (t.go === 'people') {
     const r = v.hr; if (!r || r.__err) return '';
-    if (r.past.length) return B('wait', '퇴사일 ' + r.past.length);
     if (r.join.length) return B('wait', '입사 ' + r.join.length);
     if (r.soon.length) return B('wait', '퇴사 ' + r.soon.length);
   }
@@ -1379,7 +1378,7 @@ async function supRosterSync(list, info) {
   try {
     info = info || {};
     const nm = x => String(x || '').trim(), sup = list.filter(p => p.job === '정비보조' || p.job === '하우스맨');
-    const active = [], gone = [], rm = nm(info.removed), on = p => (p.status || '재직') !== '퇴사';
+    const active = [], gone = [], rm = nm(info.removed), on = p => (p.status || '재직') !== '퇴사' && !(/^\d{4}-\d{2}-\d{2}$/.test(p.left || '') && p.left < ymd());   // 12/21 사직서 퇴사일 지나면 퇴사
     sup.forEach(p => { const n = nm(p.name); if (!n) return; if (!on(p)) gone.push(n); else active.push(n); });
     const supA = sup.filter(p => p.job === '정비보조' && on(p)).map(p => nm(p.name));
     const hm = sup.filter(p => p.job === '하우스맨' && on(p)).map(p => nm(p.name)).filter((n, i, a) => n && a.indexOf(n) === i && supA.indexOf(n) < 0).sort();

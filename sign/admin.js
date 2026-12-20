@@ -51,7 +51,8 @@ async function loadPool() {
   const today = C.ymd(), gone = {};
   const [staff, mh, sa, lp, dv] = await Promise.all([S.getQuery('staff', []).catch(() => []), S.get('misched/mihwa_' + ym).catch(() => null), S.get('misched/sauna_' + ym).catch(() => null),
     S.getQuery('leave_people', []).catch(() => []), S.getQuery('devices', []).catch(() => [])]);
-  staff.forEach(x => { const d = x.data || {}, n = C.cleanName(d.name); if (!n) return; if (d.status === '퇴사') { gone[n] = 1; return; } if (!p[n]) p[n] = C.PARTS.indexOf(d.job) >= 0 ? d.job : '기타'; });
+  // 12/21 사직서 퇴사일 지나면 퇴사
+  staff.forEach(x => { const d = x.data || {}, n = C.cleanName(d.name); if (!n) return; if (d.status === '퇴사' || (/^\d{4}-\d{2}-\d{2}$/.test(d.left || '') && d.left < today)) { gone[n] = 1; return; } if (!p[n]) p[n] = C.PARTS.indexOf(d.job) >= 0 ? d.job : '기타'; });
   // 12/13 소장님 「룸메이드 인원이 적다」: 직원 명단에 안 올린 분이 많음 → 연차 명단(leave_people, 퇴사일 지난 분 뺌) + 정비 레포트 등록 휴대폰 이름도 합침
   lp.forEach(x => { const d = x.data || {}, n = C.cleanName(d.name); if (!n) return; if (/^\d{4}-\d{2}-\d{2}$/.test(d.quit || '') && d.quit < today) { gone[n] = 1; return; } if (gone[n] || p[n]) return; p[n] = d.grp === 'hk' ? '하우스키퍼' : '룸메이드'; });
   dv.forEach(x => { const n = C.cleanName((x.data || {}).name); if (n && !gone[n] && !p[n] && n.indexOf('/') < 0) p[n] = '룸메이드'; });

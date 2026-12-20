@@ -89,7 +89,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(tiles.length === 13, '업무 버튼 13개 (📑 정비보고서 · 🗓️ 룸메이드 스케줄 더함): ' + tiles.map(t => t.split('\n').find(x => /[가-힣]/.test(x) && !/^(승인|입사|퇴사일|확인|\d)/.test(x))).join(', '));
   const todo = await p.locator('.hm-todo li').allInnerTexts();
   ok(todo.some(t => /승인 대기 2건/.test(t)), '할 일: 휴가신청서 승인 대기 2건 (지운 것·승인된 것 빼고)');
-  ok(todo.some(t => /퇴사일 지난 분 1명/.test(t)), '할 일: 퇴사일 지난 분 1명');
+  ok(!todo.some(t => /퇴사일 지난/.test(t)), '할 일: 퇴사일 지난 분은 자동 퇴사로 봐서 안 띄움 (12/21)');
   ok(todo.some(t => /이상 보고 1실/.test(t)), '할 일: 이상 보고 1실');
   ok(todo.some(t => /중계 멈춤/.test(t)), '할 일: 시트 중계 멈춤');
   ok(todo.some(t => /더티 지원 필요 1명/.test(t) && /메이드4/.test(t)), '할 일: 방이 늘어 더티 지원 필요 1명 (레포트 방 변경)');
