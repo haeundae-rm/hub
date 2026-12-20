@@ -575,6 +575,30 @@ body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-sha
 .top .wx .wx-n{font-family:Inter,var(--f-num),sans-serif;font-weight:600}
 .top .wx .wx-r{color:#2F6FD0}
 @media (max-width:899px){.top .wx{margin-left:auto;border-left:0;padding:0;gap:4px}.top .wx svg{width:24px;height:24px}.top .wx .wx-t{font-size:20px}.top .wx .wx-d{display:none}}
+/* 12/20 「오늘 진행 흐름」 (오늘 일정 칸 자리): 그래프 + 예상 완료 + 가장 늦을 메이드 3명 + VC */
+.hb-pf .fl-w{display:flex;gap:20px;align-items:stretch;margin-top:4px}
+.hb-pf .fl-c{flex:1;min-width:0;position:relative;padding-bottom:48px}
+.hb-pf .fl-svg{display:block;width:100%;height:118px;overflow:visible}
+.hb-pf .fl-dot{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);background:#C8A96A}.hb-pf .fl-dot.now{width:12px;height:12px;background:#fff;border:2.4px solid #1D3A6E}
+.hb-pf .fl-ax{position:absolute;left:0;right:0;top:122px;height:16px}.hb-pf .fl-ax span{position:absolute;transform:translateX(-50%);font:500 11.5px Inter,var(--f-num),sans-serif;color:#94A3B8;white-space:nowrap}
+.hb-pf .fl-ev{position:absolute;left:0;right:0;top:144px;height:20px}.hb-pf .fl-ev span{position:absolute;transform:translateX(-50%);font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.hb-pf .fl-ev span.n{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;text-align:center;line-height:20px;font:700 11.5px/20px Inter,var(--f-num),sans-serif}
+.hb-pf .fl-s{flex:none;display:flex;flex-direction:column;justify-content:center;gap:12px;border-left:1px solid #E2E8F0;padding-left:20px}
+.hb-pf .fl-s.s1{width:215px}.hb-pf .fl-s.s2{width:240px;justify-content:center;gap:12px}
+.hb-pf .fl-s span{display:block;font-size:12px;color:#64748B;font-weight:600}.hb-pf .fl-s span i{font-style:normal;font-weight:500;color:#94A3B8;margin-left:4px}
+.hb-pf .fl-s b{font:600 26px/1.1 Inter,var(--f-num),sans-serif;color:#0F172A;letter-spacing:-.02em}.hb-pf .fl-s b small{font-size:13px;color:#64748B;margin-left:2px}
+.hb-pf .fl-s em{display:block;font-style:normal;font-size:12px;color:#64748B}.hb-pf .fl-s em.bad{color:#B42318;font-weight:700}.hb-pf .fl-s em.ok{color:#1E8E3E;font-weight:700}
+.hb-pf .fl-lt{list-style:none;margin:5px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.hb-pf .fl-lt li{display:flex;align-items:baseline;gap:8px;font-size:13.5px;font-weight:700;color:#0F172A;min-width:0}
+.hb-pf .fl-lt li span{display:inline;font-size:13.5px;color:#0F172A;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:96px}
+.hb-pf .fl-lt li small{font-size:12px;color:#64748B;font-weight:600;white-space:nowrap}
+.hb-pf .fl-lt li b{margin-left:auto;font-size:15px;color:#0F172A}.hb-pf .fl-lt li b.bad{color:#B42318}
+.hb-pf .fl-no{margin:6px 0 0;font-size:13px;color:#1E8E3E;font-weight:700}
+.hb-pf .fl-vc{border-top:1px solid #EEF1F6;padding-top:6px}.hb-pf .vr{display:flex;gap:2px 16px;margin-top:2px;flex-wrap:wrap}
+.hb-pf .vr p{margin:0;display:flex;align-items:baseline;gap:5px}.hb-pf .vr small{font-size:11.5px;color:#94A3B8;font-weight:600}
+.hb-pf .vr b{font-size:22px;color:#0F766E}.hb-pf .vr b.w{color:#B7791F}.hb-pf .vr b.off{font:600 13px var(--f-body);color:#94A3B8}
+@media (max-width:639px){.hb-pf h2 small{display:block;margin-top:4px;font-size:11px;line-height:1.5}}
+@media (max-width:1180px){.hb-pf .fl-w{flex-wrap:wrap}.hb-pf .fl-c{flex-basis:100%}.hb-pf .fl-s{flex:1;width:auto!important;min-width:200px}.hb-pf .fl-s.s1{border-left:0;padding-left:0}}
 </style>
 </head>
 <body class="lite boot">
@@ -582,11 +606,11 @@ body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-sha
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.20-22"></script>
-<script src="autoreload.js?v=2026.12.20-22"></script>
+<script src="ui/dlg.js?v=2026.12.20-23"></script>
+<script src="autoreload.js?v=2026.12.20-23"></script>
 <script type="module" src="ui/icons.js?v=2"></script>
 <script type="module">import { mountWeather } from './ui/weather.js?v=1'; mountWeather(document.getElementById('wx'));</script>
-<script type="module" src="hub.js?v=2026.12.20-22"></script>
+<script type="module" src="hub.js?v=2026.12.20-23"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
