@@ -68,7 +68,7 @@ function fix(root) {
 let on = false;
 export function watch() {
   if (on || !document.body) return; on = true;
-  const st = document.createElement('style'); st.textContent = '.li{vertical-align:-.18em;flex:none;display:inline-block}h1>.li-s,h2>.li-s,h3>.li-s,h4>.li-s{flex-shrink:0}.li-t{display:inline-block;width:0;height:1em;overflow:hidden;vertical-align:top;white-space:nowrap;opacity:0;margin:0;padding:0;border:0}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '.li{vertical-align:-.18em;flex:none;display:inline-block}h1>.li-s,h2>.li-s,h3>.li-s,h4>.li-s{flex-shrink:0}span.li-s{font-size:inherit!important;font-weight:inherit!important;color:inherit!important;font-family:inherit!important;letter-spacing:inherit!important}.li-t{display:inline-block;width:0;height:1em;overflow:hidden;vertical-align:top;white-space:nowrap;opacity:0;margin:0;padding:0;border:0}'; document.head.appendChild(st);
   fix(document.body);
   new MutationObserver(ms => ms.forEach(m => {
     if (m.type === 'characterData') { if (m.target.parentNode) fix(m.target.parentNode); return; }
