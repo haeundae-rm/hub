@@ -46,7 +46,7 @@ const OUTD = process.env.OUT || '/tmp/arrjh'; fs.mkdirSync(OUTD, { recursive: tr
     console.log('① 하비스 숫자만 있을 때 (사람 입력 없음)');
     await p.click('.cards .arb'); await sleep(300);
     const chips = await p.locator('.arrb .ach').allInnerTexts(), who = await p.locator('.arrb .who').innerText();
-    ok(chips.length === 2 && /^FOR 배정 3실 모자람/.test(chips[0]) && /^HTL 배정 1실 모자람/.test(chips[1]), '하비스 숫자로: FOR 63 − (공실 44 + 배정 16) = 3 · HTL 52 − 51 = 1 → ' + chips.join(' | ').replace(/\n/g, ' '));
+    ok(chips.length === 2 && /FOR\s+19\s*실.*더 배정 3/s.test(chips[0]) && /HTL\s+1\s*실.*더 배정 1/s.test(chips[1]), '하비스 숫자로: FOR 63 − (공실 44 + 배정 16) = 3 · HTL 52 − 51 = 1 → ' + chips.join(' | ').replace(/\n/g, ' '));
     ok(/하비스 자동/.test(who) && /도착 141 · 공실 148 \(\+늦게 오른 완료 10\) \+ 배정 16/.test(who), '「HH:MM 하비스 자동」 + 도착 141 · 공실 148 (+FAQ 늦게 오른 완료 10) + 배정 16 → ' + who);
     ok(/하비스/.test(await p.locator('#arrTop').innerText()), '머리줄 요약에도 「하비스」');
     await p.screenshot({ path: OUTD + '/1_하비스자동_1440.png', clip: { x: 0, y: 0, width: 1440, height: 360 } });
@@ -55,15 +55,15 @@ const OUTD = process.env.OUT || '/tmp/arrjh'; fs.mkdirSync(OUTD, { recursive: tr
     console.log('② 하비스 숫자 본 뒤 앱에서 완료한 FOR 방 → 바로 줄어듦');
     const forTodo = ROOMS.find(x => +x.slice(0, -2) <= 13 && +x.slice(-2) >= 12 && r[x][0] === '4');
     await p.click('.c[data-i="' + ROOMS.indexOf(forTodo) + '"]'); await sleep(150); await p.keyboard.press('Space'); await sleep(500);
-    ok(/^FOR 배정 3실/.test((await p.locator('.arrb .ach').allInnerTexts())[0]) && /완료 1\/16/.test(await p.locator('.arrb .who').innerText()), forTodo + ' 완료 → 부족 그대로 3 · 완료 1/16');
+    ok(/FOR\s+18\s*실.*더 배정 3/s.test((await p.locator('.arrb .ach').allInnerTexts())[0]) && /완료 1\/16/.test(await p.locator('.arrb .who').innerText()), forTodo + ' 완료 → 부족 그대로 3 · 완료 1/16');
     console.log('③ 5분 뒤 새 숫자 (공실 늘어남) → 그 숫자로 다시 (완료 다시 안 셈)');
     await p.evaluate(d => { const x = window.__seed['exitw/' + d]; x.jh = { at: Date.now(), s: x.jh.s.replace('FOR:63/44/5', 'FOR:63/47/4'), ok: true }; window.__fsFire && window.__fsFire(); }, TODAY); await sleep(600);
-    const c3x = (await p.locator('.arrb .ach').allInnerTexts()); ok(c3x.some(x => /^FOR 배정 1실/.test(x)), '새 하비스 숫자 FOR 공실 47 → 63 − (47 + 아직 안 센 배정 15) = 1 (이미 완료한 1실은 새 공실에 들어 있음)');
+    const c3x = (await p.locator('.arrb .ach').allInnerTexts()); ok(c3x.some(x => /FOR.*더 배정 1\b/s.test(x)), '새 하비스 숫자 FOR 공실 47 → 63 − (47 + 아직 안 센 배정 15) = 1 (이미 완료한 1실은 새 공실에 들어 있음)');
     console.log('④ 사람이 더 나중에 넣으면 사람 숫자 · 그다음 하비스가 새로 읽으면 다시 하비스');
     await p.click('.arrb [data-arr]'); await sleep(200);
     ok(await p.inputValue('[data-arrt="FOR"]') === '63' && await p.inputValue('[data-arrt="FOR.v"]') === '47', '✏ 입력 상자는 지금 하비스 숫자로 채워져 열림');
     await p.fill('#arrpaste', 'FOR 74 47 4'); await sleep(100); await p.click('[data-arrsave]'); await sleep(500);
-    ok(/^FOR 배정 12실/.test((await p.locator('.arrb .ach').allInnerTexts())[0]) && !/하비스 자동/.test(await p.locator('.arrb .who').innerText()), '사람 입력 FOR 74 → 74 − (47 + 배정 15) = 12 (전산 기준)');
+    ok((await p.locator('.arrb .ach').allInnerTexts()).some(x => /FOR.*더 배정 12/s.test(x)) && !/하비스 자동/.test(await p.locator('.arrb .who').innerText()), '사람 입력 FOR 74 → 74 − (47 + 배정 15) = 12 (전산 기준)');
     await p.evaluate(d => { const x = window.__seed['exitw/' + d]; x.jh = Object.assign({}, x.jh, { at: Date.now() + 1000 }); window.__fsFire && window.__fsFire(); }, TODAY); await sleep(600);
     ok(/하비스 자동/.test(await p.locator('.arrb .who').innerText()), '하비스가 새로 읽으면 다시 하비스 숫자');
     console.log('⑤ 못 읽음(ok:false)이면 안 씀 · 15분 넘으면 (오래됨)');

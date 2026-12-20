@@ -66,6 +66,12 @@ main{padding:10px max(2vw,12px) 40px}
 .hrow .arrtop .al s{text-decoration:none}@media (max-width:1150px){.hrow .arrtop .al s{display:none}.hrow .arrtop{align-items:flex-start}.hrow .arrtop .ar{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
 .arrb .apct{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px dashed #F2C9A0;padding-top:4px;margin-top:2px;font-size:12px;color:#7a6a5a}.arrb .apct b{font-weight:800;color:#3a2a1a}.arrb .apct .apl{color:#8A4B0F;font-weight:700}.arrb .apct .lo,.arrb .apct .lo b{color:#C0392B}
 .arrb .who{color:#9a8a7a;font-size:11px;white-space:nowrap}.arrb .who .cst{color:#8A4B0F}
+.arrb .ach.nav{font:inherit;font-weight:800;cursor:pointer}.arrb .ach.nav b{font-size:1.08em}.arrb .ach.nav:hover,.arrb .ach.nav.on{box-shadow:0 0 0 2px currentColor inset}.arrb .ach .more{color:#B71C1C;font-weight:800}
+.anav{background:#fff;border:1px solid #F2C9A0;border-radius:10px;padding:6px 10px;margin:-6px 0 10px;font-size:13px;color:#3a2a1a}.anav .anh{display:flex;align-items:baseline;gap:8px;border-bottom:1px dashed #F2C9A0;padding-bottom:4px;margin-bottom:4px}.anav .anh b{color:#8A4B0F}.anav .anh small{color:#9a8a7a}.anav .anh button{margin-left:auto;border:0;background:none;cursor:pointer;color:#8A4B0F;font:inherit}
+.anav .anr{display:flex;gap:10px;align-items:baseline;padding:2px 0}.anav .anr b{min-width:4.5em}.anav .ann{color:#A65A00;font-weight:700;min-width:2.5em}.anav .anl{color:#5b4a3a;letter-spacing:.02em}.anav .anr.none b,.anav .anr.none .ann{color:#B71C1C}
+.hrow .arrtop .ai.lt b{color:#FFD27A}
+.vc{flex:none;display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:1px 9px;font-weight:700;white-space:nowrap;background:#E3F4E8;color:#1E7A45;border:1px solid #B9E2C6}.vc b{font-weight:800}.vc.l1{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.vc.l2{background:#C62828;color:#fff;border-color:#C62828}
+.hrow .arrtop .vc{background:#ffffff1f;color:#8FD9A8;border-color:#ffffff33;padding:0 8px}.hrow .arrtop .vc.l1{background:#FFB74D33;color:#FFD27A;border-color:#FFB74D88}.hrow .arrtop .vc.l2{background:#E53935;color:#fff;border-color:#E53935}
 .arrb.empty{background:#fff;border-style:dashed}.arrb.empty .ab{margin-left:0}
 .apop{border-color:#F2C9A0;max-width:620px}.apop .ap1{display:flex;gap:6px;margin:2px 0 8px}.apop .ap1 input{flex:1;font:inherit;padding:6px 8px;border:1px solid #ccd;border-radius:8px;min-width:0}
 .wpop.apop{max-width:440px}.apop .ahd{display:flex;gap:6px;padding:0 9px 3px;font-size:11px;color:#8a93a0;font-weight:700}.apop .ahd span:first-child{min-width:44px}.apop .ahd span:nth-child(2){flex:1}.apop .ahd span.n{width:56px;text-align:right}
@@ -1158,7 +1164,7 @@ const arrCleanNow = ds => { const d = dayData(ds), bk = (window.JBR && window.JB
   d.rooms.forEach((x, i) => { const r = P.rooms[i]; if (!x || bk[r]) return; if ((/^[134]$/.test(x.st) && x.done) || (!x.st && !x.yl)) { const t = tcode(r); c[t] = (c[t] || 0) + 1; } });
   return Object.keys(c).map(t => t + ':' + c[t]).join(','); };
 const arrDoneNow = ds => { const d = dayData(ds), L = []; d.rooms.forEach((x, i) => { if (x && x.done && /^[134]$/.test(x.st)) L.push(P.rooms[i]); }); return L.join(','); };
-let arrOpen = false, arrDraft = null, arrFoc = null, arrDay = '';
+let arrOpen = false, arrDraft = null, arrFoc = null, arrDay = '', arrNav = '';   // arrNav = 정비 내비에서 누른 타입 (안 끝난 방 · 담당 목록)
 // 🛬 12/20 소장님: 판독 PC 가 하비스 「정비현황」 표를 5분마다 읽어 exitw/{날}.jh = { at, s, ok } 로 보냄 → 사람이 안 넣어도 그 숫자를 씀
 //   사람이 넣은 것(meta/arrive)보다 새것이면 하비스 숫자. b(넣을 때 이미 완료였던 방) = 이 창이 그 숫자를 처음 본 때 완료였던 방
 const JH_B = {}, JH_OLD = 15 * 60e3;
@@ -1187,19 +1193,32 @@ function arrCalc(ds) {
   // 12/20 소장님 「너무 어렵게 가지 말고」: 전산 표(cs)를 넣은 날은 도착 예정 ↔ (넣을 때 공실 + 오늘 배정된 정비 방 = 완료 될 방) 대조
   //   부족 = 도착 − (공실 + 배정) → 배정을 다 끝내도 모자란 수 = 더 배정해야 할 방. 넣기 전에 이미 완료였던 방은 공실에 들어 있어 뺌(b)
   // 12/5 소장님: 타입별 정비율 = 그 타입 배정된 방 중 완료 (위 「진행률」 칸과 같은 셈 — 고르게 정비하는지 보려고). 전산 정비율 공식은 몰라 다를 수 있음
-  const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - (cs ? y.plan : y.ok)) }));
+  // 12/20 소장님 「여유 말고 어디가 부족하고 어디를 먼저 정비할지 내비」: need = 도착 − 지금 준비된 방(체크인은 도착 · 공실 같이 줄어 상관없음) = 더 끝내야 할 방, 많은 타입부터
+  const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - (cs ? y.plan : y.ok)), need: Math.max(0, y.want - y.ok), left: Math.max(0, y.asg - y.asgD) }));
   const sum = f => L.reduce((a, y) => a + f(y), 0), all = f => Object.values(T).reduce((a, y) => a + f(y), 0);   // 소계 = 전산 소계 (도착 0 타입의 공실 · 지시도)
-  return { A, cs, asg: all(y => y.asg), asgD: all(y => y.asgD), lag: all(y => y.lag), L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd), T, pct: (a => a.ag ? Math.round(a.dn / a.ag * 100) : null)({ ag: all(y => y.ag), dn: all(y => y.dn) }) };
+  return { A, cs, asg: all(y => y.asg), asgD: all(y => y.asgD), lag: all(y => y.lag), L: L.sort((a, b) => cs ? b.need - a.need || b.short - a.short || b.want - a.want : b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd), T, pct: (a => a.ag ? Math.round(a.dn / a.ag * 100) : null)({ ag: all(y => y.ag), dn: all(y => y.dn) }) };
 }
 // 12/5 소장님: 띠를 닫아도 머리줄(전체 화면 ↔ 자동 배정 사이)에 덜어낸 요약 — 부족 큰 3타입만, 도착 예정 안 넣은 날은 안 보임. 누르면 띠 열고 닫기
-function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day); el.hidden = !C; if (!C) return;
-  const bad = C.L.filter(y => y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
-  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.A.auto ? ' 하비스' + (C.A.old ? ' (오래됨)' : '') : C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar">' + (bad.length ? bad.slice(0, 3).map(y => '<span class="ai">' + y.t + '<b>−' + y.short + '</b>' + (y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">모두 여유</span>') + '</span>';
-  el.title = bad.length ? bad.map(y => y.t + ' 부족 ' + y.short + (y.pct != null ? ' (정비 ' + y.pct + '%)' : '')).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
+// 12/20 소장님: VC(전체 공실 = 인디게이터 흰색 칸) 50 아래면 미정비 입실 → 지금 VC 실시간, 80 이하 주의 · 59 이하 위험. 3분 넘게 소식 없으면 안 보임(옛 숫자로 판단 막기)
+const VC_WARN = 80, VC_DANGER = 59;
+setInterval(() => { if (window.JBR && window.JBR.hb && window.JBR.hb()) arrTop(); }, 30e3);   // 판독 PC 가 멈추면 3분 뒤 VC 숨김
+function vcNow() { if (day !== TODAY || !(window.JBR && window.JBR.hb)) return null; const h = window.JBR.hb();
+  if (!h || h.vc == null || h.ok === false || !(Date.now() - (+h.at || 0) < 3 * 60e3)) return null; const v = +h.vc; return { v, lv: v <= VC_DANGER ? 2 : v <= VC_WARN ? 1 : 0, at: +h.at }; }
+const vcTag = V => '<span class="vc l' + V.lv + '" title="지금 전체 공실(VC) — 인디게이터 흰색 칸 수, ' + hmOf(V.at) + ' 판독 PC · ' + VC_WARN + ' 이하 주의 · ' + VC_DANGER + ' 이하 위험">VC <b>' + V.v + '</b>' + (V.lv ? ' ' + (V.lv === 2 ? '위험' : '주의') : '') + '</span>';
+function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { if (V) { el.innerHTML = '<span class="al"><s>실시간 </s>공실 · 인디게이터</span><span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }
+  const bad = C.L.filter(y => C.cs ? y.need > 0 : y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
+  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.A.auto ? ' 하비스' + (C.A.old ? ' (오래됨)' : '') : C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar">' + (V ? vcTag(V) : '') + (bad.length ? (C.cs ? '<span class="am">먼저</span>' : '') + bad.slice(0, 3).map(y => '<span class="ai' + (C.cs && !y.short ? ' lt' : '') + '">' + y.t + '<b>' + (C.cs ? y.need : '−' + y.short) + '</b>' + (y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">' + (C.cs ? '모든 타입 준비 끝' : '모두 여유') + '</span>') + '</span>';
+  el.title = C.cs ? (bad.length ? '먼저 정비할 순서: ' + bad.map(y => y.t + ' ' + y.need + '실' + (y.short ? ' (배정 ' + y.short + '실 모자람)' : '')).join(' → ') + ' — 누르면 자세히' : '모든 타입 도착 수만큼 준비 끝') : bad.length ? bad.map(y => y.t + ' 부족 ' + y.short + (y.pct != null ? ' (정비 ' + y.pct + '%)' : '')).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
   el.classList.toggle('on', arrShow); }
 // 타입별 정비율 한 줄 (전산 순서) — 전체보다 10%p 넘게 뒤처진 타입만 붉게
 function arrPctLine(C) { const L = atypes().map(t => C.T[t]).filter(y => y && y.ag); if (!L.length) return '';
   return '<div class="apct"><span class="apl" title="그 타입에 배정된 방 중 정비 완료 (위 「진행률」과 같은 셈)">정비율 <b>' + C.pct + '%</b></span>' + L.map(y => '<span' + (y.pct < C.pct - 10 ? ' class="lo"' : '') + ' title="' + y.t + ' 배정 ' + y.ag + '실 중 완료 ' + y.dn + '실">' + y.t + ' <b>' + y.pct + '%</b></span>').join('') + '</div>'; }
+// 정비 내비 타입 누름 → 그 타입 안 끝난 방(1 · 3 · 4, 🚧 기간 작업 뺌)을 담당 메이드별로 · 배정 없는 방은 따로
+function arrNavPop(t) { const d = dayData(day), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {}, G = {}, no = []; if (!d) return '';
+  d.rooms.forEach((x, i) => { const r = P.rooms[i]; if (!x || bk[r] || tcode(r) !== t || !/^[134]$/.test(x.st) || x.done) return; if (x.nm) (G[x.nm] = G[x.nm] || []).push(r); else no.push(r); });
+  const ks = Object.keys(G).sort((a, b) => G[b].length - G[a].length || a.localeCompare(b, 'ko'));
+  return '<div class="anav"><div class="anh"><b>' + t + ' 안 끝난 방</b><small>담당 메이드별 · 많은 분부터</small><button data-arrnav="' + t + '" aria-label="닫기">✕</button></div>' +
+    (ks.length || no.length ? ks.map(n => '<div class="anr"><b>' + esc(n) + '</b><span class="ann">' + G[n].length + '실</span><span class="anl">' + G[n].join(' ') + '</span></div>').join('') + (no.length ? '<div class="anr none"><b>배정 없음</b><span class="ann">' + no.length + '실</span><span class="anl">' + no.join(' ') + '</span></div>' : '') : '<div class="anr">안 끝난 방이 없어요</div>') + '</div>'; }
 function arrBar() {
   if (arrOpen && arrDay !== day) { arrOpen = false; arrDraft = null; }
   if (!arrShow) return '';
@@ -1207,13 +1226,15 @@ function arrBar() {
   let h = '';
   if (!C) { if (day >= TODAY && canEdit) h = '<div class="arrb empty"><button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">🛬 도착 예정 넣기</button><span>타입별 도착 예정 수를 넣으면 어느 타입 정비가 몇 실 부족한지 여기 보여 드려요</span></div>'; }
   else {
-    const bad = C.L.filter(y => y.short > 0), good = C.L.filter(y => !y.short);
-    const chip = y => C.cs
-      ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 넣을 때 공실 ' + y.vac0 + (y.lag ? ' + 전산에 늦게 오른 완료 ' + y.lag : '') + ' + 오늘 배정 ' + y.asg + ' = ' + y.plan + ' → 배정을 다 끝내도 ' + y.short + '실 모자람 (더 배정 필요) · 배정 중 완료 ' + y.asgD + '">' + y.t + ' 배정 ' + y.short + '실 모자람 <small>' + (y.vac0 + y.lag) + '+' + y.asg + '/' + y.want + '</small>' + (y.asg ? ' <small>완료 ' + y.asgD + '/' + y.asg + '</small>' : '') + '</span>'
+    const bad = C.L.filter(y => C.cs ? y.need > 0 : y.short > 0), good = C.L.filter(y => C.cs ? !y.need : !y.short), NUM = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭';
+    const chip = (y, n) => C.cs
+      ? '<button class="ach nav' + (y.short ? '' : ' mid') + (arrNav === y.t ? ' on' : '') + '" data-arrnav="' + y.t + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 지금 준비된 방 ' + y.ok + ' (넣을 때 공실 ' + y.vac0 + (y.lag ? ' + 전산에 늦게 오른 완료 ' + y.lag : '') + ' + 그 뒤 완료 ' + y.nd + ') → ' + y.need + '실 더 끝내야 함 · 배정된 방 중 남은 ' + y.left + '실' + (y.short ? ' → 배정을 다 끝내도 ' + y.short + '실 모자람 (더 배정 필요)' : '') + ' — 누르면 안 끝난 방 · 담당">' + (NUM[n] || (n + 1) + '.') + ' ' + y.t + ' <b>' + y.need + '</b>실 <small>배정 남음 ' + y.left + '</small>' + (y.short ? ' <small class="more">+더 배정 ' + y.short + '</small>' : '') + '</button>'
       : '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
-    h = '<div class="arrb"><b>🛬 도착 대비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>') +
+    const V = vcNow();
+    h = '<div class="arrb">' + (V ? vcTag(V) : '') + (C.cs ? '<b title="도착 예정 대비 — 더 끝내야 할 방이 많은 타입부터. 빨강 = 배정만으로 모자라 메이드를 더 붙여야 함">🧭 먼저 정비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 준비 끝 ' + good.map(y => y.t).join(' · ') + '</span>' : '') : '<span class="ach ok">✓ 모든 타입 준비 끝</span>')
+      : '<b>🛬 도착 대비</b>' + (bad.length ? bad.map(y => chip(y)).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>')) +
       '<span class="who">' + (C.cs ? '<b class="cst"' + (C.A.old ? ' title="하비스 정비현황을 15분 넘게 못 읽음 — 감시 PC 확인"' : '') + '>' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + (C.A.auto ? '하비스 자동' + (C.A.old ? ' (오래됨)' : '') : '전산 기준') + '</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + (C.lag ? ' <span title="넣을 때 앱은 정비 끝인데 전산은 아직 공실로 안 센 방 — 그 뒤 전산 공실에 오르므로 더함">(+늦게 오른 완료 ' + C.lag + ')</span>' : '') + ' + 배정 ' + C.asg + ' · 완료 <b>' + C.asgD + '/' + C.asg + '</b>' + (C.A.by && !C.A.auto ? ' · ' + esc(C.A.by) : '')
-        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>';
+        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>' + (C.cs && arrNav ? arrNavPop(arrNav) : '');
   }
   if (arrOpen && canEdit) {
     const D = arrDraft || {}, C2 = C || { L: [] }, cnt = {}; P.rooms.forEach(r => { const t = tcode(r); cnt[t] = (cnt[t] || 0) + 1; });
@@ -2287,6 +2308,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.prt) { printReport(); return; }
   if (t.dataset.pdf) { savePdf(t); return; }
   if (t.dataset.arr || t.dataset.arrx) { arrOpen = !t.dataset.arrx && !arrOpen; arrDay = day; arrDraft = arrOpen ? (() => { const A = arrSrc(day); return A && A.s ? arrParse(A.s) : {}; })() : null; draw(); if (arrOpen) { const f = document.querySelector('[data-arrt]'); if (f) f.focus(); } return; }
+  if (t.dataset.arrnav) { arrNav = arrNav === t.dataset.arrnav ? '' : t.dataset.arrnav; draw(); return; }
   if (t.dataset.arrtog) { arrShow = !arrShow; localStorage.setItem('jbr_arrOn', arrShow ? '1' : ''); if (!arrShow) { arrOpen = false; arrDraft = null; } draw(); return; }
   if (t.dataset.arrsave) { arrSaveNow(); return; }
   if (t.dataset.arrclr) { if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 도착 예정을 지울까요?'))) return; window.JBR.arrSave(day, ''); arrOpen = false; arrDraft = null; draw(); toast('🛬 도착 예정을 지웠어요'); return; }
@@ -2848,7 +2870,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.20-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.20-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2950,13 +2972,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.20-6'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.20-7'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.20-6"></script>
+<script src="kplt.js?v=2026.12.20-7"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.20-6"></script>
+<script type="module" src="jbr.js?v=2026.12.20-7"></script>
 </body>
 </html>
