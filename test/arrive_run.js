@@ -123,6 +123,15 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
       await p.screenshot({ path: OUT + '/9_완료뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
       // 넣기 전에 이미 완료였던 방은 안 셈 (전산 공실에 이미 들어 있음)
       ok(!/^FAQ 부족 (?!60)/.test((await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FAQ/.test(x))), '넣기 전 이미 완료된 FAQ 10실은 다시 안 셈 (FAQ 부족 60 그대로)');
+      // 12/20 소장님(12/18 전산 HTL −1 ↔ 앱 −16): 넣기 전 ✓ 였어도 하비스가 넣은 뒤에 공실(흰색)이 된 방은 「그 뒤 완료」로 셈
+      //   FAQ 완료 10실 중 a = 넣은 뒤 흰색 → 셈 · b = 넣기 전 흰색 → 안 셈(전산 공실에 있음) · c = 넣은 뒤 흰색이었다 다시 녹색(uc) → 안 셈
+      { const fd = ROOMS.filter(x => +x.slice(0, -2) <= 13 && +x.slice(-2) <= 4 && r[x][0] === '1'), now = Date.now();
+        await p.evaluate(([a, b, c, now]) => { window.__seed['exitw/' + new Date(now + 9 * 3600e3).toISOString().slice(0, 10)] = { rooms: {
+          [a]: { cl: { at: now + 60e3 }, cap: 'done' }, [b]: { cl: { at: now - 3600e3 }, cap: 'done' }, [c]: { cl: { at: now + 60e3 }, uc: { at: now + 120e3 }, cap: 'done', ucp: 'notdone' } } }; window.__fsFire && window.__fsFire(); }, [fd[0], fd[1], fd[2], now]);
+        await sleep(600); await p.locator('.arrb').scrollIntoViewIfNeeded();
+        const fc = (await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FAQ/.test(x)), who = await p.locator('.arrb .who').innerText();
+        ok(/^FAQ 부족 59/.test(fc) && /그 뒤 정비 완료 \+2/.test(who) && /하비스 늦은 공실 1 포함/.test(who), '넣기 전 ✓ · 넣은 뒤 하비스 흰색 ' + fd[0] + ' 만 셈 → FAQ 부족 59 · 「+2 (하비스 늦은 공실 1 포함)」: ' + fc + ' | ' + who.replace(/\s+/g, ' '));
+        await p.screenshot({ path: OUT + '/12_하비스늦은공실_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } }); }
     }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   { const { ctx, p } = await open(390, 844, true); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);

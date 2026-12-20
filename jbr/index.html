@@ -1127,7 +1127,9 @@ function waterOf(ds) {
 //   타입마다 「도착 예정 − 지금 바로 팔 수 있는 방(공실 + 정비 완료)」= 부족 수를 위 띠에 큰 순으로. 고칠 때마다 바로 다시 셈
 //   팔 수 있는 방 = 상태 없는 공실(연박 X) + 1 퇴실 · 3 이월 · 4 퇴실 예정 중 완료(✓). 2 재실 · 연박 · 간단 = 손님 있음. 🚧 기간 작업 방은 뺌
 //   타입 = 417객실 타입기준표 약자(RTYPE) 그대로, 나머지는 호수로 FAQ(1~4호) · HTL(5~11호) · FOR(12~17호)
-const tcode = r => RTYPE[r] || ((s => s <= 4 ? 'FAQ' : s >= 12 ? 'FOR' : 'HTL')(+String(r).slice(-2)));
+// 12/20 소장님 「417객실 타입기준표」(10/29 확인) 대조: 호수 규칙과 다른 방은 2712 · 2812(12호인데 HTL) 두 실뿐 → 따로 고정 (방 칸 꼬리표는 안 붙임)
+const TFIX = { 2712: 'HTL', 2812: 'HTL' };
+const tcode = r => RTYPE[r] || TFIX[r] || ((s => s <= 4 ? 'FAQ' : s >= 12 ? 'FOR' : 'HTL')(+String(r).slice(-2)));
 // 12/5 소장님: 입력 칸 순서 = 한화 전산 「정비현황」 탭 순서 그대로 (위에서 아래로 보며 옮겨 적기 편하게) · 특수 타입은 따로 셈
 const ATY0 = ['FAK', 'FAQ', 'FAW', 'FOB', 'FOR', 'FQJ', 'HTJ', 'HTL', 'HTP', 'HTT', 'PLT', 'RY2', 'RYH', 'RYL'];
 const atypes = () => { const L = ATY0.slice(); P.rooms.forEach(r => { const t = tcode(r); if (!L.includes(t)) L.push(t); }); return L; };
@@ -1159,15 +1161,19 @@ function arrCalc(ds) {
   const A = window.JBR && window.JBR.arr ? window.JBR.arr(ds) : null; if (!A || !A.s) return null;
   const W = arrParse(A.s), d = dayData(ds), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(ds) : {}, T = {};
   const cs = Object.keys(W).some(x => /\.[vo]$/.test(x)), base = new Set(String(A.b || '').split(',').filter(Boolean));   // cs = 전산 공실 · 지시까지 넣은 날
-  const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0, ag: 0, dn: 0 });
+  // 12/20 소장님(12/18 17:45 전산과 앱 HTL −1 ↔ −16): 넣을 때 앱은 이미 ✓ 인데 하비스는 아직 지시(녹색)였던 방 = 전산 공실에도 「그 뒤 완료」에도 안 들어가 하루 종일 빠졌음
+  //   → 넣기 전 ✓ 방이라도 하비스가 넣은 뒤에 공실(흰색)로 바뀌었으면(퇴실 감지 cl.at > 넣은 시각, 그 뒤 다시 녹색 uc 아님) 「그 뒤 정비 완료」로 셈
+  const XWm = (cs && A.at && window.JBR && window.JBR.xw) ? (window.JBR.xw(ds) || {}) : {};
+  const lateW = r => { const e = XWm[r], c = e && e.cl && +e.cl.at; return !!c && c > A.at && !(e.uc && +e.uc.at > c); };
+  const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0, lag: 0, ag: 0, dn: 0 });
   atypes().forEach(t => { T[t] = mk(t); }); Object.keys(W).forEach(x => { const t = x.split('.')[0]; T[t] = T[t] || mk(t); });
   d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (x.nm) { y.ag++; if (x.done) y.dn++; } if (bk[r]) return;
-    if (/^[134]$/.test(x.st)) { if (x.done) { y.fin++; if (!base.has(r)) y.nd++; } else y.todo++; } else if (!x.st && !x.yl) y.vac++; });
+    if (/^[134]$/.test(x.st)) { if (x.done) { y.fin++; if (!base.has(r)) y.nd++; else if (lateW(r)) { y.nd++; y.lag++; } } else y.todo++; } else if (!x.st && !x.yl) y.vac++; });
   Object.values(T).forEach(y => { y.ok = cs ? y.vac0 + y.nd : y.vac + y.fin; y.ordL = Math.max(0, y.ord0 - y.nd); y.pct = y.ag ? Math.round(y.dn / y.ag * 100) : null; });
   // 12/5 소장님: 타입별 정비율 = 그 타입 배정된 방 중 완료 (위 「진행률」 칸과 같은 셈 — 고르게 정비하는지 보려고). 전산 정비율 공식은 몰라 다를 수 있음
   const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - y.ok) }));
   const sum = f => L.reduce((a, y) => a + f(y), 0), all = f => Object.values(T).reduce((a, y) => a + f(y), 0);   // 소계 = 전산 소계 (도착 0 타입의 공실 · 지시도)
-  return { A, cs, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd), T, pct: (a => a.ag ? Math.round(a.dn / a.ag * 100) : null)({ ag: all(y => y.ag), dn: all(y => y.dn) }) };
+  return { A, cs, L: L.sort((a, b) => b.short - a.short || b.want - a.want), want: sum(y => y.want), ok: sum(y => Math.min(y.ok, y.want)), vac0: all(y => y.vac0), ord0: all(y => y.ord0), nd: all(y => y.nd), lag: all(y => y.lag), T, pct: (a => a.ag ? Math.round(a.dn / a.ag * 100) : null)({ ag: all(y => y.ag), dn: all(y => y.dn) }) };
 }
 // 12/5 소장님: 띠를 닫아도 머리줄(전체 화면 ↔ 자동 배정 사이)에 덜어낸 요약 — 부족 큰 3타입만, 도착 예정 안 넣은 날은 안 보임. 누르면 띠 열고 닫기
 function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day); el.hidden = !C; if (!C) return;
@@ -1190,7 +1196,7 @@ function arrBar() {
       ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 전산 공실 ' + y.vac0 + (y.nd ? ' + 그 뒤 정비 완료 ' + y.nd : '') + ' · 지시 ' + y.ord0 + (y.nd ? ' 중 남은 ' + y.ordL : '') + (y.short > y.ordL ? ' — 지시를 다 해도 ' + (y.short - y.ordL) + '실 모자람' : '') + '">' + y.t + ' 부족 ' + y.short + (y.ordL ? ' <small>지시 ' + y.ordL + '</small>' : '') + (y.pct != null ? ' <small>정비 ' + y.pct + '%</small>' : '') + '</span>'
       : '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
     h = '<div class="arrb"><b>🛬 도착 대비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>') +
-      '<span class="who">' + (C.cs ? '<b class="cst">' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + '전산 기준</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + ' · 지시 ' + C.ord0 + (C.nd ? ' · 그 뒤 정비 완료 <b>+' + C.nd + '</b>' : '') + (C.A.by ? ' · ' + esc(C.A.by) : '')
+      '<span class="who">' + (C.cs ? '<b class="cst">' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + '전산 기준</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + ' · 지시 ' + C.ord0 + (C.nd ? ' · 그 뒤 정비 완료 <b>+' + C.nd + '</b>' + (C.lag ? '<small title="넣을 때 앱은 ✓ 였지만 하비스는 아직 지시였다가 그 뒤 공실(흰색)이 된 방"> (하비스 늦은 공실 ' + C.lag + ' 포함)</small>' : '') : '') + (C.A.by ? ' · ' + esc(C.A.by) : '')
         : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>';
   }
   if (arrOpen && canEdit) {
@@ -2826,7 +2832,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.20-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.20-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2928,13 +2934,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.20-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.20-4'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.20-3"></script>
+<script src="kplt.js?v=2026.12.20-4"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.20-3"></script>
+<script type="module" src="jbr.js?v=2026.12.20-4"></script>
 </body>
 </html>
