@@ -462,6 +462,9 @@ body.lite .top .line>span:first-child{background:#E3F4EA;color:#0F7A3A;font-weig
 body.lite .top .line>span:first-child:has(.dot.bad){background:#FDEDEF;color:#B23A48}
 body.lite .top .line>span:first-child:has(.dot.wait){background:#FDF3DC;color:#8A5A00}
 body.lite .top .line .ml-top{background:#fff;border:1px solid #E2E8F0;color:#334155}
+/* 12/20 여는 순간: 밝은 머리띠는 처음부터 · 내용은 숫자까지 다 읽은 뒤 한 번에 나타남 (반쯤 열린 화면 안 보이게) */
+#main{transition:opacity .2s ease}
+body.boot #main{opacity:0;transition:none}
 body.lite .hm-sec{background:rgba(238,241,246,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}   /* 안쪽 화면 제목 줄: 회색 띠 대신 비치는 바탕 */
 body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
 .ml-top{display:inline-flex;align-items:center;gap:6px}.ml-ic{flex:none;color:#B8894A}.ml-ic.l{width:20px;height:20px;vertical-align:-3px;margin-right:6px}
@@ -563,13 +566,14 @@ body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-sha
 }
 </style>
 </head>
-<body>
+<body class="lite boot">
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
-<main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
+<script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
+<main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.20-15"></script>
-<script src="autoreload.js?v=2026.12.20-15"></script>
-<script type="module" src="hub.js?v=2026.12.20-15"></script>
+<script src="ui/dlg.js?v=2026.12.20-16"></script>
+<script src="autoreload.js?v=2026.12.20-16"></script>
+<script type="module" src="hub.js?v=2026.12.20-16"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
