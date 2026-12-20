@@ -533,6 +533,40 @@ body{font-variant-numeric:tabular-nums}
 #hsDlg .hs>i{flex:none;font-style:normal;font-weight:800;background:#1B2A44;color:#fff;border-radius:16px;padding:3px 10px;font-size:13px;min-width:28px;text-align:center}
 #hsDlg .hs b{font-size:15px}#hsDlg .hs p{margin:3px 0 0;font-size:13px;color:#556}#hsDlg u{text-decoration:none;background:#FFE58A;padding:0 3px;border-radius:3px}
 #hsDlg .hsn{font-size:13px;color:#445;margin:8px 0 0}#hsDlg .hsf{text-align:right;margin-top:12px}#hsDlg .hsf button{font:inherit;font-size:15px;padding:8px 22px;border-radius:8px;border:0;background:#1B2A44;color:#fff;cursor:pointer}
+
+/* ---------- 12/20 새 디자인 4단계 (허브 첫 화면 7번 「밝은 벤토판」과 같은 결) — 위쪽만: 머리띠 · 숫자 칸 · 메이드 명찰 · 바탕
+   객실 판(칸 색 · 테두리 · 크기)과 각 칸 높이는 그대로 · 머리띠는 알림 색이 많아 남색 유지(첫 화면 주인공 칸과 같은 남색 그라데이션) */
+:root{--bg:#EEF1F6}
+body{font-family:Inter,'Noto Sans KR',system-ui,sans-serif;background:radial-gradient(1200px 600px at -10% -10%,#DCE6F6 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#F4E9D3 0,transparent 55%),#EEF1F6;background-attachment:fixed}
+/* 머리띠: 허브 안쪽 화면과 같은 밝은 띠 (높이 그대로 — 밑줄 3px 자리 유지) */
+header{background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);color:#0F172A;border-bottom-color:#E2E8F0;box-shadow:0 6px 18px -14px rgba(15,23,42,.3)}
+header h1{color:#0F172A}
+header .tag{background:#EEF2F7;color:#334155}
+.hrow .hb{color:#1D3A6E;background:#fff;border-color:#D5DDE8;box-shadow:0 1px 2px rgba(15,23,42,.05)}.hrow .hb:hover{background:#F2F5FA}
+.tabs button,.tabs .fs{background:#fff;color:#334155;border-color:#D5DDE8;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.tabs button:hover,.tabs .fs:hover{background:#F2F5FA}
+.tabs button.on{background:#E8EEF8;color:#1D3A6E;border-color:#B9C8E0;box-shadow:none}
+.tabs button.asgo,.tabs button.asgo:hover{background:linear-gradient(135deg,#16305A,#1D3A6E);color:#fff;border-color:#1D3A6E;box-shadow:0 6px 14px -6px rgba(11,31,58,.5)}
+.days button{background:#F1F4F8;color:#475569}
+.days button:hover:not(.on){background:#E6ECF3}
+.days button.on{background:#1D3A6E;color:#fff}
+.days button.mtog{color:#1D3A6E;background:#fff;box-shadow:inset 0 0 0 1px #D5DDE8}.days button.mtog:hover,.days button.mtog.on{background:#F2F5FA;box-shadow:inset 0 0 0 1px #B9C8E0}
+.days button.mon{color:#334155;background:#F1F4F8}.days button.mon.on{background:#1D3A6E;color:#fff}.days button.mon:hover:not(.on){background:#E6ECF3}
+.days .mhint{color:#64748B}
+.hrow .arrtop{border-left-color:#E2E8F0}
+.hrow .arrtop .al{color:#64748B}.hrow .arrtop .al i{color:#475569}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#334155}
+.hrow .arrtop .ai{color:#334155}.hrow .arrtop .ai b{color:#C62828}.hrow .arrtop .ai u{color:#94A3B8}.hrow .arrtop .ai.ok{color:#1E8E3E}.hrow .arrtop .ai.lt b{color:#B7791F}.hrow .arrtop .am{color:#94A3B8}
+.hrow .arrtop .vc{background:#E8F5EC;color:#1E8E3E;border-color:#BFE3CC}.hrow .arrtop .vc.l1{background:#FDF3DC;color:#8A5A00;border-color:#F2D49B}
+.tile{border-color:rgba(226,232,240,.95);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px rgba(15,23,42,.05)}
+.tile b{font-weight:700;letter-spacing:-.02em}
+.tile small{color:#64748B;font-weight:600}
+.tile.big b{color:#0F172A}
+.tile.wt{background:linear-gradient(180deg,#F3F8FD,#EAF3FB)}
+.cards .card{border-color:rgba(226,232,240,.95);border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.04)}
+.cards .card.off{border-color:#7F8A96}.cards .card.quit{border-color:var(--bad)}
+.cards .card.in{border-color:#BFE3CC}
+.gridbox{border-color:rgba(226,232,240,.95);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.ebar{background:rgba(238,241,246,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 </style>
 </head>
 <body>
