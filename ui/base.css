@@ -29,6 +29,9 @@
 body{font-family:var(--ds-font)}
 button,input,select,textarea{font-family:inherit}
 @media screen{
+  /* 12/20 3단계: 각 화면 .card 도 첫 화면 카드와 같은 모양 (모서리 20 · 얇은 선 · 옅은 그림자, 인쇄는 그대로) */
+  .card{border-radius:var(--ds-r-card);border-color:var(--ds-card-line);box-shadow:var(--ds-shadow)}
+  .card .card{box-shadow:none;border-radius:var(--ds-r-l)}
   body{background:radial-gradient(1200px 600px at -10% -10%,#DCE6F6 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#F4E9D3 0,transparent 55%),var(--ds-page);background-attachment:fixed}
 }
 /* 카드 한 모양 (3단계에서 화면마다 붙임): 흰 바탕 · 모서리 20 · 얇은 선 · 옅은 그림자 */
