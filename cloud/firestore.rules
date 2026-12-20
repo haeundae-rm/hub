@@ -59,6 +59,7 @@ rules_version = '2';
 //   v54 2026-12-18: 🔒 정비보고서 jbr/{날짜 | cfg-월} 문서 지우기(delete) 막음 — 관리자 · 하우스키퍼 공용 계정 포함 누구도 못 지움. 쓰기(만들기 · 고치기)는 v53 과 같음 (앱에 지우기 기능 없음). 그 밖은 v53 과 한 글자도 같음
 //   v55 2026-12-18: 🔔 메이드 휴대폰 서버 푸시 push_rm/{uid} 추가 (push 블록 바로 아래) — 메이드 레포트 앱이 알림 허용된 휴대폰을 등록(등록된 본인 이름만), 「시험 알림」은 test 칸. 보내기는 서버 함수 rmPush · rmPushTest. 그 밖은 v54 와 한 글자도 같음
 //   v56 2026-12-20: 🛬 exitw/{날짜} 에 jh 칸 허용 — 판독 PC 가 하비스 「정비현황」 표(타입별 도착 예정 · 공실 · 지시 숫자만)를 5분마다 { at, s, ok, msg } 로 씀. 정비보고서 「도착 대비」가 읽음. 그 밖은 v55 와 한 글자도 같음
+//   v57 2026-12-20: 🏨 exitw/hb 에 vc 칸 허용 — 판독 PC 가 인디게이터 흰색 칸(공실) 수를 같이 씀 (숫자 하나, 0~600). 정비보고서 머리줄 「VC n」 80 이하 주의 · 59 이하 위험. 그 밖은 v56 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -866,7 +867,7 @@ service cloud.firestore {
     // ---------- 🟢 퇴실 감지 (v53, 2026-12-17, 하비스 롱 인디게이터 판독 PC 프로그램 → 정비보고서 「퇴실 감지」 표시 · 허브 연결 끊김 경고)
     //   exitw_secret/code = { code } (소장 · 부소장 · 봇만 읽고 씀, 허브 hub/exitw/ 에서 만듦)
     //   exitw_pc/{내 uid} = { code, at } — 판독 PC 가 익명 로그인 뒤 연결 번호로 만듦. 번호를 바꾸면 예전 PC 는 자동으로 막힘
-    //   exitw/hb = { at(PC 시각 ms), n(읽은 방 수), ok, msg, ver } · exitw/{YYYY-MM-DD} = { date, at, rooms: { 호실: { hm, at, from, ap } }, jh } (ap = 정비보고서가 처리함)
+    //   exitw/hb = { at(PC 시각 ms), n(읽은 방 수), ok, msg, ver, vc(흰색 = 공실 칸 수, v57) } · exitw/{YYYY-MM-DD} = { date, at, rooms: { 호실: { hm, at, from, ap } }, jh } (ap = 정비보고서가 처리함)
     //   v56: jh = { at, s: 'FAQ:16/28/0,…'(타입:도착/공실/지시), ok, msg } — 하비스 「정비현황」 표 숫자만
     function exitPcDoc() { return /databases/$(db)/documents/exitw_pc/$(request.auth.uid); }
     function exitCode() { return get(/databases/$(db)/documents/exitw_secret/code).data.code; }
@@ -884,7 +885,8 @@ service cloud.firestore {
     match /exitw/{id} {
       allow read: if isAdmin();
       allow create, update: if (isExitPc() || isAdmin()) && (id == 'hb' || id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
-        && request.resource.data.keys().hasOnly(['date', 'rooms', 'at', 'n', 'ok', 'msg', 'ver', 'jh'])
+        && request.resource.data.keys().hasOnly(['date', 'rooms', 'at', 'n', 'ok', 'msg', 'ver', 'jh', 'vc'])
+        && (!('vc' in request.resource.data) || (request.resource.data.vc is int && request.resource.data.vc >= 0 && request.resource.data.vc <= 600))
         && (!('jh' in request.resource.data) || (request.resource.data.jh is map && request.resource.data.jh.keys().hasOnly(['at', 's', 'ok', 'msg'])
             && (!('s' in request.resource.data.jh) || (request.resource.data.jh.s is string && request.resource.data.jh.s.size() <= 600))
             && (!('msg' in request.resource.data.jh) || (request.resource.data.jh.msg is string && request.resource.data.jh.msg.size() <= 300))))
