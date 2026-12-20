@@ -20,22 +20,22 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.20-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.20-13';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.20-13';
-import * as PIN from './pin.js?v=2026.12.20-13';
-import { setupClose } from './close.js?v=2026.12.20-13';
-import { setupSupAtt } from './supatt.js?v=2026.12.20-13';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.20-13';
-import { setupHand } from './handatt.js?v=2026.12.20-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.20-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.20-13';
-import { setupMeal } from './meal.js?v=2026.12.20-13';
-import * as BD from './bday.js?v=2026.12.20-13';
-import { noDirty } from './dirtynone.js?v=2026.12.20-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.20-14';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.20-14';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.20-14';
+import * as PIN from './pin.js?v=2026.12.20-14';
+import { setupClose } from './close.js?v=2026.12.20-14';
+import { setupSupAtt } from './supatt.js?v=2026.12.20-14';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.20-14';
+import { setupHand } from './handatt.js?v=2026.12.20-14';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.20-14';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.20-14';
+import { setupMeal } from './meal.js?v=2026.12.20-14';
+import * as BD from './bday.js?v=2026.12.20-14';
+import { noDirty } from './dirtynone.js?v=2026.12.20-14';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.20-13';
+const VER = '2026.12.20-14';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1076,13 +1076,25 @@ function kpiOf(v) {
 }
 function kpiHtml(v) {
   if (!v) return '<div class="card hb-k"><p class="note" style="margin:0">오늘 숫자를 읽는 중…</p></div>';
-  const k = kpiOf(v), p = k.p, sg = x => x > 0 ? '+' + x : String(x);
-  return '<div class="card hb-k"><div class="hb-kg">' +
-    '<button class="big" data-go="work" title="오늘 정비 진행"><span>정비 완료 / 총 정비</span><b>' + (p.total ? p.doneU + '<small>/' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' + (p.total ? '<em>' + p.pct + '% 완료 · 남은 ' + Math.max(0, p.total - p.doneU) + '실</em><i style="width:' + p.pct + '%"></i>' : '') + '</button>' +
-    '<button class="big" data-go="work" title="' + esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음') + '"><span>초과 정비수</span><b' + (k.over > 0 ? ' class="bad"' : '') + '>' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b><em>' + (k.over == null ? '배정이 올라오면 나와요' : k.ov.length ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') + '</em></button>' +
-    '<button data-go="work"><span>출근 메이드</span><b>' + (p.maids || '-') + '<small>명</small></b><em>' + (p.maids && p.total ? '인당 ' + (p.total / p.maids).toFixed(1) + '실' : '오늘 출근') + '</em></button>' +
-    '<button data-go="work/dirty"><span>정비 보조</span><b>' + (k.sup || '-') + (k.sup ? '<small>명</small>' : '') + '</b><em>' + k.supTxt + '</em></button>' +
-    '<a href="./lost/"><span>습득물 대기</span><b' + (k.lost ? ' class="wait"' : '') + '>' + k.lost + '<small>건</small></b><em>' + (k.lost ? '실물 확인 전' : '모두 확인') + '</em></a>' +
+  // 12/20 소장님 선택 첫 화면 7번: 남색 주인공 칸(정비 완료 / 총 정비 + 금색 원) + 두 칸씩 숫자 카드 2장 — 숫자 · 누르면 가는 곳은 그대로
+  const k = kpiOf(v), p = k.p, left = Math.max(0, p.total - p.doneU);
+  const R = 58, C = 2 * Math.PI * R, off = C * (1 - (p.total ? p.doneU / p.total : 0));
+  const ring = '<div class="hb7-ring"><svg viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="hb7g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6DFA6"/><stop offset="1" stop-color="#C79A3B"/></linearGradient></defs>' +
+    '<circle cx="70" cy="70" r="' + R + '" stroke="rgba(255,255,255,.10)" stroke-width="11" fill="none"/>' +
+    (p.total ? '<circle cx="70" cy="70" r="' + R + '" stroke="url(#hb7g)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 70 70)"/>' : '') +
+    '</svg><div class="c"><b class="n7">' + (p.total ? p.pct + '<small>%</small>' : '-') + '</b><span>완료</span></div></div>';
+  const kk = (tag, attr, lb, ic, s, c, val, em) => '<' + tag + ' ' + attr + ' style="--s:' + s + ';--c:' + c + '"><span class="lb"><s>' + icSvg(ic) + '</s>' + lb + '</span><span class="v">' + val + '<em>' + em + '</em></span></' + tag + '>';
+  const ovT = esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음');
+  return '<div class="hb-k">' +
+    '<button class="hb7-hero" data-go="work" title="오늘 정비 진행"><span class="l"><span class="lb"><i>TODAY</i>정비 완료 / 총 정비</span>' +
+    '<b class="big n7">' + (p.total ? p.doneU + '<small>/ ' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' +
+    '<span class="meta"><span><b>' + (p.total ? left : '-') + '</b>남은 객실</span><span><b>' + (p.maids && p.total ? (p.total / p.maids).toFixed(1) : '-') + '</b>인당 객실</span><span><b>' + hm(view.at) + '</b>기준</span></span></span>' + ring + '</button>' +
+    '<div class="card hb7-k a">' +
+    kk('button', 'data-go="work" title="' + ovT + '"', '초과 정비수', 'trend', '#E8EEF8', '#1D3A6E', '<b class="n7' + (k.over > 0 ? ' bad' : '') + '">' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b>', k.over == null ? '배정이 올라오면 나와요' : k.over ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') +
+    kk('button', 'data-go="work"', '출근 메이드', 'people', '#E3F4EA', '#0F7A3A', '<b class="n7">' + (p.maids || '-') + '<small>명</small></b>', p.maids && p.total ? '인당 ' + (p.total / p.maids).toFixed(1) + '실' : '오늘 출근') +
+    '</div><div class="card hb7-k b">' +
+    kk('button', 'data-go="work/dirty"', '정비 보조', 'clean', '#E2F3F0', '#0F766E', '<b class="n7">' + (k.sup || '-') + (k.sup ? '<small>명</small>' : '') + '</b>', k.supTxt) +
+    kk('a', 'href="./lost/"', '습득물 대기', 'bag', '#FFF1D6', '#B7791F', '<b class="n7' + (k.lost ? ' wait' : '') + '">' + k.lost + '<small>건</small></b>', k.lost ? '실물 확인 전' : '모두 확인') +
     '</div></div>';
 }
 // 최근 소식: 오늘 자료에 시각이 있는 것만 (새로 읽지 않음)
@@ -1141,13 +1153,14 @@ function floorsOf(v) {
 // 층 칩 (12/6 소장님 채택): 31층~4층 모든 층을 한 판에 · 진행률만큼 진한 초록 (배정 없는 층은 회색 「-」) · 누르면 정비보고서 그 층
 const FLOOR_ALL = Array.from({ length: 28 }, (_, i) => 31 - i);
 function floorHtml(v) {
+  // 12/20 첫 화면 7번: 층 칩 → 31층~4층 두 줄 기둥 막대 (완료 / 배정 실 수) · 누르면 정비보고서 그 층 (그대로)
   const F = floorsOf(v), M = {}; F.forEach(x => { M[x.f] = x; });
   const tot = F.reduce((t, x) => t + x.n, 0), dn = F.reduce((t, x) => t + x.d, 0);
-  return '<div class="card hb-f"><h2>층별 진행 <small>' + (tot ? '전체 ' + dn + '/' + tot + '실 · 누르면 정비보고서 그 층' : '누르면 정비보고서') + '</small></h2>' + (F.length ? '<div class="hb-fl">' +
-    FLOOR_ALL.map(f => { const x = M[f]; if (!x) return '<a class="no" href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '" title="' + f + '층 배정 없음">' + f + '<small>-</small></a>';
-      const q = x.n ? x.d / x.n : 0, lv = q >= 1 ? 5 : q >= .75 ? 4 : q >= .5 ? 3 : q >= .25 ? 2 : 1;
-      return '<a class="q' + lv + '" href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '" title="' + f + '층 ' + x.d + '/' + x.n + '실 완료">' + f + '<small>' + Math.round(q * 100) + '%</small></a>'; }).join('') + '</div>' +
-    '<div class="hb-fk"><span>진행</span><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i><i class="q5"></i><span>완료</span></div>'
+  return '<div class="card hb-f"><h2>층별 진행 <small>' + (tot ? '전체 ' + dn + '/' + tot + '실 · 누르면 그 층' : '누르면 정비보고서') + '</small></h2>' + (F.length ? '<div class="hb7-tw">' +
+    FLOOR_ALL.map(f => { const x = M[f], at = ' href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '"';
+      if (!x) return '<a class="no"' + at + ' title="' + f + '층 배정 없음"><b>' + f + '층</b><span></span><em>-</em></a>';
+      const q = x.n ? x.d / x.n : 0;
+      return '<a' + at + ' title="' + f + '층 ' + x.d + '/' + x.n + '실 완료 (' + Math.round(q * 100) + '%)"><b>' + f + '층</b><span><i style="width:' + Math.round(q * 100) + '%"></i></span><em>' + x.d + '/' + x.n + '</em></a>'; }).join('') + '</div>'
     : '<p class="note" style="margin:0">오늘 배정이 올라오면 층마다 진행이 보여요.</p>') + '</div>';
 }
 function homeHtml() {
@@ -1167,11 +1180,11 @@ function homeHtml() {
   const tiles = TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.href === './leave/' || t.href === './rmsched/' || t.href === './subul/')))
     .map(t => (t.go === 'stock' && isHk() ? Object.assign({}, t, { go: undefined, href: '../inventory/', t: '재고조사', s: '객실 · 사우나 재고' }) : t));   // 12/20 하우스키퍼는 수불서가 없으니 재고조사로 바로
   const grp = GRP.map((g, gi) => { const L = tiles.filter(t => t.g === gi).sort((a, b) => a.o - b.o); if (!L.length) return '';
-    return '<section class="hb-g"><h3>' + g + '</h3><div class="hb-list">' + L.map(t => {
+    return '<section class="hb-g g' + gi + '"><h3>' + g + '</h3><div class="hb-list">' + L.map(t => {
       const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + badgeOf(t, v) + '<span class="hb-go">›</span>';
       return t.href ? '<a class="hb-row" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hb-row" data-go="' + t.go + '">' + inner + '</button>';
     }).join('') + '</div></section>'; }).join('');
-  return '<div class="hb">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
+  return '<div class="hb hb7">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
     '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? schedHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
 // 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
@@ -1194,6 +1207,7 @@ function fitHome() {
   const m = $('#main'), b = document.body; if (!m) return;
   const on = !!(admin && !route.sec && window.innerWidth >= 1100 && document.querySelector('.hb'));
   b.classList.toggle('hw', on);
+  b.classList.toggle('home', !!(admin && !route.sec && document.querySelector('.hb7')));   // 12/20 첫 화면 7번: 밝은 바탕 · 밝은 머리띠 (안쪽 화면은 그대로)
   const ti = document.querySelector('.top-in');
   if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; return; }
   const top = document.querySelector('.top'), th = top ? top.offsetHeight : 0, room = window.innerHeight - th - 52;
