@@ -30,6 +30,7 @@ const P = {
   bed: '<path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
   cloud: '<path d="M7 18a4 4 0 01-.5-8A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
   link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+  basket: '<path d="M3 10h18l-2 10H5zM7 10l4-6M17 10l-4-6M9 14v3M12 14v3M15 14v3"/>',
   bowl: '<path d="M3 12h18a9 9 0 01-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>'
 };
 // 색이 뜻인 것: 완료 초록 · 오류/긴급 빨강 · 경고 주황
@@ -41,7 +42,7 @@ const EM = {
   '💡': 'bulb', '🪟': 'window', '🗑': 'trash', '🌙': 'moon', '☀': 'sun', '📄': 'doc', '📝': 'doc', '📑': 'doc', '📂': 'folder', '🗂': 'folder',
   '🗺': 'map', '🚧': 'cone', '🕘': 'clock', '💾': 'save', '✅': 'ok', '❌': 'no', '🖥': 'screen', '📺': 'screen', '🔧': 'tool', '📣': 'mega', '📢': 'mega',
   '💬': 'chat', '🖼': 'image', '🛎': 'bell', '🔔': 'bell', '🔥': 'flame', '🔄': 'sync', '🔁': 'sync', '📌': 'pin', '🛏': 'bed', '🧾': 'receipt',
-  '☁': 'cloud', '↻': 'sync', '📦': 'box', '🔗': 'link', '🍚': 'bowl', '🍱': 'bowl'
+  '☁': 'cloud', '↻': 'sync', '🧺': 'basket', '📦': 'box', '🔗': 'link', '🍚': 'bowl', '🍱': 'bowl'
 };
 const RE = new RegExp('(' + Object.keys(EM).sort((a, b) => b.length - a.length).join('|') + ')\\uFE0F?', 'g');
 export const svg = (k, sz) => '<svg class="li li-' + k + '" viewBox="0 0 24 24" width="' + (sz || '1.15em') + '" height="' + (sz || '1.15em') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (TONE[k] ? ' style="color:' + TONE[k] + '"' : '') + '>' + P[k] + '</svg>';
@@ -67,7 +68,7 @@ function fix(root) {
 let on = false;
 export function watch() {
   if (on || !document.body) return; on = true;
-  const st = document.createElement('style'); st.textContent = '.li{vertical-align:-.18em;flex:none;display:inline-block}.li-t{display:inline-block;width:0;height:1em;overflow:hidden;vertical-align:top;white-space:nowrap;opacity:0;margin:0;padding:0;border:0}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '.li{vertical-align:-.18em;flex:none;display:inline-block}h1>.li-s,h2>.li-s,h3>.li-s,h4>.li-s{flex-shrink:0}.li-t{display:inline-block;width:0;height:1em;overflow:hidden;vertical-align:top;white-space:nowrap;opacity:0;margin:0;padding:0;border:0}'; document.head.appendChild(st);
   fix(document.body);
   new MutationObserver(ms => ms.forEach(m => {
     if (m.type === 'characterData') { if (m.target.parentNode) fix(m.target.parentNode); return; }
