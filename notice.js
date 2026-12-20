@@ -26,7 +26,7 @@ export function setupNotice(c) {
     if (st.names) return;
     const out = {};
     try { const d = await S.get('days/' + ymd()); ((d && d.maids) || []).forEach(n => { out[n] = 1; }); } catch (e) {}
-    try { (await S.getQuery('staff', [['job', '==', '룸메이드']])).forEach(x => { const p = x.data || {}; if (p.name && p.status !== '퇴사') out[String(p.name).replace(/\s+/g, '')] = 1; }); } catch (e) {}
+    try { (await S.getQuery('staff', [['job', '==', '룸메이드']])).forEach(x => { const p = x.data || {}; if (p.name && p.status !== '퇴사' && !(/^\d{4}-\d{2}-\d{2}$/.test(p.left || '') && p.left < ymd())) out[String(p.name).replace(/\s+/g, '')] = 1; }); } catch (e) {}
     st.names = Object.keys(out).filter(n => n.indexOf('/') < 0).sort(); c.draw();
   }
   const state = n => { const t = ymd(); return n.to && n.to < t ? 'end' : n.from && n.from > t ? 'soon' : 'on'; };
