@@ -100,11 +100,11 @@ details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;f
 .place.big .seg{display:grid;grid-template-columns:1fr 1fr;gap:14px;border:0;overflow:visible;width:min(100%,640px)}
 .place.big .seg button{min-height:150px;border-radius:20px;border:1.5px solid #d5e2f3;background:#fff;color:var(--ink);font-size:30px;font-weight:900;box-shadow:0 2px 12px #0f2a5c14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .place.big .seg button:hover{border-color:#0F2A5C}
-.place .seg button i{display:none;font-style:normal}.place.big .seg button i{display:block;font-size:44px}
+.place .seg button i{display:none;font-style:normal}.place.big .seg button i{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:#EAF0F8;color:#1D3A6E;margin-bottom:6px}.place.big .seg button i svg{width:32px;height:32px}.place.big .seg button{min-height:196px;padding:18px 16px;gap:2px}
 .place .seg button small{display:none}.place.big .seg button small{display:block;font-size:14px;font-weight:500;color:var(--sub)}
 </style>
 <div class="dock" id="dock"></div>
-<div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i>🛏</i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨</small></button><button id="pSauna" aria-pressed="false"><i>♨️</i>사우나<small>소모품 · 저장품</small></button></span></div>
+<div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/></svg></i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨</small></button><button id="pSauna" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c2.5 3 13.5 3 16 0M8 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M12 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M16 12c-1-1.5 1-2.5 0-4s1-2.5 0-4"/></svg></i>사우나<small>소모품 · 저장품</small></button></span></div>
 <div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><button class="btn savebtn" id="saveNow" title="고친 내용을 지금 저장">💾 저장</button><span id="who"></span> · <span id="save">저장 대기</span></div><div class="mchips" id="histChips"></div></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
 <div id="roomBox" hidden>
@@ -112,12 +112,12 @@ details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;f
 .menu{display:grid;gap:10px;margin:6px 0 16px}
 .menu.big{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));max-width:980px;margin:8px auto 24px}
 .menu.big button{min-height:96px;border-radius:16px;border:1.5px solid #d5e2f3;background:#fff;color:var(--ink);font-weight:900;font-size:20px;cursor:pointer;box-shadow:0 2px 10px #0f2a5c0f;text-align:left;padding:16px 18px;display:flex;gap:14px;align-items:center}
-.menu.big button i{font-style:normal;font-size:30px}
+.menu.big button i{font-style:normal;flex:none;width:48px;height:48px;border-radius:14px;background:#EAF0F8;color:#1D3A6E;display:grid;place-items:center}.menu.big button i svg{width:24px;height:24px}   /* 12/20 허브와 같은 선 아이콘 */
 .menu.big button small{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:4px}
 .menu.big button:hover{border-color:#0F2A5C}
 .menu.small{display:flex;flex-wrap:wrap;gap:6px}
 .menu.small button{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:800;cursor:pointer;display:flex;gap:6px;align-items:center}
-.menu.small button i{font-style:normal}.menu.small button small{display:none}
+.menu.small button i{font-style:normal;display:grid;place-items:center}.menu.small button i svg{width:17px;height:17px}.menu.small button small{display:none}
 .menu.small button[aria-pressed=true]{background:#0F2A5C;border-color:#0F2A5C;color:#fff}
 .menu.small button.home{border-style:dashed}
 </style>
@@ -405,7 +405,7 @@ function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-k="${k}" aria-selected="${k === cur}">${t}${k === 'flag' && book.flags.length ? `<span class="badge">${book.flags.length}</span>` : ''}</button>`).join('');
 }
 /* ---------- 첫 화면 메뉴: 수불서 · 첨부 서류 5가지 ---------- */
-const MENU_SAUNA = [['sso', '🧴', '소모품', '사우나 소모품 세부결산'], ['sst', '📦', '저장품', '저장품 · 사우나 타올 관리'], ['settle', '📊', '사우나 결산', '재고 입력 → 출고 자동 계산'], ['sbuy', '🛒', '사우나 구매신청서', 'A4 인쇄 · PDF · 엑셀']];
+const MENU_SAUNA = [['sso', 'bottle', '소모품', '사우나 소모품 세부결산'], ['sst', 'box', '저장품', '저장품 · 사우나 타올 관리'], ['settle', 'sum', '사우나 결산', '재고 입력 → 출고 자동 계산'], ['sbuy', 'cart', '사우나 구매신청서', 'A4 인쇄 · PDF · 엑셀']];
 const SAUNA_IDS = MENU_SAUNA.map(m => m[0]);
 /* ---------- 📊 사우나 결산 · 🛒 사우나 구매신청서 — 재고조사 앱(haeundae-rm.github.io/inventory)에서 옮겨 옴 (2026-12-10)
    재고조사 앱의 화면을 그대로 끼워 넣음 (?embed=settle|buy). 같은 주소(github.io)·같은 로그인이라 따로 로그인 안 함. 자료는 재고조사 앱 그대로 (inv_rounds · inv_counts · inv_buy) */
@@ -424,12 +424,15 @@ addEventListener('message', e => {
   $('#invFrame').style.height = Math.max(400, Math.ceil(e.data.invH) + 8) + 'px';
 });
 let place = null;
-const MENU = [['subul', '📒', '수불서', '소모품 · 저장품 · 검수'], ['amen', '🧴', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', '🛒', '구매신청서', '객실 구매 신청'], ['water', '💧', '생수', '일일 입출고 · 재고'], ['tvfr', '📺', '냉장고 · TV', '객실별 기종 현황'], ['linen', '🧺', '폐기 린넨', '훼손 · 오염'], ['rent', '🧳', '고객 대여물품', '전수조사 · 운영 현황'], ['lnv', '🛏', '린넨 재고조사', '회전량 · 필요 수량']];
+// 12/20 소장님 「아이콘이 촌스러움 → 허브 메인과 어울리게」: 컬러 이모지 대신 허브와 같은 선 아이콘 (연한 파랑 바탕 · 남색 선)
+const SIC = {"bed": "<path d=\"M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01\"/>", "sauna": "<path d=\"M4 16c2.5 3 13.5 3 16 0M8 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M12 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M16 12c-1-1.5 1-2.5 0-4s1-2.5 0-4\"/>", "subul": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M4 9h16M4 14h16M10 9v11M15 9v11\"/>", "bottle": "<path d=\"M10 3h4v3h-4zM9 6h6l1 3v10a2 2 0 01-2 2h-4a2 2 0 01-2-2V9zM8 13h8\"/>", "cart": "<path d=\"M3 4h2l2.4 11h10.2L20 7H6.3\"/><circle cx=\"9\" cy=\"19\" r=\"1.5\"/><circle cx=\"17\" cy=\"19\" r=\"1.5\"/>", "drop": "<path d=\"M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z\"/>", "tv": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 21h8M9 3l3 3 3-3\"/>", "basket": "<path d=\"M4 10h16l-2 10H6zM8 10l2-6M16 10l-2-6M9 14v3M12 14v3M15 14v3\"/>", "bag": "<rect x=\"5\" y=\"7\" width=\"14\" height=\"13\" rx=\"2\"/><path d=\"M9 7V5h6v2M9 11v5M15 11v5\"/>", "stack": "<path d=\"M4 7h16v4H4zM4 11h16v4H4zM4 15h16v4H4z\"/>", "box": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10\"/>", "sum": "<path d=\"M5 20V10M10 20V5M15 20v-7M20 20V8M3 20h18\"/>"};
+const sic = k => SIC[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SIC[k] + '</svg>' : k;
+const MENU = [['subul', 'subul', '수불서', '소모품 · 저장품 · 검수'], ['amen', 'bottle', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', 'cart', '구매신청서', '객실 구매 신청'], ['water', 'drop', '생수', '일일 입출고 · 재고'], ['tvfr', 'tv', '냉장고 · TV', '객실별 기종 현황'], ['linen', 'basket', '폐기 린넨', '훼손 · 오염'], ['rent', 'bag', '고객 대여물품', '전수조사 · 운영 현황'], ['lnv', 'stack', '린넨 재고조사', '회전량 · 필요 수량']];
 let area = 'home', lastTab = 's1';
 function renderMenu() {
   const m = $('#menu'); m.className = 'menu ' + (area === 'home' ? 'big' : 'small');
   const list = place === 'sauna' ? MENU_SAUNA : MENU;
-  m.innerHTML = list.map(([k, ic, t, sub]) => `<button data-m="${k}" aria-pressed="${k === area}"><i>${ic}</i><span>${t}<small>${sub}</small></span></button>`).join('');
+  m.innerHTML = list.map(([k, ic, t, sub]) => `<button data-m="${k}" aria-pressed="${k === area}"><i>${sic(ic)}</i><span>${t}<small>${sub}</small></span></button>`).join('');
   const sub = area === 'subul';
   $('#tabs').hidden = !sub; document.querySelector('.bar').hidden = !sub;
 }
@@ -1743,7 +1746,7 @@ DB.onUser(u => {
 });
 // 12/14: 하우스키퍼 한 서류 화면 — 수불서 본문(subul/meta · s1~s5)은 읽지 않고 그 서류(subul/att_water · att_tvfr)만
 // 하우스키퍼가 여는 서류 (규칙 v50: 이 4가지만 읽고 씀) — 12/16 위쪽에 서류 버튼으로 서로 옮겨 다님 (소장 화면과 같은 모양)
-const HK_DOCS = [['water', '💧', '생수', '생수 입출고 현황'], ['tvfr', '📺', '냉장고 · TV', '냉장고 · TV 현황'], ['linen', '🧺', '폐기 체크리스트', '폐기 체크리스트'], ['rent', '🧳', '고객 대여물품', '고객 대여물품']];
+const HK_DOCS = [['water', 'drop', '생수', '생수 입출고 현황'], ['tvfr', 'tv', '냉장고 · TV', '냉장고 · TV 현황'], ['linen', 'basket', '폐기 체크리스트', '폐기 체크리스트'], ['rent', 'bag', '고객 대여물품', '고객 대여물품']];
 let docCur = null;
 function docSwitch(k) {
   const d = HK_DOCS.find(x => x[0] === k); if (!d) return; docCur = k;
@@ -1751,7 +1754,7 @@ function docSwitch(k) {
   $('.top h1').innerHTML = esc(nm) + '<small>하우스키퍼 매일 기록 · 수불서와 같은 자료</small>';
   $('.ttl h1').textContent = nm;
   const m = $('#menu'); m.className = 'menu small';
-  m.innerHTML = HK_DOCS.map(([id, ic, t]) => `<button data-m="${id}" aria-pressed="${id === k}"><i>${ic}</i><span>${t}</span></button>`).join('');
+  m.innerHTML = HK_DOCS.map(([id, ic, t]) => `<button data-m="${id}" aria-pressed="${id === k}"><i>${sic(ic)}</i><span>${t}</span></button>`).join('');
   if (new URLSearchParams(location.search).get('doc') !== k) history.replaceState(null, '', '?doc=' + k);
   mgClear && mgClear(); paintOff('att'); attOpen(k);
 }
