@@ -1295,14 +1295,14 @@ function drawHead() {
 // ---------- 객실 현황 · 입력
 // 💾 저장 띠: 켜진 날 = 저장 상태 · 기록 / 연습 가능한 지난 날 = 켜기 단추
 // 📱 메이드 휴대폰 보내기 (11/28 A안 — 첫 실전: 확정 = 바로 휴대폰이라 하우스키퍼가 확정을 못 누르고 엑셀로 감)
-//   자동 배정은 이름을 격자에 「넣기」만 → 여기서 엑셀처럼 고침 → 이 단추로 보냄. 보낸 뒤 고친 건 PC 연결 창이 1분 안팎에 따라 넣음
+//   자동 배정은 이름을 격자에 「넣기」만 → 여기서 엑셀처럼 고침 → 이 단추로 보냄. 보낸 뒤 고친 건 서버(jbrSync, 12/4~)가 1~2분 안에 따라 넣음
 function sendBar() {
   if (!live(day) || !P.days[day]) return '';
   const g = P.days[day].asg; if (!g) return '';
   const t = g.sentAt ? hmOf(g.sentAt) : '';
   if (!g.sentAt) return '<div class="sndb wait"><span><b>📝 자동 배정 초안이에요 — 아직 메이드 휴대폰엔 안 보냈어요</b><small>' + (g.put ? '<i style="color:#7C8DB0">옅은 이름</i> = 엔진 초안 · 손으로 고친 칸은 진하게 (다시 돌려도 그대로) · 요청을 고쳐 다시 돌리려면 🧩 자동 배정 → 🔁 다시 돌리기 · 다 되면 오른쪽 단추로 확정' : '엑셀처럼 고친 뒤 (담당 바꾸기 · 미정비 · 연박 · 방 빼기/더하기) 보내세요') + '</small></span><button data-jsend="1">✅ 확정 · 📱 메이드 휴대폰 보내기</button></div>';
-  // 보낸 뒤 = 한 줄 작은 표시 (11/29 소장님: 화면을 너무 차지) — 고친 건 PC 연결 창이 1분 안팎에 넣어 주므로 다시 보내기는 비상용
-  return '<div class="sndb ok mini"><span><b>📱 ' + t + ' 휴대폰에 보냄</b>' + (g.sent > 1 ? ' · ' + g.sent + '번째' : '') + '<small>고친 건 1분 안팎에 저절로 따라가요</small></span><button data-jsend="1" class="sec" title="PC 정비보고서 연결 창이 꺼졌을 때 등에만 — 평소엔 안 눌러도 돼요">비상용 다시 보내기</button></div>';
+  // 보낸 뒤 = 한 줄 작은 표시 (11/29 소장님: 화면을 너무 차지) — 고친 건 서버가 1~2분 안에 넣어 주므로 다시 보내기는 비상용 (12/20 문구: PC 연결 창 → 서버)
+  return '<div class="sndb ok mini"><span><b>📱 ' + t + ' 휴대폰에 보냄</b>' + (g.sent > 1 ? ' · ' + g.sent + '번째' : '') + '<small>고친 건 1~2분 안에 저절로 따라가요</small></span><button data-jsend="1" class="sec" title="고친 게 메이드 휴대폰에 몇 분이 지나도 안 보일 때만 — 평소엔 서버가 1~2분 안에 넣어 줘서 안 눌러도 돼요">비상용 다시 보내기</button></div>';
 }
 function hmOf(v) { const n = v && v.toMillis ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : Number(v) || 0; if (!n) return ''; const d = new Date(n + 9 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
 function svBar() {
@@ -2326,7 +2326,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.jreset) { const nm = R().rooms.filter(x => x && x.nm).length;
     if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 초안을 처음으로 되돌릴까요?\n\n· 전 객실 4(퇴실 예정)로 다시 깔려요\n· 지금 표시한 연박 · 공실 · 재실 · 메모 · 단체가 모두 지워져요' + (nm ? '\n· ⚠ 이름이 들어간 방 ' + nm + '실도 지워져요' : '') + '\n· 변경 기록에는 남아요'))) return;
     window.JBR.sv.newDay(day); sel.clear(); cur = -1; return; }
-  if (t.dataset.jsend) { if (window.JBR.sv && window.JBR.sv.pending && window.JBR.sv.pending()) { toast('저장 대기 중인 칸이 있어요 — 저장된 뒤 눌러 주세요'); return; } const g = (P.days[day] || {}).asg || {}; if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 배정을 메이드 휴대폰에 ' + (g.sentAt ? '다시 ' : '') + '보낼까요?\n\n' + (g.sentAt ? '· 비상용이에요 — PC 정비보고서 연결 창이 꺼졌을 때 등. 평소엔 고친 건 1분 안팎에 저절로 따라가요\n' : '') + '· 지금 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; asgOpen('send'); return; }
+  if (t.dataset.jsend) { if (window.JBR.sv && window.JBR.sv.pending && window.JBR.sv.pending()) { toast('저장 대기 중인 칸이 있어요 — 저장된 뒤 눌러 주세요'); return; } const g = (P.days[day] || {}).asg || {}; if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 배정을 메이드 휴대폰에 ' + (g.sentAt ? '다시 ' : '') + '보낼까요?\n\n' + (g.sentAt ? '· 비상용이에요 — 고친 게 메이드 휴대폰에 몇 분이 지나도 안 보일 때만. 평소엔 서버가 1~2분 안에 저절로 넣어요\n' : '') + '· 지금 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; asgOpen('send'); return; }
   if (t.dataset.xld) { xlOut('day', t); return; }
   if (t.dataset.xlm) { xlOut('month', t); return; }
   if (t.dataset.xlc) { xlOut('close', t, t.dataset.xlc); return; }
@@ -2870,7 +2870,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.20-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.20-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2972,13 +2972,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.20-8'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.20-9'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.20-8"></script>
+<script src="kplt.js?v=2026.12.20-9"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.20-8"></script>
+<script type="module" src="jbr.js?v=2026.12.20-9"></script>
 </body>
 </html>

@@ -36,7 +36,7 @@ const CMP = { day: D, at: now, same: 12, miss: 1, wait: 2, pcPend: 0, list: [{ a
   console.log('① 비교만 · 정상 (소장)');
   let p = await open(b, { 'meta/rsync_srv': { day: D, mode: 'shadow', runMode: 'shadow', state: 'ok', at: now - 30e3 }, 'meta/rsync_cmp': CMP }, 'hub/#work/up', 'boss');
   await p.waitForSelector('[data-srvmode]', { timeout: 10000 }); let t = await p.innerText('#main').catch(() => p.innerText('body'));
-  ok(/☁ 서버 연동 · 비교만/.test(t) && /같음 12 · 다름 1 · 확인 중 2/.test(t.replace(/\s+/g, ' ')) && /추가\|가람\|1201/.test(t), '카드: 모드 · 오늘 비교 · 다른 것');
+  ok(/☁ 서버 연동 · 비교만/.test(t) && !/오늘 비교/.test(t) && !/처음 며칠/.test(t) && !(await p.$('[data-srvmode="shadow"]')) && !!(await p.$('[data-srvmode="off"]')), '카드: 모드 줄 · 오늘 비교 줄 없음 · 비교만 단추 없음 · 끄기(비상) 있음 (12/20)');
   ok(!(await p.$eval('[data-srvmode="live"]', x => x.disabled)), '소장: 모드 단추 켜짐');
   await p.click('[data-srvmode="live"]'); await sleep(500);
   ok((await p.evaluate(() => window.__seed['meta/rsync_srv'])).mode === 'live', '「실제 반영」 → meta/rsync_srv.mode = live');
@@ -58,7 +58,7 @@ const CMP = { day: D, at: now, same: 12, miss: 1, wait: 2, pcPend: 0, list: [{ a
   console.log('④ 서버 멈춤');
   p = await open(b, { 'meta/rsync_srv': { day: D, mode: 'live', runMode: 'live', state: 'ok', at: now - 9 * 60e3 } }, 'hub/', 'hk');
   await sleep(2000); t = await p.innerText('body');
-  ok(/서버 연동이 9분째 멈췄어요/.test(t) && /PC 연결 창이/.test(t), '실제 반영 중 9분 멈춤 → 빨간 경고');
+  ok(/서버 연동이 9분째 멈췄어요/.test(t) && /메이드 휴대폰 반영이 멈춰요/.test(t), '실제 반영 중 9분 멈춤 → 빨간 경고');
   ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
   await p.close();
   console.log('⑤ 12/4 서버가 실제 반영 중이면 PC 창 끊김 경고 안 뜸');
