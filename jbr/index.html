@@ -1158,7 +1158,12 @@ let arrOpen = false, arrDraft = null, arrFoc = null, arrDay = '';
 let arrShow = localStorage.getItem('jbr_arrOn') === '1';
 function arrBtn() { const C = arrShow ? null : arrCalc(day), n = C ? C.L.filter(y => y.short > 0).length : 0; return '<button class="kpb arb' + (arrShow ? ' on' : '') + '" data-arrtog="1" title="타입별 도착 예정 대비 정비 부족 — 손님 몰릴 때 켜기">🛬 도착 대비<small>' + (arrShow ? '숨기기 ▴' : n ? '부족 ' + n + '타입 ▾' : '보기 ▾') + '</small></button>'; }
 function arrCalc(ds) {
-  const A = window.JBR && window.JBR.arr ? window.JBR.arr(ds) : null; if (!A || !A.s) return null;
+  let A = window.JBR && window.JBR.arr ? window.JBR.arr(ds) : null;
+  // 12/20 소장님(중간에 다시 입력은 싫음): 판독 PC 가 하비스 「정비현황」 표를 5분마다 읽어 보내면(exitw/{날}.jh) 손 입력보다 새것일 때 그 숫자를 그대로 씀
+  //   이때 「그 뒤 정비 완료」 = 그 시각 뒤 하비스가 공실(흰색)이 된 방 (앱 ✓ 와 상관없이 전산과 같은 셈). 손으로 더 나중에 넣으면 손 입력이 이김
+  const J = window.JBR && window.JBR.xwJh ? window.JBR.xwJh(ds) : null;
+  if (J && J.ok !== false && J.s && +J.at > ((A && A.s && A.at) || 0)) A = { s: String(J.s), at: +J.at, by: '하비스 자동', auto: 1 };
+  if (!A || !A.s) return null;
   const W = arrParse(A.s), d = dayData(ds), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(ds) : {}, T = {};
   const cs = Object.keys(W).some(x => /\.[vo]$/.test(x)), base = new Set(String(A.b || '').split(',').filter(Boolean));   // cs = 전산 공실 · 지시까지 넣은 날
   // 12/20 소장님(12/18 17:45 전산과 앱 HTL −1 ↔ −16): 넣을 때 앱은 이미 ✓ 인데 하비스는 아직 지시(녹색)였던 방 = 전산 공실에도 「그 뒤 완료」에도 안 들어가 하루 종일 빠졌음
@@ -1168,7 +1173,8 @@ function arrCalc(ds) {
   const mk = t => ({ t, want: W[t] || 0, vac0: W[t + '.v'] || 0, ord0: W[t + '.o'] || 0, ok: 0, vac: 0, fin: 0, todo: 0, tot: 0, nd: 0, lag: 0, ag: 0, dn: 0 });
   atypes().forEach(t => { T[t] = mk(t); }); Object.keys(W).forEach(x => { const t = x.split('.')[0]; T[t] = T[t] || mk(t); });
   d.rooms.forEach((x, i) => { if (!x) return; const r = P.rooms[i], y = T[tcode(r)]; y.tot++; if (x.nm) { y.ag++; if (x.done) y.dn++; } if (bk[r]) return;
-    if (/^[134]$/.test(x.st)) { if (x.done) { y.fin++; if (!base.has(r)) y.nd++; else if (lateW(r)) { y.nd++; y.lag++; } } else y.todo++; } else if (!x.st && !x.yl) y.vac++; });
+    if (/^[134]$/.test(x.st)) { if (x.done) { y.fin++; if (A.auto) return; if (!base.has(r)) y.nd++; else if (lateW(r)) { y.nd++; y.lag++; } } else y.todo++; } else if (!x.st && !x.yl) y.vac++; });
+  if (A.auto) Object.keys(XWm).forEach(r => { const y = T[tcode(r)]; if (y && P.rooms.includes(r) && !bk[r] && lateW(r)) y.nd++; });
   Object.values(T).forEach(y => { y.ok = cs ? y.vac0 + y.nd : y.vac + y.fin; y.ordL = Math.max(0, y.ord0 - y.nd); y.pct = y.ag ? Math.round(y.dn / y.ag * 100) : null; });
   // 12/5 소장님: 타입별 정비율 = 그 타입 배정된 방 중 완료 (위 「진행률」 칸과 같은 셈 — 고르게 정비하는지 보려고). 전산 정비율 공식은 몰라 다를 수 있음
   const L = Object.values(T).filter(y => y.want > 0).map(y => Object.assign(y, { short: Math.max(0, y.want - y.ok) }));
@@ -1196,7 +1202,7 @@ function arrBar() {
       ? '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 전산 공실 ' + y.vac0 + (y.nd ? ' + 그 뒤 정비 완료 ' + y.nd : '') + ' · 지시 ' + y.ord0 + (y.nd ? ' 중 남은 ' + y.ordL : '') + (y.short > y.ordL ? ' — 지시를 다 해도 ' + (y.short - y.ordL) + '실 모자람' : '') + '">' + y.t + ' 부족 ' + y.short + (y.ordL ? ' <small>지시 ' + y.ordL + '</small>' : '') + (y.pct != null ? ' <small>정비 ' + y.pct + '%</small>' : '') + '</span>'
       : '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
     h = '<div class="arrb"><b>🛬 도착 대비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>') +
-      '<span class="who">' + (C.cs ? '<b class="cst">' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + '전산 기준</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + ' · 지시 ' + C.ord0 + (C.nd ? ' · 그 뒤 정비 완료 <b>+' + C.nd + '</b>' + (C.lag ? '<small title="넣을 때 앱은 ✓ 였지만 하비스는 아직 지시였다가 그 뒤 공실(흰색)이 된 방"> (하비스 늦은 공실 ' + C.lag + ' 포함)</small>' : '') : '') + (C.A.by ? ' · ' + esc(C.A.by) : '')
+      '<span class="who">' + (C.cs ? '<b class="cst">' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + (C.A.auto ? '하비스 자동' : '전산 기준') + '</b>' + (C.A.auto && day === TODAY && Date.now() - C.A.at > 20 * 60e3 ? ' <b style="color:#C62828" title="판독 PC 가 정비현황 표를 20분 넘게 못 보냄 — 퇴실 감지 화면에서 PC 연결 확인">⚠ ' + Math.round((Date.now() - C.A.at) / 60e3) + '분 전</b>' : '') + ' 도착 ' + C.want + ' · 공실 ' + C.vac0 + ' · 지시 ' + C.ord0 + (C.nd ? ' · 그 뒤 정비 완료 <b>+' + C.nd + '</b>' + (C.lag ? '<small title="넣을 때 앱은 ✓ 였지만 하비스는 아직 지시였다가 그 뒤 공실(흰색)이 된 방"> (하비스 늦은 공실 ' + C.lag + ' 포함)</small>' : '') : '') + (C.A.by ? ' · ' + esc(C.A.by) : '')
         : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>';
   }
   if (arrOpen && canEdit) {

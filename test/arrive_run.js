@@ -132,6 +132,16 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
         const fc = (await p.locator('.arrb .ach').allInnerTexts()).find(x => /^FAQ/.test(x)), who = await p.locator('.arrb .who').innerText();
         ok(/^FAQ 부족 59/.test(fc) && /그 뒤 정비 완료 \+2/.test(who) && /하비스 늦은 공실 1 포함/.test(who), '넣기 전 ✓ · 넣은 뒤 하비스 흰색 ' + fd[0] + ' 만 셈 → FAQ 부족 59 · 「+2 (하비스 늦은 공실 1 포함)」: ' + fc + ' | ' + who.replace(/\s+/g, ' '));
         await p.screenshot({ path: OUT + '/12_하비스늦은공실_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } }); }
+      // 12/20 소장님(중간 입력 싫음): 판독 PC 가 하비스 「정비현황」 표를 보내면(exitw/{날}.jh) 손 입력보다 새것일 때 그 숫자로 · 그 뒤 하비스 흰색 방만 더함
+      await p.evaluate(() => { const k = 'exitw/' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); window.__seed[k] = Object.assign({}, window.__seed[k], { jh: { at: Date.now() + 1000, s: 'HTL:10/2/0,FAQ:5/5/0', ok: true } }); window.__fsFire && window.__fsFire(); });
+      await sleep(600);
+      { const ch = await p.locator('.arrb .ach').allInnerTexts(), who = await p.locator('.arrb .who').innerText();
+        ok(/^HTL 부족 8/.test(ch[0]) && !ch.some(x => /^FAQ 부족|^FOR 부족/.test(x)) && /하비스 자동/.test(who) && /도착 15 · 공실 7/.test(who) && /그 뒤 정비 완료 \+1/.test(who), '하비스 자동 표 → HTL 부족 8 · FAQ 는 흰색 1실 더해 여유 · 「하비스 자동」: ' + ch.join(' | ') + ' | ' + who.replace(/\s+/g, ' '));
+        await p.screenshot({ path: OUT + '/13_하비스자동_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } }); }
+      // 손으로 더 나중에 넣으면 손 입력이 이김 → 표를 못 읽음(ok:false)이면 안 씀
+      await p.evaluate(() => { const k = 'exitw/' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); window.__seed[k].jh = { at: Date.now() + 5000, s: 'HTL:1/0/0', ok: false, msg: '표 안 보임' }; window.__fsFire && window.__fsFire(); });
+      await sleep(600);
+      ok(/전산 기준/.test(await p.locator('.arrb .who').innerText()), '표를 못 읽은(ok:false) 자동 숫자는 안 쓰고 손 입력으로 돌아감');
     }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   { const { ctx, p } = await open(390, 844, true); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
