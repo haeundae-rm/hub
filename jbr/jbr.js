@@ -11,10 +11,11 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
+import { keepVcMax } from '../vcmax.js?v=2026.12.20-23';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.20-21';
+const VER = '2026.12.20-23';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -429,7 +430,7 @@ const LATE = {
 // 🟢 퇴실 감지 (12/17): exitw/{YYYY-MM-DD} = { rooms: { 호실: { hm, at, from } } } — 회사 PC 하비스 인디게이터 판독 프로그램이 씀 (규칙 v53, 읽기 관리자)
 //   시험 기간: 정비보고서 값은 안 바꾸고 방 칸에 감지 시각만 작게 (오더테이커가 넣은 「1 퇴실」과 비교용)
 // 12/20 소장님: 지금 VC(전체 공실) 실시간 — 판독 PC 가 인디게이터 흰색 칸 수를 exitw/hb.vc 로 (규칙 v57). 숫자가 바뀔 때만 다시 그림
-let HB = null, hbSub = false; const hbWatch = () => { if (hbSub) return; hbSub = true; unsub.push(S.listenDoc('exitw/hb', x => { const o = HB ? HB.vc + '|' + HB.ok : ''; HB = x || null; if ((HB ? HB.vc + '|' + HB.ok : '') !== o && window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {})); };
+let HB = null, hbSub = false; const hbWatch = () => { if (hbSub) return; hbSub = true; unsub.push(S.listenDoc('exitw/hb', x => { const o = HB ? HB.vc + '|' + HB.ok : ''; HB = x || null; keepVcMax(S, x, '정비보고서'); if ((HB ? HB.vc + '|' + HB.ok : '') !== o && window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {})); };
 const XW = {}, xwSub = {}, JH = {};   // JH = 하비스 「정비현황」 표 (12/20, exitw/{날}.jh — 판독 PC 가 5분마다)
 function xwWatch(ds) {
   if (xwSub[ds] || !role) return; xwSub[ds] = 1;
