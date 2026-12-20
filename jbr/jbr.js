@@ -14,7 +14,7 @@ import { DEF_CFG } from '../assign.js';
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.20-7';
+const VER = '2026.12.20-8';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -145,9 +145,8 @@ function push() {
 function tag() {
   const el = $('#liveTag'); if (!el) return;
   const t = docs.find(x => x.date === TODAY);
-  const hbOk = hb && hb.on && Date.now() - (hb.at || 0) < 10 * 60e3;
   let s = t ? (t.src === 'app' ? '앱 저장 ' + hm(t.at) : '엑셀 ' + hm(t.at) + ' 읽음') : '오늘 자료 아직 없음';
-  s += hbOk ? ' · 연결 켜짐' : ' · <b style="color:#ffb4b4">연결 꺼짐</b>';
+  // 12/20 소장님: 「연결 켜짐 · 꺼짐」(옛 오더 PC 크롬 「정비보고서 연결」 창, 12/4 서버 반영 뒤 필요 없음) 글자 뺌
   if (meta.fromCache) s += ' · 오프라인';
   el.innerHTML = s + ' · <b>' + (sv.pend ? '⏳ 저장 대기 ' + sv.pend + '건' : (docOf(TODAY) && docOf(TODAY).src === 'app') ? '💾 앱 원본' : docOf(TODAY) ? '⚠ 엑셀 사본 (비상) · 보기' : '') + '</b>' + (fill ? ' <span>' + esc(fill) + '</span>' : '');
 }
