@@ -117,6 +117,26 @@ async function open(browser, url, sd, vp) {
   ok(ex2[R1].cap === '1' && ex2[R0].cap === 'nomaid' && ex2[R1].ap === 'st1', '처리 표시 cap: ' + R1 + '=1, ' + R0 + '=nomaid · 퇴실 처리 표시 ap 그대로');
   const t1 = await tagOf(R1); ok(t1 && /10:30 공실/.test(t1.title) && /자동으로 정비완료/.test(t1.title), '모서리 설명에 「10:30 공실(정비 끝) → 자동으로 정비완료」');
   ok(await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); return !!c && c.classList.contains('done'); }, R1), R1 + ' 칸이 완료 모양');
+  console.log('  12/20 소장님: 공실 30초 → 정비완료, 그 뒤 다시 녹색이면 자동 완료 풂 (PC 0.6.1 uc)');
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r1] = Object.assign({}, s.rooms[o.r1], { uc: { hm: '10:32', at: s.rooms[o.r1].cl.at + 90e3 } }); s.rooms[o.r0] = Object.assign({}, s.rooms[o.r0], { uc: { hm: '10:33', at: s.rooms[o.r0].cl.at + 90e3 } }); window.__fsFire && window.__fsFire(); }, { d: TODAY, r1: R1, r0: R0 });
+  await sleep(4000);
+  ok(!(await dn(R1)), R1 + ' 자동 정비완료 뒤 다시 녹색 → 완료 풂 (' + (await dn(R1)) + ')');
+  ok(await st(R1) === '1', R1 + ' 상태는 「1 퇴실」 그대로');
+  const ex3 = await p.evaluate(d => JSON.parse(JSON.stringify(window.__seed['exitw/' + d].rooms)), TODAY);
+  ok(ex3[R1].ucp === '1' && ex3[R0].ucp === 'nocap', '처리 표시 ucp: ' + R1 + '=1, ' + R0 + '=nocap (자동 완료 아닌 방은 손대지 않음)');
+  const tu = await tagOf(R1); ok(tu && /10:32 다시 퇴실 → 자동 정비완료 풂/.test(tu.title), '모서리 설명 「10:32 다시 퇴실 → 자동 정비완료 풂」');
+  console.log('  손으로 누른 완료는 풀지 않음 · 10분 지난 다시 녹색도 풀지 않음');
+  const R7 = ROOMS.filter(r => D0.r[r][0] === '4' && D0.r[r][1])[3], R8 = ROOMS.filter(r => D0.r[r][0] === '4' && D0.r[r][1])[4];
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d], t = Date.now(); s.rooms[o.a] = { cl: { hm: '10:40', at: t } }; s.rooms[o.b] = { cl: { hm: '10:41', at: t - 20 * 60e3 } }; window.__fsFire && window.__fsFire(); }, { d: TODAY, a: R7, b: R8 });
+  await sleep(4000);
+  ok(await dn(R7) === 1 && await dn(R8) === 1, R7 + ' · ' + R8 + ' 자동 정비완료');
+  const i7 = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); return c ? +c.dataset.i : -1; }, R7);
+  await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.a] = Object.assign({}, s.rooms[o.a], { cap: 'done' }); s.rooms[o.b] = Object.assign({}, s.rooms[o.b], { uc: { hm: '11:00', at: Date.now() } }); s.rooms[o.a].uc = { hm: '10:42', at: Date.now() }; window.__fsFire && window.__fsFire(); }, { d: TODAY, a: R7, b: R8 });
+  await sleep(4000);
+  ok(await dn(R7) === 1, R7 + ' 사람이 찍은 완료(cap 1 아님) → 풀지 않음');
+  ok(await dn(R8) === 1, R8 + ' 완료 20분 뒤 다시 녹색 → 풀지 않음 (10분 넘음)');
+  const ex4 = await p.evaluate(d => JSON.parse(JSON.stringify(window.__seed['exitw/' + d].rooms)), TODAY);
+  ok(ex4[R7].ucp === 'nocap' && ex4[R8].ucp === 'late', '처리 표시 ucp: ' + R7 + '=nocap, ' + R8 + '=late');
   for (const w of [1000, 1093, 1288, 1440]) {
     await p.setViewportSize({ width: w, height: 900 }); await sleep(500);
     const el = await p.evaluate(r => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no') && c.querySelector('.no').innerText.startsWith(r)); c.scrollIntoView({ block: 'center' }); const b = c.getBoundingClientRect(), n = c.querySelector('.no'), x = c.querySelector('.xwc').getBoundingClientRect(), t = n.lastElementChild ? n.lastElementChild.getBoundingClientRect() : n.getBoundingClientRect(); return { over: x.right > b.right + 1 || x.top < b.top - 1, hit: t.right > x.left && t.top < x.bottom, h: n.getBoundingClientRect().height }; }, R2);
