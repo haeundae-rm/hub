@@ -24,7 +24,7 @@
   --bg:#F4F6F9; --surface:#FFFFFF; --ink:#111827; --muted:#4B5563; --line:#E5E8EE; --tile:#F2F5FA;
   --navy:#10233F; --brand:#1D3A6E; --gold:#C79A3B; --ok:#1E8E3E; --ok-soft:#E8F5EC; --warn:#B23A48; --warn-soft:#FDEDEF;
   --wait:#8A5A00; --wait-soft:#FDF3DC; --shadow:0 2px 10px rgba(17,24,39,.06);
-  --warn-red:#B42318; --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-num:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;   /* 12/6 숫자 글꼴 하나로: 본문 글꼴 + 같은 폭 숫자 */
+  --warn-red:#B42318; --f-body:Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-num:Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;   /* 12/20 2단계: 숫자·영문 Inter (소장님 「가장 깔끔」) */   /* 12/6 숫자 글꼴 하나로: 본문 글꼴 + 같은 폭 숫자 */
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -447,20 +447,24 @@ body{font-variant-numeric:tabular-nums}
 .hm-sec b .hm-ic.ln svg{width:22px;height:22px}
 /* ---------- 첫 화면 7번 「밝은 벤토판」 (12/20 소장님 선택): 남색 주인공 칸 + 숫자 4칸 + 확인할 것 · 일정 · 층 막대 · 메뉴 세 묶음
    글자 크기는 그대로 · 숫자만 Inter 글꼴 · 안쪽 화면은 다음 단계에서 같은 모양으로 */
-body.home{background:radial-gradient(1200px 600px at -10% -10%,#DCE6F6 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#F4E9D3 0,transparent 55%),#EEF1F6;background-attachment:fixed}
-body.home .top{background:transparent;color:var(--ink)}
-body.home .top:after{display:none}
-body.home .top .cal{background:linear-gradient(145deg,#1D3A6E,#0B1F3A);color:#fff;box-shadow:0 6px 16px rgba(11,31,58,.25)}
-body.home .top .cal i{background:transparent;color:#E8C77A}
-body.home .top .cal b{color:#fff;line-height:34px}
-body.home .top .sub{color:#64748B;opacity:1}
+body.lite{background:radial-gradient(1200px 600px at -10% -10%,#DCE6F6 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#F4E9D3 0,transparent 55%),#EEF1F6;background-attachment:fixed}
+body.lite .top{background:transparent;color:var(--ink)}
+body.lite .top:after{display:none}
+body.lite .top .cal{background:linear-gradient(145deg,#1D3A6E,#0B1F3A);color:#fff;box-shadow:0 6px 16px rgba(11,31,58,.25)}
+body.lite .top .cal i{background:transparent;color:#E8C77A}
+body.lite .top .cal b{color:#fff;line-height:34px}
+body.lite .top .sub{color:#64748B;opacity:1}
 body.home .top .ring{display:none}
-body.home .top .line{opacity:1;color:#475569}
-body.home .top .line b{color:var(--ink)}
-body.home .top .line>span:first-child{background:#E3F4EA;color:#0F7A3A;font-weight:700;border-radius:99px;padding:4px 11px}
-body.home .top .line>span:first-child:has(.dot.bad){background:#FDEDEF;color:#B23A48}
-body.home .top .line>span:first-child:has(.dot.wait){background:#FDF3DC;color:#8A5A00}
-body.home .top .line .ml-top{background:#fff;border:1px solid #E2E8F0;color:#334155}
+body.lite .top .ring svg circle:first-child{stroke:#E2E8F0}body.lite .top .ring b{color:#1D3A6E}   /* 12/20 2단계: 안쪽 화면도 같은 밝은 머리띠 (첫 화면만 원 숨김) */
+body.lite .top .line{opacity:1;color:#475569}
+body.lite .top .line b{color:var(--ink)}
+body.lite .top .line>span:first-child{background:#E3F4EA;color:#0F7A3A;font-weight:700;border-radius:99px;padding:4px 11px}
+body.lite .top .line>span:first-child:has(.dot.bad){background:#FDEDEF;color:#B23A48}
+body.lite .top .line>span:first-child:has(.dot.wait){background:#FDF3DC;color:#8A5A00}
+body.lite .top .line .ml-top{background:#fff;border:1px solid #E2E8F0;color:#334155}
+body.lite .hm-sec{background:rgba(238,241,246,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}   /* 안쪽 화면 제목 줄: 회색 띠 대신 비치는 바탕 */
+body.lite .card{border-radius:20px;border:1px solid rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.ml-top{display:inline-flex;align-items:center;gap:6px}.ml-ic{flex:none;color:#B8894A}.ml-ic.l{width:20px;height:20px;vertical-align:-3px;margin-right:6px}
 .n7{font-family:Inter,var(--f-num);font-feature-settings:"tnum" 1;letter-spacing:-.02em}
 .hb7 .card{border-radius:22px;border:1px solid rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05);background:rgba(255,255,255,.9)}
 .hb7 .card h2{font-size:15px;color:#475569}
@@ -563,9 +567,9 @@ body.home .top .line .ml-top{background:#fff;border:1px solid #E2E8F0;color:#334
 <header class="top"><div class="top-in"><div class="top-row"><div class="cal" aria-hidden="true"><i id="calm"></i><b id="cald"></b></div><div class="tt"><h1>객실 통합 관리 시스템</h1><div class="sub" id="today">한화리조트 해운대</div></div><div class="ring" id="ring" hidden></div></div><div class="line" id="hline"></div></div></header>
 <main id="main"><div class="card"><p class="note" style="margin:0">여는 중…</p></div></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.20-14"></script>
-<script src="autoreload.js?v=2026.12.20-14"></script>
-<script type="module" src="hub.js?v=2026.12.20-14"></script>
+<script src="ui/dlg.js?v=2026.12.20-15"></script>
+<script src="autoreload.js?v=2026.12.20-15"></script>
+<script type="module" src="hub.js?v=2026.12.20-15"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
