@@ -279,6 +279,28 @@ td.rh .hpno{display:inline-block;min-width:22px;margin-right:6px;text-align:righ
 .wtools .vsep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 .wtools label.lbl{font-size:12.5px}.wtools label input{min-height:32px;padding:2px 6px;width:58px!important}
 body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.ph .wtools .vsep{display:none}
+
+/* 12/21 부소장님 개선 (시안 반영) */
+.wcard{display:flex;gap:22px;align-items:stretch;background:linear-gradient(120deg,#0F2A5C,#1D3F7E);color:#fff;border-radius:18px;padding:16px 22px;margin:0 0 10px;flex-wrap:wrap}
+.wc-l{flex:0 1 270px;min-width:220px;display:flex;flex-direction:column;gap:4px}.wc-k{font-size:12px;font-weight:800;letter-spacing:1px;color:#F2C14E}
+.wc-big{font-size:34px;font-weight:800;line-height:1.1}.wc-big small{font-size:15px;color:#A9B8D6;font-weight:700}
+.wc-m{display:flex;gap:18px;margin-top:4px}.wc-m b{display:block;font-size:18px;font-weight:800;line-height:1.2}.wc-m span{font-size:11.5px;color:#A9B8D6}
+.wc-bad{margin-top:6px;font-size:13px;font-weight:700;color:#FFD2D2}
+.wc-d{flex:1 1 520px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.wc-d>div{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;justify-content:center}
+.wc-d>div.bad{background:rgba(224,36,36,.38)}.wc-d span{font-size:11.5px;color:#C9D4EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc-d b{font-size:19px;font-weight:800}.wc-d b small{font-size:11px;font-weight:500}.wc-d em{font-style:normal;font-size:11.5px;font-weight:700;color:#A9E5BE}.wc-d .bad em{color:#FFD2D2}
+.holrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}
+.holchip{background:#FFF4D6;color:#8A5A00;border:1px solid #F5D78A;border-radius:999px;font-size:13px;font-weight:700;min-height:32px;padding:3px 14px}.holnm{font-size:13px;color:#8A5A00}
+.chkslot:has(.chk:not(.bad)){flex:0 0 auto}.chkslot .chk:not(.bad){width:auto;display:inline-flex;background:#DCFCE7;color:#166534;border:1px solid #86EFAC;padding:4px 14px;font-size:13px}.chkslot .chk:not(.bad) span{display:none}
+thead th.short{background:#7A1F2B!important}thead th .gapd,th .gapd{display:block;font-size:11px;font-weight:700;color:#FFC2C2;white-space:nowrap}
+.uptag{display:inline-block;margin-left:5px;font-size:11px;font-weight:700;color:#1F5FD0;background:#E3F0FA;border-radius:7px;padding:0 5px;vertical-align:middle}
+.g td.c.cano{outline:2px dashed #2E8B57;outline-offset:-3px}.g td.c .cant{position:absolute;left:3px;top:1px;font-style:normal;font-size:10px;font-weight:800;color:#1E7A45;line-height:1.1;pointer-events:none}
+.legend i.cnl{color:#1E7A45;border:1.5px dashed #2E8B57;background:#fff}.legend i.upl{color:#1F5FD0;background:#E3F0FA}
+s.mpast{color:#A0AABB;text-decoration-color:#C3CAD5}
+.sum .cy{display:flex;gap:4px;align-items:center}.sum .cy input[type=number]{flex:1 1 0;min-width:0}.sum .cy label{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700;color:#B91C1C;white-space:nowrap;cursor:pointer}
+.wkmore summary{min-height:40px;padding:4px 13px;background:#fff}
+body.ph .wcard{padding:12px;gap:10px}body.ph .wc-l{flex-basis:100%}body.ph .wc-big{font-size:26px}body.ph .wc-d{gap:3px}body.ph .wc-d span{font-size:9.5px}body.ph .wc-d b{font-size:15px}body.ph .wc-d em{font-size:9.5px}
 </style>
 </head>
 <body>
@@ -292,7 +314,7 @@ body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.p
   <div id="appBox" hidden>
   <div class="stk" id="stk"><div class="bar" id="weekBar"></div>
   <div class="tabrow"><nav class="tabs" id="tabs">
-    <button data-tab="week" class="on">주간 스케줄</button><button data-tab="day">일일 스케줄</button><button data-tab="hk">HK 전파</button><button data-tab="ros">👥 명단</button><button data-tab="notice">공지용</button><button data-tab="hol">국공휴 출근</button><button data-tab="set">명단 · 기본값</button>
+    <button data-tab="week" class="on">주간 스케줄</button><button data-tab="day">일일 스케줄</button><button data-tab="hk">HK 전파</button><button data-tab="ros" hidden>👥 명단</button><button data-tab="notice">공지용</button><button data-tab="hol">국공휴 출근</button><button data-tab="set">명단 · 기본값</button>
   </nav><div class="chkslot" id="chkSlot"></div></div></div>
   <section id="view"><div class="empty"><b>불러오는 중…</b></div></section>
   </div>
@@ -304,7 +326,7 @@ body.ph .tabrow{margin:2px 0 8px;gap:6px}body.ph .chkslot{flex-basis:100%}body.p
 <input type="file" id="jsonIn" accept=".json" hidden>
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
-<script src="core.js?v=2026.12.19-4"></script>
-<script type="module" src="app.js?v=2026.12.19-5"></script>
+<script src="core.js?v=2026.12.21-1"></script>
+<script type="module" src="app.js?v=2026.12.21-1"></script>
 </body>
 </html>

@@ -339,16 +339,12 @@ function drawBar() {
       <button class="ds-nav" id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">›</button>
       <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2>${confHtml(w)}</div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
-    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="saveNowBtn" title="지금 내용을 바로 저장하고 저장본 목록에도 남겨요 (평소에도 자동 저장돼요)">💾 저장</button><button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본</button>' : ''}` + (isPh()
-    ? `<details class="wkmore"><summary>주차 관리 ▾</summary><div><button id="newW" class="pri">＋ 새 주차 만들기</button><button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan">🗑 주차 삭제</button>' : ''}</div></details>`
-    : `
-    <button id="newW" class="pri">＋ 새 주차 만들기</button>
-    <button id="impX">엑셀 가져오기</button>
-    ${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}`);
+    <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="saveNowBtn" title="지금 내용을 바로 저장하고 저장본 목록에도 남겨요 (평소에도 자동 저장돼요)">💾 저장</button>' : ''}${isPh() ? '' : '<button id="newW" class="pri">＋ 새 주차 만들기</button>'}
+    <details class="wkmore" id="wkMore"><summary title="저장본 · 엑셀 · 주차 삭제">⋯ 더보기 ▾</summary><div>${isPh() ? '<button id="newW" class="pri">＋ 새 주차 만들기</button>' : ''}${w ? '<button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본 되살리기</button>' : ''}<button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}</div></details>`;   // 12/21 부소장님: 자주 안 쓰는 건 ⋯ 더보기로
 }
 $('weekBar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const i = S.weeks.indexOf(S.w && S.w.mon);
+  const i = S.weeks.indexOf(S.w && S.w.mon), dm = b.closest('details'); if (dm) dm.open = false;
   if (b.id === 'prevW') openWeek(S.weeks[i - 1]);
   else if (b.id === 'nextW') openWeek(S.weeks[i + 1]);
   else if (b.id === 'undoBtn') undo();
@@ -388,6 +384,7 @@ function draw() {
   drawUndo();
   const v = $('view');
   if (S.hkOnly) { v.innerHTML = S.tab === 'ros' ? rosHtml() : hkHtml(); return; }
+  if (S.tab === 'ros') { S.tab = 'set'; S.setSub = 'ros'; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'set')); }   // 12/21 👥 명단은 명단 · 기본값 안으로
   if (S.tab === 'set') { v.innerHTML = setHtml(); return; }
   if (S.tab === 'hol') { v.innerHTML = holHtml(); return; }
   if (!S.w) { v.innerHTML = '<div class="empty"><b>아직 주차가 없어요</b>지금 쓰는 엑셀 스케줄표를 가져오거나 빈 주차를 만들어 시작하세요.<br><br><button class="pri" id="impX2">엑셀 가져오기</button> <button id="blankW">이번 주 빈 주차 만들기</button></div>'; return; }
@@ -437,24 +434,24 @@ function weekHtml() {
   const w = S.w, P = S.ph, iss = C.issues(w), t = today();
   const dupO = new Set(iss.ord.map(x => x.id)), dupN = new Set(iss.name.map(x => x.id));
   let h = `<button class="chk ${iss.total ? 'bad' : ''}" id="chkBtn">${iss.total ? '확인 필요 ' + iss.total + '건' : '점검 이상 없음'}<span>${iss.total ? '· 누르면 내용을 봐요' : '· 입력 규칙에 맞게 입력되었어요'}</span></button>`;
-  S.chkHtml = h; h = weekHolNote() + '<div class="wkhead">';   // 12/10 위쪽 고정 묶음 시작 (공휴일 안내는 고정 안 함) · 12/14 점검 띠는 탭 줄 오른쪽(#chkSlot)으로
+  S.chkHtml = h; h = weekTop() + '<div class="wkhead">';   // 12/10 위쪽 고정 묶음 시작 (공휴일 안내는 고정 안 함) · 12/14 점검 띠는 탭 줄 오른쪽(#chkSlot)으로
   if (S.showChk && iss.total) h += `<div class="chklist">
     ${iss.unit.length ? `<div><b>유닛 미입력 ${iss.unit.length}</b> ${iss.unit.map(x => esc(x.name) + '(' + DAYS[x.d] + ')').join(', ')}</div>` : ''}
     ${iss.ord.length ? `<div><b>신청순 중복 ${iss.ord.length}</b> ${iss.ord.map(x => esc(x.name) + ' ' + x.ord).join(', ')}</div>` : ''}
     ${iss.name.length ? `<div><b>이름 중복 ${iss.name.length}</b> ${iss.name.map(x => esc(x.name)).join(', ')}</div>` : ''}
+    ${iss.noOrd.length ? `<div><b>신청순 없음 ${iss.noOrd.length}</b> ${iss.noOrd.map(x => esc(x.name)).join(', ')} <span class="lbl">(신청 휴무가 있는데 신청순이 없어요 · 고정 근무 제외)</span></div>` : ''}
+    ${iss.gap.length ? `<div><b>신청순 빈 번호</b> ${iss.gap.join(', ')}번 <button id="ordCompactBtn" style="min-height:30px;padding:2px 10px;margin-left:6px">번호 당기기</button></div>` : ''}
     ${iss.over.length ? `<div><b>만근 초과 ${iss.over.length}</b> ${iss.over.map(x => esc(x.name)).join(', ')} <span class="lbl">(합계 &gt; 월 만근 ${w.fullDays}일)</span></div>` : ''}</div>`;
   const B = [['edit', '칸 편집'], ['신청', '신청'], ['사유', '사유'], ['휴', '휴'], ['독립', '독립'], ['교육', '교육'], ['캔슬', '캔슬'], ['clear', '비우기']];
   const nextOrd = C.nextOrd(w);
   h += `<div class="tools wtools">${weekSubHtml()}<span class="vsep"></span><span class="lbl">칸을 누르면</span><div class="seg" id="brush">${B.map(([k, l]) => `<button data-b="${k}" class="${S.brush === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button id="ordBtn" class="${S.ordMode ? 'pri' : ''}">${S.ordMode ? '신청순 매기는 중 · 다음 ' + nextOrd + '번 (끝내기)' : '신청순 매기기'}</button>
     <button id="offImg">📷 카톡 사진으로 휴무 넣기</button>
-    <button id="addRow">＋ 직원 추가</button>${phBtn()}<span class="sp"></span>
-    <label class="lbl">월 만근 <input type="number" id="fullDays" value="${w.fullDays}" style="width:64px"></label>
-    <label class="lbl">총 객실 <input type="number" id="rooms" value="${w.rooms}" style="width:78px"></label></div>`;
+    <button id="addRow">＋ 직원 추가</button>${phBtn()}</div>`;   // 12/21: 월 만근 · 총 객실은 '명단 · 기본값' 탭으로
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 이름 정보에서 '9시 이전 신청'을 체크하면 늘 맨 뒤 번호로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
   h += '</div>';   // 12/10 위쪽 고정 묶음 끝
   h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${P ? COLP.grid : COLW.grid}px">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
-  DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''}" title="${hd ? esc(hd.name) : ''}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}</th>`; });
+  DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds), g = C.dayGap(w, i); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''} ${g.k === 'bad' ? 'short' : ''}" title="${[hd ? hd.name : '', g.k === 'bad' ? '정비 ' + g.t + ' (필요재입이 미정비 가능수보다 많음)' : ''].filter(Boolean).map(esc).join(' · ')}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}${g.k === 'bad' ? `<small class="gapd">● ${esc(g.t)}</small>` : ''}</th>`; });   // 12/21 부족한 요일 표시
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
   h += P ? `<th>지난<br>누적</th>${cut > 0 ? `<th class="mcut">이번<br><small>${md(addDays(w.mon, cut))}~</small></th><th class="mcut">합계<br><small>${nm}월</small></th>` : '<th>이번<br>주</th><th>합계</th>'}</tr></thead><tbody>`
     : `<th>지난주<br>누적</th>${cut > 0 ? `<th class="mcut">이번주<br><small>${md(addDays(w.mon, cut))}부터</small></th><th class="mcut">합계<br><small>${nm}월분</small></th>` : '<th>이번주</th><th>합계</th>'}<th>특이사항 메모</th></tr></thead><tbody>`;
@@ -465,24 +462,24 @@ function weekHtml() {
     const k = C.rowCalc(w, r); no++;
     const mm = C.memoDates(r.memo, w.mon);   // 12/19 부소장님: 메모 속 날짜 → 칸에 '메모 확인' 표시만 (휴무는 직접)
     h += `<tr class="${r.group === '고정' ? 'fx' : ''}" data-r="${r.id}">${P ? '' : `<td class="no">${no}</td><td class="gp">${esc(r.group)}</td>`}<td class="ord ${ordCls(r.ord) || 'nord'} ${dupO.has(r.id) ? 'dup' : ''}">${isNum(r.ord) ? r.ord : P ? '-' : '미신청'}</td>
-      <td class="nm ${dupN.has(r.id) ? 'dup' : ''} ${P && r.memo ? 'hasmemo' : ''}" data-nm="1"${P && r.memo ? ` title="${esc(r.memo)}"` : ''}>${esc(r.name)}</td>`;
+      <td class="nm ${dupN.has(r.id) ? 'dup' : ''} ${P && r.memo ? 'hasmemo' : ''}" data-nm="1"${P && r.memo ? ` title="${esc(r.memo)}"` : ''}>${esc(r.name)}${!P && isNum(r.upDay) ? `<span class="uptag" title="매주 ${DAYS[r.upDay]}요일부터 1유닛 증량 (8유닛까지 · 새 주차 만들 때 자동)">${DAYS[r.upDay]} +1</span>` : ''}</td>`;
     for (let d = 0; d < 7; d++) {
-      const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u);
+      const st = r.st[d] || '', u = r.u[d], miss = C.WORK.includes(st) && !isNum(u), dsd = addDays(w.mon, d), cano = r.can && OFF.includes(st) && r.can.from <= dsd && dsd <= r.can.to;   // 12/21 근무 가능 기간
       const ax = C.actDiff(w, r, d);   // 12/5 정비보고서 실제와 다름
       // 추가 출근 칸은 출근 칸처럼 보이게 (휴무 색 · 글자 없앰, 유닛은 그대로) — 스케줄 원래 값은 저장된 그대로, 칸에 마우스를 올리면 보임
       const sh = ax === 'plus' ? '' : st, mt = mm[d] ? '📝 메모: ' + mm[d].join(' / ') : '';
-      const tt = [ax ? `정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${st || '유닛 없음'})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈` : '', mt].filter(Boolean).join('\n'), tip = tt ? ` title="${esc(tt)}"` : '';
-      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''} ${mt ? 'mm' : ''}" data-d="${d}"${tip}><span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
+      const tt = [cano ? `근무 가능 기간 ${md(r.can.from)}~${md(r.can.to)}` : '', ax ? `정비보고서: ${ax === 'plus' ? `실제로 출근함 (스케줄은 ${st || '유닛 없음'})` : '실제로 안 나옴 (스케줄은 출근)'} · 출근일수는 실제대로 셈` : '', mt].filter(Boolean).join('\n'), tip = tt ? ` title="${esc(tt)}"` : '';
+      h += `<td class="c ${sh ? 'st-' + sh : ''} ${OFF.includes(sh) ? 'off' : ''} ${miss ? 'miss' : ''} ${ax ? 'ax-' + ax : ''} ${mt ? 'mm' : ''} ${cano ? 'cano' : ''}" data-d="${d}"${tip}>${cano ? '<i class="cant">가능</i>' : ''}<span class="s">${esc(sh)}</span><span class="u">${nv(u)}</span>${ax ? `<i class="axt">${ax === 'plus' ? (P ? '+출근' : '추가 출근') : (P ? '+휴무' : '추가 휴무')}</i>` : ''}</td>`;
     }
     const shown = isNum(r.prev) || k.all;
     h += k.cut
       ? `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일 · 누르면 고쳐요">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
       : `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}누르면 고쳐요">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
-    h += P ? '</tr>' : `<td class="memo" data-memo="1" title="${esc(r.memo)}">${esc(r.memo)}</td></tr>`;
+    h += P ? '</tr>' : `<td class="memo" data-memo="1" title="${esc(r.memo)}">${C.memoParts(r.memo, w.mon).map(x => x.past ? `<s class="mpast">${esc(x.t)}</s>` : esc(x.t)).join(' / ')}</td></tr>`;   // 12/21 지난 날짜 메모 조각은 회색 줄
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
   h += `</tbody><tfoot><tr>${P ? `<td colspan="2" class="nm">출근<br>정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명<br>${x.jb}</td>`).join('')}<td colspan="3"></td>` : `<td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td>`}</tr></tfoot></table></div>
-  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span><i class="mml"></i>메모에 이 날짜 있음 (마우스를 올리면 메모 · 휴무는 직접 넣기)</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
+  <div class="legend"><span><i class="st-신청">신청</i>근무자 신청 휴무</span><span><i class="st-사유">사유</i>사유 있는 휴무</span><span><i class="st-휴">휴</i>관리자 지정 휴무</span><span><i class="st-독립">독립</i>독립 근무 (출근 인정)</span><span><i class="st-교육">교육</i>교육 (정비수·출근인원 제외)</span><span><i class="st-캔슬">캔슬</i>휴무 취소 (출근)</span><span><i style="background:#FFE066;color:#222">노란 칸</i>출근인데 유닛 없음</span><span><i class="cnl">가능</i>근무 가능 기간 (휴무 칸)</span><span><i class="upl">토 +1</i>유닛 증량 요일</span><span><s class="mpast">회색 줄</s> 날짜가 지난 메모</span><span><i class="mml"></i>메모에 이 날짜 있음 (마우스를 올리면 메모 · 휴무는 직접 넣기)</span>${P ? '<span>이름 밑줄 = 특이사항 메모 있음 (이름 누르면 보기)</span>' : ''}<span><i class="axl p">추가 출근</i><i class="axl m">추가 휴무</i>정비보고서 실제와 다름 (출근일수는 실제대로)</span><span>신청순 <i class="o1">1~9</i><i class="o2">10~19</i><i class="o3">20~29</i><i class="o4">30~</i></span></div>`;
   return h;
 }
 // 주간 스케줄 아래쪽 (일별 요약 · 정비보조 출근 · 작업객실): 한 번에 하나씩 — 스크롤 줄이기
@@ -498,7 +495,7 @@ function weekView() {
   return weekHead() + (S.wsub === 'sum' ? sumHtml() : S.wsub === 'hp' ? helperHtml() : workHtml());
 }
 function weekHead() {
-  return weekHolNote() + '<div class="wkhead">' + weekSubHtml() + '</div>';
+  return weekTop() + '<div class="wkhead">' + weekSubHtml() + '</div>';
 }
 // 12/19 초안: 체크아웃 칸을 '원래 | +미정비 추가(주황)' 두 칸으로 · 계산은 합계
 function coDraftRow() {
@@ -511,12 +508,12 @@ function sumHtml() {
   const head = `<tr><th class="rh">일별 요약</th>${DAYS.map((d, i) => `<th class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${d}<br>${md(addDays(w.mon, i))}</th>`).join('')}<th>다음<br>월</th></tr>`;
   // 미정비 이월(carry)은 글자도 (11/26) — 숫자면 숫자로, 아니면 글자 그대로 저장
   const inRow = (k, l, n8) => `<tr${k === 'carry' ? ' class="carry"' : ''}><td class="rh">${l}</td>${Array.from({ length: n8 ? 8 : 7 }, (_, d) => k === 'carry'
-    ? `<td><input type="text" class="tx" data-sum="${k}" data-d="${d}" value="${esc(tv(nx[k][d]))}" title="${esc(tv(nx[k][d]))}" aria-label="${l} ${DAYS[d]}"></td>`
+    ? carryCell(w, d)
     : `<td><input type="number" inputmode="numeric" data-sum="${k}" data-d="${d}" value="${nv(nx[k][d])}" aria-label="${l} ${d < 7 ? DAYS[d] : '다음 월'}"></td>`).join('')}${n8 ? '' : '<td></td>'}</tr>`;
   const calRow = (l, f, n8) => `<tr><td class="rh">${l}</td>${Cd.map((x, d) => f(x, d)).join('')}<td class="calc">${n8 ? n8() : ''}</td></tr>`;
   const avail = v => v == null ? '' : v < 0 ? '-' : v;
   const nAvail = () => isNum(nx.res[7]) ? avail(w.rooms - nx.res[7] - (isNum(nx.spare[7]) ? nx.spare[7] : 0)) : '';
-  return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 나머지는 자동 계산 · 요일 칸은 위 근무표와 같은 줄</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${S.ph ? COLP.sum : COLW.sum}px">${S.ph ? COLP.sumG : COLG.sum}${head}
+  return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 엑셀에서 여러 칸 복사해 첫 칸에 붙여넣으면 한 번에 들어가요 · 나머지는 자동 계산</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${S.ph ? COLP.sum : COLW.sum}px">${S.ph ? COLP.sumG : COLG.sum}${head}
     ${inRow('res', '예약', 1)}${draftOf(w) ? coDraftRow() : inRow('co', '체크아웃', 1)}${inRow('inroom', '재실정비')}${inRow('stay', '유숙')}${inRow('carry', '미정비 이월')}${inRow('spare', '여유공실', 1)}
     ${calRow('미정비 가능수', x => `<td class="calc">${avail(x.avail)}</td>`, nAvail)}
     ${calRow('정비수', x => `<td class="calc">${x.jb}</td>`)}${calRow('출근인원', x => `<td class="calc">${x.ppl}</td>`)}
@@ -526,6 +523,20 @@ function sumHtml() {
     <tr><td class="rh">오버부킹 정비수<br><small class="lbl">전일 예약 − 당일 유숙</small></td>${Cd.map(x => `<td class="calc">${nv(x.ob)}</td>`).join('')}<td></td></tr>
     </table></div><p class="lbl" style="margin:8px 2px 0">미정비 가능수 = 총 객실수(${w.rooms}) − 예약 − 여유공실 · 마이너스면 "-" · 오버부킹 월요일 계산용 지난주 일요일 예약
     <input type="number" data-sum="prevSunRes" value="${nv(nx.prevSunRes)}" style="width:80px;min-height:32px;padding:2px 6px" aria-label="지난주 일요일 예약"></p>`;
+}
+// 12/21 미정비 이월: 숫자 + 'C/O 적용' 체크 (예전 글자 '59(c/o적용)'도 읽음 · 읽을 수 없는 글자는 글자 칸 그대로)
+function carryOf(w, d) {
+  const v = w.sum.carry[d], co = !!(w.sum.carryCo && w.sum.carryCo[d]);
+  if (v == null || v === '') return { n: null, co, tx: null };
+  if (isNum(v)) return { n: v, co, tx: null };
+  const m = /^\s*(\d+)\s*(?:\(([^)]*)\))?\s*$/.exec(String(v));
+  return m ? { n: Number(m[1]), co: co || /c\s*\/?\s*o/i.test(m[2] || ''), tx: null } : { n: null, co, tx: String(v) };
+}
+const carryTxt = (w, d) => { const c = carryOf(w, d); return c.tx != null ? c.tx : c.n == null ? '' : c.n + (c.co ? ' (C/O 적용)' : ''); };
+function carryCell(w, d) {
+  const c = carryOf(w, d);
+  if (c.tx != null) return `<td><input type="text" class="tx" data-sum="carry" data-d="${d}" value="${esc(c.tx)}" title="${esc(c.tx)}" aria-label="미정비 이월 ${DAYS[d]}"></td>`;
+  return `<td><div class="cy"><input type="number" inputmode="numeric" data-sum="carry" data-d="${d}" value="${nv(c.n)}" aria-label="미정비 이월 ${DAYS[d]}"><label title="체크아웃에 이미 넣은 이월이면 체크"><input type="checkbox" data-carryco="${d}" ${c.co ? 'checked' : ''}>C/O</label></div></td>`;
 }
 function workHtml() {
   const w = S.w;
@@ -574,7 +585,7 @@ function dayHtml() {
   h += `<div class="card"><h3>정비 예상 요약</h3><div class="kv">
     <b>예약</b><span>${nv(s.res)}</span><b>체크아웃</b><span>${nv(s.co)}</span><b>정비수</b><span>${s.jb}</span><b>출근인원</b><span>${s.ppl}</span>
     <b>C/O - 필요재입</b><span class="${s.coRe < 0 ? 'neg' : ''}">${nv(s.coRe)}</span><b>인당정비수</b><span>${f1(s.per)}</span>
-    <b>미정비 이월</b><span>${esc(tv(s.carry))}</span><b>유숙</b><span>${nv(s.stay)}</span><b>미정비 가능수</b><span>${s.avail == null ? '' : s.avail < 0 ? '-' : s.avail}</span></div>
+    <b>미정비 이월</b><span>${esc(carryTxt(S.w, S.di))}</span><b>유숙</b><span>${nv(s.stay)}</span><b>미정비 가능수</b><span>${s.avail == null ? '' : s.avail < 0 ? '-' : s.avail}</span></div>
     <p class="lbl" style="margin:8px 0 0">예약 · 체크아웃 · 이월 · 유숙은 주간 스케줄 '일별 요약'에서 입력해요</p></div>`;
   const D = V.D;
   h += `<div class="card"><h3>재입실 현황</h3><div class="scroll"><table class="sum re"><tr><th>투숙합계</th><th>판매예상</th><th>재입실조회</th><th>재입 예상</th></tr>
@@ -673,8 +684,12 @@ function noticeHtml() {
 
 // =============== 명단 · 기본값 ===============
 function setHtml() {
-  const c = S.cfg;
-  let h = `<div class="card"><h3>기본값 <small>새 주차를 만들 때 이 값으로 시작해요</small></h3><div class="tools">
+  const c = S.cfg, sub = S.w && S.setSub === 'ros' ? 'ros' : 'set';
+  const seg = `<div class="seg wsub" id="setSub" style="margin-bottom:10px"><button data-ss="set" class="${sub === 'set' ? 'on' : ''}">기본값 · 기본 명단</button>${S.w ? `<button data-ss="ros" class="${sub === 'ros' ? 'on' : ''}">👥 이번 주 명단</button>` : ''}</div>`;   // 12/21: '👥 명단' 탭을 여기로 합침
+  if (sub === 'ros') return seg + rosHtml();
+  let h = seg + (S.w ? `<div class="card"><h3>이번 주차 값 <small>${esc(C.weekTitle(S.w))}에만 적용 · 출근일수 · 미정비 가능수 셈에 써요</small></h3><div class="tools" style="margin:0">
+    <label class="lbl">월 만근 <input type="number" id="fullDays" value="${S.w.fullDays}" style="width:70px"></label>
+    <label class="lbl">총 객실 <input type="number" id="rooms" value="${S.w.rooms}" style="width:80px"></label></div></div>` : '') + `<div class="card"><h3>기본값 <small>새 주차를 만들 때 이 값으로 시작해요</small></h3><div class="tools">
     <label class="lbl">월 만근일수 <input type="number" data-cfg="fullDays" value="${nv(c.fullDays)}" style="width:70px"></label>
     <label class="lbl">총 객실수 <input type="number" data-cfg="rooms" value="${nv(c.rooms)}" style="width:80px"></label>
     <span class="sp"></span>${S.w ? '<button id="syncRos">이번 주 명단으로 맞추기</button>' : ''}</div>
@@ -699,6 +714,9 @@ $('view').addEventListener('click', e => {
   if (S.tab === 'hol' && holClick(t, b)) return;
   if (b) {
     if (b.id === 'chkBtn') { S.showChk = !S.showChk; draw(); return; }
+    if (b.dataset.ss) { S.setSub = b.dataset.ss; draw(); return; }
+    if (b.id === 'holChip') { S.holOpen = !S.holOpen; draw(); return; }
+    if (b.id === 'ordCompactBtn') { let n = 0; change(w => { n = C.ordCompact(w); }); toast(n ? `신청순 ${n}명을 당겨 1~${S.w.rows.filter(r => r.name && isNum(r.ord)).length}번으로 맞췄어요` : '빈 번호가 없어요'); return; }
     if (b.dataset.ws) { S.wsub = b.dataset.ws; draw(); return; }
     if (b.id === 'phView') { try { localStorage.setItem('rmsched_phview', S.ph ? 'full' : ''); } catch (e) {} closePop(); drawBar(); draw(); return; }
     if (b.dataset.b) { S.brush = b.dataset.b; S.ordMode = false; draw(); return; }
@@ -757,7 +775,7 @@ $('view').addEventListener('click', e => {
   const tr = td.closest('tr[data-r]'); if (!tr) return;
   const r = S.w.rows.find(x => x.id === tr.dataset.r); if (!r) return;
   if (td.dataset.nm || td.classList.contains('ord')) {
-    if (S.ordMode) { change(w => { const x = w.rows.find(y => y.id === r.id); if (isNum(x.ord)) { x.ord = null; x.early = false; C.ordAdd(w, []); } else C.ordAdd(w, [{ r: x, early: false }]); }); return; }
+    if (S.ordMode) { change(w => { const x = w.rows.find(y => y.id === r.id); if (isNum(x.ord)) { x.ord = null; x.early = false; C.ordAdd(w, []); C.ordCompact(w); } else C.ordAdd(w, [{ r: x, early: false }]); }); return; }
     rowDlg(r); return;
   }
   if (td.dataset.memo) { rowDlg(r, 'memo'); return; }
@@ -774,7 +792,8 @@ $('view').addEventListener('click', e => {
 $('view').addEventListener('change', e => {
   const t = e.target, ds = t.dataset, v = num(t.value);
   if (ds.ntmsg) { const tx = t.value; change(w => { if (tx.trim() === ntMsgAuto().trim()) delete w.ntMsg; else w.ntMsg = tx; }); return; }   // 12/19 공지글 고친 것 저장
-  if (ds.sum === 'carry') { const tx = t.value.trim(), cv = tx === '' ? null : isNum(num(tx)) ? num(tx) : tx; change(w => { w.sum.carry[+ds.d] = cv; }); return; }
+  if (ds.sum === 'carry') { const tx = t.value.trim(), d = +ds.d, c0 = carryOf(S.w, d), cv = tx === '' ? null : isNum(num(tx)) ? num(tx) : tx; change(w => { w.sum.carry[d] = cv; if (c0.co && isNum(cv)) { w.sum.carryCo = w.sum.carryCo || Array(8).fill(false); w.sum.carryCo[d] = true; } }); return; }
+  if (ds.carryco != null) { const d = +ds.carryco, c0 = carryOf(S.w, d), on = t.checked; change(w => { w.sum.carryCo = w.sum.carryCo || Array(8).fill(false); w.sum.carryCo[d] = on; if (c0.n != null) w.sum.carry[d] = c0.n; }); return; }
   if (ds.sum) { change(w => { if (ds.sum === 'coAdd' && !w.sum.coAdd) w.sum.coAdd = Array(8).fill(null); if (ds.sum === 'prevSunRes') w.sum.prevSunRes = v; else w.sum[ds.sum][+ds.d] = v; }); return; }
   if (t.id === 'fullDays') { change(w => { w.fullDays = v || 21; }); return; }
   if (t.id === 'rooms') { change(w => { w.rooms = v || 417; }); return; }
@@ -800,6 +819,19 @@ $('view').addEventListener('change', e => {
   if (ds.hl != null) { S.cfg.helpers[+ds.hl][ds.f] = t.value.trim(); saveC(); return; }
 });
 
+// 12/21 부소장님: 일별 요약에 엑셀에서 복사한 여러 칸(탭 · 줄바꿈)을 붙여넣으면 그 칸부터 오른쪽 · 아래로 한 번에
+$('view').addEventListener('paste', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.sum || t.dataset.d == null || !S.w) return;
+  const txt = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(txt.trim())) return;
+  e.preventDefault();
+  const lines = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
+  const td = t.closest('td'), tb = t.closest('table'), rows = [...tb.rows], r0 = rows.indexOf(td.parentElement), c0 = td.cellIndex;
+  const sets = [];
+  lines.forEach((cells, i) => { const tr = rows[r0 + i]; if (!tr) return; cells.forEach((v, j) => { const c = tr.cells[c0 + j]; const inp = c && [...c.querySelectorAll('input[data-sum]')].find(x => x.dataset.d != null && !x.classList.contains('add')); if (inp) sets.push([inp.dataset.sum, +inp.dataset.d, v.trim().replace(/,/g, '')]); }); });
+  if (!sets.length) return;
+  change(w => sets.forEach(([k, d, v]) => { if (!w.sum[k]) return; w.sum[k][d] = v === '' ? null : isNum(num(v)) ? num(v) : (k === 'carry' ? v : null); }));
+  toast(sets.length + '칸을 한 번에 넣었어요 (↶ 되돌리기 가능)');
+});
 // ---------- 칸 편집 창
 let popAt = null;
 function openPop(td, r, d) {
@@ -933,6 +965,7 @@ $('view').addEventListener('keydown', e => {
   e.preventDefault(); navGo(t, to);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); closeDlg(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
+document.addEventListener('pointerdown', e => { const wm = $('wkMore'); if (wm && wm.open && !e.target.closest('#wkMore')) wm.open = false; });
 document.addEventListener('pointerdown', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('td.c')) closePop(); });
 
 // ---------- 대화창
@@ -1001,6 +1034,8 @@ function rowDlg(r, focus, afterId) {
     <label for="rO">신청순</label><div><input type="number" id="rO" value="${nv(r.ord)}"><label class="lbl" style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="rE" ${r.early ? 'checked' : ''}> 9시 이전 신청 (늘 맨 뒤 번호)</label></div>
     <label for="rP">지난주 누적</label><input type="number" id="rP" value="${nv(r.prev)}">
     <label for="rU">유닛 (7일 모두)</label><input type="number" id="rU" placeholder="바꿀 때만 입력" value="${isNew ? 8 : ''}">
+    <label for="rUp">유닛 증량 요일</label><div><select id="rUp"><option value="">없음 (새 주차에 8유닛 미만이면 모든 날 +1)</option>${DAYS.map((d, i) => `<option value="${i}" ${r.upDay === i ? 'selected' : ''}>매주 ${d}요일부터 +1</option>`).join('')}</select><div class="lbl" style="margin-top:4px">8유닛이 되면 저절로 끝나요 · 고르면 이번 주에도 그 요일부터 바로 +1</div></div>
+    <label for="rCf">근무 가능 기간</label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="rCf" value="${esc(r.can ? r.can.from : '')}" style="flex:1 1 130px"><span>~</span><input type="date" id="rCt" value="${esc(r.can ? r.can.to : '')}" style="flex:1 1 130px"><div class="lbl" style="flex-basis:100%">방학 등 — 이 기간의 휴무 칸에 초록 '가능' 표시 (휴무는 그대로)</div></div>
     <label for="rM">특이사항 메모</label><textarea id="rM" style="min-height:80px">${esc(r.memo)}</textarea>
     ${isNew ? `<label for="rPos">넣을 위치</label><select id="rPos"><option value="auto">명단 맨 끝 · 고정 근무 앞 (자동)</option><option value="top">맨 위</option>${S.w.rows.filter(x => x.name).map(x => `<option value="${x.id}" ${afterId === x.id ? 'selected' : ''}>${esc(x.name)} 다음</option>`).join('')}<option value="end">맨 아래</option></select>` : ''}</div>
     ${isNew ? '<label class="lbl"><input type="checkbox" id="rRos" checked> 기본 명단에도 추가 (다음 주차부터 계속)</label>' : ''}
@@ -1011,9 +1046,17 @@ function rowDlg(r, focus, afterId) {
     if (a === 'x') return closeDlg();
     if (a === 'up' || a === 'down') { change(w => { const i = w.rows.findIndex(x => x.id === r.id), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= w.rows.length) return; [w.rows[i], w.rows[j]] = [w.rows[j], w.rows[i]]; }); return; }
     if (a === 'ins') { closeDlg(); rowDlg(null, null, r.id); return; }
-    if (a === 'del') { closeDlg(); if (await ask(`${r.name}을(를) 이 주차 표에서 뺄까요? (되돌리기로 다시 살릴 수 있어요)`, '빼기')) change(w => { w.rows = w.rows.filter(x => x.id !== r.id); }); return; }
+    if (a === 'del') {
+      closeDlg(); if (!await ask(`${r.name}을(를) 이 주차 표에서 뺄까요? (되돌리기로 다시 살릴 수 있어요)`, '빼기')) return;
+      const o = r.ord; let n = 0; change(w => { w.rows = w.rows.filter(x => x.id !== r.id); n = C.ordCompact(w); });   // 12/21 부소장님: 빠진 번호 자리 자동으로 당김
+      toast(`${r.name} 님을 명단에서 뺐어요${n && isNum(o) ? ` · 신청순 ${o + 1}번부터 한 칸씩 당겼어요` : ''} (↶ 되돌리기 가능)`); return;
+    }
     const name = m.querySelector('#rN').value.trim(); if (!name) { toast('이름을 적어 주세요'); return; }
     const vals = { name, group: m.querySelector('#rG').value, joined: m.querySelector('#rJ').value, ord: num(m.querySelector('#rO').value), early: m.querySelector('#rE').checked, prev: num(m.querySelector('#rP').value), memo: m.querySelector('#rM').value.trim() };
+    const upV = m.querySelector('#rUp').value, cf = m.querySelector('#rCf').value, ct = m.querySelector('#rCt').value;
+    vals.upDay = upV === '' ? null : Number(upV);
+    vals.can = cf && ct ? (cf <= ct ? { from: cf, to: ct } : { from: ct, to: cf }) : null;
+    const upNew = isNum(vals.upDay) && vals.upDay !== r.upDay;
     const u = num(m.querySelector('#rU').value);
     const memo0 = r.memo || '', name0 = r.name;   // 12/11: 메모 실시간 동기화용 (고치기 전 값)
     const addRos = isNew && m.querySelector('#rRos').checked, pos = isNew ? m.querySelector('#rPos').value : '';
@@ -1026,7 +1069,9 @@ function rowDlg(r, focus, afterId) {
         else if (pos && pos !== 'auto') { const i = w.rows.findIndex(x => x.id === pos); at = i < 0 ? w.rows.length : i + 1; }
         else { const f = row.group === '고정' ? -1 : w.rows.findIndex(x => x.group === '고정'); at = f < 0 ? w.rows.length : f; }   // 12/7: 새 인원은 늘 명단 맨 끝 (고정 근무자 앞)
         w.rows.splice(at, 0, row);
-      } else { const x = w.rows.find(y => y.id === r.id), e0 = !!x.early; if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u); if (vals.early && !e0) x.ord = null; if (vals.early && !isNum(x.ord)) C.ordAdd(w, [{ r: x, early: true }]); else if (vals.early !== e0) C.ordAdd(w, []); }
+      } else { const x = w.rows.find(y => y.id === r.id), e0 = !!x.early; if (vals.prev !== x.prev) x.prevHand = true; Object.assign(x, vals); if (u != null) x.u = Array(7).fill(u);
+        if (upNew) { const base = [...x.u.slice(0, vals.upDay)].reverse().find(v => isNum(v) && v > 0) ?? x.u.find(v => isNum(v) && v > 0); if (isNum(base)) for (let d = vals.upDay; d < 7; d++) if (isNum(x.u[d]) && x.u[d] > 0) { x.u[d] = Math.min(8, base + 1); if (x.st[d] === '독립' && x.u[d] > 6) x.st[d] = ''; } }   // 12/21 증량 요일: 이번 주에도 그 요일부터 +1
+        if (vals.early && !e0) x.ord = null; if (vals.early && !isNum(x.ord)) C.ordAdd(w, [{ r: x, early: true }]); else if (vals.early !== e0) C.ordAdd(w, []); }
     });
     if (!isNew && vals.memo !== memo0) syncMemo(name0 || name, memo0, vals.memo);
     if (addRos && !S.cfg.roster.some(b => b.name === name)) {   // 기본 명단도 이번 주 표와 같은 자리에 (바로 앞 사람 다음)
@@ -1256,6 +1301,23 @@ function holCycle(i, date) {
   saveH(); draw();
 }
 // 이번 주에 국공휴가 있으면: 주간 스케줄 위에 알림 + 출근율 높은 분부터 (휴무 배정 참고)
+// 12/21 부소장님: 허브 메인처럼 '이번 주 한눈에' 남색 카드 — 정비 합 · 출근 인원 · 인당 · 신청순 · 요일별 여유/부족
+function weekTop() {
+  const w = S.w, Cd = DAYS.map((_, d) => C.dayCalc(w, d)), G = DAYS.map((_, d) => C.dayGap(w, d));
+  const jb = Cd.reduce((a, x) => a + x.jb, 0), pp = Cd.map(x => x.ppl), per = Cd.map(x => x.per).filter(v => v != null);
+  const rg = (a, f) => !a.length ? '-' : Math.min(...a) === Math.max(...a) ? f(Math.min(...a)) : f(Math.min(...a)) + '~' + f(Math.max(...a));
+  const ordN = w.rows.filter(r => r.name && isNum(r.ord)).length, bad = G.map((g, d) => g.k === 'bad' ? DAYS[d] + ' ' + md(addDays(w.mon, d)) + ' ' + g.t : '').filter(Boolean);
+  const hol = S.hol ? S.hol.days.filter(x => x.date >= w.mon && x.date <= addDays(w.mon, 6)) : [];
+  let h = `<section class="wcard" aria-label="이번 주 한눈에"><div class="wc-l"><div class="wc-k">THIS WEEK · 이번 주 한눈에</div><div class="wc-big">${jb.toLocaleString()}<small> 실 정비</small></div>
+    <div class="wc-m"><div><b>${rg(pp, v => v)}</b><span>출근 인원</span></div><div><b>${rg(per, f1)}</b><span>인당 정비</span></div><div><b>${ordN}명</b><span>신청순</span></div></div>
+    ${bad.length ? `<div class="wc-bad">⚠ 정비 부족: ${bad.map(esc).join(' · ')}</div>` : ''}</div>
+    <div class="wc-d">${DAYS.map((d, i) => { const ds = addDays(w.mon, i), hd = hol.find(x => x.date === ds); return `<div class="${G[i].k === 'bad' ? 'bad' : ''}" title="${G[i].k === 'bad' ? '필요재입(C/O − 정비수)이 미정비 가능수보다 많아요' : ''}"><span>${d} ${md(ds)}${hd ? ' · ' + esc(hd.name) : ''}</span><b>${Cd[i].ppl}<small>명</small></b><em>${G[i].t || '예약 입력 전'}</em></div>`; }).join('')}</div></section>`;
+  if (hol.length) {
+    const R = C.holCalc(S.hol, C.holAuto(S.hol, holWeekMap())).filter(x => x.rate != null && w.rows.some(r => r.name === x.r.name)).sort((a, b) => b.rate - a.rate).slice(0, 8);
+    h += `<div class="holrow"><button class="holchip" id="holChip" aria-expanded="${S.holOpen ? 'true' : 'false'}">🇰🇷 ${hol.map(d => md(d.date) + '(' + DAYS[C.dowIdx(d.date)] + ') ' + esc(d.name)).join(', ')} · 국공휴 출근율 높은 분 ${R.length}명 ${S.holOpen ? '▴' : '▾'}</button>${S.holOpen ? `<span class="holnm">${R.map(x => esc(x.r.name) + ' ' + x.rate.toFixed(0) + '%').join(', ')}</span>` : ''}</div>`;
+  }
+  return h;
+}
 function weekHolNote() {
   if (!S.hol || !S.w) return '';
   const ds = S.hol.days.filter(d => d.date >= S.w.mon && d.date <= addDays(S.w.mon, 6));
@@ -1413,7 +1475,7 @@ async function exportX() {
   const fn = `룸메이드_스케줄표_${Number(S.w.mon.slice(5, 7))}월${S.w.no}주차.xlsx`;
   try {
     toast('엑셀 만드는 중…');
-    const [F, r] = await Promise.all([import('./xlsfill.js?v=2026.12.19-1'), fetch('./template.xlsx')]);
+    const [F, r] = await Promise.all([import('./xlsfill.js?v=2026.12.21-1'), fetch('./template.xlsx')]);
     if (!r.ok) throw new Error('양식 파일을 못 읽었어요');
     const out = await F.fillSchedule(new Uint8Array(await r.arrayBuffer()), S.w, S.di);
     download(fn, new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
