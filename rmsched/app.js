@@ -628,7 +628,7 @@ const carryTxt = (w, d) => { const c = carryOf(w, d); return c.tx != null ? c.tx
 function carryCell(w, d) {
   const c = carryOf(w, d);
   if (c.tx != null) return `<td><input type="text" class="tx" data-sum="carry" data-d="${d}" value="${esc(c.tx)}" title="${esc(c.tx)}" aria-label="미정비 이월 ${DAYS[d]}"></td>`;
-  return `<td><div class="cy"><input type="number" inputmode="numeric" data-sum="carry" data-d="${d}" value="${nv(c.n)}" aria-label="미정비 이월 ${DAYS[d]}"><label title="체크아웃에 이미 넣은 이월이면 체크"><input type="checkbox" data-carryco="${d}" ${c.co ? 'checked' : ''}>C/O</label></div></td>`;
+  return `<td><div class="cy"><input type="number" inputmode="numeric" data-sum="carry" data-d="${d}" value="${nv(c.n)}" aria-label="미정비 이월 ${DAYS[d]}"><label title="체크하면 이 이월을 체크아웃에 더해요 (풀면 빼요)"><input type="checkbox" data-carryco="${d}" ${c.co ? 'checked' : ''}>C/O</label></div></td>`;
 }
 function workHtml() {
   const w = S.w;
@@ -884,8 +884,17 @@ $('view').addEventListener('click', e => {
 $('view').addEventListener('change', e => {
   const t = e.target, ds = t.dataset, v = num(t.value);
   if (ds.ntmsg) { const tx = t.value; change(w => { if (tx.trim() === ntMsgAuto().trim()) delete w.ntMsg; else w.ntMsg = tx; }); return; }   // 12/19 공지글 고친 것 저장
-  if (ds.sum === 'carry') { const tx = t.value.trim(), d = +ds.d, c0 = carryOf(S.w, d), cv = tx === '' ? null : isNum(num(tx)) ? num(tx) : tx; change(w => { w.sum.carry[d] = cv; if (c0.co && isNum(cv)) { w.sum.carryCo = w.sum.carryCo || Array(8).fill(false); w.sum.carryCo[d] = true; } }); return; }
-  if (ds.carryco != null) { const d = +ds.carryco, c0 = carryOf(S.w, d), on = t.checked; change(w => { w.sum.carryCo = w.sum.carryCo || Array(8).fill(false); w.sum.carryCo[d] = on; if (c0.n != null) w.sum.carry[d] = c0.n; }); return; }
+  // 12/21 부소장님: C/O 체크 = 미정비 이월을 체크아웃에 더함 (풀면 뺌) · 체크된 채 이월 숫자를 고치면 체크아웃도 그만큼 따라감
+  if (ds.sum === 'carry') { const tx = t.value.trim(), d = +ds.d, c0 = carryOf(S.w, d), cv = tx === '' ? null : isNum(num(tx)) ? num(tx) : tx;
+    const dl = c0.co ? (isNum(cv) ? cv : 0) - (c0.n != null ? c0.n : 0) : 0, co0 = S.w.sum.co[d];
+    change(w => { w.sum.carry[d] = cv; if (c0.co && isNum(cv)) { w.sum.carryCo = w.sum.carryCo || Array(8).fill(false); w.sum.carryCo[d] = true; } else if (c0.co && w.sum.carryCo) w.sum.carryCo[d] = false;
+      if (dl) w.sum.co[d] = (isNum(w.sum.co[d]) ? w.sum.co[d] : 0) + dl; });
+    if (dl) toast(`${DAYS[d]} 체크아웃 ${nv(co0) || 0} → ${S.w.sum.co[d]} (미정비 이월 C/O 적용)`); return; }
+  if (ds.carryco != null) { const d = +ds.carryco, c0 = carryOf(S.w, d), on = t.checked, co0 = S.w.sum.co[d];
+    if (on && c0.n == null) { t.checked = false; toast('미정비 이월 숫자를 먼저 넣어 주세요'); return; }
+    const dl = on && !c0.co ? c0.n : !on && c0.co ? -c0.n : 0;
+    change(w => { w.sum.carryCo = w.sum.carryCo || Array(8).fill(false); w.sum.carryCo[d] = on; w.sum.carry[d] = c0.n; if (dl) w.sum.co[d] = (isNum(w.sum.co[d]) ? w.sum.co[d] : 0) + dl; });
+    if (dl) toast(`${DAYS[d]} 체크아웃 ${nv(co0) || 0} → ${S.w.sum.co[d]} (미정비 이월 ${on ? '더함' : '뺌'})`); return; }
   if (ds.sum) { change(w => { if (ds.sum === 'coAdd' && !w.sum.coAdd) w.sum.coAdd = Array(8).fill(null); if (ds.sum === 'prevSunRes') w.sum.prevSunRes = v; else w.sum[ds.sum][+ds.d] = v; }); return; }
   if (t.id === 'fullDays') { change(w => { w.fullDays = v || 21; }); return; }
   if (t.id === 'rooms') { change(w => { w.rooms = v || 417; }); return; }
