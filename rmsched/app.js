@@ -301,7 +301,7 @@ async function openWeek(mon) {
 //   주차(rmsched/{월요일})와 명단 · 기본값(rmsched/cfg)을 지켜봄. 내가 저장한 것(mySaves)은 무시
 //   내가 고치는 중(저장 대기 · 칸 편집 창 · 입력칸 · 대화창)이면 미뤘다가 끝나면 반영. 저장이 겹치면 flush 에서 merge3 로 합침
 //   반영하면 되돌리기 목록은 비움 (다른 사람 변경까지 되돌아가지 않게)
-const mySaves = new Set();
+const mySaves = new Set(), liveLog = [];
 let liveUnsub = null, liveMon = null, liveWait = null, cfgUnsub = null, cfgWait = null, cfgMine = '';
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const idArr = a => Array.isArray(a) && a.length > 0 && a.every(x => isObj(x) && x.id != null);
@@ -351,6 +351,7 @@ function watchWeek() {
   const mon = S.w.mon;
   try {
     liveUnsub = DB.listenDoc('rmsched/' + mon, (d, meta) => {
+      liveLog.push([d && d.at, meta && meta.pending, Date.now()]); if (liveLog.length > 20) liveLog.shift();
       if (!d || (meta && meta.pending) || !S.w || S.w.mon !== mon || d.mon !== mon || !isNum(d.at)) return;
       if (mySaves.has(d.at) || d.at === S.wBase) return;   // 내가 저장한 것 · 이미 반영한 것
       if (S.wBase === 'force') return;   // 새 주차 · 엑셀 가져오기 직후 첫 저장 전
@@ -370,6 +371,7 @@ function watchCfg() {
     }, () => {});
   } catch (e) { cfgUnsub = null; }
 }
+window.__rmLive = () => ({ wBase: S.wBase, mon: S.w && S.w.mon, liveMon, hasUnsub: !!liveUnsub, wait: liveWait && liveWait.at, busy: busyNow(), qw: Object.assign({}, q.w), qc: Object.assign({}, q.c), my: [...mySaves], log: liveLog.slice(-8) });   // 점검용 (콘솔)
 // 미뤄 둔 반영: 손을 뗀 뒤 (저장 끝 · 창 닫힘 · 입력칸에서 나감) 넣음 — 그사이 내가 저장했으면 flush 에서 이미 합쳐짐
 setInterval(() => {
   if (busyNow()) return;
