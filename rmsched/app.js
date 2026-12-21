@@ -1308,9 +1308,9 @@ function weekTop() {
   const rg = (a, f) => !a.length ? '-' : Math.min(...a) === Math.max(...a) ? f(Math.min(...a)) : f(Math.min(...a)) + '~' + f(Math.max(...a));
   const ordN = w.rows.filter(r => r.name && isNum(r.ord)).length, bad = G.map((g, d) => g.k === 'bad' ? DAYS[d] + ' ' + md(addDays(w.mon, d)) + ' ' + g.t : '').filter(Boolean);
   const hol = S.hol ? S.hol.days.filter(x => x.date >= w.mon && x.date <= addDays(w.mon, 6)) : [];
-  let h = `<section class="wcard" aria-label="이번 주 한눈에"><div class="wc-l"><div class="wc-k">THIS WEEK · 이번 주 한눈에</div><div class="wc-big">${jb.toLocaleString()}<small> 실 정비</small></div>
-    <div class="wc-m"><div><b>${rg(pp, v => v)}</b><span>출근 인원</span></div><div><b>${rg(per, f1)}</b><span>인당 정비</span></div><div><b>${ordN}명</b><span>신청순</span></div></div>
-    ${bad.length ? `<div class="wc-bad">⚠ 정비 부족: ${bad.map(esc).join(' · ')}</div>` : ''}</div>
+  let h = `<section class="wcard" aria-label="이번 주 한눈에"><div class="wc-l"><div class="wc-k">THIS WEEK · 이번 주 한눈에</div><div class="wc-top"><div class="wc-big">${jb.toLocaleString()}<small> 실 정비</small></div>
+    <div class="wc-m"><div><b>${rg(pp, v => v)}</b><span>명 출근</span></div><div><b>${rg(per, f1)}</b><span>인당</span></div><div><b>${ordN}명</b><span>신청순</span></div></div></div>
+    ${bad.length ? `<div class="wc-bad">⚠ 부족: ${bad.map(x => esc(x.replace(/ \d+\/\d+ /, ' '))).join(' · ')}</div>` : ''}</div>
     <div class="wc-d">${DAYS.map((d, i) => { const ds = addDays(w.mon, i), hd = hol.find(x => x.date === ds); return `<div class="${G[i].k === 'bad' ? 'bad' : ''}" title="${G[i].k === 'bad' ? '필요재입(C/O − 정비수)이 미정비 가능수보다 많아요' : ''}"><span>${d} ${md(ds)}${hd ? ' · ' + esc(hd.name) : ''}</span><b>${Cd[i].ppl}<small>명</small></b><em>${G[i].t || '예약 입력 전'}</em></div>`; }).join('')}</div></section>`;
   if (hol.length) {
     const R = C.holCalc(S.hol, C.holAuto(S.hol, holWeekMap())).filter(x => x.rate != null && w.rows.some(r => r.name === x.r.name)).sort((a, b) => b.rate - a.rate).slice(0, 8);
