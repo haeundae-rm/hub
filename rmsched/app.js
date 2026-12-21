@@ -475,7 +475,7 @@ function weekHtml() {
     h += k.cut
       ? `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}${k.pm}월 최종 = 지난주 누적 ${nv(r.prev) || 0} + ${k.pm}월 ${k.before}일 · 누르면 고쳐요">${nv(r.prev)}${shown ? `<small class="pmEnd">${k.pm}월 최종 ${k.prevEnd}</small>` : ''}</td><td class="n ${k.all > 5 ? 'hot' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.cnt}일 · 이번 주 7일 전체 ${k.all}일">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}" title="${k.pm % 12 + 1}월 1일부터 ${k.total}일">${shown ? k.total : ''}</td>`
       : `<td class="n pv ${r.prevHand ? 'hand' : ''}" data-pv="1" title="${r.prevHand ? '수기 입력 (자동 맞춤 안 함) · ' : ''}누르면 고쳐요">${nv(r.prev)}</td><td class="n ${k.all > 5 ? 'hot' : ''}">${k.cnt}</td><td class="n ${k.over ? 'over' : ''}">${shown ? k.total : ''}</td>`;
-    h += P ? '</tr>' : `<td class="memo" data-memo="1" title="${esc(r.memo)}">${C.memoParts(r.memo, w.mon).map(x => x.past ? `<s class="mpast">${esc(x.t)}</s>` : esc(x.t)).join(' / ')}</td></tr>`;   // 12/21 지난 날짜 메모 조각은 회색 줄
+    h += P ? '</tr>' : `<td class="memo" data-memo="1" title="${esc(r.memo)}">${C.memoParts(r.memo, w.mon).map((x, i) => (i ? (x.inl ? ' ' : ' / ') : '') + (x.past ? `<s class="mpast">${esc(x.t)}</s>` : esc(x.t))).join('')}</td></tr>`;   // 12/21 지난 날짜 메모 조각은 회색 줄
   });
   const Cd = DAYS.map((_, d) => C.dayCalc(w, d));
   h += `</tbody><tfoot><tr>${P ? `<td colspan="2" class="nm">출근<br>정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명<br>${x.jb}</td>`).join('')}<td colspan="3"></td>` : `<td colspan="4" class="nm">출근인원 · 정비수</td>${Cd.map(x => `<td class="ft">${x.ppl}명 · ${x.jb}</td>`).join('')}<td colspan="4"></td>`}</tr></tfoot></table></div>

@@ -494,6 +494,17 @@
       (x[3] || '').split(',').map(s => s.trim()).filter(Boolean).forEach(d => dates.push(mk(+x[1], +d)));
       if (x[4]) open = true;
     }
+    // 4) 12/21: 같은 조각에 날짜가 있을 때만 '22일'처럼 달 없는 날도 읽음 ('12/19 가족일정, 22일 휴무' → 12/22) — 그 앞 날짜의 달, 앞 날짜보다 이르면 다음 달
+    const got = dates.filter(Boolean);
+    if (got.length) {
+      const r2 = rest.replace(/(\d{1,2})\/(\d{1,2})((?:\s*,\s*\d{1,2})*)\s*일?/g, m => ' '.repeat(m.length));
+      const reD = /(^|[^\d\/월~∼〜\-주매])(\d{1,2})\s*일(?!\s*(?:간|째|치|동안))/g; let last = got.slice().sort().pop();
+      while ((x = reD.exec(r2))) {
+        let s1 = mk(Number(last.slice(5, 7)), +x[2]); if (!s1) continue;
+        if (s1 < last) { const nm = Number(last.slice(5, 7)) % 12 + 1; s1 = mk(nm, +x[2]); if (!s1) continue; }
+        dates.push(s1);
+      }
+    }
     return { dates: dates.filter(Boolean), open };
   }
   // ① 근무표 표시: 요일 칸(0~6) → [메모 조각]
@@ -533,7 +544,15 @@
   // 12/21 메모 조각 + 지났는지 (날짜가 모두 mon 전이면 past · '~부터' · 날짜 없는 조각 · '퇴사'는 지나지 않음)
   function memoParts(memo, mon) {
     if (!memo) return [];
-    return memoSegs(memo).map(s => { const t = s.t.trim(), r = segDates(t, mon); return { t, past: !!(r.dates.length && !r.open && !/퇴사/.test(t) && r.dates.every(d => d < mon)) }; });
+    const past = t => { const r = segDates(t, mon); return !!(r.dates.length && !r.open && !/퇴사/.test(t) && r.dates.every(d => d < mon)); };
+    const out = [];
+    memoSegs(memo).forEach(s => {
+      const t = s.t.trim(), ins = [];   // 괄호 안 날짜만 지났으면 괄호만 흐리게 (새 주차 정리와 같음) — inl = 앞 조각에 붙여 씀
+      const main = /퇴사/.test(t) ? t : t.replace(/\s*\(([^()]*)\)/g, (all, inner) => { if (past(inner)) { ins.push(all.trim()); return ''; } return all; }).trim();
+      if (main) out.push({ t: main, past: past(main) }); else if (!ins.length) out.push({ t, past: past(t) });
+      ins.forEach(x => out.push({ t: x, past: true, inl: !!main }));
+    });
+    return out;
   }
   // 12/21 그날 정비 여유 · 부족: 필요재입(C/O − 정비수)이 미정비 가능수를 넘으면 부족
   function dayGap(w, d) {
