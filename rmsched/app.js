@@ -117,7 +117,8 @@ function setSave(t) { $('saveSt').textContent = (Store.local ? '이 브라우저
 function saveW() { clearTimeout(q.w.t); setSave('저장 대기…'); q.w.t = setTimeout(() => flush('w'), 800); }
 function saveC() { clearTimeout(q.c.t); q.c.t = setTimeout(() => flush('c'), 800); }
 async function flush(k) {
-  const Q = q[k]; if (Q.busy) { Q.again = true; return; }
+  const Q = q[k]; Q.t = 0;   // 12/21: 기다리던 타이머는 끝났음 — 안 비우면 계속 '저장 대기'로 보여 실시간 반영이 미뤄짐
+  if (Q.busy) { Q.again = true; return; }
   Q.busy = true; setSave('저장 중…');
   try {
     // 12/18: 오래 열어 둔 화면이 옛 내용으로 덮어쓰지 않게 — 저장 직전 서버 것이 내가 연 뒤에 바뀌었으면 덮어쓰지 않고 새로 불러옴
