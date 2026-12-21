@@ -50,7 +50,9 @@
     if (!doc) return null;
     const nm = v => String(v == null ? '' : v).replace(/\s+/g, ''), on = new Set();
     Object.values(doc.r || {}).forEach(x => { if (Array.isArray(x)) String(x[1] || '').split(/[,，·]/).map(nm).filter(Boolean).forEach(n => on.add(n)); });
-    (doc.cards || []).forEach(c => { const n = nm(c && c.n), u = String(c && c.u != null ? c.u : '').trim(); if (n && u && !/휴|퇴사|공란/.test(u)) on.add(n); });
+    // 12/21 부소장님: 객실 담당(정비자)이 한 칸이라도 잡힌 날은 그것만 봄 — 메이드 카드(유닛)만 있고 객실이 다른 사람에게 다 넘어간 사람은 안 나온 것
+    //   (예: 12/21 이하늘 · 12/6 김윤경 — 카드엔 유닛이 남아 '추가 출근'이 잘못 뜸). 카드는 아직 객실 담당이 하나도 없는 날(배정 전)만 씀
+    if (!on.size) (doc.cards || []).forEach(c => { const n = nm(c && c.n), u = String(c && c.u != null ? c.u : '').trim(); if (n && u && !/휴|퇴사|공란/.test(u)) on.add(n); });
     if (!on.size) return null;
     const o = {}; names.forEach(n => { o[n] = on.has(nm(n)) ? 1 : 0; }); return o;
   }
