@@ -109,13 +109,17 @@
     };
   }
   function issues(w) {
-    const out = { unit: [], ord: [], name: [], over: [] };
+    const out = { unit: [], ord: [], name: [], over: [], noOrd: [], gap: [] };
     const named = w.rows.filter(r => r.name);
     named.forEach(r => { for (let d = 0; d < 7; d++) if (WORK.includes(r.st[d] || '') && !isNum(r.u[d])) out.unit.push({ id: r.id, name: r.name, d }); });
     const oc = {}, nc = {};
     named.forEach(r => { if (isNum(r.ord)) oc[r.ord] = (oc[r.ord] || 0) + 1; nc[r.name] = (nc[r.name] || 0) + 1; });
     named.forEach(r => { if (isNum(r.ord) && oc[r.ord] > 1) out.ord.push({ id: r.id, name: r.name, ord: r.ord }); if (nc[r.name] > 1) out.name.push({ id: r.id, name: r.name }); if (rowCalc(w, r).over) out.over.push({ id: r.id, name: r.name }); });
-    out.total = out.unit.length + out.ord.length + out.name.length + out.over.length;
+    // 12/21 부소장님: 신청 휴무가 있는데 신청순이 없는 분(고정 근무 제외) · 신청순 빈 번호 (지운 직원 자리 등)
+    named.forEach(r => { if (r.group !== '고정' && !isNum(r.ord) && r.st.includes('신청')) out.noOrd.push({ id: r.id, name: r.name }); });
+    const os = named.filter(r => isNum(r.ord)).map(r => r.ord), mx = os.length ? Math.max(...os) : 0;
+    for (let n = 1; n <= mx; n++) if (!os.includes(n)) out.gap.push(n);
+    out.total = out.unit.length + out.ord.length + out.name.length + out.over.length + out.noOrd.length + (out.gap.length ? 1 : 0);
     return out;
   }
 
@@ -162,16 +166,21 @@
       // 12/7: 유닛은 지난 주차 그대로 (빈 칸만 기본유닛으로) · 6유닛 이하인 날은 늘 '독립' (휴무 칸은 그대로)
       const u = r.u.map((v, d) => isNum(v) ? v : (b && Array.isArray(b.base) ? num(b.base[d]) : null));
       // 12/14: 8유닛 미만인 날은 새 주차에서 1유닛씩 올림 (최대 8) — opt.upUnits === false 면 끔
+      //   12/21 증량 요일(r.upDay)이 있으면: 지난주 끝 유닛을 이번 주 시작으로, 그 요일부터 +1 (최대 8)
+      let upDay = isNum(r.upDay) ? r.upDay : null;
       if (opt.upUnits !== false && r.name && u.some(v => isNum(v) && v > 0 && v < 8)) {
         const was = u.slice();
-        for (let d = 0; d < 7; d++) if (isNum(u[d]) && u[d] > 0 && u[d] < 8) u[d] += 1;
+        if (upDay != null) { const last = [6, 5, 4, 3, 2, 1, 0].map(d => r.u[d]).find(v => isNum(v) && v > 0); for (let d = 0; d < 7; d++) if (isNum(u[d]) && u[d] > 0 && isNum(last)) u[d] = Math.min(8, last + (d >= upDay ? 1 : 0)); }
+        else for (let d = 0; d < 7; d++) if (isNum(u[d]) && u[d] > 0 && u[d] < 8) u[d] += 1;
         ups.push({ name: r.name, was, now: u.slice(), done: u.every(v => !isNum(v) || v <= 0 || v >= 8) });
       }
+      if (u.every(v => !isNum(v) || v <= 0 || v >= 8)) upDay = null;   // 8유닛이 되면 증량 끝
       for (let d = 0; d < 7; d++) { const six = isNum(u[d]) && u[d] > 0 && u[d] <= 6; if (!st[d] && six) st[d] = '독립'; else if (st[d] === '독립' && !six) st[d] = ''; }   // 독립은 6유닛 이하만
       const mp = opt.keepMemo ? { memo: r.memo, cut: [] } : memoPrune(r.memo, mon, prev.mon);   // 12/19: 지난 날짜 메모 조각 지움
       if (mp.cut.length) memoCut.push({ name: r.name, cut: mp.cut, left: mp.memo });
       w.rows.push(newRow({ name: r.name, group: b && b.group != null ? b.group : r.group, joined: r.joined, ord: null, st, u,
-        prev: r.name ? (opt.resetCum || mon.slice(8) === '01' ? 0 : rowCalc(prev, r).total) : null, memo: mp.memo }));   // 월요일이 1일이면 0부터
+        prev: r.name ? (opt.resetCum || mon.slice(8) === '01' ? 0 : rowCalc(prev, r).total) : null, memo: mp.memo,
+        upDay, can: r.can && r.can.to >= mon ? r.can : null }));   // 12/21 증량 요일 · 근무 가능 기간 이어받음   // 월요일이 1일이면 0부터
     });
     const S = prev.sum;
     w.sum.res[0] = S.res[7]; w.sum.co[0] = S.co[7]; w.sum.spare[0] = S.spare[7];
@@ -515,6 +524,25 @@
     return cut.length ? { memo: keep.join(' / '), cut } : { memo, cut };
   }
 
-  const API = { noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  // 12/21 신청순 당기기: 번호 순서는 그대로 1부터 빈칸 없이
+  function ordCompact(w) {
+    const L = w.rows.filter(r => r.name && isNum(r.ord)).sort((a, b) => a.ord - b.ord); let ch = 0;
+    L.forEach((r, i) => { if (r.ord !== i + 1) { r.ord = i + 1; ch++; } });
+    return ch;
+  }
+  // 12/21 메모 조각 + 지났는지 (날짜가 모두 mon 전이면 past · '~부터' · 날짜 없는 조각 · '퇴사'는 지나지 않음)
+  function memoParts(memo, mon) {
+    if (!memo) return [];
+    return memoSegs(memo).map(s => { const t = s.t.trim(), r = segDates(t, mon); return { t, past: !!(r.dates.length && !r.open && !/퇴사/.test(t) && r.dates.every(d => d < mon)) }; });
+  }
+  // 12/21 그날 정비 여유 · 부족: 필요재입(C/O − 정비수)이 미정비 가능수를 넘으면 부족
+  function dayGap(w, d) {
+    const x = dayCalc(w, d);
+    if (x.coRe == null) return { k: '', t: '' };
+    if (x.coRe <= 0) return { k: 'ok', t: (-x.coRe) + '실 여유', n: -x.coRe };
+    const room = isNum(x.avail) && x.avail > 0 ? x.avail : 0, short = x.coRe - room;
+    return short > 0 ? { k: 'bad', t: short + '실 부족', n: short } : { k: 'ok', t: '미정비 ' + x.coRe + '실', n: 0 };
+  }
+  const API = { ordCompact, memoParts, dayGap, noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);
