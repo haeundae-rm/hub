@@ -126,9 +126,17 @@ async function flush(k) {
     if (k === 'w' && S.w) { try { cur = await Store.getWeek(S.w.mon); } catch (e) { cur = null; } }
     if (k === 'w' && S.w && S.wBase !== 'force' && cur && isNum(cur.at) && cur.at > (S.wBase || 0)) stale = cur;
     if (k === 'w' && S.w && cur && !stale) await bakMaybe(cur, S.w);   // 12/18: 덮어쓰기 전 서버 것을 자동 저장본으로
-    if (stale) { S.w = stale; S.wBase = stale.at; S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
-    else if (k === 'w' && S.w) { S.w.at = Date.now(); await Store.setWeek(clone(S.w)); S.wBase = S.w.at; pushHk(clone(S.w)); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
-    if (k === 'c') await Store.setCfg(clone(S.cfg));
+    // 12/21 부소장님 실시간 반영: 다른 화면이 먼저 저장했으면 버리지 않고 합침 — 내가 고친 칸만 내 것으로, 나머지는 다른 화면 것 (같은 칸을 둘 다 고쳤으면 내 것)
+    if (stale && S.wBaseDoc && stale.mon === S.w.mon) {
+      const mg = merge3(S.wBaseDoc, S.w, stale); if (!Array.isArray(mg.v.work)) mg.v.work = [];
+      await bakMaybe(stale, mg.v);
+      S.w = mg.v; S.undo = []; stale = null;
+      liveMark(); draw(); drawBar();
+      toast(mg.n ? `다른 화면에서도 같은 칸을 고쳐서 내 것(${mg.n}칸)으로 맞췄어요 — 다른 화면 변경은 합쳐졌어요` : '다른 화면에서 고친 내용과 합쳐서 저장했어요');
+    }
+    if (stale) { S.w = stale; S.wBase = stale.at; S.wBaseDoc = clone(stale); S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
+    else if (k === 'w' && S.w) { const at = Date.now(); S.w.at = at; mySaves.add(at); const snap = clone(S.w); S.wBase = at; S.wBaseDoc = snap; await Store.setWeek(clone(snap)); pushHk(clone(S.w)); if (liveMon !== S.w.mon) watchWeek(); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
+    if (k === 'c') { const c = clone(S.cfg); cfgMine = JSON.stringify(c); await Store.setCfg(c); }
     if (!stale) { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
   } catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
   Q.busy = false; if (Q.again) { Q.again = false; flush(k); }
@@ -242,8 +250,9 @@ async function start() {
   if (S.started) return; S.started = true;
   await Store.init();
   try {
-    S.cfg = (await Store.getCfg()) || defCfg();
+    S.cfg = (await Store.getCfg()) || defCfg(); cfgMine = JSON.stringify(S.cfg);
     S.weeks = await Store.listWeeks();
+    watchCfg();
     setTimeout(bakPrune, 5000);
     const t = today(), mon = C.mondayOf(t);
     const pick = S.weeks.includes(mon) ? mon : S.weeks[S.weeks.length - 1];
@@ -276,8 +285,9 @@ async function startHk() {
 async function openWeek(mon) {
   if (S.w) await flushNow();
   const w = await Store.getWeek(mon); if (!w) return toast('그 주차를 찾지 못했어요');
-  S.w = w; S.wBase = isNum(w.at) ? w.at : 0; S.undo = [];
+  S.w = w; S.wBase = isNum(w.at) ? w.at : 0; S.wBaseDoc = clone(w); S.undo = [];
   if (!Array.isArray(S.w.work)) S.w.work = [];
+  watchWeek();
   await syncPrevWeek();
   await loadBlocks(); syncWork();
   await loadHol(Number(mon.slice(0, 4)));
@@ -286,6 +296,85 @@ async function openWeek(mon) {
   const t = today(), tm = addDays(t, 1); S.di = (tm >= mon && tm <= addDays(mon, 6)) ? C.dowIdx(tm) : (t >= mon && t <= addDays(mon, 6)) ? C.dowIdx(t) : 0;   // 11/25: 처음엔 내일(인계 대상) 칸
   drawBar(); draw();
 }
+// ---------- 12/21 부소장님: 실시간 반영 — 컴퓨터 두 대에서 같이 열어도 한쪽에서 고치면 다른 쪽에 1~2초 안에 보이게
+//   주차(rmsched/{월요일})와 명단 · 기본값(rmsched/cfg)을 지켜봄. 내가 저장한 것(mySaves)은 무시
+//   내가 고치는 중(저장 대기 · 칸 편집 창 · 입력칸 · 대화창)이면 미뤘다가 끝나면 반영. 저장이 겹치면 flush 에서 merge3 로 합침
+//   반영하면 되돌리기 목록은 비움 (다른 사람 변경까지 되돌아가지 않게)
+const mySaves = new Set();
+let liveUnsub = null, liveMon = null, liveWait = null, cfgUnsub = null, cfgWait = null, cfgMine = '';
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const idArr = a => Array.isArray(a) && a.length > 0 && a.every(x => isObj(x) && x.id != null);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// 3방향 합치기: base(내가 열었던 것) · mine(지금 내 화면) · theirs(서버 최신). 둘 다 바꾼 곳은 mine — n = 그런 칸 수
+function merge3(base, mine, theirs) {
+  let n = 0;
+  const go = (b, m, t) => {
+    if (same(m, b)) return clone(t);
+    if (same(t, b) || same(m, t)) return clone(m);
+    if (isObj(b) && isObj(m) && isObj(t)) {
+      const o = {}; new Set([...Object.keys(m), ...Object.keys(t)]).forEach(k => {
+        if (!(k in m) && k in b) { if (!same(t[k], b[k])) o[k] = clone(t[k]); return; }   // 내가 지움 (다른 화면이 안 고쳤으면)
+        if (!(k in t) && k in b) { if (!same(m[k], b[k])) o[k] = clone(m[k]); return; }   // 다른 화면이 지움
+        const v = go(b[k], m[k], t[k]); if (v !== undefined) o[k] = v;
+      }); return o;
+    }
+    if ((idArr(m) || idArr(t)) && Array.isArray(b) && Array.isArray(m) && Array.isArray(t) && [b, m, t].every(a => !a.length || idArr(a))) {   // 줄(rows): id 로 맞춤
+      const bi = new Map(b.map(x => [x.id, x])), mi = new Map(m.map(x => [x.id, x])), out = [];
+      t.forEach(x => { if (!bi.has(x.id)) return out.push(clone(x)); if (!mi.has(x.id)) { if (!same(x, bi.get(x.id))) out.push(clone(x)); return; } out.push(go(bi.get(x.id), mi.get(x.id), x)); });
+      m.forEach((x, i) => { if (bi.has(x.id) || out.some(y => y.id === x.id)) return; const prev = m[i - 1], at = prev ? out.findIndex(y => y.id === prev.id) : -1; out.splice(at + 1, 0, clone(x)); });   // 내가 넣은 줄은 내 자리 뒤에
+      return out;
+    }
+    if (Array.isArray(b) && Array.isArray(m) && Array.isArray(t) && b.length === m.length && m.length === t.length) return m.map((x, i) => go(b[i], x, t[i]));
+    n++; return clone(m);
+  };
+  return { v: go(base, mine, theirs), n };
+}
+const busyNow = () => {
+  if (q.w.t || q.w.busy || q.c.t || q.c.busy) return true;
+  if (!$('pop').hidden || !$('dlg').hidden) return true;
+  const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'file');
+};
+function liveMark() { setSave('실시간 반영 ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)); }
+function keepView(fn) { const sx = window.scrollX, sy = window.scrollY, tl = [...document.querySelectorAll('#view .scroll')].map(e => e.scrollLeft); fn(); window.scrollTo(sx, sy); document.querySelectorAll('#view .scroll').forEach((e, i) => { if (tl[i]) e.scrollLeft = tl[i]; }); }
+function applyRemoteWeek(d) {
+  if (!S.w || d.mon !== S.w.mon) return;
+  const act = S.w.act; S.w = clone(d); if (!Array.isArray(S.w.work)) S.w.work = []; if (act && !S.w.act) S.w.act = act;
+  S.wBase = d.at; S.wBaseDoc = clone(d); S.undo = [];
+  syncWork(); keepView(() => { drawBar(); draw(); }); liveMark();
+  toast('다른 화면에서 고친 내용이 반영됐어요');
+}
+function watchWeek() {
+  if (liveUnsub) { try { liveUnsub(); } catch (e) {} liveUnsub = null; }
+  liveMon = S.w ? S.w.mon : null; liveWait = null;
+  if (!S.w || Store.local || !DB.listenDoc) return;
+  const mon = S.w.mon;
+  try {
+    liveUnsub = DB.listenDoc('rmsched/' + mon, (d, meta) => {
+      if (!d || (meta && meta.pending) || !S.w || S.w.mon !== mon || d.mon !== mon || !isNum(d.at)) return;
+      if (mySaves.has(d.at) || d.at === S.wBase) return;   // 내가 저장한 것 · 이미 반영한 것
+      if (S.wBase === 'force') return;   // 새 주차 · 엑셀 가져오기 직후 첫 저장 전
+      if (busyNow()) { liveWait = d; return; }
+      applyRemoteWeek(d);
+    }, () => {});
+  } catch (e) { liveUnsub = null; }
+}
+function watchCfg() {
+  if (cfgUnsub || Store.local || !DB.listenDoc) return;
+  try {
+    cfgUnsub = DB.listenDoc('rmsched/cfg', (c, meta) => {
+      if (!c || (meta && meta.pending)) return;
+      const j = JSON.stringify(c); if (j === cfgMine || j === JSON.stringify(S.cfg)) return;
+      if (busyNow()) { cfgWait = c; return; }
+      S.cfg = clone(c); cfgMine = j; if (S.tab !== 'week') keepView(draw); liveMark();
+    }, () => {});
+  } catch (e) { cfgUnsub = null; }
+}
+// 미뤄 둔 반영: 손을 뗀 뒤 (저장 끝 · 창 닫힘 · 입력칸에서 나감) 넣음 — 그사이 내가 저장했으면 flush 에서 이미 합쳐짐
+setInterval(() => {
+  if (busyNow()) return;
+  if (liveWait) { const d = liveWait; liveWait = null; if (S.w && d.mon === S.w.mon && d.at !== S.wBase && !mySaves.has(d.at) && S.wBase !== 'force') { Store.getWeek(d.mon).then(cur => { if (cur && !busyNow() && S.w && cur.mon === S.w.mon && isNum(cur.at) && cur.at !== S.wBase && !mySaves.has(cur.at)) applyRemoteWeek(cur); else if (cur && busyNow()) liveWait = cur; }).catch(() => {}); } }
+  if (cfgWait) { const c = cfgWait; cfgWait = null; const j = JSON.stringify(c); if (j !== JSON.stringify(S.cfg)) { S.cfg = clone(c); cfgMine = j; if (S.tab !== 'week') keepView(draw); liveMark(); } }
+}, 1200);
 // 12/5 소장님: 정비보고서(jbr/{날})의 실제 출근을 읽어 와 이 주 w.act 에 담음 — 정비보고서는 읽기만 (안 건드림)
 //   지난 날 · 오늘만 · 정비보고서가 고쳐지면 바로 따라옴. 다르면 근무표 칸에 '추가 출근' / '추가 휴무' 표시 + 출근일수는 실제대로
 let actUnsub = null;
@@ -367,7 +456,7 @@ function delWeekDlg() {
     clearTimeout(q.w.t); q.w.t = 0;
     try { await Store.delWeek(m); } catch (e) { toast('지우지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
     if (!Store.local) for (let d = 0; d < 7; d++) { const ds = addDays(m, d); try { const o = await DB.get('rmsched_hk/' + ds); if (o && o.mon === m) await DB.del('rmsched_hk/' + ds); delete hkSent[ds]; } catch (e) {} }
-    const i = S.weeks.indexOf(m); S.weeks = S.weeks.filter(x => x !== m); S.w = null; S.undo = [];
+    const i = S.weeks.indexOf(m); S.weeks = S.weeks.filter(x => x !== m); S.w = null; S.undo = []; watchWeek();
     if (S.weeks.length) await openWeek(S.weeks[Math.max(0, Math.min(i - 1, S.weeks.length - 1))]); else { drawBar(); draw(); }
     toast(C.weekTitle(w) + ' 주차를 지웠어요');
   });
@@ -754,7 +843,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'copyMsg') { copy($('ntMsg').value); return; }
     if (b.id === 'resetMsg') { change(w => { delete w.ntMsg; }); toast('스케줄에서 다시 썼어요'); return; }
     if (b.id === 'impX2') { $('fileIn').click(); return; }
-    if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.wBase = 'force'; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
+    if (b.id === 'blankW') { const w = C.emptyWeek(C.mondayOf(today()), S.cfg); fillFromRoster(w); S.w = w; S.wBase = 'force'; S.wBaseDoc = null; S.weeks.push(w.mon); S.weeks.sort(); S.undo = []; saveW(); drawBar(); draw(); return; }
     // 명단 · 기본값
     if (b.id === 'rosAdd') { const f = S.cfg.roster.findIndex(x => x.group === '고정'); S.cfg.roster.splice(f < 0 ? S.cfg.roster.length : f, 0, { name: '', group: '', base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); return; }
     if (b.dataset.rosins != null) { const i = +b.dataset.rosins, g = S.cfg.roster[i].group; S.cfg.roster.splice(i + 1, 0, { name: '', group: g, base: Array(7).fill(8), off: Array(7).fill('') }); saveC(); draw(); setTimeout(() => { const el = document.querySelector(`input[data-ros="${i + 1}"][data-f="name"]`); if (el) el.focus(); }); return; }
@@ -1426,7 +1515,7 @@ function newWeekDlg() {
       const w = nw;
       w.no = num(m.querySelector('#nwNo').value) || w.no;
       closeDlg(); await flushNow();
-      S.w = w; S.wBase = 'force'; S.undo = []; S.di = 0; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
+      S.w = w; S.wBase = 'force'; S.wBaseDoc = null; S.undo = []; S.di = 0; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
       S.tab = 'week'; saveW(); drawBar(); draw(); toast(C.weekTitle(w) + '를 만들었어요');
     };
   };
@@ -1460,7 +1549,7 @@ $('fileIn').addEventListener('change', async e => {
       const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; closeDlg(); if (a === 'x') return;
       await flushNow();
       if (!S.cfg.roster.length) { S.cfg.fullDays = w.fullDays; S.cfg.rooms = w.rooms; S.cfg.helpers = w.helpers.map(h => ({ name: h.name, can: h.can })); S.w = w; syncRoster(); }
-      S.w = w; S.wBase = 'force'; S.undo = []; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
+      S.w = w; S.wBase = 'force'; S.wBaseDoc = null; S.undo = []; if (!S.weeks.includes(w.mon)) { S.weeks.push(w.mon); S.weeks.sort(); }
       S.di = info.day ? C.dowIdx(info.day) : 0; S.tab = 'week'; saveW(); drawBar(); draw(); toast('가져왔어요');
     };
   } catch (err) { toast('가져오지 못했어요: ' + (err.message || err)); }
