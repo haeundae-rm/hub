@@ -1314,7 +1314,7 @@ let monOpen = false;
 document.addEventListener('pointerdown', e => { if (monOpen && !(e.target.closest && e.target.closest('#days'))) { monOpen = false; drawHead(); } });
 document.addEventListener('keydown', e => { if (monOpen && e.key === 'Escape') { monOpen = false; drawHead(); } });
 function drawHead() {
-  const m = monOf(day), ds = Object.keys(P.days).filter(x => monOf(x) === m);
+  const m = monOf(day), ds = Object.keys(P.days).filter(x => monOf(x) === m).sort();   // 12/22 날짜 순서대로 — 앞날을 먼저 표기한 날(예: 29일)이 오늘 바로 옆으로 오던 것
   // 📅 월 고르기 (12/5 소장님): 머리줄 11월·12월 단추를 날짜 줄 맨 앞 「12월 ▾」 하나로 — 누르면 날짜 자리에 월이 펼쳐짐 (평소 숨김)
   const ms = Object.keys(P.months).sort(), yrs = new Set(ms.map(k => k.slice(0, 4))).size > 1, ty = TODAY.slice(0, 4),
     mLab = (k, yy) => (yy ? '<small>' + k.slice(2, 4) + '년</small>' : '') + (+k.slice(5)) + '월';
