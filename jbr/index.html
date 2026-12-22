@@ -96,7 +96,7 @@ main{padding:10px max(2vw,12px) 40px}
 .card.off{background:#7F8A96;color:#fff;border-color:#7F8A96}.card.off .u{color:#fff}
 .card.quit{background:var(--bad);color:#fff;border-color:var(--bad)}
 /* 🟢 12/9 정비 들어감 (옛 엑셀 「IN」): 카드 오른쪽 위 작은 점 — 평소 옅은 빈 원, 누르면 초록 점 + 카드 옅은 초록 바탕(시안 C). 누르는 자리는 점보다 넓게 (휴대폰) */
-.card.cfl{position:relative}.card.cfl .flr{padding-right:12px}
+.card.cfl{position:relative}.card.cfl .flr{padding-right:12px}.card.pre.cfl .flr{padding-right:0}
 .card .cin{position:absolute;top:0;right:0;width:24px;height:22px;cursor:pointer}
 .card .cin::after{content:'';position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;border:1.5px solid #CDD3DA;background:#fff;transition:all .15s}
 .card .cin:hover::after{border-color:#1E9E5A}
@@ -1394,7 +1394,7 @@ function drawGrid() {
   if (!d.cards.length) { const hk = (window.JBR && window.JBR.hkDay) ? window.JBR.hkDay(day) : {}, ns = Object.keys(hk).filter(n => hk[n] > 0), U = ns.reduce((a, n) => a + hk[n], 0);
     const T = d.rooms.reduce((a, x, i) => (x && !x.done && (['1', '2', '3', '4'].includes(x.st) || /간단/.test(x.st)) ? { n: a.n + 1, u: a.u + unitOf(P.rooms[i], x) } : a), { n: 0, u: 0 }), gap = Math.round((U - T.u) * 10) / 10;
     h += '<div class="cards pre">' + (ns.length ? '<span class="card presum">📣 HK 전파 출근 예정 <b>' + ns.length + '명 · ' + U + '</b> ／ 정비할 방 <b>' + T.n + '실 · ' + T.u + '</b>' + (Math.abs(gap) >= 1 ? ' <b class="' + (gap > 0 ? 'gup' : 'gdn') + '">' + (gap > 0 ? '유닛 ' + gap + ' 남음' : '유닛 ' + (-gap) + ' 모자람') + '</b>' : ' <b class="gok">✓ 맞음</b>') + '</span>' +
-      ns.map(n => '<span class="card pre"><span>' + esc(n) + '</span><span class="u num">' + hk[n] + '</span></span>').join('')
+      ns.map(n => '<span class="card pre cfl"><span class="flr">' + flTxt(n) + '</span><span class="r1"><span>' + esc(n) + '</span><span class="u num">' + hk[n] + '</span></span></span>').join('')   // 🏢 12/23 소장님: 배정 전에도 담당층
       : '<span class="card presum">📣 이 날 HK 전파가 아직 없어요 — 룸메이드 스케줄을 저장하면 출근 예정이 여기 보여요</span>') + pplBtn() + kpBtn() + amBtn() + arrBtn() + '</div>'; }
   const mProg = {}; d.rooms.forEach((x, i) => { if (!x || !x.nm) return; people(P.rooms[i], x).forEach(n => { const o = mProg[n] || (mProg[n] = { a: 0, f: 0 }); o.a++; if (x.done) o.f++; }); });   // 12/6 메이드별 완료 막대
   // 🔤 12/18 카드 줄 순서 (저장 줄 오른쪽 [층 | 가나다] 알약): 휴무 · 퇴사는 늘 맨 뒤. data-card 는 원래 번호 그대로
@@ -2905,7 +2905,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.22-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.23-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3007,13 +3007,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.22-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.23-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.22-3"></script>
+<script src="kplt.js?v=2026.12.23-1"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.22-3"></script>
+<script type="module" src="jbr.js?v=2026.12.23-1"></script>
 </body>
 </html>
