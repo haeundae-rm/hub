@@ -13,6 +13,7 @@ const Y1 = new Date(Date.parse(TODAY + 'T00:00:00Z') - 864e5).toISOString().slic
 const ROOMS = []; for (let f = 31; f >= 4; f--) for (let s = 1; s <= 17; s++) ROOMS.push(String(f * 100 + s));
 const MAIDS = ['가람', '나래', '다솜', '라온'];
 const SEED = {
+  'floors/current': { rows: [{ f: 31, a: '가람', b: '나래' }, { f: 30, a: '가람', b: '' }, { f: 12, a: '다솜', b: '나래' }], noB: [], at: 1 },   // 라온 = 담당층 없음
   'meta/rsync': { on: true, at: Date.now() },
   ['jbr/' + Y1]: { date: Y1, src: 'excel', rooms: ROOMS, r: Object.fromEntries(ROOMS.map(r => [r, ['1', '가람', '', '', 1, 0]])), xl: {}, cards: [], groups: [], roster: MAIDS, at: Date.now() },
   ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r: Object.fromEntries(ROOMS.map(r => [r, ['1', '가람', '', '', 0, 0]])), xl: {}, cards: [], groups: [], roster: MAIDS, at: Date.now() },
@@ -55,6 +56,8 @@ const asp = p => p.innerText('#asp');
   const n = await p.locator('.cards.pre .card.pre').count(), s1 = (await p.innerText('.cards.pre .presum')).replace(/\s+/g, ' ');
   ok(n === MAIDS.length, '앞날(흐린 날): HK 전파 출근 예정 카드 ' + n + '장');
   ok(/HK 전파 출근 예정 \d+명 · \d+/.test(s1) && /정비할 방 \d+실/.test(s1), '요약: ' + s1.replace(/\s+/g, ' '));
+  const fl = Object.fromEntries(await p.$$eval('.cards.pre .card.pre', L => L.map(e => [e.querySelector('.r1 span').textContent.trim(), e.querySelector('.flr').textContent.replace(/\s+/g, ' ').trim()])));
+  ok(fl['가람'] === '▸ 31 · 30층' && fl['나래'] === '▸ 31 · 12층B키' && fl['다솜'] === '▸ 12층' && fl['라온'] === '담당층 없음', '배정 전 카드에도 담당층 (12/23): ' + JSON.stringify(fl));
   const t1 = +(/정비할 방 (\d+)실/.exec(s1) || [])[1];
   await p.click('.c[data-i="' + await ci('1201') + '"]'); await p.keyboard.press('5'); await sleep(600);
   const s2 = (await p.innerText('.cards.pre .presum')).replace(/\s+/g, ' '); const t2 = +(/정비할 방 (\d+)실/.exec(s2) || [])[1];
