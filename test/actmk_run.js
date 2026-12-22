@@ -48,8 +48,9 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.click('[data-amgo]'); await yes(p);
     const A = await p.evaluate(async id => { const S = await import('/rm/app/store.js'); return S.get('acts/' + id); }, ID0 + '-2');
     ok(A && A.status === '진행' && A.start === TODAY && A.due === TODAY && A.name.endsWith('비품교체'), '저장: acts/' + ID0 + '-2 (진행 · 오늘) — 있던 -1 은 건너뜀');
-    const got = await p.evaluate(t => window.actExcl.rooms.filter(x => !window.actExcl.parse(t).includes(x)), A ? A.exclText : '');
+    const got = await p.evaluate(t => (window.actExcl.roomsX || window.actExcl.rooms).filter(x => !window.actExcl.parse(t).includes(x)), A ? A.exclText : '');
     ok(got.slice().sort().join() === BP.slice().sort().join(), '정비 지원 act.js 로 읽으면 대상 = 비품교체 7실: ' + got.join(' ') + ' · 제외 글 ' + (A ? A.exclText.length : 0) + '자');
+    ok(A && !/\+410/.test(A.exclText), '4층 엘베홀(덤 칸 410)은 대상에 안 들어감 (12/22 30실 → 31실 사례)');
     ok(/만들었어요 \(A\d{6}-2\)/.test(await p.locator('.amp .amok').innerText().catch(() => '')), '완료 안내 줄');
     await sleep(300);
     ok(/이미 진행 중/.test(await p.locator('.amp').innerText()), '만든 뒤엔 「이미 진행 중」 안내');

@@ -11,11 +11,11 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { keepVcMax } from '../vcmax.js?v=2026.12.21-2';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { keepVcMax } from '../vcmax.js?v=2026.12.22-2';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.21-2';
+const VER = '2026.12.22-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -571,9 +571,10 @@ async function actMake(ds, rooms, name, memo) {
   const X = await actLib(), want = new Set((rooms || []).map(String).filter(r => X.rooms.includes(r)));
   if (!want.size) throw new Error('작업할 방이 없어요');
   name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!name) throw new Error('작업 이름을 적어 주세요');
-  const exclText = X.compact(X.rooms.filter(r => !want.has(r)));
+  const all = X.roomsX || X.rooms;   // 12/22 덤 칸(410 = 4층 엘베홀)도 제외에 넣어야 함 — 빼먹으면 '+410' 이 붙어 활동판이 한 곳 더 셈 (30실 → 31실)
+  const exclText = X.compact(all.filter(r => !want.has(r)));
   if (exclText.length > 3000 || X.bad(exclText).length) throw new Error('제외 객실 글을 만들지 못했어요');
-  const back = new Set(X.rooms.filter(r => !X.parse(exclText).includes(r)));
+  const back = new Set(all.filter(r => !X.parse(exclText).includes(r)));
   if (back.size !== want.size || [...want].some(r => !back.has(r))) throw new Error('방 목록 확인이 맞지 않아요 — 다시 해 주세요');
   const acts = await S.getQuery('acts', []);
   const same = acts.find(a => a.data && a.data.status === '진행' && a.data.name === name);
