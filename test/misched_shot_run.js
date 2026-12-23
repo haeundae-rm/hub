@@ -68,6 +68,18 @@ async function grab(p, file) {   // 대화 창의 그림을 파일로
       await q.context().close();
     }
   }
+  // 12/23 인쇄 = A4 가로에 꽉 차게 (사람 수 8 · 16 · 30 명, 늘 한 장)
+  for (const [part, n] of [['mihwa', 8], ['mihwa', 16], ['mihwa', 30], ['sauna', 7]]) {
+    const sd = seed2();
+    if (part === 'mihwa') { const D = sd['misched/mihwa_2026-12']; D.rows = Array.from({ length: n }, (_, i) => Object.assign({}, MI.rows[Math.floor(i * 8 / n)], { id: 'm' + i })); D.pub.rows = D.rows; }
+    const q = await page(b, { viewport: { width: 1288, height: 820 } }, 'boss', 'hub/misched/?p=' + part, sd);
+    await q.click('[data-tab="view"]'); await sleep(300); await q.click('.shbar [data-print]'); await sleep(500);
+    const [iw, ih] = await q.$eval('#prImg img', im => [im.naturalWidth, im.naturalHeight]);
+    ok(Math.abs(iw / ih - 287 / 200) < .003, `인쇄 ${part} ${n}명: A4 가로 비율 (${iw}×${ih})`);
+    const pdf = await q.pdf({ path: path.join(OUT, `6_인쇄_${part}_${n}명.pdf`), preferCSSPageSize: true, printBackground: true });
+    ok((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length === 1, `인쇄 ${part} ${n}명: 한 장`);
+    await q.context().close();
+  }
   // 휴대폰(근무자 · 하우스키퍼 계정): 보기에서 저장 · 공유 창
   const PH = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
   const h = await page(b, PH, 'hk', 'hub/misched/?p=sauna', seed2());
