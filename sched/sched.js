@@ -66,8 +66,20 @@ async function loadMonth(y, m){
   b.staff = b.staff.map(s => s.cum ? s : Object.assign({}, s, { cum: cfgCum[s.name] || { m:0, C:10, E:7.5, work:.77, holW:0, holT:0 } }));
   b.notes = b.notes || {}; b.tags = b.tags || {}; b.autoOff = b.autoOff || {};
   b.hist = b.hist || JSON.parse(JSON.stringify(HIST0)); b.hist.ec = b.hist.ec || {}; b.hist.hol = b.hist.hol || [];
+  b._wkDev = canEdit() ? await loadWkDev(y, m) : {};
   S = b; S._exists = !!md; S._cfg = !!cfg; S._pastDone = !!(cfg && cfg.pastImported);
   if (!cfg && canEdit()) { latestKey = ymKey(y, m); saveNow(); }
+}
+// 12/23 형평성: 앞선 석 달의 주말(토·일) 휴무를 읽어, 많이 쉰 사람은 이번 달 조금 적게 · 적게 쉰 사람은 조금 많게. 못 읽으면 이번 달 안에서만 고르게
+async function loadWkDev(y, m){
+  const ms = [1,2,3].map(k => { const t = new Date(y, m - 1 - k, 1); return { year:t.getFullYear(), month:t.getMonth() + 1 }; });
+  try {
+    const docs = await Promise.all(ms.map(q => DB.get('hksched/' + ymKey(q.year, q.month))));
+    return HKSolver.wkDev(ms.map((q, i) => { const d = docs[i], rows = {}, N = new Date(q.year, q.month, 0).getDate();
+      if (d && d.grid) (d.staff || []).forEach(s => { const r = d.grid[s.name]; if (!r) return; const L = (d.locks||{})[s.name] || {}, F = (d.forced||{})[s.name] || [];
+        rows[s.name] = Array.from({length:N}, (_,i) => L[i+1] || (F.includes(i+1) ? 'O' : r[i])); });
+      return Object.assign({ rows }, q); }));
+  } catch (e) { console.warn('지난 달 주말 휴무를 못 읽음', e); return {}; }
 }
 let mode = 'off', issues = [];
 const nd = () => new Date(S.year, S.month, 0).getDate();
@@ -82,7 +94,7 @@ function buildInput(){
     staff:S.staff.map(s => ({ name:s.name, kind:s.kind, nightKey:s.nightKey, carry:s.carry,
       forced:(S.forced[s.name]||[]).slice(), locks:Object.assign({}, S.locks[s.name]||{}),
       minO:s.minO != null ? s.minO : (s.kind==='ot' ? 8 : 0),
-      cum:{ C:s.kind==='rot'?s.cum.C:null, E:s.kind!=='ot'?s.cum.E:null, workRate:s.cum.work, holRate:((s.cum.holW||0) + 1.5) / ((s.cum.holT||0) + 2), holW:s.cum.holW||0, holT:s.cum.holT||0 } })) };
+      cum:{ C:s.kind==='rot'?s.cum.C:null, E:s.kind!=='ot'?s.cum.E:null, workRate:s.cum.work, holRate:((s.cum.holW||0) + 1.5) / ((s.cum.holT||0) + 2), holW:s.cum.holW||0, holT:s.cum.holT||0, wkDev:(S._wkDev||{})[s.name]||0 } })) };
 }
 function gridArr(){ if(!S.grid) return null; return S.staff.map(s => (S.grid[s.name] || []).slice(0, nd())); }
 // 관리자 3인 (11/22): 휴무 등 적은 날 말고는 모두 A(일근)
@@ -132,7 +144,8 @@ function render(){
     const work = r.filter(c => ['A','E','C','B'].includes(c)).length;
     const holW = S.holidays.filter(d => ['A','E','C','B'].includes(r[d-1])).length;
     const nc = full ? HKSolver.nextCarry(r) : null;
-    stats.push({ s, A:cnt('A')+cnt('B'), E:cnt('E'), C:cnt('C'), O:cnt('O'), work, holW, nc });
+    const wkO = r.filter((c,d) => c && !W(c) && [0,6].includes(dow(d+1))).length, one = full ? HKSolver.singleOffs(r, s.carry).length : 0;
+    stats.push({ s, wkO, one, A:cnt('A')+cnt('B'), E:cnt('E'), C:cnt('C'), O:cnt('O'), work, holW, nc });
     h += `<tr><td class="nm">${esc(s.name)}<small>${carryLbl(s.carry)}${s.nightKey?' · 방편성':''}</small></td>`;
     for (let d = 0; d < N; d++) {
       const c = r[d], f = (S.forced[s.name]||[]).includes(d+1), lk = !!(S.locks[s.name]||{})[d+1];
@@ -212,6 +225,8 @@ function renderSide(stats, full, X){
     chips.push(`<span class="chip ${hard.length?'bad':'ok'}">필수 규칙 위반 <b>${hard.length}</b></span>`);
     chips.push(`<span class="chip">권장 규칙 <b>${soft.length}</b></span>`);
     chips.push(`<span class="chip ${spread(stats,'O')>1?'bad':''}">휴무 <b>${rng(stats,'O')}</b>일</span>`);
+    chips.push(`<span class="chip">주말 휴무 <b>${rng(stats,'wkO')}</b>일</span>`);
+    chips.push(`<span class="chip" title="나머지 휴무는 모두 2일 이상 연달아">하루짜리 휴무 <b>${stats.reduce((a,x)=>a+x.one,0)}</b>번 (한 사람 ${rng(stats,'one')}번)</span>`);
     chips.push(`<span class="chip ${spread(rot,'C')>1?'bad':''}">야간(로테이터) <b>${rng(rot,'C')}</b>일</span>`);
     chips.push(`<span class="chip">E조 로테이터 <b>${rng(rot,'E')}</b> · 주간전용 <b>${stats.filter(x=>x.s.kind==='day').map(x=>x.E).join('/')||'–'}</b></span>`);
     if (S.src) chips.unshift(`<span class="chip">📂 ${esc(S.src)}에서 가져온 지난 기록 (그때 실제 근무 — 규칙 검사는 참고용)</span>`);
@@ -229,9 +244,11 @@ function renderSide(stats, full, X){
   const idx = x => S.staff.indexOf(x.s);
   $('fair').innerHTML = '<h2>형평성</h2>' + (full ?
     bar('휴무일수 (세로선 = 목표)', stats, 'O', x => X.tO[idx(x)], 12, 'var(--Of)') +
+    bar('주말(토·일) 휴무 (세로선 = 목표)', stats, 'wkO', x => X.tW[idx(x)], 6, 'var(--Of)') +
+    bar('하루짜리 휴무 횟수 (적을수록 좋음)', stats, 'one', null, 6, 'var(--Of)') +
     bar('야간 일수', rot, 'C', x => X.tC[idx(x)], 14, 'var(--Cf)') +
     bar('E조 일수', stats.filter(x=>x.s.kind!=='ot'), 'E', x => X.tE[idx(x)], 18, 'var(--Ef)') +
-    '<p class="note">목표에는 누적 야간·E조·출근율에 따른 1일 안팎의 조정이 들어가 있습니다.</p>' : '<p class="note">편성 후 표시됩니다</p>');
+    '<p class="note">목표에는 누적 야간·E조·출근율과 앞선 석 달 주말 휴무에 따른 1일 안팎의 조정이 들어가 있습니다.</p>' : '<p class="note">편성 후 표시됩니다</p>');
 }
 
 // ---- 상호작용
@@ -335,14 +352,20 @@ $('gen').onclick = async () => {
     S.seed = (S.seed || 1) + 1;
     let inp = HKSolver.chooseMode(buildInput(), S.seed * 101);
     S.leaveMode = inp.leaveMode; S.autoOff = inp.autoOff || {};
-    const RUNS = 3, IT = 220000; let best = null;
+    const RUNS = HKSolver.RUNS, IT = HKSolver.ITERS, all = [];
     for (let k = 0; k < RUNS; k++) {
       const run = HKSolver.createRun(inp, S.seed * 7919 + k * 104729, IT);
       while (!run.step(15000)) { pg.style.width = (5 + 80 * (k + run.progress) / RUNS) + '%'; await tick(); }
-      if (!best || run.best < best.best) best = run;
+      all.push({ best: run.best, grid: run.grid });
     }
-    let g = best.grid;
-    for (let k = 0; k < 2; k++) { pg.style.width = (88 + k*5) + '%'; await tick(); g = HKSolver.pairLNS(inp, g, 9); g = HKSolver.polish(inp, g).grid; }
+    all.sort((a, b) => a.best - b.best);
+    const nHard = q => HKSolver.validate(inp, q).filter(i => i.lv === 'hard').length;
+    let g = null, gh = 1e9;
+    for (let t = 0; t < 3 && gh > 0; t++) {   // 가장 좋은 안을 마무리 — 필수 규칙이 남으면 다음으로 좋은 안도 (12/23)
+      let q = all[t].grid;
+      for (let k = 0; k < 2; k++) { pg.style.width = (86 + t*4 + k*2) + '%'; await tick(); q = HKSolver.pairLNS(inp, q, 9); q = HKSolver.polish(inp, q).grid; }
+      const h = nHard(q); if (h < gh) { g = q; gh = h; }
+    }
     S.grid = {}; S.staff.forEach((s,p) => S.grid[s.name] = g[p]);
     save(); render();
     const hard = issues.filter(i => i.lv==='hard').length;

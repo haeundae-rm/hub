@@ -5,6 +5,9 @@
 (function (root) {
   const WORK = { A: 1, E: 1, C: 1, B: 1, D: 1 };   // D = 14:00~22:00 (지난 달 기록에만 나옴, E 인원으로 셈)
   const HARD = 1000;
+  const RUNS = 10, ITERS = 150000;   // 처음부터 다시 뽑는 횟수 · 한 번에 살펴보는 횟수
+  const ONE = 120, ONE2 = 25;   // 하루짜리 휴무 벌점 (하나당 · 개수 제곱당 = 한 사람에게 몰리지 않게)
+  const WKND = 80;             // 주말 휴무 일수가 목표에서 벗어난 정도의 제곱당 벌점
 
   function allowedFor(s) {
     if (s.kind === 'ot') return ['A', 'O'];
@@ -69,7 +72,22 @@
     let excess = 0, under = [];
     tO = tO.map((t, i) => { if (lockedO[i] > t) { excess += lockedO[i] - t; return lockedO[i]; } under.push(i); return t; });
     under.forEach(i => tO[i] -= excess / under.length);
-    return { P, nd, need, lock, forced, allowed, rot, weeks, tC, tE, tO, minO, hol: new Set(inp.holidays || []), w, hw: HARD };
+    // 12/23: 주말(토·일) 휴무도 고르게 — 이번 달 평균에서, 지난 달들에 주말 휴무가 많았던 사람은 조금 적게 · 적었던 사람은 조금 많게 (wkDev 참고, ±1일까지)
+    const wkend = Array.from({ length: nd }, (_, i) => [0, 6].includes(dow(inp.year, inp.month, i + 1)));
+    const meanW = need.reduce((a, t, i) => a + (wkend[i] ? t.O : 0), 0) / P;
+    const tW = inp.staff.map(s => meanW - Math.max(-1, Math.min(1, (s.cum && s.cum.wkDev) || 0)));
+    return { P, nd, need, lock, forced, allowed, rot, weeks, wkend, tW, tC, tE, tO, minO, hol: new Set(inp.holidays || []), w, hw: HARD };
+  }
+
+  // 하루짜리 휴무가 있는 날짜(0부터) 목록. 지난달 마지막 날 하루 쉬고 1일에 바로 근무하면 -1. 말일 하루 휴무는 다음 달로 이어질 수 있어 빼 둠
+  function singleOffs(r, carry) {
+    const nd = r.length, co = carry && carry.type === 'O' ? carry.n || 0 : 0, out = [];
+    if (co === 1 && isWork(r[0])) out.push(-1);
+    for (let i = 0; i < nd - 1; i++) {
+      if (isWork(r[i]) || !isWork(r[i + 1])) continue;
+      if (i === 0 ? co === 0 : isWork(r[i - 1])) out.push(i);
+    }
+    return out;
   }
 
   function rowCost(inp, X, p, r) {
@@ -117,19 +135,22 @@
       i = j;
     }
     if (cBlocks > 2) cost += 300 * (cBlocks - 2);
-    // 휴무 구간
+    // 휴무 구간 — 12/23 소장님: 가급적 2일 연달아 휴무 (하루짜리 휴무는 야간 앞뒤 · 휴무신청 · 월초도 모두 벌점, 한 사람에게 몰리면 더 크게)
     i = 0;
+    let wkO = 0;
     while (i < nd) {
-      if (r[i] === 'C' || isWork(r[i])) { i++; continue; }
-      let j = i; while (j < nd && !isWork(r[j])) j++;
+      if (isWork(r[i])) { i++; continue; }
+      let j = i; while (j < nd && !isWork(r[j])) { if (X.wkend[j]) wkO++; j++; }
       const L = j - i; let anyForced = false; for (let k = i; k < j; k++) if (fr[k]) anyForced = true;
-      const nearC = (i > 0 && r[i - 1] === 'C') || (j < nd && r[j] === 'C') || (i === 0 && ct === 'C' && cn > 0);
-      const edge = i === 0 || j === nd;
-      if (L === 1 && !nearC && !anyForced && !edge) cost += 12;
-      if (L >= 3 && !anyForced) cost += 18 * (L - 2);
+      const full = L + (i === 0 && ct === 'O' ? cn : 0);   // 지난달 끝에서 이어진 휴무까지 합친 길이
+      if (full >= 3 && !anyForced) cost += 18 * (full - 2);
       if (L <= 3 && i > 0 && r[i - 1] === 'C' && j < nd && r[j] === 'C') cost += 400; // 야간-짧은휴무-야간 연속 방지
       i = j;
     }
+    const one = singleOffs(r, s.carry).length;
+    cost += ONE * one + ONE2 * one * one;
+    // 주말 휴무 고르게
+    cost += WKND * (wkO - X.tW[p]) ** 2;
     // 주 5일
     for (const ws of X.weeks) { let wk = 0; for (let k = ws; k < ws + 7; k++) if (isWork(r[k])) wk++; if (wk > 5) cost += 10 * (wk - 5); }
     return cost;
@@ -152,8 +173,8 @@
     let cost = 0;
     for (let p = 0; p < X.P; p++) {
       const c = cnts[p];
-      if (X.rot[p]) cost += 90 * (c.C - X.tC[p]) ** 2;
-      cost += 30 * (c.O - X.tO[p]) ** 2;
+      if (X.rot[p]) cost += 130 * (c.C - X.tC[p]) ** 2;   // 12/23 형평성: 야간 90 → 130 · 휴무 30 → 60
+      cost += 60 * (c.O - X.tO[p]) ** 2;
       if (X.minO[p] && c.O < X.minO[p]) cost += X.hw * (X.minO[p] - c.O);   // 오더테이커 휴무 최소 8일
       if (X.tE[p]) cost += 18 * (c.E - X.tE[p]) ** 2;
     }
@@ -256,7 +277,7 @@
       if (c === 'O') { v += 1.5 * (tgtO - s.tO); if (s.last === 'O') v += s.orun === 1 ? 2 : -4; else if (s.wrun >= 5) v += 3; else if (s.wrun <= 2 && s.last !== 'C') v -= 2; if (s.last === 'C') v += 2; }
       if (c === 'E') { v += 1.2 * (tgtE - s.tE); if (s.last === 'E') v += s.erun >= 3 ? -2 : 1.5; }
       if (c === 'A' && s.last === 'A') v += 1.5;
-      if ((c === 'A' || c === 'E') && s.last === 'O' && s.orun === 1 && !(d > 1 && G[p][d - 2] === 'C')) v -= 1.5;
+      if ((c === 'A' || c === 'E') && s.last === 'O' && s.orun === 1) v -= 3;   // 12/23 하루만 쉬고 나오기는 피함
       return v;
     }
     function combos(d, S) {
@@ -359,14 +380,14 @@
     let gc = globalCost(X, cn);
     let cur = rc.reduce((a, b) => a + b, 0) + cc.reduce((a, b) => a + b, 0) + gc;
     let best = cur, bestG = G.map(r => r.slice()), bestCur = Infinity;
-    let it = 0; const T0 = feasibleStart ? 25 : 40, T1 = 0.05;
+    let it = 0; const T0 = 100, T1 = 4;   // 12/23: 끝까지 식히지 않고 여러 번 다시 뽑는 쪽이 나음 (마무리는 pairLNS · polish)
     const recompute = () => {
       for (let p = 0; p < X.P; p++) rc[p] = rowCost(inp, X, p, G[p]);
       for (let d = 0; d < X.nd; d++) cc[d] = colCost(inp, X, G, d);
       gc = globalCost(X, cn);
       cur = rc.reduce((a, b) => a + b, 0) + cc.reduce((a, b) => a + b, 0) + gc;
     };
-    const hw0 = feasibleStart ? 120 : 25; const hwAt = i => { const f = Math.min(1, i / (iters * 0.7)); return hw0 * Math.pow(HARD * 1.5 / hw0, f); };
+    const hw0 = 300; const hwAt = i => { const f = Math.min(1, i / (iters * 0.8)); return hw0 * Math.pow(HARD * 1.5 / hw0, f); };
     const evalTrue = () => { const keep = X.hw; X.hw = HARD; const v = totalCost(inp, X, G); X.hw = keep; return v; };
     best = evalTrue(); X.hw = hwAt(0); recompute();
     const every = Math.max(1000, (iters / 200) | 0);
@@ -380,7 +401,7 @@
         let p1 = (rnd() * X.P) | 0, p2 = (rnd() * X.P) | 0;
         let d0 = (rnd() * X.nd) | 0, len = 1;
         let single = false, newCode = null;
-        if (mv < 0.06) { single = true; } else if (mv < 0.3) { len = 2 + ((rnd() * 7) | 0); }
+        if (mv < 0.06) { single = true; } else if (mv < 0.3) { len = 2 + ((rnd() * (rnd() < 0.3 ? X.nd : 7)) | 0); }
         else if (mv < 0.45) { // 야간 블록 단위 교환 (앞뒤 1일 포함)
           if (!X.rot[p1] || !X.rot[p2]) continue;
           let d = (rnd() * X.nd) | 0; let tries = 0; while (G[p1][d] !== 'C' && tries++ < X.nd) d = (d + 1) % X.nd;
@@ -399,25 +420,46 @@
           const delta = (nr - rc[p1]) + (ncc - cc[d0]) + (ng - gc);
           if (delta <= 0 || rnd() < Math.exp(-delta / T)) { rc[p1] = nr; cc[d0] = ncc; gc = ng; cur += delta; }
           else { G[p1][d0] = old; cn[p1][newCode]--; cn[p1][old]++; }
+        } else if (rnd() < 0.45) {
+          // 12/23: 여러 곳을 한꺼번에 바꾸기 — 두 사람이 서로 다른 두 구간을 맞바꾸거나(휴무 일수 그대로) 세 사람이 한 구간을 돌려 바꿈. 하루씩만 바꿔서는 못 찾는 「2일 연달아 휴무」 자리를 찾음
+          if (p1 === p2) continue;
+          len = 1 + ((rnd() * 3) | 0); d0 = (rnd() * X.nd) | 0;
+          const ch = [], put = (p, d, c) => { if (!free(p, d) || !X.allowed[p].includes(c)) return false; if (G[p][d] !== c) ch.push([p, d, c, G[p][d]]); return true; };
+          let ok = true;
+          if (rnd() < 0.7) {
+            let e0 = d0 + len + ((rnd() * 9) | 0); const len2 = 1 + ((rnd() * 3) | 0);
+            for (let d = d0; ok && d < Math.min(X.nd, d0 + len); d++) ok = put(p1, d, G[p2][d]) && put(p2, d, G[p1][d]);
+            for (let d = e0; ok && d < Math.min(X.nd, e0 + len2); d++) ok = put(p1, d, G[p2][d]) && put(p2, d, G[p1][d]);
+          } else {
+            const p3 = (rnd() * X.P) | 0; if (p3 === p1 || p3 === p2) continue;
+            for (let d = d0; ok && d < Math.min(X.nd, d0 + len); d++) ok = put(p1, d, G[p2][d]) && put(p2, d, G[p3][d]) && put(p3, d, G[p1][d]);
+          }
+          if (!ok || !ch.length) continue;
+          const ps = [...new Set(ch.map(x => x[0]))], ds = [...new Set(ch.map(x => x[1]))];
+          ch.forEach(([p, d, c, o]) => { G[p][d] = c; cn[p][o]--; cn[p][c]++; });
+          const nr = ps.map(p => rowCost(inp, X, p, G[p])), nc = ds.map(d => colCost(inp, X, G, d)), ng = globalCost(X, cn);
+          let delta = ng - gc; ps.forEach((p, k) => delta += nr[k] - rc[p]); ds.forEach((d, k) => delta += nc[k] - cc[d]);
+          if (delta <= 0 || rnd() < Math.exp(-delta / T)) { ps.forEach((p, k) => rc[p] = nr[k]); ds.forEach((d, k) => cc[d] = nc[k]); gc = ng; cur += delta; }
+          else ch.forEach(([p, d, c, o]) => { G[p][d] = o; cn[p][c]--; cn[p][o]++; });
         } else {
           if (p1 === p2) continue;
           if (d0 + len > X.nd) len = X.nd - d0;
-          let ok = true, diff = false;
+          const days = [];
           for (let d = d0; d < d0 + len; d++) {
-            if (!free(p1, d) || !free(p2, d)) { ok = false; break; }
-            if (!X.allowed[p2].includes(G[p1][d]) || !X.allowed[p1].includes(G[p2][d])) { ok = false; break; }
-            if (G[p1][d] !== G[p2][d]) diff = true;
+            if (G[p1][d] === G[p2][d]) continue;
+            if (!free(p1, d) || !free(p2, d) || !X.allowed[p2].includes(G[p1][d]) || !X.allowed[p1].includes(G[p2][d])) continue;
+            days.push(d);
           }
-          if (!ok || !diff) continue;
-          const sw = () => { for (let d = d0; d < d0 + len; d++) { const a = G[p1][d], b = G[p2][d]; G[p1][d] = b; G[p2][d] = a; cn[p1][a]--; cn[p1][b]++; cn[p2][b]--; cn[p2][a]++; } };
+          if (!days.length) continue;
+          const sw = () => { for (const d of days) { const a = G[p1][d], b = G[p2][d]; G[p1][d] = b; G[p2][d] = a; cn[p1][a]--; cn[p1][b]++; cn[p2][b]--; cn[p2][a]++; } };
           sw();
           const n1 = rowCost(inp, X, p1, G[p1]), n2 = rowCost(inp, X, p2, G[p2]);
           let dc = 0; const ncs = [];
-          for (let d = d0; d < d0 + len; d++) { const v = colCost(inp, X, G, d); ncs.push(v); dc += v - cc[d]; }
+          for (const d of days) { const v = colCost(inp, X, G, d); ncs.push(v); dc += v - cc[d]; }
           const ng = globalCost(X, cn);
           const delta = (n1 - rc[p1]) + (n2 - rc[p2]) + dc + (ng - gc);
           if (delta <= 0 || rnd() < Math.exp(-delta / T)) {
-            rc[p1] = n1; rc[p2] = n2; ncs.forEach((v, k) => cc[d0 + k] = v); gc = ng; cur += delta;
+            rc[p1] = n1; rc[p2] = n2; ncs.forEach((v, k) => cc[days[k]] = v); gc = ng; cur += delta;
           } else sw();
         }
         if (X.hw >= HARD && cur < bestCur - 1e-9) { const tv = evalTrue(); if (tv < best) { best = tv; bestG = G.map(r => r.slice()); } bestCur = cur; }
@@ -527,7 +569,7 @@
   function solve(inp, opts) {
     opts = opts || {};
     inp = chooseMode(inp, opts.seed);
-    const restarts = opts.restarts || 4, iters = opts.iters || 300000;
+    const restarts = opts.restarts || RUNS, iters = opts.iters || ITERS;
     let bestRun = null;
     for (let k = 0; k < restarts; k++) {
       const run = createRun(inp, (opts.seed || 12345) + k * 7919, iters);
@@ -538,6 +580,18 @@
     for (let k = 0; k < 3; k++) { g = pairLNS(inp, g, 10); g = polish(inp, g).grid; }
     const X = prep(inp);
     return { grid: g, cost: totalCost(inp, X, g) };
+  }
+
+  // 지난 달들의 주말 휴무 차이 → 이번 달 목표에 쓸 값. months = [{ year, month, rows: { 이름: [칸…] } }] · 돌려줌 { 이름: 평균과의 차이 합의 절반 }
+  function wkDev(months) {
+    const out = {};
+    months.forEach(m => {
+      const names = Object.keys(m.rows); if (names.length < 2) return;
+      const n = names.map(k => m.rows[k].filter((c, i) => c && !isWork(c) && [0, 6].includes(dow(m.year, m.month, i + 1))).length);
+      const mu = n.reduce((a, b) => a + b, 0) / n.length;
+      names.forEach((k, i) => { out[k] = (out[k] || 0) + (n[i] - mu) / 2; });
+    });
+    return out;
   }
 
   // 사람이 읽는 규칙 검사
@@ -584,6 +638,8 @@
       if (cBlocks > 2) out.push({ lv: 'soft', p, msg: `${nm(p)} 야간 블록 ${cBlocks}회 (기준 2회)` });
       const oN = r.filter(c => c === 'O').length;
       if (X.minO[p] && oN < X.minO[p]) out.push({ lv: 'hard', p, msg: `${nm(p)} 휴무 ${oN}일 (오더테이커 최소 ${X.minO[p]}일)` });
+      const one = singleOffs(r, s.carry);
+      if (one.length) out.push({ lv: 'info', p, d: Math.max(1, one[0] + 1), msg: `${nm(p)} 하루짜리 휴무 ${one.length}번 (${one.map(k => k < 0 ? '지난달 말일' : (k + 1) + '일').join(' · ')})` });
       for (const ws of X.weeks) { let wk = 0; for (let k = ws; k < ws + 7; k++) if (isWork(r[k])) wk++; if (wk > 5) out.push({ lv: 'info', p, d: ws + 1, msg: `${nm(p)} ${ws + 1}일 주간(월~일) ${wk}일 근무` }); }
     }
     // 국공휴: 그날 근무자 중 누적 출근율(앞 국공휴 결과 반영)이 휴무자보다 높은 사람 알림 (휴무신청으로 쉰 사람은 비교 제외)
@@ -611,6 +667,6 @@
     return { type: t, n };
   }
 
-  const api = { autoHoliday, chooseMode, dfsInit, solve, polish, pairLNS, validate, createRun, prep, totalCost, nextCarry, allowedFor };
+  const api = { RUNS, ITERS, singleOffs, wkDev, autoHoliday, chooseMode, dfsInit, solve, polish, pairLNS, validate, createRun, prep, totalCost, nextCarry, allowedFor };
   if (typeof module !== 'undefined') module.exports = api; else root.HKSolver = api;
 })(this);
