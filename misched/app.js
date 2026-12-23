@@ -10,7 +10,7 @@ import * as DB from '../../rm/app/store.js';
 import * as CR from './crew.js?v=2026.12.05-26';
 import * as PIN from '../pin.js?v=2026.12.05-8';
 import * as C from './core.js?v=2026.12.05-23';
-import * as SH from './shot.js?v=2026.12.05-22';
+import * as SH from './shot.js?v=2026.12.23-3';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -256,7 +256,7 @@ function shotDoc() {
   const pub = D.pub; if (!pub || !pub.rows || !pub.rows.length) return null;
   return { part: S.part, ym: S.ym, rows: jobSort(pub.rows.map(r => { const n = (D.rows || []).find(x => x.id === r.id || (x.name && x.name === r.name)); return n ? Object.assign({}, r, { grp: n.grp || '' }) : r; })), min: D.min, minJ: D.minJ, at: pub.at, done: pub.at };
 }
-function shotCanvas() {
+function shotCanvas(print) {
   const D = shotDoc(); if (!D) return null;
   const nm = (+S.ym.slice(5, 7)) + '월', memo = {};
   const colorOf = c => memo[c] || (memo[c] = (() => {
@@ -266,7 +266,7 @@ function shotCanvas() {
   })());
   const R = P().rest;
   const legend = (S.part === 'sauna' ? ['A', 'B', 'C'].map(c => [c, c + ' 근무']) : []).concat(R.map(k => [k, REST_T[k] || '휴무']));
-  return SH.draw({
+  return (print ? SH.drawPage : SH.draw)({
     title: `${S.ym.slice(0, 4)}년 ${nm} ${P().t} 근무표`, sub: `${P().t} · ${D.rows.filter(r => r.name).length}명`,
     stamp: D.done ? '편성 완료 ' + hm(D.done) : D.at ? hm(D.at) + ' 기준' : '',
     ym: S.ym, nd: nDays(S.ym), wdOf: d => wdOf(S.ym, d), isHol: d => isHol(S.ym, d), rows: D.rows,
@@ -287,12 +287,12 @@ async function shotDlg() {
   box.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) { closeDlg(); URL.revokeObjectURL(url); return; }
-    if (b.dataset.pr) { closeDlg(); SH.printImg(url); return; }
+    if (b.dataset.pr) { closeDlg(); URL.revokeObjectURL(url); printShot(); return; }
     if (b.dataset.sv) { const r = await SH.save(blob, name, P().t + ' 근무표'); if (r === 'download') toast('그림 파일을 받았어요'); }
   };
 }
 const nm2 = () => S.ym.slice(0, 4) + '년 ' + (+S.ym.slice(5, 7)) + '월';
-function printShot() { const cv = shotCanvas(); if (!cv) { toast('인쇄할 근무표가 아직 없어요'); return; } SH.printImg(cv.toDataURL('image/png')); }
+function printShot() { const cv = shotCanvas(true); if (!cv) { toast('인쇄할 근무표가 아직 없어요'); return; } SH.printImg(cv.toDataURL('image/png')); }
 
 // ---------- 창
 function dlg(html) { const m = $('dlg'); m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; return m.firstChild; }
