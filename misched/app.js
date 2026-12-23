@@ -167,9 +167,13 @@ function weekHtml(D, ro) {
     const wk = (() => { let n = 0; for (let d = w.from; d <= w.to; d++) if (C.isWork(S.part, r.v[d - 1])) n++; return n; })();
     h += `<div class="p"><button class="nm" ${ro ? 'disabled' : `data-person="${r.id}"`}>${roleTag(r)}<b>${esc(r.name || '(이름 없음)')}</b><span class="c">이번 주 ${wk}일 · 달 ${pc.work}일</span></button><div class="days">${cells(r)}</div></div>`;
   });
-  if (!ro) h += '<button class="add" data-add="1">＋ 사람 넣기</button>';
+  if (!ro) h += addRowHtml(D);
   return h;
 }
+// 12/23 소장님 「사람 추가는 있는데 뺄 수가 없네」 → 넣기 옆에 빼기 단추 (전에는 이름을 눌러야만 「명단에서 빼기」가 보였음)
+//   사우나는 근무자 누구나 편성을 열 수 있어 남을 잘못 빼지 않게 소장 · 부소장에게만 보임
+const canCut = () => !!(S.role && S.role.boss) || !P().open;
+const addRowHtml = D => `<div class="addrow"><button class="add" data-add="1">＋ 사람 넣기</button>${canCut() && D.rows.length ? '<button class="add cut" data-cut="1">－ 사람 빼기</button>' : ''}</div>`;
 function footHtml() {
   const W = C.weeksOf(S.ym), w = W[S.wi] || W[0], lead = (wdOf(S.ym, w.from) + 6) % 7;
   let c = '<div class="cnt"><span class="lb">출근</span>';
@@ -198,7 +202,7 @@ function monthHtml(D, ro) {
   for (let d = 1; d <= nd; d++) h += `<td class="${C.short(D, d) ? 'low' : ''}">${C.dayCount(D, d)}</td>`;
   h += `<td colspan="${1 + R.length}"></td></tr></tfoot></table></div>`;
   h += `<div class="lg">${R.map(k => `<span><i class="c-${esc(k)}">${esc(k)}</i>${REST_T[k] || '휴무'}</span>`).join('')}${ro ? '' : `<span>칸을 누르면 글자를 골라요 · 이름을 누르면 ${esc(P().gl)} · 할 수 있는 근무조 고치기</span>`}</div>`;
-  if (!ro) h += '<button class="add" data-add="1" style="max-width:320px">＋ 사람 넣기</button>';
+  if (!ro) h += addRowHtml(D);
   return h;
 }
 
@@ -344,7 +348,7 @@ function personDlg(r) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.x) return closeDlg();
     if (b.dataset.c) { bsel = bsel.includes(b.dataset.c) ? bsel.filter(x => x !== b.dataset.c) : bsel.concat(b.dataset.c); $('pBase').innerHTML = chipsHtml(bsel, false); $('pBaseNow').textContent = baseWord(bsel); return; }
-    if (b.dataset.del) { if (!(await UI.ask(r.name + ' 님을 이 달 명단에서 뺄까요?'))) return; closeDlg(); change(D => { D.rows = D.rows.filter(x => x.id !== r.id); }); return; }
+    if (b.dataset.del) { if (await askCut([r.id])) closeDlg(); return; }
     if (!b.dataset.ok) return;
     const name = $('pName').value.replace(/\s+/g, ''), grp = $('pGrp') ? $('pGrp').value : '', base = bsel.join('+'), alba = !!($('pAlba') && $('pAlba').checked);
     if (!base && !P0.blank) { toast('할 수 있는 근무조를 하나 이상 골라 주세요'); return; }
@@ -357,6 +361,35 @@ function personDlg(r) {
       else { const x = D.rows.find(y => y.id === r.id), ob = x.base; x.name = name; x.grp = grp; x.base = base; if (alba && !x.alba) x.v = x.v.map(c => c || C.PARTS[S.part].rest[0]); if (alba) x.alba = true; else delete x.alba; const om = C.mainOf(S.part, ob), nm = C.mainOf(S.part, base); if (om !== nm && !P0.blank) x.v = x.v.map(c => c === om || c === ob ? nm : c); }
       if (P0.grps.length) { const o = g => { const i = P0.grps.indexOf(g); return i < 0 ? 99 : i; }; D.rows.sort((a, b) => o(a.grp) - o(b.grp)); }
     });
+  };
+}
+// 명단에서 빼기: 이 달 근무표에서만 빠짐 (지난달 그대로 · 다음 달은 이 달 명단을 이어받아 저절로 빠짐)
+async function askCut(ids) {
+  const out = S.doc.rows.filter(x => ids.includes(x.id)); if (!out.length) return false;
+  const nm = (+S.ym.slice(5, 7)) + '월', who = out.length === 1 ? (out[0].name || '(이름 없음)') + ' 님을' : out.length + '명을';
+  const msg = `${who} ${nm} 명단에서 뺄까요?\n\n${out.length > 1 ? '· ' + out.map(x => x.name || '(이름 없음)').join(', ') + '\n' : ''}· ${nm}에 적힌 근무 · 휴무도 함께 없어져요 (지난달 근무표는 그대로)`
+    + `\n· 이 달에 일한 기록을 남기려면 빼지 말고, 그만둔 날 칸부터 「퇴사」를 넣으세요. 다음 달을 새로 만들 때 빠져요`
+    + (S.doc.pub && !P().open ? '\n· 근무자 화면에서도 빼려면 「고친 것 다시 완료하기」까지 누르세요' : '')
+    + '\n· 잘못 뺐으면 바로 「되돌리기」를 누르세요';
+  if (!(await UI.ask(msg, { ok: '빼기', danger: true }))) return false;
+  change(D => { D.rows = D.rows.filter(x => !ids.includes(x.id)); });
+  toast(who + ' 명단에서 뺐어요');
+  return true;
+}
+function cutDlg() {
+  const sel = new Set(), G = P().grps.length > 0;
+  const box = dlg(`<h3>사람 빼기</h3><p>뺄 분 이름을 누르고 아래 「빼기」를 누르세요. 여러 명도 돼요.</p>
+    <div class="cutl">${jobSort(S.doc.rows).map(r => `<button data-id="${esc(r.id)}" aria-pressed="false"><b>${esc(r.name || '(이름 없음)')}</b>${G && r.grp ? `<small>${esc(r.grp)}</small>` : ''}</button>`).join('')}</div>
+    <div class="btns stick"><button data-x="1">닫기</button><button class="cutgo" data-ok="1" disabled>빼기</button></div>`);
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.x) return closeDlg();
+    if (b.dataset.id) {
+      const id = b.dataset.id, on = !sel.has(id); on ? sel.add(id) : sel.delete(id);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      const g = box.querySelector('.cutgo'); g.disabled = !sel.size; g.textContent = sel.size ? sel.size + '명 빼기' : '빼기'; return;
+    }
+    if (b.dataset.ok && await askCut([...sel])) closeDlg();
   };
 }
 function sendBtn() {
@@ -421,6 +454,7 @@ document.addEventListener('click', async e => {
   if (ds.print) { printShot(); return; }
   if (ds.shot) { shotDlg(); return; }
   if (ds.add) { personDlg(null); return; }
+  if (ds.cut) { cutDlg(); return; }
   // 12/5 소장님: 빈칸 시작 전에 만들어진 사우나 달은 글자가 채워져 있음 → 소장 · 부소장이 직접 비움 (이름 · 직무 · 근무조 · 최소 인원은 그대로, 편성 완료본도 지움)
   if (ds.wipe) {
     const nm = (+S.ym.slice(5, 7)) + '월', n = S.doc.rows.reduce((a, r) => a + r.v.filter(Boolean).length, 0);

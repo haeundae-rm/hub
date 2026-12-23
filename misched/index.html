@@ -76,6 +76,13 @@ main{max-width:1440px;margin:0 auto;padding:12px 12px 170px}
 .c-교육,.c-교A,.c-교B,.c-교C{background:#C9ECEF!important;color:#0F6670}
 .d.chg{box-shadow:0 0 0 3px #F59E0B}
 .add{width:100%;min-height:54px;border-radius:14px;border:2px dashed var(--line);background:#fff;font-weight:800;font-size:17px;color:var(--muted);margin:2px 0 10px}
+.addrow{display:flex;gap:8px;max-width:640px}.addrow .add{flex:1}.add.cut{color:var(--warn);border-color:#E7B8C1}
+.cutl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cutl button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:#fff;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+.cutl button b{font-size:18px;font-weight:900}.cutl button small{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.cutl button.on{background:#FDECEE;border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}.cutl button.on b{color:var(--warn)}
+.dlg .btns.stick{position:sticky;bottom:-18px;background:#fff;padding:10px 0 18px;margin:8px 0 -18px}
+.dlg .btns .cutgo{background:var(--warn);color:#fff;border:0}.dlg .btns .cutgo:disabled{background:#D1D5DB;color:#6B7280}
 .foot{position:fixed;left:0;right:0;bottom:0;z-index:15;background:rgba(244,246,249,.97);border-top:1px solid var(--line);padding:8px 12px max(14px, calc(8px + env(safe-area-inset-bottom)))}
 .foot .in{max-width:1440px;margin:0 auto}
 .cnt{display:grid;grid-template-columns:auto repeat(7,1fr);gap:4px;text-align:center;font-size:13px;color:var(--muted);margin-bottom:6px;align-items:end}
@@ -161,6 +168,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <div class="mask" id="dlg" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="../ui/dlg.js?v=1"></script>
-<script type="module" src="app.js?v=2026.12.06-23"></script>
+<script type="module" src="app.js?v=2026.12.23-2"></script>
 </body>
 </html>
