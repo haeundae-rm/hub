@@ -194,7 +194,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
         <button id="bk">설정 백업(.json)</button>
         <label class="note" style="display:inline-flex;align-items:center;gap:6px">백업 불러오기 <input type="file" id="imp" accept=".json"></label>
       </div>
-      <p class="note">전월 마감: 지난달 마지막 날까지 이어온 근무(주=주간·E 포함, 야=야간, 휴=휴무)와 연속 일수. 누적값은 다음 달로 넘길 때 이번 달 실적으로 자동 갱신되며, 편성 시 1일 안팎의 미세 조정에만 쓰입니다. 국공휴일 목록은 연휴·선거일이 바뀔 수 있으니 날짜 머리글에서 확인해 주세요.</p>
+      <p class="note">전월 마감: 지난달 마지막 날까지 이어온 근무(주=주간·E 포함, 야=야간, 휴=휴무)와 연속 일수. 누적값은 위 누적 현황에서 이 달 앞까지를 해를 넘겨 이어서 센 값이고(확정하면 자동으로 늘어남), 편성 시 1일 안팎의 미세 조정에만 쓰입니다. 기록이 없는 새 인원만 시작값을 적을 수 있습니다. 국공휴일 목록은 연휴·선거일이 바뀔 수 있으니 날짜 머리글에서 확인해 주세요.</p>
     </div>
   </details>
 </div>
@@ -204,6 +204,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <script src="../ui/dlg.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="./solver.js?v=2026.12.24-3"></script>
-<script type="module" src="./sched.js?v=2026.12.24-3"></script>
+<script type="module" src="./sched.js?v=2026.12.24-4"></script>
 </body>
 </html>

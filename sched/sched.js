@@ -8,6 +8,7 @@ import * as DB from '../../rm/app/store.js';
 import { printSchedule, exportSchedule } from './print.js?v=2026.12.03-12';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
 import { TAGS, TAG_LONG, tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-13';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
+import { cumOf, ecMonths } from './cum.js?v=2026.12.24-4';   // 📊 누적 셈 (12/24)
 const $ = id => document.getElementById(id);
 const HOL = {2026:{1:[1],2:[16,17,18],3:[1],5:[1,5,24],6:[3,6],7:[17],8:[15],9:[24,25,26],10:[3,9],12:[25]},
              2027:{1:[1],2:[6,7,8,9],3:[1],5:[1,3,5,13],6:[6],7:[17,19],8:[15,16],9:[14,15,16],10:[3,4,9,11],12:[25,27]}};   // 2027부터 대체공휴일 넣음(11/29 소장님), 2026은 대체공휴일 없이 그대로
@@ -65,7 +66,8 @@ async function loadMonth(y, m){
   const cfgCum = {}; ((cfg && cfg.staff) || defaults().staff).forEach(s => { cfgCum[s.name] = s.cum; });
   b.staff = b.staff.map(s => s.cum ? s : Object.assign({}, s, { cum: cfgCum[s.name] || { m:0, C:10, E:7.5, work:.77, holW:0, holT:0 } }));
   b.notes = b.notes || {}; b.tags = b.tags || {}; b.autoOff = b.autoOff || {};
-  b.hist = b.hist || JSON.parse(JSON.stringify(HIST0)); b.hist.ec = b.hist.ec || {}; b.hist.hol = b.hist.hol || [];
+  b.hist = b.hist || JSON.parse(JSON.stringify(HIST0)); b.hist.ec = b.hist.ec || {}; b.hist.hol = b.hist.hol || []; b.hist.work = b.hist.work || {};
+  Object.keys(b.hist.ec).forEach(k => { if (!b.hist.ec[k]) delete b.hist.ec[k]; });
   b._wkDev = canEdit() ? await loadWkDev(y, m) : {};
   S = b; S._exists = !!md; S._cfg = !!cfg; S._pastDone = !!(cfg && cfg.pastImported);
   if (!cfg && canEdit()) { latestKey = ymKey(y, m); saveNow(); }
@@ -88,13 +90,19 @@ const WD = ['일','월','화','수','목','금','토'];
 const toast = m => { const t = $('toast'), bad = !!(window.UI && UI.isBad(m)); t.textContent = m; t.classList.add('on'); t.classList.toggle('bad', bad); clearTimeout(toast.h); if (bad) t.onclick = () => t.classList.remove('on', 'bad'); else toast.h = setTimeout(() => t.classList.remove('on'), 2400); };   // 12/6 실패 알림은 빨강 · 눌러야 닫힘
 const carryLbl = c => c && c.n ? ({A:'주',C:'야',O:'휴'}[c.type] + c.n) : '휴0';
 
+// 자동 편성이 쓰는 누적 = 아래 누적 현황에서 이 달 앞까지, 해를 넘겨 이어서 셈 (12/24). 기록이 없는 새 인원만 명단에 적힌 시작값
+function cumNow(s){
+  const c = cumOf(S.hist, s.name, ymKey(S.year, S.month)), b = s.cum || {}, m = b.m || 0, n = c.work.length;
+  return { has:c.m > 0 || c.holT > 0, C:c.m ? c.C : b.C, E:c.m ? c.E : b.E, holW:c.holT ? c.holW : b.holW || 0, holT:c.holT ? c.holT : b.holT || 0,
+    work:n ? ((b.work || 0) * m + c.work.reduce((a,x)=>a+x,0)) / (m + n) : b.work };
+}
 function buildInput(){
   return { year:S.year, month:S.month, nd:nd(), need:S.need, eDayTarget:S.eDay, leaveMode:S.leaveMode,
     extraDays:S.extra.slice(), holidays:S.holidays.slice(),
     staff:S.staff.map(s => ({ name:s.name, kind:s.kind, nightKey:s.nightKey, carry:s.carry,
       forced:(S.forced[s.name]||[]).slice(), locks:Object.assign({}, S.locks[s.name]||{}),
       minO:s.minO != null ? s.minO : s.kind==='ot' ? (s.offO || 8) : 0, maxO:s.kind==='ot' ? (s.offO || 9) : null,   // offO = 이번 달 오더테이커 휴무를 8 · 9 로 고른 값 (없으면 8~9 중 알아서)
-      cum:{ C:s.kind==='rot'?s.cum.C:null, E:s.kind!=='ot'?s.cum.E:null, workRate:s.cum.work, holRate:((s.cum.holW||0) + 1.5) / ((s.cum.holT||0) + 2), holW:s.cum.holW||0, holT:s.cum.holT||0, wkDev:(S._wkDev||{})[s.name]||0 } })) };
+      cum:(c => ({ C:s.kind==='rot'?c.C:null, E:s.kind!=='ot'?c.E:null, workRate:c.work, holRate:(c.holW + 1.5) / (c.holT + 2), holW:c.holW, holT:c.holT, wkDev:(S._wkDev||{})[s.name]||0 }))(cumNow(s)) })) };
 }
 function gridArr(){ if(!S.grid) return null; return S.staff.map(s => (S.grid[s.name] || []).slice(0, nd())); }
 // 관리자 3인 (11/22): 휴무 등 적은 날 말고는 모두 A(일근)
@@ -174,43 +182,46 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 let hView = 'ec';
 function curGrid(){ if (!canEdit() && S.state !== '확정') return null; const N = nd(); const G = S.staff.map((s,p) => Array.from({length:N}, (_,d) => cellCode(p,d))); return G.every(r => r.every(c => c)) ? G : null; }
 function renderHist(){
-  const yrs = [...new Set(Object.keys(S.hist.ec).map(k => +k.slice(0,4)).concat(S.hist.hol.map(h => +h.date.slice(0,4)), [S.year]))].sort();
+  const yrs = [...new Set(ecMonths(S.hist).map(k => +k.slice(0,4)).concat(S.hist.hol.map(h => +h.date.slice(0,4)), [S.year]))].sort();
   const hy = +($('hY').value || S.year);
   $('hY').innerHTML = yrs.map(y => `<option ${y===hy?'selected':''}>${y}</option>`).join('');
   const G = curGrid(), curKey = `${S.year}-${String(S.month).padStart(2,'0')}`;
   const ext = (v,a,b) => { if (!v.length) return () => ''; const mx = Math.max(...v), mn = Math.min(...v); return x => mx-mn < .05 ? '' : x===mx ? a : x===mn ? b : ''; };
   let h = '';
   if (hView === 'ec') {
-    const months = Object.keys(S.hist.ec).filter(k => +k.slice(0,4)===hy).sort();
+    const months = ecMonths(S.hist).filter(k => +k.slice(0,4)===hy), y0 = hy + '-01', old = ecMonths(S.hist).some(k => k < y0);   // old = 지난해까지의 기록이 있음 → 이어서 셈
     const pv = G && S.year===hy && !months.includes(curKey);
     const cols = months.concat(pv ? [curKey] : []);
     const people = S.staff.filter(s => s.kind!=='ot').map(s => s.name);
     const val = (k, n) => { if (k===curKey && pv) { const p = S.staff.findIndex(s => s.name===n); return [G[p].filter(c=>c==='E').length, G[p].filter(c=>c==='C').length]; } return (S.hist.ec[k]||{})[n]; };
     const rows = people.map(n => { const v = cols.map(k => val(k,n)).filter(Boolean); const sE = v.reduce((a,x)=>a+x[0],0), sC = v.reduce((a,x)=>a+x[1],0);
-      return { n, v, sE, sC, aE: v.length ? sE/v.length : 0, aC: v.length ? sC/v.length : 0 }; });
+      return { n, v, sE, sC, aE: v.length ? sE/v.length : 0, aC: v.length ? sC/v.length : 0 };
+    }).map(r => { const p = cumOf(S.hist, r.n, y0), m = p.m + r.v.length; return Object.assign(r, { p, tE: m ? (p.sE + r.sE)/m : 0, tC: m ? (p.sC + r.sC)/m : 0 }); });
     const rot = rows.filter(r => (S.staff.find(s=>s.name===r.n)||{}).kind==='rot');
-    const fE = ext(rot.map(r => +r.aE.toFixed(2)), 'hi', 'lo'), fC = ext(rot.map(r => +r.aC.toFixed(2)), 'hi', 'lo');
-    h = '<tr><th class="nm">이름</th>' + cols.map(k => `<th colspan="2" class="grp ${k===curKey&&pv?'pv':''}">${+k.slice(5)}월${k===curKey&&pv?'(안)':''}</th>`).join('') + '<th colspan="2" class="grp">합계</th><th colspan="2" class="grp">월평균</th></tr>';
-    h += '<tr><th class="nm"></th>' + cols.map(k => `<th class="grp ${k===curKey&&pv?'pv':''}">E</th><th class="${k===curKey&&pv?'pv':''}">C</th>`).join('') + '<th class="grp">E</th><th>C</th><th class="grp">E</th><th>C</th></tr>';
-    h += rows.map(r => { const isRot = rot.includes(r); return `<tr><td class="nm">${esc(r.n)}</td>` + cols.map(k => { const v = val(k, r.n), c = k===curKey&&pv?'pv':''; return v ? `<td class="grp E ${c}">${v[0]}</td><td class="C ${c}">${v[1]||(isRot?0:'–')}</td>` : `<td class="grp ${c}">–</td><td class="${c}">–</td>`; }).join('') +
-      `<td class="grp">${r.sE}</td><td>${isRot?r.sC:'–'}</td><td class="grp ${isRot?fE(+r.aE.toFixed(2)):''}">${r.aE.toFixed(1)}</td><td class="${isRot?fC(+r.aC.toFixed(2)):''}">${isRot?r.aC.toFixed(1):'–'}</td></tr>`; }).join('');
-    h += `<tr><td class="nm" colspan="${cols.length*2+5}" style="font-weight:400;color:var(--mut);font-size:12px">로테이터 월평균 중 가장 많은 사람은 붉게, 가장 적은 사람은 초록으로 표시 · 장혜지(오더테이커)는 E·C 대상이 아니라 제외</td></tr>`;
+    const fE = ext(rot.map(r => +r.tE.toFixed(2)), 'hi', 'lo'), fC = ext(rot.map(r => +r.tC.toFixed(2)), 'hi', 'lo');
+    const pre = old ? `<th colspan="2" class="grp">${hy-1}년까지<br>월평균</th>` : '', two = '<th class="grp">E</th><th>C</th>', av = (r, E, C, on) => `<td class="grp ${on&&rot.includes(r)?fE(+E.toFixed(2)):''}">${E.toFixed(1)}</td><td class="${on&&rot.includes(r)?fC(+C.toFixed(2)):''}">${rot.includes(r)?C.toFixed(1):'–'}</td>`;
+    h = '<tr><th class="nm">이름</th>' + pre + cols.map(k => `<th colspan="2" class="grp ${k===curKey&&pv?'pv':''}">${+k.slice(5)}월${k===curKey&&pv?'(안)':''}</th>`).join('') + (old ? `<th colspan="2" class="grp">${hy}년<br>합계</th><th colspan="2" class="grp">${hy}년<br>월평균</th><th colspan="2" class="grp">누적 월평균<br>(이어서)</th></tr>` : '<th colspan="2" class="grp">합계</th><th colspan="2" class="grp">월평균</th></tr>');
+    h += '<tr><th class="nm"></th>' + (old ? two : '') + cols.map(k => `<th class="grp ${k===curKey&&pv?'pv':''}">E</th><th class="${k===curKey&&pv?'pv':''}">C</th>`).join('') + two + two + (old ? two : '') + '</tr>';
+    h += rows.map(r => { const isRot = rot.includes(r); return `<tr><td class="nm">${esc(r.n)}</td>` + (old ? (r.p.m ? av(r, r.p.E, r.p.C) : '<td class="grp">–</td><td>–</td>') : '') + cols.map(k => { const v = val(k, r.n), c = k===curKey&&pv?'pv':''; return v ? `<td class="grp E ${c}">${v[0]}</td><td class="C ${c}">${v[1]||(isRot?0:'–')}</td>` : `<td class="grp ${c}">–</td><td class="${c}">–</td>`; }).join('') +
+      (r.v.length || !old ? `<td class="grp">${r.sE}</td><td>${isRot?r.sC:'–'}</td>` + av(r, r.aE, r.aC, !old) : '<td class="grp">–</td><td>–</td>'.repeat(2)) + (old ? av(r, r.tE, r.tC, true) : '') + '</tr>'; }).join('');
+    h += `<tr><td class="nm" colspan="${cols.length*2+(old?9:5)}" style="font-weight:400;color:var(--mut);font-size:12px">${old?hy+'년에도 지난해 기록을 이어서 셈 · ':''}자동 편성은 이 누적(편성하는 달 앞까지)으로 고르게 맞춤<br>로테이터 ${old?'누적 ':''}월평균 중 가장 많은 사람은 붉게, 가장 적은 사람은 초록으로 표시 · 오더테이커는 E·C 대상이 아니라 제외</td></tr>`;
   } else {
     let hols = S.hist.hol.filter(x => +x.date.slice(0,4)===hy).slice();
     const pv = G && S.year===hy ? S.holidays.map(d => `${S.year}-${String(S.month).padStart(2,'0')}-${String(d).padStart(2,'0')}`).filter(dt => !hols.some(x => x.date===dt)) : [];
+    const y0 = hy + '-01', old = S.hist.hol.some(x => x.date < y0);   // 지난해까지의 기록이 있으면 이어서 셈
     const people = S.staff.map(s => s.name).concat(S.managers);
     const att = (dt, n) => { const rec = hols.find(x => x.date===dt); if (rec) return rec.att[n] || '';
       const d = +dt.slice(8), p = S.staff.findIndex(s => s.name===n); const c = p>=0 ? G[p][d-1] : mgrCode(n, d-1);
       return !c ? '' : ['A','E','C','B'].includes(c) ? '출' : '휴'; };
     const dates = hols.map(x => x.date).concat(pv);
     const nameOf = dt => (hols.find(x => x.date===dt)||{}).name || '공휴';
-    const rows = people.map(n => { const v = dates.map(dt => att(dt,n)); const w = v.filter(x=>x==='출').length, t = v.filter(Boolean).length; return { n, v, w, t, r: t ? w/t : null }; });
+    const rows = people.map(n => { const v = dates.map(dt => att(dt,n)); const w = v.filter(x=>x==='출').length, t = v.filter(Boolean).length; const p = cumOf(S.hist, n, y0), W = w + p.holW, T = t + p.holT; return { n, v, w, t, p, W, T, r: T ? W/T : null }; });
     const hs = rows.filter(r => r.r!=null && S.staff.some(s=>s.name===r.n)), f = ext(hs.map(r => +r.r.toFixed(3)), 'hi', 'lo');
-    h = '<tr><th class="nm">이름</th>' + dates.map(dt => `<th class="${pv.includes(dt)?'pv':''}">${+dt.slice(5,7)}/${+dt.slice(8)}<br>${esc(nameOf(dt).replace(/\s/g,''))}${pv.includes(dt)?'(안)':''}</th>`).join('') + '<th class="grp">출근</th><th>대상</th><th>출근율</th></tr>';
-    h += rows.map((r,i) => `<tr ${i===S.staff.length?'style="border-top:2px solid var(--line)"':''}><td class="nm">${esc(r.n)}${i>=S.staff.length?' <small style="font-weight:400;color:var(--mut)">관리자</small>':''}</td>` +
+    h = '<tr><th class="nm">이름</th>' + (old ? `<th class="grp">${hy-1}년까지<br>출근/대상</th>` : '') + dates.map(dt => `<th class="${pv.includes(dt)?'pv':''}">${+dt.slice(5,7)}/${+dt.slice(8)}<br>${esc(nameOf(dt).replace(/\s/g,''))}${pv.includes(dt)?'(안)':''}</th>`).join('') + (old ? `<th class="grp">${hy}년<br>출근/대상</th><th class="grp">누적<br>출근</th><th>누적<br>대상</th><th>누적<br>출근율</th></tr>` : '<th class="grp">출근</th><th>대상</th><th>출근율</th></tr>');
+    h += rows.map((r,i) => `<tr ${i===S.staff.length?'style="border-top:2px solid var(--line)"':''}><td class="nm">${esc(r.n)}${i>=S.staff.length?' <small style="font-weight:400;color:var(--mut)">관리자</small>':''}</td>` + (old ? `<td class="grp">${r.p.holT?r.p.holW+'/'+r.p.holT:'–'}</td>` : '') +
       r.v.map((x,j) => `<td class="${x==='출'?'on':x==='휴'?'off':''} ${pv.includes(dates[j])?'pv':''}">${x||'–'}</td>`).join('') +
-      `<td class="grp">${r.w}</td><td>${r.t}</td><td class="${i<S.staff.length&&r.r!=null?f(+r.r.toFixed(3)):''}"><b>${r.r==null?'–':Math.round(r.r*100)+'%'}</b></td></tr>`).join('');
-    h += `<tr><td class="nm" colspan="${dates.length+4}" style="font-weight:400;color:var(--mut);font-size:12px">대체공휴일은 수당 대상이 아니라 집계하지 않음 · 하우스맨 중 출근율 최고는 붉게, 최저는 초록 · 자동 편성은 출근율이 높은 사람을 공휴일 휴무에 우선 배정</td></tr>`;
+      (old ? `<td class="grp">${r.t?r.w+'/'+r.t:'–'}</td>` : '') + `<td class="grp">${r.W}</td><td>${r.T}</td><td class="${i<S.staff.length&&r.r!=null?f(+r.r.toFixed(3)):''}"><b>${r.r==null?'–':Math.round(r.r*100)+'%'}</b></td></tr>`).join('');
+    h += `<tr><td class="nm" colspan="${dates.length+(old?6:4)}" style="font-weight:400;color:var(--mut);font-size:12px">${old?hy+'년에도 지난해 기록을 이어서 셈 · ':''}${hy===2026?'대체공휴일은 수당 대상이 아니라 집계하지 않음 · ':''}하우스맨 중 ${old?'누적 ':''}출근율 최고는 붉게, 최저는 초록<br>자동 편성은 출근율이 높은 사람을 공휴일 휴무에 우선 배정</td></tr>`;
   }
   $('histT').innerHTML = h;
   const sc = $('histT').parentElement; if (sc) sc.scrollLeft = sc.scrollWidth;   // 최근 달이 먼저 보이게
@@ -395,7 +406,8 @@ async function open(){
     if (cfg && cfg.cur) { y = +cfg.cur.slice(0,4); m = +cfg.cur.slice(5); }
     else { const t = new Date(Date.now() + 9*3600e3); y = t.getUTCFullYear(); m = t.getUTCMonth() + 2; if (m > 12) { m = 1; y++; } } }
   $('app').hidden = false; $('loginBox').hidden = true; $('grid').innerHTML = '<tr><td style="padding:20px">불러오는 중…</td></tr>';
-  await loadMonth(y, m); fillYM(); renderSet(); render();
+  await loadMonth(y, m); $('hY').innerHTML = ''; fillYM();   // 누적 현황 연도도 보는 달을 따라감
+  renderSet(); render();
 }
 $('next').onclick = async () => {
   if (!canEdit()) return;
@@ -403,12 +415,8 @@ $('next').onclick = async () => {
   if (issues.some(i => i.lv === 'hard') && !(await UI.ask('필수 규칙 위반이 남아 있어요. 그래도 확정하고 다음 달로 넘길까요?'))) return;
   if (!(await UI.ask(S.month + '월 스케줄을 확정하고, 이월값·누적 현황을 기록한 뒤 다음 달로 넘어갈까요?'))) return;
   const N = nd();
-  S.staff.forEach((s,p) => { // 누적 갱신
+  S.staff.forEach((s,p) => { // 이월 (누적은 recordHist 가 누적 현황에 적음 — 12/24)
     const r = S.staff.map((_,q) => Array.from({length:N}, (_,d) => cellCode(q,d)))[p];
-    const cnt = k => r.filter(c => c===k).length, m = s.cum.m || 0;
-    s.cum.C = +((s.cum.C*m + cnt('C')) / (m+1)).toFixed(2); s.cum.E = +((s.cum.E*m + cnt('E')) / (m+1)).toFixed(2);
-    s.cum.work = +((s.cum.work*m + (1 - cnt('O')/N)) / (m+1)).toFixed(3); s.cum.m = m + 1;
-    S.holidays.forEach(d => { s.cum.holT++; if (['A','E','C','B'].includes(r[d-1])) s.cum.holW++; });
     s.carry = HKSolver.nextCarry(r);
   });
   recordHist();
@@ -426,14 +434,14 @@ function renderSet(){
     <td><select data-k="kind">${Object.entries(KIND).map(([k,v]) => `<option value="${k}" ${k===s.kind?'selected':''}>${v}</option>`).join('')}</select></td>
     <td><input type="checkbox" data-k="nightKey" ${s.nightKey?'checked':''}></td>
     <td style="white-space:nowrap"><select data-k="ct" style="width:64px">${[['A','주'],['C','야'],['O','휴']].map(([k,v]) => `<option value="${k}" ${s.carry.type===k?'selected':''}>${v}</option>`).join('')}</select> <input type="number" data-k="cn" min="0" max="6" value="${s.carry.n}"></td>
-    <td><input type="number" step=".1" data-k="cC" value="${s.cum.C}"></td><td><input type="number" step=".1" data-k="cE" value="${s.cum.E}"></td>
-    <td><input type="number" step=".01" data-k="cW" value="${s.cum.work}"></td>
-    <td style="white-space:nowrap"><input type="number" data-k="hW" value="${s.cum.holW}"> / <input type="number" data-k="hT" value="${s.cum.holT}"></td>
+    ${(c => c.has ? `<td>${s.kind==='rot'?c.C.toFixed(1):'–'}</td><td>${s.kind!=='ot'?c.E.toFixed(1):'–'}</td><td>${Math.round(c.work*100)}%</td><td style="white-space:nowrap">${c.holW} / ${c.holT}</td>` :
+      `<td><input type="number" step=".1" data-k="cC" value="${s.cum.C}"></td><td><input type="number" step=".1" data-k="cE" value="${s.cum.E}"></td><td><input type="number" step=".01" data-k="cW" value="${s.cum.work}"></td><td style="white-space:nowrap"><input type="number" data-k="hW" value="${s.cum.holW}"> / <input type="number" data-k="hT" value="${s.cum.holT}"></td>`)(cumNow(s))}
     <td><button data-del="${p}" aria-label="삭제">삭제</button></td></tr>`).join('');
 }
 $('staffT').addEventListener('change', e => {
   const tr = e.target.closest('tr[data-p]'); if (!tr) return; const s = S.staff[+tr.dataset.p], k = e.target.dataset.k, v = e.target.value;
-  if (k==='name') { const old = s.name; s.name = v.trim() || old; ['forced','locks','grid'].forEach(o => { if (S[o] && S[o][old]) { S[o][s.name] = S[o][old]; delete S[o][old]; } }); }
+  if (k==='name') { const old = s.name; s.name = v.trim() || old; ['forced','locks','grid'].forEach(o => { if (S[o] && S[o][old]) { S[o][s.name] = S[o][old]; delete S[o][old]; } });
+    if (s.name !== old) { ['ec','work'].forEach(o => Object.values(S.hist[o]||{}).forEach(x => { if (x && x[old] != null) { x[s.name] = x[old]; delete x[old]; } })); S.hist.hol.forEach(x => { if (x.att[old]) { x.att[s.name] = x.att[old]; delete x.att[old]; } }); } }   // 이름을 고쳐도 누적은 이어짐
   if (k==='kind') s.kind = v; if (k==='nightKey') s.nightKey = e.target.checked;
   if (k==='ct') s.carry.type = v; if (k==='cn') s.carry.n = +v||0;
   if (k==='cC') s.cum.C = +v; if (k==='cE') s.cum.E = +v; if (k==='cW') s.cum.work = +v; if (k==='hW') s.cum.holW = +v; if (k==='hT') s.cum.holT = +v;
@@ -547,6 +555,7 @@ const HOLNAME = {'01-01':'신정','03-01':'삼일절','05-01':'근로자의날',
 function recordHist(){
   const Gc = curGrid(); if (!Gc) return;
   const key = ymKey(S.year, S.month);
+  (S.hist.work = S.hist.work || {})[key] = {}; S.staff.forEach((s,p) => { S.hist.work[key][s.name] = +(1 - Gc[p].filter(c=>c==='O').length / nd()).toFixed(3); });
   S.hist.ec[key] = {}; S.staff.forEach((s,p) => { if (s.kind!=='ot') S.hist.ec[key][s.name] = [Gc[p].filter(c=>c==='E').length, Gc[p].filter(c=>c==='C').length]; });
   S.hist.hol = S.hist.hol.filter(x => x.date.slice(0,7) !== key);
   S.holidays.slice().sort((a,b)=>a-b).forEach(d => { const dt = `${key}-${String(d).padStart(2,'0')}`; const att = {};
@@ -559,7 +568,8 @@ $('conf').onclick = async () => {
   if (!canEdit()) return;
   if (S.state === '확정') {   // 실수로 두 번 눌러 풀리는 일 막기 — 풀 때만 한 번 더 물음
     if (!(await UI.ask(S.month + '월 스케줄 확정을 풀까요? 하우스키퍼 화면에서 이 달이 다시 안 보여요.'))) return;
-    S.state = '작성중'; const k0 = ymKey(S.year, S.month); delete S.hist.ec[k0]; S.hist.hol = S.hist.hol.filter(x => x.date.slice(0,7) !== k0);
+    S.state = '작성중'; const k0 = ymKey(S.year, S.month); S.hist.ec[k0] = null; (S.hist.work = S.hist.work || {})[k0] = null;   // delete 는 저장(merge) 때 안 지워져서 null (12/24)
+    S.hist.hol = S.hist.hol.filter(x => x.date.slice(0,7) !== k0);
     await saveNow(); render(); toast('작성 중으로 되돌렸어요 (누적 현황에서도 이 달을 뺐어요)'); return;
   }
   S.state = '확정'; confPending = ymKey(S.year, S.month); recordHist(); render(); await saveNow();
