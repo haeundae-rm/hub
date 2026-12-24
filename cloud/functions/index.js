@@ -194,3 +194,65 @@ exports.rmPushTest = onDocumentWritten({ document: 'push_rm/{uid}', retry: false
   const r = await sendAll([Object.assign({ ids: [ev.params.uid] }, t)]);
   logger.info('메이드 시험 푸시', { name: after.name, sent: r.sent, fail: r.fail });
 });
+
+// 🟢 퇴실 감지 처리 (2026-12-24 소장님): 정비보고서 창이 안 열려 있어도 「1 퇴실」 · 정비완료 · 메이드 알림 · 늦은퇴실 · 이월 카드
+//   exitWatch = 판독 PC 가 exitw/{날} 을 고칠 때마다 바로 (20초를 기다려야 하는 방이 있으면 기다렸다 한 번 더)
+//   exitTick = 1분마다: 살아 있음 표시 + 놓친 것 · 나중에 배정된 방 · 이월
+//   meta/exit_srv.mode 없음 · shadow = 계산만 (meta/exit_state 에 비교) / live = 서버가 처리하고 창은 쉼 / off. 계산은 exitsrv.js
+const X = require('./exitsrv');
+const exRefs = day => ({ jbr: db().doc('jbr/' + day), xw: db().doc('exitw/' + day), late: db().doc('meta/late_' + day), xwn: db().doc('meta/xwn_' + day), xy: db().doc('exitw/' + X.prevDay(day)) });
+const dat = s => (s && s.exists ? s.data() : null);
+function exPlan(now, jd, xw, late, xwn, xy, seen, tick) {
+  const base = { now, r: jd.r, xw: (xw && xw.rooms) || {}, late: (late && late.rooms) || {}, seen };
+  const s = X.step(base);
+  // 이월은 오늘 감지 문서가 아직 없어도(첫 감지 전) 어제 것으로
+  const c = tick ? X.carry({ now, r: jd.r, xt: base.xw, xy: (xy && xy.rooms) || {}, cur: (xwn && xwn.rooms) || {} }) : {};
+  Object.keys(s.nt).forEach(k => { delete c[k]; });
+  return { s, c };
+}
+async function exitRun(tick) {
+  const now = Date.now(), day = X.seoulDay(now), T = exRefs(day), F = FieldValue, sref = db().doc('meta/exit_state');
+  const srv = dat(await db().doc('meta/exit_srv').get()), mode = X.modeOf(srv);
+  const beat = state => (tick ? db().doc('meta/exit_srv').set({ day, t: now, at: F.serverTimestamp(), runMode: mode, state }, { merge: true }) : null);
+  if (mode === 'off') { await beat('off'); return 0; }
+  const [j, w, l, n, y, st] = (await Promise.all([T.jbr.get(), T.xw.get(), T.late.get(), T.xwn.get(), tick ? T.xy.get() : null, sref.get()])).map(dat);
+  if (!j || j.src !== 'app' || !j.r) { await beat('nodoc'); return 0; }
+  if (mode === 'shadow') {
+    const wait = await db().runTransaction(async tx => {
+      const r = X.shadow({ now, day, r: j.r, xw: (w && w.rooms) || {}, late: (l && l.rooms) || {}, st: dat(await tx.get(sref)) });
+      if (r.changed) tx.set(sref, Object.assign({}, r.next, { at: F.serverTimestamp() }));
+      return r.wait;
+    });
+    await beat('ok'); return wait;
+  }
+  const seen0 = st && st.day === day ? st.seen : {}, pre = exPlan(now, j, w, l, n, y, seen0, tick);
+  let wait = pre.s.wait;
+  const newSeen = Object.keys(pre.s.seen).some(k => !seen0 || !seen0[k] || seen0[k].at !== pre.s.seen[k].at);
+  if (newSeen || X.hasWork(pre.s, pre.c)) {
+    // 저장 직전에 지금 값을 다시 읽어 그 값으로 다시 계산 → 사람이 그새 고친 방은 그대로 둠 (읽기 · 쓰기가 한 묶음)
+    const done = await db().runTransaction(async tx => {
+      const [j2, w2, l2, n2, s2, m2] = (await Promise.all([tx.get(T.jbr), tx.get(T.xw), tx.get(T.late), tx.get(T.xwn), tx.get(sref), tx.get(db().doc('meta/exit_srv'))])).map(dat);
+      if (X.modeOf(m2) !== 'live' || !j2 || j2.src !== 'app' || !j2.r) return null;
+      const sn = s2 && s2.day === day ? s2.seen : {}, { s, c } = exPlan(now, j2, w2, l2, n2, y, sn, tick), by = '하비스 서버', at = F.serverTimestamp();
+      const rooms = {}; Object.keys(s.ch).forEach(k => { if (JSON.stringify(s.ch[k].a) !== JSON.stringify(s.ch[k].b)) rooms[k] = s.ch[k].a; });
+      const nr = Object.keys(rooms).length, nt = Object.assign({}, c, s.nt);
+      if (nr) {
+        tx.set(T.jbr, { date: day, r: rooms, src: 'app', at, by }, { merge: true });
+        tx.set(T.jbr.collection('log').doc(), { at, uid: 'server-exit', by, k: 'room', n: nr, ch: Object.fromEntries(Object.keys(rooms).map(k => [k, s.ch[k]])) });
+      }
+      if (Object.keys(s.mark).length) tx.set(T.xw, { rooms: s.mark }, { merge: true });
+      if (Object.keys(nt).length) tx.set(T.xwn, { date: day, rooms: nt, at, by }, { merge: true });
+      if (Object.keys(s.late).length) tx.set(T.late, { date: day, rooms: s.late, at, by }, { merge: true });
+      tx.set(sref, { day, seen: s.seen, at }, { merge: true });
+      return { nr, nt: Object.keys(nt).length, late: Object.keys(s.late).length, wait: s.wait };
+    });
+    if (done) { wait = done.wait; if (done.nr || done.nt || done.late) logger.info('퇴실 감지 서버 처리', { day, n: done.nr, nt: done.nt, late: done.late }); }
+  }
+  await beat('ok'); return wait;
+}
+exports.exitWatch = onDocumentWritten({ document: 'exitw/{id}', retry: false, timeoutSeconds: 60 }, async (ev) => {
+  if (ev.params.id !== X.seoulDay(Date.now())) return;   // hb(30초마다) · 지난 날은 바로 끝
+  const wait = await exitRun(false);
+  if (wait > 0) { await new Promise(r => setTimeout(r, Math.min(wait, 30e3) + 300)); await exitRun(false); }
+});
+exports.exitTick = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seoul', retryCount: 0, timeoutSeconds: 50 }, async () => { await exitRun(true); });

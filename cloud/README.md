@@ -6,6 +6,7 @@
 | 이름 | 언제 | 하는 일 |
 |---|---|---|
 | `jbrSync` | 1분마다 (2026-11-28) | 📋 정비보고서(앱) → 메이드 휴대폰 반영 계산. `meta/rsync_srv.mode`: 없음·`shadow` = 계산만 하고 `meta/rsync_cmp` 에 남김 (PC 「정비보고서 연결」이 실제 반영한 것과 비교) / `live` = 서버가 반영 · PC 연결 창은 쉼 (서버가 5분 넘게 멈추면 PC 가 다시 맡음) / `off`. (12/4부터 20건 넘어도 보류 없음 — 실수는 정비보고서 📜 변경 기록 「⏪ 이 전으로」). 계산 부품은 `functions/rm/*.mjs` = rm/app/engine.js · rsync.js 사본 (rm 을 고치면 같이 복사, 시험이 확인) |
+| `exitWatch` · `exitTick` | 판독 PC 가 `exitw/{날}` 을 고칠 때 · 1분마다 (2026-12-24) | 🟢 퇴실 감지 처리를 정비보고서 창 없이: 「1 퇴실」 · 되돌림 · 정비완료 · 메이드 알림(`meta/xwn_{날}`) · 늦은퇴실 · 이월 카드. `meta/exit_srv.mode`: 없음 · `shadow` = 계산만 하고 창이 한 일과 비교(`meta/exit_state`) / `live` = 서버가 처리, 창은 쉼 (3분 넘게 멈추면 창이 다시 맡음) / `off`. 바꾸는 곳 = 허브 → 퇴실 감지 (소장). 계산은 `exitsrv.js` (jbr/index.html xwAuto · xwCarry 와 같은 규칙, 같이 고칠 것) |
 | `dreqPush` | 메이드가 🔔 더티 요청(`sup/{날짜}/req/{메이드}`)을 새로 보낼 때 | 담당 정비보조(ws) 이름으로 등록된 휴대폰(`push/{uid}`, 정비 지원 앱 '알림 받기')에 푸시. 결과는 `meta/push_fn` |
 
 | `rmPush` | 허브 정비보고서가 `meta/xwn_{날}`(🟢 하비스 퇴실) · `meta/late_{날}`(🔔 늦은 퇴실) · `meta/prio_{날}`(🟠 우선정비)를 고칠 때 (2026-12-18) | 새로 생긴 방만 → 지금 담당 메이드(배정표 + 변경 계산, 2인 1조 짝 포함) 휴대폰(`push_rm/{uid}`, 메이드 레포트 앱이 알림 허용된 폰을 저절로 등록)에 푸시. 켤 때 이미 퇴실(first) · 완료한 방 · 늦은 퇴실 방의 하비스 퇴실 · 30분 지난 소식은 안 보냄. 앱 화면이 보이면 휴대폰 sw.js 가 안 띄움(앱이 소리). meta 의 다른 문서는 이름만 보고 끝(읽기 0). 결과 `meta/rmpush_fn`. 판단은 `functions/rmpush.js` |
@@ -25,6 +26,12 @@
    - "How many days do you want to keep container images…" → `1` Enter (지난 판 이미지 보관료 아낌)
    - 로그인하라고 나오면: `npx -y firebase-tools@latest login --no-localhost` → 나오는 주소를 열어 업무용 계정으로 허용 → 받은 코드 붙여 넣기 → 2번 다시
 4. 끝에 `✔ Deploy complete!` 가 나오면 성공. 처음 배포에서 "권한 전파 중, 몇 분 뒤 다시" 오류가 나면 3~5분 뒤 2번을 그대로 다시.
+
+### 함수 하나만 올릴 때 (다른 함수는 그대로)
+위 한 줄에서 `--only functions` 를 `--only functions:이름` 으로. 퇴실 감지 처리:
+```
+rm -rf hub && git clone --depth 1 https://github.com/haeundae-rm/hub && cd hub/cloud/functions && npm install --no-audit --no-fund && cd .. && npx -y firebase-tools@latest deploy --only functions:exitWatch,functions:exitTick --project haeundae-rm
+```
 
 ## 고친 뒤 다시 배포
 위 2번 한 줄을 그대로 (항상 GitHub main 의 최신 판을 받아 배포).

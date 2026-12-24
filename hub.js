@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.24-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.24-13';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.24-13';
-import { keepVcMax } from './vcmax.js?v=2026.12.24-13';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.24-13';
-import { setupClose } from './close.js?v=2026.12.24-13';
-import { setupSupAtt } from './supatt.js?v=2026.12.24-13';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.24-13';
-import { setupHand } from './handatt.js?v=2026.12.24-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.24-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.24-13';
-import { setupMeal } from './meal.js?v=2026.12.24-13';
-import * as BD from './bday.js?v=2026.12.24-13';
-import { noDirty } from './dirtynone.js?v=2026.12.24-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.24-14';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.24-14';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.24-14';
+import { keepVcMax } from './vcmax.js?v=2026.12.24-14';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.24-14';
+import { setupClose } from './close.js?v=2026.12.24-14';
+import { setupSupAtt } from './supatt.js?v=2026.12.24-14';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.24-14';
+import { setupHand } from './handatt.js?v=2026.12.24-14';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.24-14';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.24-14';
+import { setupMeal } from './meal.js?v=2026.12.24-14';
+import * as BD from './bday.js?v=2026.12.24-14';
+import { noDirty } from './dirtynone.js?v=2026.12.24-14';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.24-13';
+const VER = '2026.12.24-14';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -126,18 +126,21 @@ const safe = p => p.then(x => x, e => ({ __err: String(e && (e.code || e.message
 async function load(force) {
   if (!admin || view.busy) return;
   if (!force && view.at && Date.now() - view.at < 120000) return;
-  view.busy = true; draw();
+  view.busy = true; if (force !== 'auto') draw();
   const d = ymd(), tm = ymd(Date.now() + 864e5);
   const hrP = isHk() ? Promise.resolve(null) : hrLoad(d);
-  const [up, rl, srl, cmp, sup, day, recs, errs, auto, rs, srv, scmp] = await Promise.all([
+  // 12/24 저절로 새로 읽을 때: 완료 기록(하루 200~300건)은 이미 실시간으로 듣고 있으니 다시 안 읽음 → 파이어베이스 읽기 아낌
+  const auto1 = force === 'auto' && rcUnsub && rcDay === d && view.st && view.st.d === d && Array.isArray(view.st.recs);
+  let [up, rl, srl, cmp, sup, day, recs, errs, auto, rs, srv, scmp] = await Promise.all([
     safe(S.get('uploads/latest')), safe(S.get('meta/relay')), safe(S.get('sup_meta/relay')), safe(S.get('meta/compare')),
     safe(S.get('sup/' + d)), safe(S.get('days/' + d)),
-    safe(S.getQuery('days/' + d + '/recs', [])), safe(S.getQuery('errors', [['day', '==', d]])),
+    auto1 ? null : safe(S.getQuery('days/' + d + '/recs', [])), safe(S.getQuery('errors', [['day', '==', d]])),
     safe(S.getQuery('sup/' + d + '/auto', [])),   // 2026-11-21: 레포트 방 변경 → 더티 자동 배정 알림 (정비 지원 휴대폰이 씀, 규칙 v22)
     safe(S.get('meta/rsync')),   // 2026-11-21: 📄 정비보고서 연결 상태 (오더테이커 PC 연결 창이 5분마다 남김)
     safe(S.get('meta/rsync_srv')), safe(S.get('meta/rsync_cmp'))   // 11/28: ☁ 서버 연동(jbrSync) 상태 · 그림자 비교
   ]);
   // 오늘 배정 실 수: 그날 정비보고서 저장본(rep_) → 없으면 올림 문서(오늘 것) → 없으면 메이드별 배정(plans)
+  if (auto1) recs = view.st.recs;
   let base = await safe(S.get('uploads/rep_' + d));
   if (bad(base) || !Array.isArray(base.rooms)) {
     base = null;
@@ -182,6 +185,7 @@ async function load(force) {
     nd = noDirty(base, cfg && !cfg.__err ? cfg.rule : null, calc);
   }
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
+  if (auto1) recs = view.st.recs;   // 읽는 사이 들어온 완료까지
   view.st = { d, tm, nd, up, upPl, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la, xw, vm, hk1 };
   if (xw && !xw.__err) keepVcMax(S, xw, admin && admin.label).then(ch => { if (ch && view.st && view.st.d === d) view.st.vm = { vc: xw.vc, at: Number(xw.at), from: (view.st.vm && view.st.vm.from) || Number(xw.at) }; });
   recsListen(d);
@@ -1547,7 +1551,7 @@ S.onUser(u => {
   if (admin) setTimeout(embedOpen, 0);
   setTimeout(xwListen, 0);   // 🟢 12/17 퇴실 감지 경고 실시간
 });
-setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload(true); else { head(); xwRedraw(); } } }, 60000);
+setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload('auto'); else { head(); xwRedraw(); } } }, 60000);
 // 12/24 소장님: 첫 화면을 켜 두면 배정 · 습득물 · 승인 대기가 옛것으로 남고 자정이 지나도 어제 숫자 → 날이 바뀌면 바로, 아니면 10분마다(밤 10시~아침 6시 30분마다) 저절로 새로 읽음
 //   첫 화면만 (안쪽 화면은 쓰던 글이 지워질 수 있어 안 함) · 창이 떠 있거나 인터넷이 끊겼으면 다음에
 function stale() {
@@ -1569,7 +1573,7 @@ function recsListen(d) {
   rcDay = d; if (!admin || typeof S.listenQuery !== 'function') return;
   let first = true;
   rcUnsub = S.listenQuery('days/' + d + '/recs', [], L => { if (first) { first = false; return; } if (!view.st || view.st.d !== d) return; view.st.recs = L.map(x => ({ id: x.id, data: x.data }));
-    if (rcT) return; rcT = setTimeout(() => { rcT = 0; if (!route.sec && !document.querySelector('.vp')) draw(); }, 20000); }, () => {});
+    if (rcT) return; rcT = setTimeout(() => { rcT = 0; if (!route.sec && !document.querySelector('.vp')) draw(); }, 20000); }, () => { rcUnsub = null; });
 }
 function xwRedraw() {
   if (!view.st) return;

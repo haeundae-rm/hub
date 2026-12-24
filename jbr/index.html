@@ -1558,7 +1558,26 @@ const XW_SEEN = new Set();
 const XWN_HOLD = 20e3;
 const XWN_SEEN = {};
 const UC_WIN = 10 * 60e3;   // 12/20: 자동 정비완료 뒤 10분 안에 다시 녹색이면 완료 풂   // 감지(호실@at) → 이 창이 처음 본 시각
+// ☁ 12/24 소장님 「퇴실 알림을 서버로」: 서버(cloud exitWatch · exitTick)가 「실제 처리」면 이 창은 쉼 — 한쪽만 일함. 서버 소식이 3분 넘게 없거나 꺼지면 예전처럼 이 창이 맡음
+//   ⚠ 아래 규칙(xwAuto · xwCarry)을 고칠 땐 cloud/functions/exitsrv.js 도 같이
+const xwSrv = () => !!(window.JBR && window.JBR.exSrv && window.JBR.exSrv());
+// 서버가 처리해도 아래쪽 팝업은 그대로 (12/24 소장님): 처리 표시가 새로 생긴 방만. 창을 막 열었을 때 · 서버가 막 맡았을 때 이미 있던 것은 안 띄움
+let XWT = null;
+function xwSrvToast() {
+  const m = window.JBR.xw(TODAY) || {}, L = (window.JBR.late && window.JBR.late(TODAY)) || {}, now = {}, G = {};
+  if (!window.JBR.xwn || !window.JBR.xwn.xwOn(TODAY)) return;   // 다 받은 뒤에만
+  Object.keys(m).forEach(r => { const e = m[r]; if (!e) return; const l = L[r], add = (g, k) => { const id = g + r + '@' + k; now[id] = 1; if (XWT && !XWT[id]) (G[g] = G[g] || []).push(r); };
+    if (e.ap === '1') add('hit', e.at); if (e.cap === '1') add('fin', e.cl && e.cl.at); if (e.rap === '1') add('back', e.rv && e.rv.at); if (e.ucp === '1') add('undone', e.uc && e.uc.at);
+    if (e.an === '1' && e.from !== '처음' && !l) add('nt', e.at); if (e.an === 'nomaid' && e.from !== '처음') add('no', e.at);
+    if (l && l.auto && l.out) add('lo', l.outAt); if (l && !l.out && l.xa && l.xa === e.at && e.rv && e.rv.at > e.at) add('lb', e.rv.at); });
+  XWT = Object.assign({}, XWT || {}, now);
+  const T = (g, a, b) => (G[g] ? a + G[g].join(', ') + '호' + b : ''), hv = [T('hit', '퇴실 → ', ' 「1 퇴실」'), T('fin', '공실 → ', ' 「정비완료」'), T('back', '다시 재실 → ', ' 「1」 되돌림'), T('undone', '다시 퇴실 → ', ' 자동 「정비완료」 풂')].filter(Boolean).join(' · ');
+  const msg = [hv ? '🟢 하비스 ' + hv : '', T('nt', '🔔 메이드 알림 → ', ''), T('no', '⚠️ 담당 메이드 없음 → ', ' (알림 못 보냄)'), T('lo', '🟣 늦은퇴실 퇴실 → ', ''), T('lb', '🟣 늦은퇴실 다시 재실 → ', ' 퇴실 표시 되돌림')].filter(Boolean).join(' · ');
+  if (msg) toast(msg);
+}
 function xwAuto() {
+  if (xwSrv()) { if (P && live(TODAY)) xwSrvToast(); return; }
+  XWT = null;
   if (!P || !window.JBR || !window.JBR.xw || !window.JBR.sv || !live(TODAY)) return;
   const m = window.JBR.xw(TODAY) || {}, d = dayData(TODAY); if (!d) return;
   const ch = {}, hit = [], fin = [], back = [], undone = [], mark = {};
@@ -1631,6 +1650,7 @@ function xwAuto() {
 //   「3 이월」 + 배정 + 미완료 방 → meta/xwn_{오늘}.rooms.{호실} = { carry } → 메이드 카드 「전날 퇴실 · 미정비 이월」 (소리 · 알림 없음)
 //   하비스가 퇴실 뒤 다시 재실 · 외출로 본 방(어제 · 오늘 rv)은 뺌. 이월이 아니게 되거나 배정이 빠지면 지움. 오늘 진짜 퇴실 감지(hm)가 있으면 그쪽이 먼저
 function xwCarry() {
+  if (xwSrv()) return;
   const N = window.JBR && window.JBR.xwn; if (!P || !N || !N.map || !live(TODAY)) return;
   const yd = new Date(Date.parse(TODAY + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
   const cur = N.map(TODAY), okT = N.xwOn(TODAY), okY = N.xwOn(yd), d = dayData(TODAY);
@@ -2935,7 +2955,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.24-13'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.24-14'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3037,13 +3057,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.24-13'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.24-14'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.24-13"></script>
+<script src="kplt.js?v=2026.12.24-14"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.24-13"></script>
+<script type="module" src="jbr.js?v=2026.12.24-14"></script>
 </body>
 </html>

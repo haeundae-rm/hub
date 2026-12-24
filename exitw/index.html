@@ -39,6 +39,7 @@ input{font:inherit;width:100%;min-height:44px;border:1.5px solid var(--line);bor
     <div class="card"><h2>인디게이터 화면 연결</h2><div id="hb"></div></div>
     <div class="card"><h2 id="todayH">오늘 감지한 퇴실</h2><div id="today"></div>
       <p class="note">회사 PC 프로그램이 하비스 롱 인디게이터에서 <b>주황(재실) · 살색(외출) → 녹색(퇴실)</b>으로 바뀐 방을 두 번 연속 확인했을 때만 적어요. 정비보고서가 열려 있으면 그 방이 「4 예정」이나 「2 재실」이면 바로 「1 퇴실」로 바꿔요(변경 기록에 남아 ⏪로 되돌릴 수 있음). 그 밖의 방은 정비보고서 방 칸 오른쪽 위 녹색 모서리로만 알려요.</p></div>
+    <div class="card" id="srvBox" hidden><h2>서버에서 처리</h2><div id="srv"></div></div>
     <div class="card" id="codeBox" hidden><h2>PC 연결 번호 (소장 · 부소장)</h2><div id="code"></div></div>
   </div>
 </div>
@@ -106,11 +107,39 @@ $('codeBox').addEventListener('click', async e => {
   const code = String(100000 + a[0] % 900000);
   try { await DB.set('exitw_secret/code', { code }); CODE = code; showCode = true; drawCode(); } catch (err) { alert('저장하지 못했어요: ' + (err && err.message || err)); }
 });
+// ☁ 서버 처리 (12/24 소장님): meta/exit_srv.mode 없음 · shadow = 계산만 / live = 실제 처리 / off = 끔. 비교는 meta/exit_state (서버가 씀)
+let SRV, CMP = null;
+const STG = { ap: '퇴실 반영', rap: '퇴실 되돌림', cap: '정비완료', ucp: '정비완료 풀기', an: '메이드 알림', lt: '늦은퇴실 알림' };
+const srvMode = () => (SRV && SRV.mode === 'live' ? 'live' : SRV && SRV.mode === 'off' ? 'off' : 'shadow');
+function drawSrv() {
+  $('srvBox').hidden = !(role && SRV); if ($('srvBox').hidden) return;   // 서버를 아직 안 올렸으면 안 보임
+  const m = srvMode(), old = Date.now() - Number(SRV.t || 0) > STALE_MS, boss = role.label === '소장';
+  const T = { live: ['ok', '서버가 처리 중'], shadow: ['warn', '서버는 계산만 하는 중'], off: ['', '서버 꺼짐'] }[m];
+  let h = '<div class="st"><span class="dot ' + (old ? 'bad' : T[0]) + '"></span>' + (old ? '서버 소식이 끊김' : T[1]) + '</div><p class="sub">' +
+    (old ? '마지막 소식 ' + (SRV.t ? hms(Number(SRV.t)) : '없음') + '. 정비보고서 창이 예전처럼 대신 처리해요. 창을 한 대 열어 두세요.' : { live: '정비보고서 창이 닫혀 있어도 퇴실 반영과 메이드 알림이 나가요.', shadow: '실제 처리는 예전처럼 정비보고서 창이 해요. 창을 한 대 열어 두세요.', off: '정비보고서 창이 예전처럼 처리해요. 창을 한 대 열어 두세요.' }[m]) + '</p>';
+  if (m === 'shadow' && CMP) {
+    const D = CMP.days || {}, ks = Object.keys(D).sort().reverse();
+    if (ks.length) h += '<table style="margin-top:10px"><tr><th>날짜</th><th>같음</th><th>다름</th><th>창이 안 함</th><th>서버만 챙김</th></tr>' + ks.map(d => '<tr><td>' + +d.slice(5, 7) + '/' + +d.slice(8) + '</td><td>' + (D[d].same || 0) + '</td><td' + (D[d].diff ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (D[d].diff || 0) + '</td><td>' + (D[d].only || 0) + '</td><td>' + (D[d].more || 0) + '</td></tr>').join('') + '</table>' +
+      '<p class="sub">「창이 안 함」은 정비보고서 창이 닫혀 있던 때예요. 「서버만 챙김」은 퇴실 뒤에 메이드가 배정된 방이에요.</p>';
+    const L = ((CMP.sum || {}).list || []).filter(x => x.k === 'diff');
+    if (L.length) h += '<p class="note" style="margin:8px 0 0"><b>다른 것</b><br>' + L.slice(0, 10).map(x => esc(x.r) + '호 ' + STG[x.s] + ' ' + hms(x.t).slice(0, 5) + ' (서버 ' + (x.v === '1' ? '함' : '안 함') + ', 창 ' + (x.w === '1' ? '함' : '안 함') + ')').join('<br>') + '</p>';
+  }
+  if (boss) h += '<div class="seg" style="margin-top:12px">' + [['shadow', '계산만'], ['live', '실제 처리'], ['off', '끄기']].map(([k, l]) => '<button class="b' + (m === k ? ' on' : '') + '" data-exm="' + k + '" aria-pressed="' + (m === k) + '">' + l + '</button>').join('') + '</div>';
+  if (h !== drawSrv.h) $('srv').innerHTML = drawSrv.h = h;
+}
+$('srvBox').addEventListener('click', async e => {
+  const b = e.target.closest('[data-exm]'); if (!b || b.dataset.exm === srvMode()) return; const m = b.dataset.exm;
+  if (!confirm({ live: '퇴실 반영과 메이드 알림을 서버가 실제로 처리할까요?\n정비보고서 창은 이 일을 쉬어요. 언제든 「계산만」으로 되돌릴 수 있어요.', shadow: '서버는 계산만 하고, 정비보고서 창이 처리하게 할까요?', off: '서버 처리를 끌까요? 정비보고서 창이 예전처럼 처리해요.' }[m])) return;
+  try { await DB.merge('meta/exit_srv', { mode: m, modeBy: role.label, modeAt: Date.now() }); } catch (err) { alert('저장하지 못했어요: ' + (err && (err.code || err.message) || err)); }
+});
 let subs = [];
 function openApp(r) {
   role = r; $('loginBox').hidden = true; $('appBox').hidden = false; $('logout').hidden = false;
   drawHb(); drawDay(); drawCode();
   if (subs.length) return;
+  subs.push(DB.listenDoc('meta/exit_srv', x => { SRV = x || null; drawSrv(); }, () => {}));
+  subs.push(DB.listenDoc('meta/exit_state', x => { CMP = x || null; drawSrv(); }, () => {}));
+  setInterval(drawSrv, 30e3);
   subs.push(DB.listenDoc('exitw/hb', x => { HB = x; drawHb(); }, () => { $('hb').innerHTML = '<p class="err">읽을 권한이 없어요 (규칙 v53 게시 전이면 이렇게 보여요).</p>'; }));
   subs.push(DB.listenDoc('exitw/' + ymd(), x => { DAY = x; drawDay(); }, () => {}));
   if (r.boss) DB.get('exitw_secret/code').then(x => { CODE = (x && x.code) || ''; drawCode(); }, () => { CODE = ''; drawCode(); });

@@ -1,0 +1,133 @@
+// 🟢 퇴실 감지 → 정비보고서 · 메이드 알림을 서버가 (2026-12-24 소장님 「퇴실 알림을 서버로 옮기기」) — 계산 부분 (Firebase 없이 시험)
+//   지금은 정비보고서 창이 열려 있어야 hub/jbr/index.html 의 xwAuto · xwCarry 가 처리함 → 같은 규칙을 서버에
+//   ⚠ 규칙을 고칠 땐 두 곳을 같이 (jbr/index.html xwAuto · xwCarry / 이 파일). 시험: test/exitsrv_test.js
+//   단계 meta/exit_srv.mode: 없음 · 'shadow' = 계산만 하고 창이 한 일과 비교 (meta/exit_state) / 'live' = 서버가 처리, 창은 쉼 / 'off'
+'use strict';
+
+const HOLD = 20e3;            // 녹색이 20초 넘게 이어진 방만 메이드 알림 (XWN_HOLD)
+const UC_WIN = 10 * 60e3;     // 자동 정비완료 뒤 10분 안에 다시 녹색이면 완료 풂
+const LATE_CMP = 3 * 60e3;    // 서버가 정한 뒤 3분이 지나도 창 표시가 없으면 「창이 안 함」
+const STAGES = ['ap', 'rap', 'cap', 'ucp', 'an'];
+
+const seoulDay = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+const prevDay = d => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+const dayId = id => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(id || ''));
+const modeOf = s => (s && s.mode === 'live' ? 'live' : s && s.mode === 'off' ? 'off' : 'shadow');
+const obj = a => (Array.isArray(a) ? { st: String(a[0] || ''), nm: String(a[1] || ''), m1: a[2] || '', m2: a[3] || '', done: !!a[4], yl: !!a[5] } : null);
+const pack = x => [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0];
+const canDone = x => /^[1-4]$/.test(x.st) || /간단/.test(x.st);
+const rvOn = e => !!(e.rv && e.rv.at && e.rv.at > (e.at || 0));
+const clOn = e => !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
+
+/**
+ * 한 번 계산 (xwAuto 와 같은 순서). now, r = jbr 방들 {호실: [6칸]}, xw = exitw/{날}.rooms, late = meta/late_{날}.rooms,
+ * seen = {호실: {at, t}} 서버가 그 감지를 처음 본 시각 (판독 PC 시계가 앞서도 일찍 안 나가게)
+ * → { ch, mark, nt, late, seen, wait(ms, 20초를 기다리는 방이 있으면) }
+ */
+function step({ now, r, xw, late, seen }) {
+  const ch = {}, mark = {}, nt = {}, lt = {}, sn = {}; let wait = 0;
+  Object.keys(xw || {}).forEach(k => {
+    const e = xw[k]; if (!e) return;
+    const x = obj((r || {})[k]), m = {};
+    const edit = f => { const b = ch[k] ? ch[k].b : pack(x); f(x); ch[k] = { b, a: pack(x) }; };
+    const rv = rvOn(e), cl = clOn(e);
+    if (e.hm && !e.ap) {
+      if (x && (x.st === '4' || x.st === '2')) { m.ap = '1'; m.pst = x.st + (x.yl ? 'y' : ''); edit(y => { y.st = '1'; y.yl = false; }); }
+      else m.ap = x ? 'st' + (x.st || '0') : 'none';
+    }
+    if (rv && !e.rap) {
+      const ap = m.ap || e.ap, pst = m.pst || e.pst;
+      if (x && ap === '1' && pst && x.st === '1' && !x.done && !cl) { edit(y => { y.st = pst.charAt(0); y.yl = pst.charAt(1) === 'y'; }); m.rap = '1'; }
+      else m.rap = !x ? 'none' : cl ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0');
+    }
+    if (e.cl && e.cl.at && !e.cap) {
+      if (x && x.nm && !x.done && canDone(x)) { edit(y => { y.done = true; }); m.cap = '1'; }
+      else m.cap = !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'st' + (x.st || '0');
+    }
+    if (e.uc && e.uc.at && e.cl && e.cl.at && e.uc.at > e.cl.at && !e.ucp) {
+      const cap = m.cap || e.cap;
+      if (x && cap === '1' && x.done && e.uc.at - e.cl.at <= UC_WIN) { edit(y => { y.done = false; }); m.ucp = '1'; }
+      else m.ucp = !x ? 'none' : cap !== '1' ? 'nocap' : !x.done ? 'notdone' : 'late';
+    }
+    if (e.hm && e.at) {
+      const s = seen && seen[k] && seen[k].at === e.at ? seen[k] : { at: e.at, t: now }; sn[k] = s;
+      const left = Math.max(e.at + HOLD - now, s.t + HOLD - now), held = left <= 0, l = (late || {})[k];
+      const okRoom = x && x.nm && !x.done && !cl, first = e.from === '처음';
+      if (!rv && e.anAt !== e.at) {
+        if (held) { if (okRoom) nt[k] = { hm: e.hm, at: e.at, first, carry: false };
+          m.anAt = e.at; m.an = okRoom ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl'; }
+        else wait = Math.max(wait, left);
+      } else if (!rv && e.an === 'nomaid' && okRoom) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창에 없던 것: 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
+      else if (rv && e.an === '1' && e.anAt === e.at && e.rvn !== e.rv.at) { nt[k] = null; m.rvn = e.rv.at; }
+      if (l && !l.out && !first && !rv && !cl && x && x.st === '1' && !x.done && e.at > (l.set || 0) && l.xa !== e.at) {
+        if (held) lt[k] = Object.assign({}, l, { out: true, outAt: e.at, outHm: e.hm, outBy: '하비스 자동', auto: true, xa: e.at }); else wait = Math.max(wait, left);
+      } else if (l && l.out && l.auto && l.outAt === e.at && rv && !cl && !(x && x.done)) lt[k] = Object.assign({}, l, { out: false, outAt: 0, outHm: '', outBy: '하비스 자동', auto: false, xa: e.at });
+    }
+    if (Object.keys(m).length) mark[k] = m;
+  });
+  return { ch, mark, nt, late: lt, seen: sn, wait };
+}
+
+// ⏩ 미정비 이월 (xwCarry 와 같음): 「3 이월」 + 배정 + 미완료 방 → 메이드 카드만 (소리 없음)
+function carry({ now, r, xt, xy, cur }) {
+  const put = {};
+  Object.keys(r || {}).forEach(k => {
+    const x = obj(r[k]), c = (cur || {})[k], t = (xt || {})[k], y = (xy || {})[k]; if (!x || (c && c.hm)) return;
+    const src = t && (t.hm || t.rv) ? t : y, want = x.st === '3' && !x.yl && !!x.nm && !(src && rvOn(src));
+    if (want && !x.done && !(c && c.carry)) put[k] = { carry: true, first: true, at: now };
+    else if (!want && c && c.carry) put[k] = null;
+  });
+  return put;
+}
+const any = o => Object.keys(o).length > 0;
+const hasWork = (s, c) => any(s.ch) || any(s.mark) || any(s.nt) || any(s.late) || any(c || {});
+
+// ---- 계산만 하는 단계: 창이 이미 고친 방은 창이 고치기 전 값으로 돌려 놓고 서버 혼자 정해 봄 → 창 결과와 비교
+const keyOf = (s, e) => (s === 'rap' ? (e.rv && e.rv.at) : s === 'cap' ? (e.cl && e.cl.at) : s === 'ucp' ? (e.uc && e.uc.at) : e.at) || 0;
+function shadow({ now, day, r, xw, late, st }) {
+  const old = st && st.day === day ? st : { day, dec: {}, seen: {}, days: (st && st.days) || {} };
+  const dec = JSON.parse(JSON.stringify(old.dec || {})), R2 = Object.assign({}, r), X2 = {}, L2 = {};
+  Object.keys(xw || {}).forEach(k => {
+    const e = xw[k]; if (!e) return;
+    const d = dec[k] = dec[k] || {};
+    STAGES.forEach(s => { if (d[s] && d[s].k !== keyOf(s, e)) delete d[s]; });
+    if (d.lt && d.lt.k !== (e.at || 0)) delete d.lt;
+    const x = obj((r || {})[k]), o = {}; ['hm', 'at', 'from', 'rv', 'cl', 'uc'].forEach(f => { if (e[f] != null) o[f] = e[f]; });
+    if (d.ap) { o.ap = d.ap.v; if (d.ap.pst) o.pst = d.ap.pst; }
+    if (d.rap) o.rap = d.rap.v; if (d.cap) o.cap = d.cap.v; if (d.ucp) o.ucp = d.ucp.v;
+    if (d.an) { o.an = d.an.v; o.anAt = e.at; if (rvOn(e)) o.rvn = e.rv.at; }
+    if (x) {
+      const w = s => e[s] === '1', me = s => !!(d[s] && d[s].v === '1');
+      // 뒤 단계부터 거꾸로: 창이 했는데 서버는 아직 안 정한 것 = 되돌려 놓음, 서버가 정했는데 창이 아직인 것 = 한 셈 침
+      if (w('ucp') && !d.ucp) x.done = true; else if (me('ucp') && !e.ucp) x.done = false;
+      if (w('cap') && !d.cap) x.done = false; else if (me('cap') && !e.cap && !d.ucp) x.done = true;
+      if (w('rap') && !d.rap) { x.st = '1'; x.yl = false; } else if (me('rap') && !e.rap && d.ap) { x.st = d.ap.pst.charAt(0); x.yl = d.ap.pst.charAt(1) === 'y'; }
+      if (w('ap') && !d.ap && e.pst) { x.st = e.pst.charAt(0); x.yl = e.pst.charAt(1) === 'y'; } else if (me('ap') && !e.ap && !d.rap) { x.st = '1'; x.yl = false; }
+      R2[k] = pack(x);
+    }
+    X2[k] = o;
+    const l = (late || {})[k]; if (l) L2[k] = l.xa === e.at && l.auto && !d.lt ? Object.assign({}, l, { out: false, auto: false, xa: 0 }) : d.lt ? Object.assign({}, l, { xa: e.at, auto: false }) : l;
+  });
+  const s = step({ now, r: R2, xw: X2, late: L2, seen: old.seen });
+  Object.keys(s.mark).forEach(k => STAGES.forEach(q => { const m = s.mark[k]; if (!m[q]) return; const v = { v: m[q], k: keyOf(q, xw[k]), t: now }; if (m.pst && q === 'ap') v.pst = m.pst; if (q === 'an' && m.an2) v.more = 1; dec[k][q] = v; }));
+  Object.keys(s.late).forEach(k => { if (s.late[k].out) dec[k].lt = { v: '1', k: xw[k].at || 0, t: now }; });
+  // 비교
+  const sum = { same: 0, diff: 0, only: 0, more: 0, wait: 0, list: [] };
+  Object.keys(dec).forEach(k => { const e = (xw || {})[k]; if (!e) return; STAGES.concat('lt').forEach(q => {
+    const d = dec[k][q]; if (!d) return;
+    const l = (late || {})[k], w = q === 'lt' ? (l && l.xa === e.at ? '1' : '') : q === 'an' ? (e.anAt === e.at ? e.an : '') : e[q];
+    if (d.v !== '1' && w !== '1') return;                          // 둘 다 할 일 없음
+    const it = kind => { sum[kind]++; if (kind !== 'same') sum.list.push({ r: k, s: q, v: d.v, w: w || '', t: d.t, k: kind }); };
+    if (d.more) return it('more');
+    if (!w) { if (now - d.t > LATE_CMP) it('only'); else sum.wait++; return; }
+    it(d.v === w ? 'same' : 'diff');
+  }); });
+  sum.list = sum.list.sort((a, b) => b.t - a.t).slice(0, 40);
+  const days = Object.assign({}, old.days, { [day]: { same: sum.same, diff: sum.diff, only: sum.only, more: sum.more } });
+  Object.keys(days).sort().slice(0, -7).forEach(d => { delete days[d]; });
+  const next = { day, dec, seen: s.seen, days, sum };
+  const sig = o => JSON.stringify([o.dec, o.seen, o.sum, o.day], (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, q) => { a[q] = v[q]; return a; }, {}) : v));
+  return { next, changed: !st || sig(st) !== sig(next), wait: s.wait };
+}
+
+module.exports = { step, carry, shadow, hasWork, seoulDay, prevDay, dayId, modeOf, HOLD };
