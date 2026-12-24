@@ -1,4 +1,5 @@
 // ❄ 첫 화면 「TODAY」 남색 판 날씨 그림 (2026-12-24, 소장님 시안 1~4)
+//   (12~2월은 비 오는 날 · 맑은 밤 빼고 눈)
 //   그날 날씨(weather.js 가 보내는 'wx' 소식)에 따라: 눈 → 눈송이 / 비 · 뇌우 → 빗줄기 / 맑음 · 구름 조금 → 낮엔 햇빛, 밤엔 별 + 초승달 / 흐림 · 안개 → 그림 없음
 //   숫자가 있는 왼쪽은 옅게(mask). 초당 30장만 그리고 다른 창을 보는 동안 · 판이 화면에 없을 때는 멈춤. 움직임 줄이기 설정이면 한 장만.
 //   미리 보기: 주소 끝에 ?fx=snow (rain · sun · night · off)
@@ -7,8 +8,10 @@ export function fxMode(j) {
   const w = +c.weather_code, day = c.is_day !== 0;
   if ((w >= 71 && w <= 77) || w === 85 || w === 86) return 'snow';
   if ((w >= 51 && w <= 67) || (w >= 80 && w <= 82) || w >= 95) return 'rain';
-  if (w <= 2) return day ? 'sun' : 'night';
-  return '';
+  // 12/24 소장님: 12~2월은 맑은 날에도 눈 (낮 · 흐린 날 → 눈, 맑은 밤은 별 그대로)
+  const mo = new Date(Date.now() + 9 * 36e5).getUTCMonth() + 1, winter = mo === 12 || mo <= 2;
+  if (w <= 2) return day ? (winter ? 'snow' : 'sun') : 'night';
+  return winter ? 'snow' : '';
 }
 const Q = (location.search.match(/[?&]fx=(\w+)/) || [])[1] || '';
 const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 30%,#000 55%);mask-image:linear-gradient(90deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 30%,#000 55%)}' +
