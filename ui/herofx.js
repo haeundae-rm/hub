@@ -63,10 +63,61 @@ function frame() {
   });
   if (M === 'snow') { const l = g.createLinearGradient(0, H - 26, 0, H); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(255,255,255,.07)'); g.fillStyle = l; g.fillRect(0, H - 26, W, 26); }
 }
+// 🎅 12/24~25 (한국 날짜)만: 약 40초마다 썰매 실루엣이 판 위쪽을 살짝 곡선으로 지나감 (금빛 반짝이 꼬리). 미리 보기 ?fx=…&santa=1
+const XMAS = (() => { const d = new Date(Date.now() + 9 * 36e5); return (d.getUTCMonth() === 11 && (d.getUTCDate() === 24 || d.getUTCDate() === 25)) || /[?&]santa=1/.test(location.search); })();
+// 🛷 썰매 실루엣 (오른쪽으로 날아감) — 원점 = 썰매 왼쪽 아래, 폭 약 210, 높이 약 60, ph = 달리는 박자(0~1)
+function drawSled(g, ph, col) {
+  g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+  const L = (pts, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+  const Q = (a, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(a[2], a[3], a[4], a[5]); g.stroke(); };
+  // 썰매 날: 뒤에서 앞으로, 앞은 위로 둥글게 말림
+  g.lineWidth = 1.8; g.beginPath(); g.moveTo(-2, 50); g.lineTo(52, 50); g.quadraticCurveTo(66, 50, 64, 40); g.quadraticCurveTo(62, 34, 57, 37); g.stroke();
+  L([10, 50, 12, 44], 1.6); L([44, 50, 42, 44], 1.6);
+  // 썰매 몸통: 뒤가 높고 앞이 낮은 곡선
+  g.beginPath(); g.moveTo(2, 44); g.quadraticCurveTo(-2, 22, 8, 20); g.lineTo(14, 24); g.quadraticCurveTo(30, 34, 50, 32); g.quadraticCurveTo(58, 31, 58, 36); g.quadraticCurveTo(56, 44, 46, 44); g.closePath(); g.fill();
+  // 선물 자루 (뒤)
+  g.beginPath(); g.moveTo(4, 22); g.quadraticCurveTo(0, 10, 9, 8); g.quadraticCurveTo(16, 8, 17, 15); g.quadraticCurveTo(17, 21, 13, 24); g.closePath(); g.fill();
+  L([8, 8, 6, 4], 1.4);
+  // 산타: 몸 · 머리 · 모자(뒤로 늘어진 끝 + 방울) · 고삐 쥔 팔
+  g.beginPath(); g.ellipse(31, 26, 7.5, 8.5, -.2, 0, 7); g.fill();
+  g.beginPath(); g.arc(34, 14, 4.6, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(29.5, 12); g.quadraticCurveTo(33, 3, 40, 6); g.quadraticCurveTo(36, 8, 38.5, 12); g.closePath(); g.fill();
+  g.beginPath(); g.arc(41, 7, 1.8, 0, 7); g.fill();
+  Q([34, 22, 42, 24, 47, 22], 2.4);
+  // 고삐: 산타 손 → 순록들 (살짝 처짐)
+  Q([47, 22, 70, 30, 96, 22], .7); Q([96, 22, 120, 28, 146, 20], .7);
+  // 순록 (앞 둘이 박자를 엇갈려 달림)
+  const deer = (x, y, p) => {
+    const s = Math.sin(p * Math.PI * 2), c = Math.cos(p * Math.PI * 2);
+    g.save(); g.translate(x, y + s * 1.5); g.rotate(-.08 + s * .04);
+    g.beginPath(); g.ellipse(0, 0, 13, 5.6, -.05, 0, 7); g.fill();                  // 몸
+    g.beginPath(); g.moveTo(9, -3); g.quadraticCurveTo(14, -12, 18, -15); g.lineTo(21, -12); g.quadraticCurveTo(16, -6, 13, 2); g.closePath(); g.fill();   // 목
+    g.beginPath(); g.ellipse(21, -14.5, 5, 2.6, .35, 0, 7); g.fill();               // 머리
+    L([24.5, -13, 26.5, -12.2], 1.6);                                                // 코끝
+    L([18, -16, 16, -23], 1); L([16.6, -20.5, 13, -22.5], .9); L([16, -23, 18.5, -26.5], .9); L([16, -23, 13.5, -26], .8);   // 뿔
+    L([19.5, -16.5, 19, -24], 1); L([19.2, -21.5, 22.5, -23.5], .9); L([19, -24, 21.5, -27.5], .8);
+    L([-12, -2, -16, -5], 1.6);                                                      // 꼬리
+    // 다리: 앞다리 앞으로 · 뒷다리 뒤로 뻗는 도약 자세, 박자에 따라 접혔다 펴짐
+    const fl = 6 + c * 3, bl = 6 - c * 3;
+    L([8, 3, 8 + fl * .9, 7, 8 + fl * 1.5, 4], 1.7); L([5, 4, 5 + fl * .7, 9, 5 + fl * 1.2, 7.5], 1.5);
+    L([-9, 3, -9 - bl * .9, 7, -9 - bl * 1.6, 9], 1.7); L([-6, 4, -6 - bl * .6, 9, -6 - bl * 1.3, 11], 1.5);
+    g.restore();
+  };
+  deer(110, 26, ph); deer(160, 20, ph + .5);
+}
+function santa() {
+  if (!XMAS || still) return;
+  const T = 1200, k = t % T, D = 165; if (k > D) return;   // 30장/초 기준 약 40초마다, 5.5초 동안
+  const p = k / D, sc = Math.max(.55, Math.min(.85, W / 1200)), w = 210 * sc, x = -w + p * (W + w * 1.4), y = H * .36 - Math.sin(p * Math.PI) * H * .18, a = Math.min(1, p * 6, (1 - p) * 6);
+  for (let i = 1; i <= 16; i++) { const q = Math.max(0, p - i * .011), tx = -w + q * (W + w * 1.4), ty = H * .36 - Math.sin(q * Math.PI) * H * .18 + 48 * sc + Math.sin(i + t * .3) * 1.5;
+    g.fillStyle = 'rgba(244,214,140,' + (a * (1 - i / 17) * .7).toFixed(2) + ')'; g.beginPath(); g.arc(tx, ty, 1.4 - i * .06, 0, 7); g.fill(); }
+  g.save(); g.translate(x, y); g.rotate(-Math.cos(p * Math.PI) * .1); g.scale(sc, sc);
+  drawSled(g, (t % 18) / 18, 'rgba(244,226,176,' + (a * .88).toFixed(2) + ')'); g.restore();
+}
 function loop(now) {
   raf = 0; if (!M || !box || !box.isConnected) return;
   raf = requestAnimationFrame(loop);
-  if (document.hidden || now - last < 33) return; last = now; frame();
+  if (document.hidden || now - last < 33) return; last = now; frame(); santa();
 }
 function start() { if (!still && !raf && M && box && box.isConnected) raf = requestAnimationFrame(loop); }
 // 첫 화면은 그릴 때마다 판을 새로 만듦 → 그림 칸을 새 판으로 옮겨 끼움 (애니메이션은 하나만)
