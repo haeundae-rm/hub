@@ -149,7 +149,13 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
   const n = await p.locator('#wk .wk-deck .sl').count();
   ok(n >= 9, '보고서 슬라이드 ' + n + '장');
+  ok(await p.locator('#wk .wk-deck .card.bd').count() === 0, '보고서 보기에 간소화 도면이 먼저 뜨지 않음 (받는 중 액자 또는 정비 지원 앱 그림) — 12/24');
   await p.waitForSelector('#wk .wk-deck .bdimg img', { timeout: 30000 }).catch(() => {});
+  { const src = await p.$$eval('#wk .wk-deck .bdimg img, #wk .wk-deck .pc2 img', L => L.map(x => x.getAttribute('src').slice(0, 5))), kb = await p.evaluate(() => document.getElementById('wk').innerHTML.length / 1000 | 0);
+    ok(src.length && src.every(x => x === 'blob:') && kb < 400, '그림은 짧은 주소(blob:) · 화면 글 ' + kb + 'KB (스크롤 버벅임 고침 12/24)'); }
+  { const before = await p.evaluate(() => { let n = 0; const el = document.getElementById('wk'), o = new MutationObserver(() => n++); o.observe(el, { childList: true }); window.__mo = () => (o.disconnect(), n); for (let i = 0; i < 20; i++) window.WEEK.redraw(); return 1; });
+    await sleep(500); const n2 = await p.evaluate(() => window.__mo());
+    ok(n2 === 0, '정비보고서가 다시 그려져도 숫자가 같으면 주간회의 화면은 그대로 (20번 → ' + n2 + '번)'); }
   const bimg = await p.$$eval('#wk .wk-deck .bdimg img', L => L.map(x => [x.naturalWidth, x.naturalHeight]));
   ok(bimg.length === 1 && bimg[0][0] === 2400 && Math.abs(bimg[0][0] / bimg[0][1] - 16 / 9) < 0.02, '도면 장 = 정비 지원 앱 출력 16:9 그림 그대로 ' + JSON.stringify(bimg));
   { const z = await p.$$eval('#wk .wk-deck .zf .zin', L => L.map(x => x.style.zoom)), fm = await p.$$eval('#wk .wk-deck table.cmp', L => L.map(x => x.style.getPropertyValue('--fm')));
