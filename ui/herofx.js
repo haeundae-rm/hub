@@ -16,7 +16,7 @@ export function fxMode(j) {
 const Q = (location.search.match(/[?&]fx=(\w+)/) || [])[1] || '';
 const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 30%,#000 55%);mask-image:linear-gradient(90deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 30%,#000 55%)}' +
   '.hb7-hero .fx canvas{width:100%;height:100%;display:block}.hb7-hero>.hb7-ring{z-index:1}';
-let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, moon = null, ro = null;
+let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, ro = null;
 const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 function seed() {
@@ -24,6 +24,20 @@ function seed() {
   for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: M === 'snow' ? 0.8 + R() * R() * 2.6 : R() * 1.3 + .3, v: M === 'snow' ? .25 + R() * .45 : 7 + R() * 5, s: R() * 6.28, a: .35 + R() * .55 });
 }
 function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!w0 || !P.length) seed(); if (still) frame(); }
+let NL = null;
+// 밤 정적 층 (크기 바뀔 때만 다시 그림): 하늘빛 · 달
+function nightLayer() {
+  const d = dpr(), c = document.createElement('canvas'); c.width = W * d; c.height = H * d; const q = c.getContext('2d'); q.setTransform(d, 0, 0, d, 0, 0);
+  const sky = q.createRadialGradient(W * .8, -H * .2, 0, W * .8, -H * .2, H * 1.4); sky.addColorStop(0, 'rgba(110,140,210,.10)'); sky.addColorStop(1, 'rgba(110,140,210,0)'); q.fillStyle = sky; q.fillRect(0, 0, W, H);
+  // 달: 오른쪽 위, 밝은 쪽에만 은은한 빛 (어두운 쪽 원이 비치지 않게)
+  const mx = W * .6, my = H * .24, mr = Math.max(11, Math.min(15, H * .07)), S = 4, m = document.createElement('canvas'); m.width = m.height = mr * 2 * S + 8 * S; const mq = m.getContext('2d'), o = m.width / 2;
+  const lit = mq.createRadialGradient(o - mr * S * .35, o + mr * S * .2, 0, o, o, mr * S); lit.addColorStop(0, 'rgba(252,240,205,.98)'); lit.addColorStop(1, 'rgba(236,214,160,.92)');
+  mq.fillStyle = lit; mq.beginPath(); mq.arc(o, o, mr * S, 0, 7); mq.fill();
+  mq.globalCompositeOperation = 'destination-out'; mq.fillStyle = '#000'; mq.beginPath(); mq.arc(o + mr * S * .42, o - mr * S * .3, mr * S * .9, 0, 7); mq.fill();
+  const gx = mx - mr * .35, gy = my + mr * .25, gr = q.createRadialGradient(gx, gy, 0, gx, gy, mr * 3.2); gr.addColorStop(0, 'rgba(240,222,170,.13)'); gr.addColorStop(1, 'rgba(240,222,170,0)'); q.fillStyle = gr; q.fillRect(gx - mr * 4, gy - mr * 4, mr * 8, mr * 8);
+  q.drawImage(m, mx - m.width / S / 2, my - m.width / S / 2, m.width / S, m.width / S);
+  return { c, w: W, h: H };
+}
 function frame() {
   g.clearRect(0, 0, W, H); t++;
   if (M === 'sun') {
@@ -35,20 +49,17 @@ function frame() {
     g.restore(); return;
   }
   if (M === 'night') {
-    // 12/24 소장님 「별빛 더 아름답게」: 별마다 은은한 빛 번짐 + 밝은 별 몇 개는 십자 반짝임 + 가끔(약 25초) 별똥별
-    const sky = g.createLinearGradient(W * .45, 0, W, H); sky.addColorStop(0, 'rgba(120,150,220,0)'); sky.addColorStop(.6, 'rgba(120,150,220,.07)'); sky.addColorStop(1, 'rgba(120,150,220,0)'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    P.forEach((p, i) => {
-      const tw = .5 + .5 * Math.sin(p.s + t * (.03 + (i % 5) * .012)), a = p.a * (.35 + .65 * tw), x = p.x, y = p.y * .85, big = i < 7;
-      const rr = (big ? 5.5 : 2.6) * (p.r + .4), gl = g.createRadialGradient(x, y, 0, x, y, rr);
-      gl.addColorStop(0, 'rgba(255,250,235,' + a.toFixed(2) + ')'); gl.addColorStop(.25, 'rgba(220,230,255,' + (a * .35).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(220,230,255,0)');
-      g.fillStyle = gl; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
-      if (big) { const L = (6 + p.r * 4) * (.6 + .4 * tw); g.strokeStyle = 'rgba(255,248,225,' + (a * .55).toFixed(2) + ')'; g.lineWidth = .7; g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L); g.lineTo(x, y + L); g.stroke(); }
-    });
-    const sp = t % 750; if (sp < 26) { const k = sp / 26, sx = W * (.5 + .25 * ((t / 750 | 0) % 3) / 2) + k * 150, sy = H * .08 + k * 60, a = Math.sin(k * Math.PI) * .8, ln = g.createLinearGradient(sx, sy, sx - 60, sy - 24);
-      ln.addColorStop(0, 'rgba(255,250,235,' + a.toFixed(2) + ')'); ln.addColorStop(1, 'rgba(255,250,235,0)'); g.strokeStyle = ln; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 60, sy - 24); g.stroke(); }
-    const mx = W * .6, my = H * .26, gl = g.createRadialGradient(mx, my, 0, mx, my, 60); gl.addColorStop(0, 'rgba(240,222,170,.16)'); gl.addColorStop(1, 'rgba(240,222,170,0)'); g.fillStyle = gl; g.fillRect(mx - 60, my - 60, 120, 120);
-    if (!moon) { moon = document.createElement('canvas'); moon.width = moon.height = 64; const q = moon.getContext('2d'); q.fillStyle = 'rgba(244,226,176,.92)'; q.beginPath(); q.arc(32, 32, 28, 0, 7); q.fill(); q.globalCompositeOperation = 'destination-out'; q.beginPath(); q.arc(44, 24, 25, 0, 7); q.fill(); }
-    g.drawImage(moon, mx - 16, my - 16, 32, 32); return;
+    // 12/24 밤 소장님 「별 배경 촌스러움」 → A 고요한 밤: 십자 별빛 없이 작은 별만 천천히 깜빡, 달 어두운 쪽 원 안 비침, 별똥별 약 45초에 한 번
+    if (!NL || NL.w !== W || NL.h !== H) NL = nightLayer();
+    g.drawImage(NL.c, 0, 0, W, H);
+    const n = 46;
+    for (let i = 0; i < n && i < P.length; i++) { const p = P[i];
+      const tw = .55 + .45 * Math.sin(p.s + t * (.012 + (i % 4) * .006)), x = p.x, y = p.y * .9, top = 1 - Math.min(1, y / H) * .55, a = Math.min(.95, p.a * tw * top * 1.05), r = .35 + p.r * .45;
+      const gl = g.createRadialGradient(x, y, 0, x, y, r * 3.2); gl.addColorStop(0, 'rgba(255,252,242,' + a.toFixed(2) + ')'); gl.addColorStop(.35, 'rgba(225,232,255,' + (a * .25).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(225,232,255,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3.2, 0, 7); g.fill(); }
+    const sp = t % 1350; if (sp < 22) { const k = sp / 22, sx = W * .62 + k * 110, sy = H * .1 + k * 40, a = Math.sin(k * Math.PI) * .55, ln = g.createLinearGradient(sx, sy, sx - 46, sy - 17);
+      ln.addColorStop(0, 'rgba(255,250,235,' + a.toFixed(2) + ')'); ln.addColorStop(1, 'rgba(255,250,235,0)'); g.strokeStyle = ln; g.lineWidth = .8; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 46, sy - 17); g.stroke(); }
+    return;
   }
   const R = Math.random;
   P.forEach(p => {
@@ -85,7 +96,7 @@ function attach() {
 function set(m) {
   m = Q ? (Q === 'off' ? '' : Q) : m;
   if (m === M) return attach();
-  M = m; P = []; t = 0; W = 0;
+  M = m; P = []; t = 0; W = 0; NL = null;
   if (!M) { if (box && box.isConnected) box.remove(); return; }
   attach(); if (box && box.isConnected) fit();
 }
