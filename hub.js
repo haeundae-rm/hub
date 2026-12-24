@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.24-11';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.24-11';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.24-11';
-import { keepVcMax } from './vcmax.js?v=2026.12.24-11';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.24-11';
-import { setupClose } from './close.js?v=2026.12.24-11';
-import { setupSupAtt } from './supatt.js?v=2026.12.24-11';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.24-11';
-import { setupHand } from './handatt.js?v=2026.12.24-11';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.24-11';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.24-11';
-import { setupMeal } from './meal.js?v=2026.12.24-11';
-import * as BD from './bday.js?v=2026.12.24-11';
-import { noDirty } from './dirtynone.js?v=2026.12.24-11';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.24-12';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.24-12';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.24-12';
+import { keepVcMax } from './vcmax.js?v=2026.12.24-12';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.24-12';
+import { setupClose } from './close.js?v=2026.12.24-12';
+import { setupSupAtt } from './supatt.js?v=2026.12.24-12';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.24-12';
+import { setupHand } from './handatt.js?v=2026.12.24-12';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.24-12';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.24-12';
+import { setupMeal } from './meal.js?v=2026.12.24-12';
+import * as BD from './bday.js?v=2026.12.24-12';
+import { noDirty } from './dirtynone.js?v=2026.12.24-12';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.24-11';
+const VER = '2026.12.24-12';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1088,13 +1088,14 @@ function kpiHtml(v) {
     (p.total ? '<circle cx="70" cy="70" r="' + R + '" stroke="url(#hb7g)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 70 70)"/>' : '') +
     '</svg><div class="c"><b class="n7">' + (p.total ? p.pct + '<small>%</small>' : '-') + '</b><span>완료</span></div></div>';
   const kk = (tag, attr, lb, ic, s, c, val, em) => '<' + tag + ' ' + attr + ' style="--s:' + s + ';--c:' + c + '"><span class="lb"><s>' + icSvg(ic) + '</s>' + lb + '</span><span class="v">' + val + '<em>' + em + '</em></span></' + tag + '>';
+  // 12/24 소장님: 초과 정비수 설명은 옆 칸처럼 숫자 옆 한 줄 (「메이드 N명」, 기준 실수 · 이름은 마우스 올리면)
   const ovT = esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음');
   return '<div class="hb-k">' +
     '<button class="hb7-hero" data-go="work" title="오늘 정비 진행"><span class="l"><span class="lb"><i>TODAY</i>정비 완료 / 총 정비</span>' +
     '<b class="big n7">' + (p.total ? p.doneU + '<small>/ ' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' +
     heroMeta(v, p, left, k.base) + '</span>' + ring + '</button>' +
     '<div class="card hb7-k a">' +
-    kk('button', 'data-go="work" title="' + ovT + '"', '초과 정비수', 'trend', '#E8EEF8', '#1D3A6E', '<b class="n7' + (k.over > 0 ? ' bad' : '') + '">' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b>', k.over == null ? '배정이 올라오면 나와요' : k.over ? k.base + '실 넘는 메이드 ' + k.ov.length + '명' : '모두 ' + k.base + '실 이하') +
+    kk('button', 'data-go="work" title="' + ovT + '"', '초과 정비수', 'trend', '#E8EEF8', '#1D3A6E', '<b class="n7' + (k.over > 0 ? ' bad' : '') + '">' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b>', k.over == null ? '배정 전' : k.over ? '메이드 ' + k.ov.length + '명' : k.base + '실 이하') +
     kk('button', 'data-go="work"', '출근 메이드', 'people', '#E3F4EA', '#0F7A3A', '<b class="n7">' + (p.maids || '-') + '<small>명</small></b>', p.maids && p.total ? '인당 ' + (p.total / p.maids).toFixed(1) + '실' : '오늘 출근') +
     '</div><div class="card hb7-k b">' +
     kk('button', 'data-go="work/dirty"', '정비 보조', 'clean', '#E2F3F0', '#0F766E', '<b class="n7">' + (k.sup || '-') + (k.sup ? '<small>명</small>' : '') + '</b>', k.supTxt) +
