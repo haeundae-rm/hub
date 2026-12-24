@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.24-4';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.24-4';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.24-4';
-import { keepVcMax } from './vcmax.js?v=2026.12.24-4';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.24-4';
-import { setupClose } from './close.js?v=2026.12.24-4';
-import { setupSupAtt } from './supatt.js?v=2026.12.24-4';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.24-4';
-import { setupHand } from './handatt.js?v=2026.12.24-4';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.24-4';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.24-4';
-import { setupMeal } from './meal.js?v=2026.12.24-4';
-import * as BD from './bday.js?v=2026.12.24-4';
-import { noDirty } from './dirtynone.js?v=2026.12.24-4';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.24-5';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.24-5';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.24-5';
+import { keepVcMax } from './vcmax.js?v=2026.12.24-5';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.24-5';
+import { setupClose } from './close.js?v=2026.12.24-5';
+import { setupSupAtt } from './supatt.js?v=2026.12.24-5';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.24-5';
+import { setupHand } from './handatt.js?v=2026.12.24-5';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.24-5';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.24-5';
+import { setupMeal } from './meal.js?v=2026.12.24-5';
+import * as BD from './bday.js?v=2026.12.24-5';
+import { noDirty } from './dirtynone.js?v=2026.12.24-5';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.24-4';
+const VER = '2026.12.24-5';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -715,7 +715,7 @@ function inspCardHtml() {
     '<a class="big-btn linkbtn" href="./insp/">인스펙션 열기</a>' + (admin && !admin.hk ? '<button class="big-btn sec" style="margin-top:8px" data-pinchg="insp">🔒 인스펙션 비밀번호 바꾸기</button>' : '') + '</div>';
 }
 function vocCardHtml() {
-  return '<div class="card"><h2>📣 고객만족도 VOC</h2><p class="note" style="margin:0 0 12px">카톡으로 받은 고객만족도 공유 글을 붙여넣으면 건별로 나누고 마지막 정비자를 찾아 메이드별 칭찬·불만 누계를 내요. 정비 레포트 VOC 메뉴와 같은 자료예요.</p>' +
+  return '<div class="card"><h2>📣 고객만족도 VOC</h2><p class="note" style="margin:0 0 12px">카톡으로 받은 고객만족도 공유 글을 붙여넣으면 건별로 나누고 마지막 정비자를 찾아요. 「룸메이드별 약점」에서 사람마다 되풀이되는 정비 문제를 봐요. 정비 레포트 VOC 메뉴와 같은 자료예요.</p>' +
     '<button class="big-btn" data-voc="1">VOC 열기</button></div>';
 }
 function statusHtml() {
