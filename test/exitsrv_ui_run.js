@@ -33,7 +33,13 @@ const seed = o => Object.assign({ ['jbr/' + D]: { date: D, src: 'app', rooms: RO
   await set(p, 'meta/exit_srv', { runMode: 'shadow', t: await p.evaluate(() => Date.now()) }); await det(p, '1206'); await p.clock.runFor(8000); ok(await st(p, '1206') === '1', '계산만: 창이 처리');
   await set(p, 'meta/exit_srv', { mode: 'live' }); await det(p, '1207'); await p.clock.runFor(8000); ok(await st(p, '1207') === '1', '켰지만 서버가 아직 안 받았으면(runMode) 창이 계속');
   await set(p, 'meta/exit_srv', { runMode: 'live', t: await p.evaluate(() => Date.now()) }); await det(p, '1208'); await p.clock.runFor(60000); ok(await st(p, '1208') === '4', '실제 처리: 창은 쉼');
-  await p.clock.runFor(150000); ok(await st(p, '1208') === '1', '서버 소식이 3분 넘게 끊기면 창이 다시 맡아 놓친 것도 처리');
+  const toastT = () => p.evaluate(() => window.__toasts.splice(0).join(' | ')); await p.evaluate(() => { window.__toasts = []; new MutationObserver(L => L.forEach(x => { const t = x.target.nodeType === 3 ? x.target.parentElement : x.target; if (t && /하비스|메이드 알림|늦은퇴실 퇴실/.test(t.textContent) && t.textContent.length < 200) window.__toasts.push(t.textContent); })).observe(document.body, { childList: true, subtree: true, characterData: true }); });
+  const mark = (k, v) => p.evaluate(([d, k, v]) => { Object.assign(window.__seed['exitw/' + d].rooms[k], v); window.__seed['meta/exit_srv'].t = Date.now(); window.__fsFire && window.__fsFire(); }, [D, k, v]);
+  await mark('1208', { ap: '1', pst: '4' }); await p.clock.runFor(4000); let tt = await toastT(); ok(/하비스 퇴실 → 1208호 「1 퇴실」/.test(tt) && !/1205|1206/.test(tt), '서버가 처리해도 같은 팝업: ' + tt.split(' | ')[0]);
+  await mark('1208', { an: '1', anAt: 1 }); await p.clock.runFor(4000); tt = await toastT(); ok(/메이드 알림 → 1208호/.test(tt) && !/하비스 퇴실/.test(tt), '메이드 알림 팝업 (앞의 것은 다시 안 뜸): ' + tt.split(' | ')[0]);
+  await p.clock.runFor(20000); ok(!(await toastT()), '같은 팝업이 되풀이되지 않음');
+  await p.evaluate(d => { const e = window.__seed['exitw/' + d].rooms['1208']; delete e.ap; delete e.an; delete e.anAt; window.__fsFire(); }, D);
+  await p.clock.runFor(185000); ok(await st(p, '1208') === '1', '서버 소식이 3분 넘게 끊기면 창이 다시 맡아 놓친 것도 처리');
   await set(p, 'meta/exit_srv', { mode: 'shadow', t: await p.evaluate(() => Date.now()) }); await det(p, '1209'); await p.clock.runFor(8000); ok(await st(p, '1209') === '1', '계산만으로 되돌리면 바로 창이 처리'); ok(!p.errs.length, '오류 없음 ' + p.errs.join()); await p.context().close();
   p = await open('hub/jbr/', seed({ 'meta/exit_srv': { mode: 'live', runMode: 'live', t: T0 }, ['exitw/' + D]: { date: D, rooms: { 1205: { hm: '10:59', at: T0 - 6e4, from: '재실' } } } })); await p.waitForSelector('.c[data-i]', { timeout: 15000 }); await p.clock.runFor(30000);
   ok(await st(p, '1205') === '4', '서버가 처리 중일 때 창을 새로 열어도 끼어들지 않음'); await p.context().close();

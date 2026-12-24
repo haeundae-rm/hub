@@ -1561,8 +1561,23 @@ const UC_WIN = 10 * 60e3;   // 12/20: 자동 정비완료 뒤 10분 안에 다�
 // ☁ 12/24 소장님 「퇴실 알림을 서버로」: 서버(cloud exitWatch · exitTick)가 「실제 처리」면 이 창은 쉼 — 한쪽만 일함. 서버 소식이 3분 넘게 없거나 꺼지면 예전처럼 이 창이 맡음
 //   ⚠ 아래 규칙(xwAuto · xwCarry)을 고칠 땐 cloud/functions/exitsrv.js 도 같이
 const xwSrv = () => !!(window.JBR && window.JBR.exSrv && window.JBR.exSrv());
+// 서버가 처리해도 아래쪽 팝업은 그대로 (12/24 소장님): 처리 표시가 새로 생긴 방만. 창을 막 열었을 때 · 서버가 막 맡았을 때 이미 있던 것은 안 띄움
+let XWT = null;
+function xwSrvToast() {
+  const m = window.JBR.xw(TODAY) || {}, L = (window.JBR.late && window.JBR.late(TODAY)) || {}, now = {}, G = {};
+  if (!window.JBR.xwn || !window.JBR.xwn.xwOn(TODAY)) return;   // 다 받은 뒤에만
+  Object.keys(m).forEach(r => { const e = m[r]; if (!e) return; const l = L[r], add = (g, k) => { const id = g + r + '@' + k; now[id] = 1; if (XWT && !XWT[id]) (G[g] = G[g] || []).push(r); };
+    if (e.ap === '1') add('hit', e.at); if (e.cap === '1') add('fin', e.cl && e.cl.at); if (e.rap === '1') add('back', e.rv && e.rv.at); if (e.ucp === '1') add('undone', e.uc && e.uc.at);
+    if (e.an === '1' && e.from !== '처음' && !l) add('nt', e.at); if (e.an === 'nomaid' && e.from !== '처음') add('no', e.at);
+    if (l && l.auto && l.out) add('lo', l.outAt); if (l && !l.out && l.xa && l.xa === e.at && e.rv && e.rv.at > e.at) add('lb', e.rv.at); });
+  XWT = Object.assign({}, XWT || {}, now);
+  const T = (g, a, b) => (G[g] ? a + G[g].join(', ') + '호' + b : ''), hv = [T('hit', '퇴실 → ', ' 「1 퇴실」'), T('fin', '공실 → ', ' 「정비완료」'), T('back', '다시 재실 → ', ' 「1」 되돌림'), T('undone', '다시 퇴실 → ', ' 자동 「정비완료」 풂')].filter(Boolean).join(' · ');
+  const msg = [hv ? '🟢 하비스 ' + hv : '', T('nt', '🔔 메이드 알림 → ', ''), T('no', '⚠️ 담당 메이드 없음 → ', ' (알림 못 보냄)'), T('lo', '🟣 늦은퇴실 퇴실 → ', ''), T('lb', '🟣 늦은퇴실 다시 재실 → ', ' 퇴실 표시 되돌림')].filter(Boolean).join(' · ');
+  if (msg) toast(msg);
+}
 function xwAuto() {
-  if (xwSrv()) return;
+  if (xwSrv()) { if (P && live(TODAY)) xwSrvToast(); return; }
+  XWT = null;
   if (!P || !window.JBR || !window.JBR.xw || !window.JBR.sv || !live(TODAY)) return;
   const m = window.JBR.xw(TODAY) || {}, d = dayData(TODAY); if (!d) return;
   const ch = {}, hit = [], fin = [], back = [], undone = [], mark = {};
