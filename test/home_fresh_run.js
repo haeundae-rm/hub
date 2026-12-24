@@ -43,6 +43,10 @@ function seed(left, iss) {
   p = await open('23:50', 0, 0); ok(/내일 12\/25/.test(await hero(p)), '23:50 내일 = 12/25');
   await p.evaluate(o => { window.__seed['uploads/rep_' + o] = { rooms: [{ room: '905', name: '메이드1' }, { room: '906', name: '메이드2' }] }; }, T);
   await tick(p, 12); ok(/0\s*\/\s*2/.test(await hero(p)) && !/내일/.test(await hero(p)), '자정 지나면 새 날 숫자로 (' + await hero(p) + ')'); await p.context().close();
+  p = await open('14:00', 10, 0); const c0 = await p.evaluate(() => window.__reads); await tick(p, 11); const c1 = await p.evaluate(() => window.__reads) - c0;
+  ok(c1 > 5 && c1 < 45, '저절로 새로 읽기 한 번 = 읽기 ' + c1 + '건 (완료 기록은 실시간으로 받으니 다시 안 읽음)');
+  await p.evaluate(o => { window.__seed['days/' + o + '/recs/new'] = { room: '2606', maid: '메이드1', status: '완료', issues: [], memo: '', at: Date.now() }; window.__fsFire && window.__fsFire(); }, D); await tick(p, 12);
+  ok(/51\s*\/\s*60/.test(await hero(p)), '새 완료는 그대로 바로 반영 (' + await hero(p) + ')'); await p.context().close();
   console.log('② 저녁 내일 미리보기');
   p = await open('17:50', 2, 0); ok(/2 남은 객실/.test(await hero(p)) && !/내일 12/.test(await hero(p)), '17:50 2실 남음 → 남은 객실 · 완료 예상'); 
   await tick(p, 21); ok(/내일 12\/25 \(금\) · 오늘 2실 남음/.test(await hero(p)) && /134 정비 14 출근/.test(await hero(p)), '18시 지나면 저절로 내일 (' + await hero(p) + ')');

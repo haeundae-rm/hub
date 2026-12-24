@@ -126,18 +126,21 @@ const safe = p => p.then(x => x, e => ({ __err: String(e && (e.code || e.message
 async function load(force) {
   if (!admin || view.busy) return;
   if (!force && view.at && Date.now() - view.at < 120000) return;
-  view.busy = true; draw();
+  view.busy = true; if (force !== 'auto') draw();
   const d = ymd(), tm = ymd(Date.now() + 864e5);
   const hrP = isHk() ? Promise.resolve(null) : hrLoad(d);
-  const [up, rl, srl, cmp, sup, day, recs, errs, auto, rs, srv, scmp] = await Promise.all([
+  // 12/24 저절로 새로 읽을 때: 완료 기록(하루 200~300건)은 이미 실시간으로 듣고 있으니 다시 안 읽음 → 파이어베이스 읽기 아낌
+  const auto1 = force === 'auto' && rcUnsub && rcDay === d && view.st && view.st.d === d && Array.isArray(view.st.recs);
+  let [up, rl, srl, cmp, sup, day, recs, errs, auto, rs, srv, scmp] = await Promise.all([
     safe(S.get('uploads/latest')), safe(S.get('meta/relay')), safe(S.get('sup_meta/relay')), safe(S.get('meta/compare')),
     safe(S.get('sup/' + d)), safe(S.get('days/' + d)),
-    safe(S.getQuery('days/' + d + '/recs', [])), safe(S.getQuery('errors', [['day', '==', d]])),
+    auto1 ? null : safe(S.getQuery('days/' + d + '/recs', [])), safe(S.getQuery('errors', [['day', '==', d]])),
     safe(S.getQuery('sup/' + d + '/auto', [])),   // 2026-11-21: 레포트 방 변경 → 더티 자동 배정 알림 (정비 지원 휴대폰이 씀, 규칙 v22)
     safe(S.get('meta/rsync')),   // 2026-11-21: 📄 정비보고서 연결 상태 (오더테이커 PC 연결 창이 5분마다 남김)
     safe(S.get('meta/rsync_srv')), safe(S.get('meta/rsync_cmp'))   // 11/28: ☁ 서버 연동(jbrSync) 상태 · 그림자 비교
   ]);
   // 오늘 배정 실 수: 그날 정비보고서 저장본(rep_) → 없으면 올림 문서(오늘 것) → 없으면 메이드별 배정(plans)
+  if (auto1) recs = view.st.recs;
   let base = await safe(S.get('uploads/rep_' + d));
   if (bad(base) || !Array.isArray(base.rooms)) {
     base = null;
@@ -182,6 +185,7 @@ async function load(force) {
     nd = noDirty(base, cfg && !cfg.__err ? cfg.rule : null, calc);
   }
   const bd = isHk() ? null : await BD.load(S, d);   // 🎂 하루 한 번만 연차 명단을 읽음 (소장 · 부소장)
+  if (auto1) recs = view.st.recs;   // 읽는 사이 들어온 완료까지
   view.st = { d, tm, nd, up, upPl, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la, xw, vm, hk1 };
   if (xw && !xw.__err) keepVcMax(S, xw, admin && admin.label).then(ch => { if (ch && view.st && view.st.d === d) view.st.vm = { vc: xw.vc, at: Number(xw.at), from: (view.st.vm && view.st.vm.from) || Number(xw.at) }; });
   recsListen(d);
@@ -1547,7 +1551,7 @@ S.onUser(u => {
   if (admin) setTimeout(embedOpen, 0);
   setTimeout(xwListen, 0);   // 🟢 12/17 퇴실 감지 경고 실시간
 });
-setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload(true); else { head(); xwRedraw(); } } }, 60000);
+setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload('auto'); else { head(); xwRedraw(); } } }, 60000);
 // 12/24 소장님: 첫 화면을 켜 두면 배정 · 습득물 · 승인 대기가 옛것으로 남고 자정이 지나도 어제 숫자 → 날이 바뀌면 바로, 아니면 10분마다(밤 10시~아침 6시 30분마다) 저절로 새로 읽음
 //   첫 화면만 (안쪽 화면은 쓰던 글이 지워질 수 있어 안 함) · 창이 떠 있거나 인터넷이 끊겼으면 다음에
 function stale() {
@@ -1569,7 +1573,7 @@ function recsListen(d) {
   rcDay = d; if (!admin || typeof S.listenQuery !== 'function') return;
   let first = true;
   rcUnsub = S.listenQuery('days/' + d + '/recs', [], L => { if (first) { first = false; return; } if (!view.st || view.st.d !== d) return; view.st.recs = L.map(x => ({ id: x.id, data: x.data }));
-    if (rcT) return; rcT = setTimeout(() => { rcT = 0; if (!route.sec && !document.querySelector('.vp')) draw(); }, 20000); }, () => {});
+    if (rcT) return; rcT = setTimeout(() => { rcT = 0; if (!route.sec && !document.querySelector('.vp')) draw(); }, 20000); }, () => { rcUnsub = null; });
 }
 function xwRedraw() {
   if (!view.st) return;
