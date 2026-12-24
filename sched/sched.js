@@ -68,20 +68,33 @@ async function loadMonth(y, m){
   b.notes = b.notes || {}; b.tags = b.tags || {}; b.autoOff = b.autoOff || {};
   b.hist = b.hist || JSON.parse(JSON.stringify(HIST0)); b.hist.ec = b.hist.ec || {}; b.hist.hol = b.hist.hol || []; b.hist.work = b.hist.work || {};
   Object.keys(b.hist.ec).forEach(k => { if (!b.hist.ec[k]) delete b.hist.ec[k]; });
-  b._wkDev = canEdit() ? await loadWkDev(y, m) : {};
+  if (!md) b.staff.forEach(s => { delete s.offO; });   // 오더테이커 휴무 고르기는 그 달만
+  const prev = canEdit() ? await loadPrev(y, m) : null;
+  b._wkDev = prev ? wkDevOf(prev) : {}; b._carry = prev ? carryFrom(prev[0]) : {}; b._prevState = prev && prev[0].doc ? prev[0].doc.state || '작성중' : '';
+  b._carryFix = [];
+  b.staff.forEach(s => { const c = b._carry[s.name], o = s.carry || { type:'O', n:0 }; if (!c) { s.carry = o; return; }
+    if (carryLbl(c) !== carryLbl(o)) b._carryFix.push(s.name + ' ' + carryLbl(o) + '→' + carryLbl(c)); s.carry = c; });
   S = b; S._exists = !!md; S._cfg = !!cfg; S._pastDone = !!(cfg && cfg.pastImported);
   if (!cfg && canEdit()) { latestKey = ymKey(y, m); saveNow(); }
+  if (b.src) b._carryFix = [];   // 엑셀에서 가져온 지난 기록은 그대로
+  if (md && b._carryFix.length) save();   // 보기 · 인쇄 화면의 「전월」 글자도 맞게
 }
 // 12/23 형평성: 앞선 석 달의 주말(토·일) 휴무를 읽어, 많이 쉰 사람은 이번 달 조금 적게 · 적게 쉰 사람은 조금 많게. 못 읽으면 이번 달 안에서만 고르게
-async function loadWkDev(y, m){
+const wkDevOf = prev => HKSolver.wkDev(prev.map(({ year, month, rows }) => ({ year, month, rows })));
+// 앞선 석 달의 실제 표 (고정 칸 · 휴무신청까지 반영). [0] = 바로 전달, 해가 바뀌어도 이어짐. 못 읽으면 null
+async function loadPrev(y, m){
   const ms = [1,2,3].map(k => { const t = new Date(y, m - 1 - k, 1); return { year:t.getFullYear(), month:t.getMonth() + 1 }; });
   try {
     const docs = await Promise.all(ms.map(q => DB.get('hksched/' + ymKey(q.year, q.month))));
-    return HKSolver.wkDev(ms.map((q, i) => { const d = docs[i], rows = {}, N = new Date(q.year, q.month, 0).getDate();
+    return ms.map((q, i) => { const d = docs[i], rows = {}, N = new Date(q.year, q.month, 0).getDate();
       if (d && d.grid) (d.staff || []).forEach(s => { const r = d.grid[s.name]; if (!r) return; const L = (d.locks||{})[s.name] || {}, F = (d.forced||{})[s.name] || [];
         rows[s.name] = Array.from({length:N}, (_,i) => L[i+1] || (F.includes(i+1) ? 'O' : r[i])); });
-      return Object.assign({ rows }, q); }));
-  } catch (e) { console.warn('지난 달 주말 휴무를 못 읽음', e); return {}; }
+      return Object.assign({ rows, doc:d }, q); });
+  } catch (e) { console.warn('지난 달 표를 못 읽음', e); return null; }
+}
+// 12/24 전월 마감은 언제나 지난달 표에서 바로 셈 (예전엔 「확정하고 다음 달로」를 눌러야만 넘어와서, 그냥 1월을 열면 11월 말 값이 남아 있었음). 지난달 줄이 다 안 채워진 사람은 명단에 적힌 값 그대로
+function carryFrom(p){
+  const o = {}; Object.keys(p.rows).forEach(n => { if (p.rows[n].every(c => c)) o[n] = HKSolver.nextCarry(p.rows[n]); }); return o;
 }
 let mode = 'off', issues = [];
 const nd = () => new Date(S.year, S.month, 0).getDate();
@@ -248,6 +261,10 @@ function renderSide(stats, full, X){
     Object.keys(hd).sort((a,b)=>a-b).forEach(d => chips.push(`<span class="chip">${S.month}/${d} 국공휴 휴무 <b>${hd[d].map(esc).join('·')}</b> (누적 출근율 순)</span>`));
     const ot = stats.filter(x => x.s.kind==='ot'); if (ot.length) chips.push(`<span class="chip ${ot.some(x=>x.O<(x.s.offO||8)||x.O>(x.s.offO||9))?'bad':''}">오더테이커 휴무 <b>${ot.map(x=>x.O).join('/')}</b>일 (${ot[0].s.offO ? ot[0].s.offO + '일로 고름' : '8일 또는 9일'})</span>`);
   }
+  const pm = S.month === 1 ? 12 : S.month - 1, miss = S.staff.filter(s => !(S._carry||{})[s.name]);
+  if ((S._carryFix||[]).length) chips.unshift(`<span class="chip bad long">전월 마감을 ${pm}월 표대로 바로잡음: <b>${S._carryFix.map(esc).join(' · ')}</b>${S.grid ? ' — 자동 편성을 다시 눌러 주세요' : ''}</span>`);
+  if (!S.src && miss.length) chips.unshift(`<span class="chip bad long">${pm}월 표에서 못 읽은 전월 마감: <b>${miss.map(s => esc(s.name)).join(' · ')}</b> — 아래 설정에서 직접 확인해 주세요</span>`);
+  if (!S.src && S._prevState && S._prevState !== '확정') chips.unshift(`<span class="chip bad long">${pm}월이 아직 확정 전 — 야간·E조·국공휴 누적에 ${pm}월이 빠져 있어요</span>`);
   $('chips').innerHTML = chips.join('');
   $('issT').textContent = full ? `규칙 검사 — 필수 ${hard.length} · 권장 ${soft.length} · 참고 ${info.length}` : '규칙 검사';
   $('iss').innerHTML = full ? ([...hard, ...soft, ...info].map((i,k) => `<li class="${i.lv}" data-k="${k}">${esc(i.msg)}</li>`).join('') || '<li class="info">위반 없음</li>') : '<li class="info">편성 후 표시됩니다</li>';
@@ -381,7 +398,7 @@ $('gen').onclick = async () => {
       const h = nHard(q); if (h < gh) { g = q; gh = h; }
     }
     S.grid = {}; S.staff.forEach((s,p) => S.grid[s.name] = g[p]);
-    save(); render();
+    S._carryFix = []; save(); render();
     const hard = issues.filter(i => i.lv==='hard').length;
     toast(hard ? `필수 규칙 ${hard}건을 못 맞췄습니다 — 휴무신청·이월값을 확인하거나 다시 눌러 보세요` : '편성 완료 — 다시 누르면 다른 안이 나옵니다');
   } catch (err) { console.error(err); toast('편성 중 오류가 났습니다: ' + err.message); }
@@ -413,16 +430,19 @@ $('next').onclick = async () => {
   if (!canEdit()) return;
   const G = gridArr(); if (!G || !G.every(r => r.length === nd() && r.every(c => c))) { toast('먼저 이번 달 편성을 완성해 주세요'); return; }
   if (issues.some(i => i.lv === 'hard') && !(await UI.ask('필수 규칙 위반이 남아 있어요. 그래도 확정하고 다음 달로 넘길까요?'))) return;
-  if (!(await UI.ask(S.month + '월 스케줄을 확정하고, 이월값·누적 현황을 기록한 뒤 다음 달로 넘어갈까요?'))) return;
+  const ny = S.month === 12 ? S.year + 1 : S.year, nm = S.month === 12 ? 1 : S.month + 1, nk = ymKey(ny, nm);
+  let nx = null; try { nx = await DB.get('hksched/' + nk); } catch (e) { toast('다음 달을 확인하지 못했어요 — 인터넷 연결을 확인하고 다시 눌러 주세요'); return; }
+  const full = o => Object.values(o || {}).some(x => x && (Array.isArray(x) ? x.length : typeof x !== 'object' || Object.keys(x).length));
+  const keep = !!nx && (!!nx.grid || nx.state === '확정' || (nx.extra || []).length > 0 || ['forced','locks','mgr','notes','tags'].some(k => full(nx[k])));   // 12/24 이미 시작한 다음 달은 지우지 않음
+  if (!(await UI.ask(S.month + '월 스케줄을 확정하고, 이월값·누적 현황을 기록한 뒤 다음 달로 넘어갈까요?' + (keep ? ' (이미 넣어 둔 ' + nm + '월 휴무신청과 편성은 그대로 둬요)' : '')))) return;
   const N = nd();
-  S.staff.forEach((s,p) => { // 이월 (누적은 recordHist 가 누적 현황에 적음 — 12/24)
-    const r = S.staff.map((_,q) => Array.from({length:N}, (_,d) => cellCode(q,d)))[p];
-    s.carry = HKSolver.nextCarry(r);
-  });
+  const nc = S.staff.map((s,p) => HKSolver.nextCarry(Array.from({length:N}, (_,d) => cellCode(p,d))));
   recordHist();
-  S.state = '확정'; latestKey = ymKey(S.year, S.month); confPending = latestKey; await saveNow();
-  const ny = S.month === 12 ? S.year + 1 : S.year, nm = S.month === 12 ? 1 : S.month + 1;
-  latestKey = ymKey(ny, nm); S.year = ny; S.month = nm; resetMonth(); S.staff.forEach(s => { delete s.offO; }); S.state = '작성중'; await saveNow();
+  S.state = '확정'; confPending = ymKey(S.year, S.month);
+  if (keep) { await saveNow(); if (saveErr) return; if (latestKey < nk) await DB.merge('hksched/cfg', { cur:nk }).catch(() => {}); location.hash = nk; toast('확정했어요 — 넣어 둔 ' + nm + '월은 그대로 두고, 전월 마감과 누적만 새로 맞췄어요'); return; }
+  latestKey = confPending; await saveNow(); if (saveErr) return;
+  latestKey = ymKey(ny, nm); S.year = ny; S.month = nm; resetMonth(); S.staff.forEach((s,p) => { delete s.offO; s.carry = nc[p]; });   // 이월은 이번 달을 저장한 뒤에 (먼저 바꾸면 이번 달 표의 「전월」 글자가 틀어졌음)
+  S.state = '작성중'; await saveNow();
   location.hash = ymKey(ny, nm); toast('확정했어요 — 이월값과 누적 현황을 기록하고 다음 달로 넘어왔어요');
 };
 
@@ -433,17 +453,17 @@ function renderSet(){
     S.staff.map((s,p) => `<tr data-p="${p}"><td><input type="text" data-k="name" value="${esc(s.name)}"></td>
     <td><select data-k="kind">${Object.entries(KIND).map(([k,v]) => `<option value="${k}" ${k===s.kind?'selected':''}>${v}</option>`).join('')}</select></td>
     <td><input type="checkbox" data-k="nightKey" ${s.nightKey?'checked':''}></td>
-    <td style="white-space:nowrap"><select data-k="ct" style="width:64px">${[['A','주'],['C','야'],['O','휴']].map(([k,v]) => `<option value="${k}" ${s.carry.type===k?'selected':''}>${v}</option>`).join('')}</select> <input type="number" data-k="cn" min="0" max="6" value="${s.carry.n}"></td>
+    <td style="white-space:nowrap">${(S._carry||{})[s.name] ? `<b title="지난달 표에서 자동으로 셈">${carryLbl(s.carry)}</b>` : `<select data-k="ct" style="width:64px">${[['A','주'],['C','야'],['O','휴']].map(([k,v]) => `<option value="${k}" ${s.carry.type===k?'selected':''}>${v}</option>`).join('')}</select> <input type="number" data-k="cn" min="0" max="6" value="${s.carry.n}">`}</td>
     ${(c => c.has ? `<td>${s.kind==='rot'?c.C.toFixed(1):'–'}</td><td>${s.kind!=='ot'?c.E.toFixed(1):'–'}</td><td>${Math.round(c.work*100)}%</td><td style="white-space:nowrap">${c.holW} / ${c.holT}</td>` :
       `<td><input type="number" step=".1" data-k="cC" value="${s.cum.C}"></td><td><input type="number" step=".1" data-k="cE" value="${s.cum.E}"></td><td><input type="number" step=".01" data-k="cW" value="${s.cum.work}"></td><td style="white-space:nowrap"><input type="number" data-k="hW" value="${s.cum.holW}"> / <input type="number" data-k="hT" value="${s.cum.holT}"></td>`)(cumNow(s))}
     <td><button data-del="${p}" aria-label="삭제">삭제</button></td></tr>`).join('');
 }
 $('staffT').addEventListener('change', e => {
   const tr = e.target.closest('tr[data-p]'); if (!tr) return; const s = S.staff[+tr.dataset.p], k = e.target.dataset.k, v = e.target.value;
-  if (k==='name') { const old = s.name; s.name = v.trim() || old; ['forced','locks','grid'].forEach(o => { if (S[o] && S[o][old]) { S[o][s.name] = S[o][old]; delete S[o][old]; } });
+  if (k==='name') { const old = s.name; s.name = v.trim() || old; ['forced','locks','grid','_carry'].forEach(o => { if (S[o] && S[o][old]) { S[o][s.name] = S[o][old]; delete S[o][old]; } });
     if (s.name !== old) { ['ec','work'].forEach(o => Object.values(S.hist[o]||{}).forEach(x => { if (x && x[old] != null) { x[s.name] = x[old]; delete x[old]; } })); S.hist.hol.forEach(x => { if (x.att[old]) { x.att[s.name] = x.att[old]; delete x.att[old]; } }); } }   // 이름을 고쳐도 누적은 이어짐
   if (k==='kind') s.kind = v; if (k==='nightKey') s.nightKey = e.target.checked;
-  if (k==='ct') s.carry.type = v; if (k==='cn') s.carry.n = +v||0;
+  if (k==='ct') { s.carry.type = v; delete s.carry.e; } if (k==='cn') { s.carry.n = +v||0; delete s.carry.e; }
   if (k==='cC') s.cum.C = +v; if (k==='cE') s.cum.E = +v; if (k==='cW') s.cum.work = +v; if (k==='hW') s.cum.holW = +v; if (k==='hT') s.cum.holT = +v;
   save(); render();
 });
@@ -459,7 +479,7 @@ function offer(filename, data){
   const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 $('bk').onclick = () => offer(`하우스맨스케줄_설정_${S.year}-${S.month}.json`, JSON.stringify(S, null, 1));
-$('imp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); if (!o.staff) throw 0; if (!canEdit()) return; const keep = { year:S.year, month:S.month }; S = Object.assign(defaults(), o, keep); if (!S.hist) S.hist = JSON.parse(JSON.stringify(HIST0)); save(); fillYM(); renderSet(); render(); toast('불러왔어요 — 명단·누적·이번 달 편성을 백업 내용으로 바꿨어요'); } catch (_) { toast('올바른 백업 파일이 아닙니다'); } };
+$('imp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); if (!o.staff) throw 0; if (!canEdit()) return; const keep = { year:S.year, month:S.month, _carry:S._carry, _wkDev:S._wkDev, _prevState:S._prevState, _exists:S._exists, _cfg:S._cfg, _pastDone:S._pastDone, _carryFix:[] }; S = Object.assign(defaults(), o, keep); S.staff.forEach(s => { s.carry = (S._carry||{})[s.name] || s.carry || { type:'O', n:0 }; }); if (!S.hist) S.hist = JSON.parse(JSON.stringify(HIST0)); save(); fillYM(); renderSet(); render(); toast('불러왔어요 — 명단·누적·이번 달 편성을 백업 내용으로 바꿨어요'); } catch (_) { toast('올바른 백업 파일이 아닙니다'); } };
 $('xls').onclick = () => {
   if (typeof XLSX === 'undefined') { toast('엑셀 모듈을 불러오지 못했습니다'); return; }
   const N = nd(), G = S.staff.map((s,p) => Array.from({length:N}, (_,d) => cellCode(p,d)));

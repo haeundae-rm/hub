@@ -81,6 +81,9 @@
   }
 
   // 하루짜리 휴무가 있는 날짜(0부터) 목록. 지난달 마지막 날 하루 쉬고 1일에 바로 근무하면 -1. 말일 하루 휴무는 다음 달로 이어질 수 있어 빼 둠
+  // 지난달 끝에서 이어진 E조 일수 (12/24) — 월이 바뀌어도 E조 최대 4일 연속을 이어서 셈
+  const carryE = c => c && c.type === 'A' && c.n ? c.e || 0 : 0;
+
   function singleOffs(r, carry) {
     const nd = r.length, co = carry && carry.type === 'O' ? carry.n || 0 : 0, out = [];
     if (co === 1 && isWork(r[0])) out.push(-1);
@@ -95,7 +98,7 @@
     const s = inp.staff[p], nd = X.nd, fr = X.forced[p];
     let cost = 0;
     const cn = Math.min(s.carry ? s.carry.n || 0 : 0, 7);
-    const ct = s.carry ? s.carry.type : 'O';
+    const ct = s.carry ? s.carry.type : 'O', ce = carryE(s.carry);
     const prev = i => i < 0 ? (cn > 0 ? ct : 'O') : r[i];
     // 전환 규칙
     for (let i = 0; i < nd; i++) {
@@ -121,7 +124,7 @@
       // A/E 잦은 전환
       for (let k = i + 1; k < j; k++) { const a = r[k - 1], b = r[k]; if ((a === 'A' && b === 'E') || (a === 'E' && b === 'A')) cost += 5; }
       // E조 연속: 4일 초과 금지, 4일은 가급적 피함
-      for (let k = i; k < j;) { if (r[k] !== 'E') { k++; continue; } let m = k; while (m < j && r[m] === 'E') m++; const eL = m - k; if (eL > 4) cost += X.hw * (eL - 4); else if (eL === 4) cost += 6; k = m; }
+      for (let k = i; k < j;) { if (r[k] !== 'E') { k++; continue; } let m = k; while (m < j && r[m] === 'E') m++; const eL = m - k + (k === 0 ? ce : 0); if (eL > 4) cost += X.hw * (eL - 4); else if (eL === 4) cost += 6; k = m; }
       i = j;
     }
     // 야간 블록
@@ -246,7 +249,8 @@
     const G = inp.staff.map(() => new Array(nd).fill(null));
     const st0 = inp.staff.map(s => {
       const n = s.carry ? s.carry.n || 0 : 0, t = s.carry ? s.carry.type : 'O';
-      return { erun: 0, cend: t === 'C' && n ? 0 : -99, last: n ? (t === 'A' ? 'A' : t) : 'O', wrun: t !== 'O' ? n : 0, crun: t === 'C' ? n : 0, orun: t === 'O' ? n : 0, blocks: 0, cont: t === 'C' && n > 0, tC: 0, tE: 0, tO: 0, blen: 4 + ((rnd() * 3) | 0) };
+      const e = carryE(s.carry);
+      return { erun: e, cend: t === 'C' && n ? 0 : -99, last: n ? (e ? 'E' : t) : 'O', wrun: t !== 'O' ? n : 0, crun: t === 'C' ? n : 0, orun: t === 'O' ? n : 0, blocks: 0, cont: t === 'C' && n > 0, tC: 0, tE: 0, tO: 0, blen: 4 + ((rnd() * 3) | 0) };
     });
     let nodes = 0;
     const roomForC = (p, d) => { for (let k = d; k < Math.min(nd, d + 4); k++) { if (X.forced[p][k] || (X.lock[p][k] && X.lock[p][k] !== 'C')) return false; if (k + 1 < nd && X.forced[p][k + 1]) return false; } return true; };
@@ -609,7 +613,7 @@
       if (cnt.C > 0 && !key) out.push({ lv: 'hard', d: d + 1, msg: `${d + 1}일 야간에 방 편성 가능 인원 없음` });
     }
     for (let p = 0; p < X.P; p++) {
-      const s = inp.staff[p], r = G[p], cn = Math.min(s.carry ? s.carry.n || 0 : 0, 7), ct = s.carry ? s.carry.type : 'O';
+      const s = inp.staff[p], r = G[p], cn = Math.min(s.carry ? s.carry.n || 0 : 0, 7), ct = s.carry ? s.carry.type : 'O', ce = carryE(s.carry);
       const prev = i => i < 0 ? (cn > 0 ? ct : 'O') : r[i];
       for (let i = 0; i < X.nd; i++) {
         const c = r[i], b = prev(i - 1);
@@ -625,7 +629,7 @@
         let j = i; while (j < X.nd && isWork(r[j])) j++;
         const full = (j - i) + (i === 0 && cn > 0 && isWork(ct) ? cn : 0);
         if (full > 6) out.push({ lv: 'hard', p, d: i + 1, msg: `${nm(p)} ${i + 1}일부터 연속근무 ${full}일 (최대 6일)` });
-        for (let k = i; k < j;) { if (r[k] !== 'E') { k++; continue; } let m = k; while (m < j && r[m] === 'E') m++; if (m - k > 4) out.push({ lv: 'hard', p, d: k + 1, msg: `${nm(p)} ${k + 1}일부터 E조 ${m - k}일 연속 (최대 4일)` }); k = m; }
+        for (let k = i; k < j;) { if (r[k] !== 'E') { k++; continue; } let m = k; while (m < j && r[m] === 'E') m++; const eL = m - k + (k === 0 ? ce : 0); if (eL > 4) out.push({ lv: 'hard', p, d: k + 1, msg: `${nm(p)} ${k + 1}일부터 E조 ${eL}일 연속${k === 0 && ce ? ' (지난달 ' + ce + '일 이어서)' : ''} (최대 4일)` }); k = m; }
         i = j;
       }
       i = 0;
@@ -667,7 +671,8 @@
     const cls = c => c === 'C' ? 'C' : isWork(c) ? 'A' : 'O';
     const t = cls(last); let n = 0;
     for (let i = nd - 1; i >= 0 && cls(row[i]) === t; i--) n++;
-    return { type: t, n };
+    let e = 0; while (e < n && row[nd - 1 - e] === 'E') e++;
+    return e ? { type: t, n, e } : { type: t, n };   // e = 그중 끝에서 이어진 E조 일수
   }
 
   const api = { RUNS, ITERS, singleOffs, wkDev, autoHoliday, chooseMode, dfsInit, solve, polish, pairLNS, validate, createRun, prep, totalCost, nextCarry, allowedFor };

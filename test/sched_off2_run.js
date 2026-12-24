@@ -24,6 +24,8 @@ const staff = NAMES.map((n, i) => ({ name: n, kind: KINDS[i], nightKey: i >= 1 &
 const need = { A: 2, E: 2, C: 2, O: 2 };
 // 지난달: 가람만 주말마다 쉬고 아라는 주말에 한 번도 못 쉰 것으로
 const past = Object.fromEntries(NAMES.map(n => [n, Array.from({ length: 31 }, (_, i) => { const w = new Date(2026, 11, i + 1).getDay(); return n === '가람' && (w === 0 || w === 6) ? 'O' : 'A'; })]));
+// 12/24 전월 마감을 지난달 표에서 바로 세므로 말일을 CARRY 와 같게 맞춤
+NAMES.forEach((n, i) => { const [t, k] = CARRY[i]; for (let q = 0; q < k; q++) past[n][30 - q] = t; past[n][30 - k] = t === 'O' ? 'A' : 'O'; });
 const doc = (m, o) => Object.assign({ year: m[0], month: m[1], staff, managers: ['하늘', '구름'], forced: {}, locks: {}, mgr: {}, holidays: [], extra: [], notes: {}, autoOff: {}, grid: null, leaveMode: 'inO', seed: 1, need, state: '작성중' }, o);
 const SEED = {
   'hksched/cfg': { staff, managers: ['하늘', '구름'], need, eDay: 15, hist: { ec: {}, hol: [] }, cur: '2027-01', pastImported: true },
