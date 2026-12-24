@@ -82,9 +82,18 @@ const fromPrev = (it2, fri) => Object.assign(clone(it2), { id: uid(), src: it2.i
 // ---------- 상태
 let ctx = null, F = nextFri(TODAY), tab = 'prep', part = 'hk', doc = null, prevDoc = undefined, loaded = '', saveT = null, saving = 0, msg = '', dirty = false;
 let JST = null, ACTS = null, SUP = {}, SLX = {}, KW = [], IMG = {}, present = null;
+// 사진은 저장된 글자(data:)를 한 번만 그림 파일(blob)로 바꿔 짧은 주소로 씀 → 화면을 다시 그려도 사진을 다시 풀지 않음
+const IMGU = {};
+function imgUrl(id) {
+  const x = IMG[id]; if (!x || !x.d) return '';
+  const c = IMGU[id]; if (c && c[0] === x.d) return c[1] || '';
+  IMGU[id] = [x.d, ''];   // 바꾸는 동안은 빈칸 → 바뀌면 한 번 다시 그림 (글자 풀기는 브라우저가 따로 해서 화면이 안 멈춤)
+  fetch(x.d).then(r => r.blob()).then(b => { if (IMG[id] === x) { IMGU[id] = [x.d, URL.createObjectURL(b)]; redraw(); } }).catch(() => { IMGU[id] = [x.d, x.d]; redraw(); });
+  return '';
+}
 
 export function start(c) {
-  ctx = c; window.WEEK = { redraw };
+  ctx = c; window.WEEK = { redraw: extDraw };
   document.body.classList.add('wk-on');
   JST = document.head.querySelector('style');   // 정비보고서 화면 글꼴 · 칸 모양(.c · .b1 · .bar …) — 이름이 겹쳐 보고서 모양을 깨므로, 주간회의 화면이 떠 있는 동안만 끔
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -92,6 +101,7 @@ export function start(c) {
   document.title = '📊 주간회의 보고';
   el.addEventListener('click', onClick);
   el.addEventListener('input', onInput);
+  el.addEventListener('wheel', onScrollish, { passive: true }); el.addEventListener('touchmove', onScrollish, { passive: true });   // 손으로 굴리는 동안만 (끌어 옮기기 · 자동 스크롤은 빼고)
   el.addEventListener('change', onChange);
   dgInit(el);
   document.addEventListener('keydown', onKey);
@@ -224,26 +234,41 @@ async function loadActs() {
       const proc = tg.filter(r => M[r]).length;
       return { id: a.id, name: x.name || a.id, due: x.due || '', from: x.from || x.start || '', proc, target: tg.length, wk, M, rooms: tg, off: [...off] };
     }));
-    if (f === F) { ACTS = out; BOARD = {}; redraw(); loadBoards(f); }   // 12/11 다시 읽으면 도면 그림도 새로 받음
+    if (f === F) { ACTS = out; redraw(); loadBoards(f); }   // 12/11 다시 읽으면 도면 그림도 새로 받음 (12/24 앞 그림은 새 그림이 올 때까지 둠)
   } catch (e) { if (f === F) { ACTS = { err: (e && (e.code || e.message)) || String(e) }; redraw(); } }
 }
 // 도면 장 = 정비 지원 앱 「🖨 도면 출력 → ▭ 슬라이드 16:9」 그림 그대로 (12/6 소장님). 같은 사이트라 숨은 창으로 열어 그림만 받음
-let BOARD = {}, bGen = 0;   // 활동 id → PNG 글자(data:) · 'err' · 'wait'
+// 12/24 소장님 「보고서 보기에서 간소화 도면이 먼저 떴다가 바뀜」: 다시 읽을 때 그림을 비우고(BOARD = {}) 간단 도면을 먼저 그렸었음
+//   → ① 받는 동안엔 간단 도면 대신 「받는 중」 액자(인쇄 · PDF 때만 간단 도면) ② 다시 읽어도 앞 그림은 새 그림이 올 때까지 그대로
+//     ③ 받은 그림은 이 컴퓨터에 보관(같은 활동 · 같은 처리 수면 다음에 바로) — 그리는 데 메인 화면이 1초 넘게 멈추던 것도 줄임
+let BOARD = {}, bGen = 0;   // 활동 id → 그림 주소(blob:) · 'err' · 'diff' · 'wait'
+const BKEY = (a, f) => '/hub/__wkboard/' + encodeURIComponent(a.id) + '/' + f + '/' + a.proc + '-' + a.target + '-' + Object.keys(a.M || {}).length;
+async function boardCached(key) { try { if (!window.caches) return null; const c = await caches.open('wk-board'), r = await c.match(key); return r ? URL.createObjectURL(await r.blob()) : null; } catch (e) { return null; } }
+async function boardKeep(key, blob) { try { if (!window.caches) return; const c = await caches.open('wk-board'); const same = new URL(key, location.href).href.replace(/[^/]*$/, ''), old = addD(F, -28);
+    for (const k of await c.keys()) { const m = /\/__wkboard\/[^/]+\/(\d{4}-\d\d-\d\d)\//.exec(k.url); if (k.url.indexOf(same) === 0 || !m || m[1] < old) await c.delete(k); } await c.put(key, new Response(blob, { headers: { 'content-type': 'image/png' } })); } catch (e) {} }
 async function loadBoards(f) {
   const g = ++bGen;   // 다시 읽어 새로 시작하면 앞 차례는 그만
   for (const a of ACTS || []) {
-    if (f !== F || g !== bGen) return; if (BOARD[a.id] && BOARD[a.id] !== 'err') continue; BOARD[a.id] = 'wait';
-    const v = await new Promise(res => {
-      const fr = document.createElement('iframe'); let n = 0;
-      fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:1400px;height:800px;border:0;visibility:hidden';
-      fr.src = '../../dirty/print.html?id=' + encodeURIComponent(a.id) + '&r=169&fresh=1';
-      const done = v => { clearInterval(t); fr.remove(); res(v); };
-      const t = setInterval(() => { n++;
-        try { const w = fr.contentWindow; if (w && w.__printed && w.cv) { if (!sameNum(w.D, a, f)) { done('diff'); return; } const c = document.createElement('canvas'), k = 2400 / w.cv.width; c.width = 2400; c.height = Math.round(w.cv.height * k); c.getContext('2d').drawImage(w.cv, 0, 0, c.width, c.height); done(c.toDataURL('image/png')); return; } } catch (e) { done('err'); return; }
-        if (n > 120) done('err'); }, 250);
-      document.body.appendChild(fr);
-    });
-    if (g !== bGen) return; BOARD[a.id] = v;
+    if (f !== F || g !== bGen) return;
+    const key = BKEY(a, f); if (BOARD[a.id] && BOARD[a.id].key === key && BOARD[a.id].u) continue;
+    const old = BOARD[a.id]; if (!old || !old.u) BOARD[a.id] = { st: 'wait' };
+    let u = await boardCached(key), st = u ? 'ok' : '';
+    if (!u) {
+      const v = await new Promise(res => {
+        const fr = document.createElement('iframe'); let n = 0;
+        fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:1400px;height:800px;border:0;visibility:hidden';
+        fr.src = '../../dirty/print.html?id=' + encodeURIComponent(a.id) + '&r=169&fresh=1';
+        const done = v => { clearInterval(t); fr.remove(); res(v); };
+        const t = setInterval(() => { n++;
+          try { const w = fr.contentWindow; if (w && w.__printed && w.cv) { if (!sameNum(w.D, a, f)) { done('diff'); return; } const c = document.createElement('canvas'), k = 2400 / w.cv.width; c.width = 2400; c.height = Math.round(w.cv.height * k); c.getContext('2d').drawImage(w.cv, 0, 0, c.width, c.height); c.toBlob(b => done(b || 'err'), 'image/png'); clearInterval(t); return; } } catch (e) { done('err'); return; }
+          if (n > 120) done('err'); }, 250);
+        document.body.appendChild(fr);
+      });
+      if (v instanceof Blob) { u = URL.createObjectURL(v); st = 'ok'; boardKeep(key, v); } else st = v;
+    }
+    if (g !== bGen) return;
+    if (old && old.u && old.u !== u) try { URL.revokeObjectURL(old.u); } catch (e) {}
+    BOARD[a.id] = u ? { st, u, key } : { st };
     if (f === F) redraw();
   }
 }
@@ -384,7 +409,21 @@ async function addKw(word, label) {
 
 // ---------- 그리기
 let dgWait = 0;
+// 12/24 소장님 「스크롤이 버벅임」: 잰 결과 화면 전체를 다시 그리는 일이 열고 20초 안에 37번(사진 · 근태 · 도면이 올 때마다, 정비보고서 실시간 변경마다),
+//   한 번에 사진 글자(수 MB)까지 다시 넣어 0.15~0.6초씩 멈췄음 → ① 한 프레임에 한 번만 ② 스크롤 중엔 멈춘 뒤에 ③ 정비보고서 변경은 숫자가 바뀔 때만 ④ 사진 · 도면은 주소(blob)로
+let rdQ = 0, scrolling = 0, scrollT = null, rdWait = 0, extSig = '';
+function onScrollish() { scrolling = 1; clearTimeout(scrollT); scrollT = setTimeout(() => { scrolling = 0; }, 180); }
 function redraw() {
+  if (rdQ) return;
+  rdQ = requestAnimationFrame(() => { rdQ = 0; if (scrolling && rdWait < 8) { rdWait++; rdQ = setTimeout(() => { rdQ = 0; redraw(); }, 150); return; } rdWait = 0; redrawNow(); });
+}
+function extDraw() {   // 정비보고서(jbr) 화면이 다시 그려질 때 — 주간회의 숫자가 그대로면 건너뜀
+  const P = window.JBR && window.JBR.data && window.JBR.data(), role = window.__jbr && window.__jbr.role && window.__jbr.role();
+  let sig = String(!!P) + '|' + role + '|' + loaded;
+  if (P && role && doc) { try { const W = week(); sig += '|' + JSON.stringify(W.R.map(r => [r.d, r.a, r.n, r.work, r.tot, r.sup])) + '|' + ((P.rooms || []).length); } catch (e) { sig += Math.random(); } }
+  if (sig === extSig) return; extSig = sig; redraw();
+}
+function redrawNow() {
   if (DG) { dgWait = 1; return; }   // 끄는 중엔 화면을 다시 그리지 않음 (사진 · 도면이 늦게 와도 끌던 칸이 안 사라지게) → 놓은 뒤 한 번
   const el = document.getElementById('wk'); if (!el || !ctx) return;
   const P = window.JBR && window.JBR.data && window.JBR.data(), role = window.__jbr && window.__jbr.role && window.__jbr.role();
@@ -457,7 +496,7 @@ function prep() {
       '<input class="wk-in" data-f="ph.' + si + '.title" value="' + esc(s.title) + '" placeholder="제목 예) 지하층 고객 엘리베이터 홀 전기마루 세척 (완료)">' +
       '<button class="wb2 sec" data-w="phDel" data-i="' + si + '">페이지 빼기</button></div>' +
       '<textarea class="wk-in sub" data-f="phb.' + si + '" rows="3" placeholder="내용 (없어도 됨) — 줄마다 한 가지. 예) 작업 기간 12/2 ~ 12/5 · 범위 지하 1층 ~ 3층">' + esc(s.body || '') + '</textarea>' +
-      '<div class="thumbs">' + s.items.map((p, pi) => '<div class="th"><div class="im" style="aspect-ratio:' + (p.w || 4) + '/' + (p.h || 3) + '">' + (IMG[p.img] && IMG[p.img].d ? '<img src="' + IMG[p.img].d + '" alt="">' : '') + '</div>' +
+      '<div class="thumbs">' + s.items.map((p, pi) => '<div class="th"><div class="im" style="aspect-ratio:' + (p.w || 4) + '/' + (p.h || 3) + '">' + (IMG[p.img] && IMG[p.img].d ? '<img src="' + imgUrl(p.img) + '" alt="">' : '') + '</div>' +
         '<select data-w="phTag" data-i="' + si + '" data-j="' + pi + '">' + [['', '표시 없음'], ['전', '작업 전'], ['후', '작업 후'], ['중', '작업 중']].map(o => '<option value="' + o[0] + '"' + (p.tag === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
         '<input class="wk-in sm" data-f="ph.' + si + '.' + pi + '.cap" value="' + esc(p.cap) + '" placeholder="아래 글 (없어도 됨)"><button class="wb2 sec" data-w="phRm" data-i="' + si + '" data-j="' + pi + '">빼기</button></div>').join('') +
       (s.items.length < 4 ? '<label class="th add">＋ 사진<input type="file" accept="image/*" multiple data-w="phFile" data-i="' + si + '" hidden></label>' : '') + '</div></div>').join('') +
@@ -569,7 +608,7 @@ function slidesHtml() {
   return SL.deck(deckArgs());
 }
 function deckArgs() { const W = week(), P0 = window.JBR && window.JBR.data && window.JBR.data();
-  return { F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], board: id => BOARD[id], rooms: (P0 && P0.rooms) || [], img: id => IMG[id] && IMG[id].d, tot: lastTot(W),
+  return { F, doc, W, pv: prevWeek(), acts: ACTS && !ACTS.err ? ACTS : [], board: id => { const b = BOARD[id]; return !b ? (FINAL ? null : 'wait') : b.u ? b.u : b.st === 'wait' && !FINAL ? 'wait' : null; }, rooms: (P0 && P0.rooms) || [], img: id => imgUrl(id), tot: lastTot(W),
     shift: k => { const x = shiftSlide(k); return x ? x.h : ''; }, esc, md, addD, WD, dow, f1, f2, n0, wkLabel }; }
 // ⑧ 페이지 순서 (12/10 소장님) — 보고서 전체 장 순서를 ▲▼ 로. 「보고서 보기」에서도 장마다 ▲▼ · 저장은 sum.order (규칙 그대로) · 다음 주로 이어짐
 function phGroups() { return (doc.sum && Array.isArray(doc.sum.phg) && doc.sum.phg.length) ? doc.sum.phg : [{ id: '0', name: '' }]; }
@@ -620,7 +659,11 @@ function ordBars() {
   const f = ordFlash && d.querySelector('.wk-obar.fl'); if (f) f.scrollIntoView({ block: 'center' }); ordFlash = '';
 }
 // 화면 밖에서 한 번 그려 크기를 맞춘 뒤의 글 (PDF · 발표용) — 업무 표 한 장 맞춤 · Shift Log 카드 꽉 차게
+let FINAL = false;   // PDF · 발표용으로 그릴 때 — 도면을 아직 못 받았으면 「받는 중」 대신 간단 도면
 function fitted() {
+  FINAL = true; try { return fitted0(); } finally { FINAL = false; }
+}
+function fitted0() {
   const host = document.getElementById('wk') || document.body, d = document.createElement('div'); d.className = 'wk-off'; d.innerHTML = slidesHtml(); host.appendChild(d);
   try { SL && SL.fit(d); } catch (e) { console.warn(e); } const h = d.innerHTML; d.remove(); return h;
 }
@@ -734,7 +777,7 @@ function photoSlides() {
   return (doc.photos || []).filter(s => s.items.length).map(s => {
     const n = s.items.length, ar = s.items.map(p => (p.w || 4) / (p.h || 3)), gap = 22, W2 = 1184, maxH = s.items.some(p => p.cap) ? 470 : 500;
     const H = Math.min(maxH, (W2 - gap * (n - 1) - n * 18) / ar.reduce((a, b) => a + b, 0));
-    return { h: head(s.kick || 'HOUSEKEEPING', s.title || '') + '<div class="phr">' + s.items.map((p, i) => '<figure style="width:' + Math.round(H * ar[i] + 18) + 'px"><div class="pim" style="height:' + Math.round(H) + 'px">' + (IMG[p.img] && IMG[p.img].d ? '<img src="' + IMG[p.img].d + '" alt="">' : '') +
+    return { h: head(s.kick || 'HOUSEKEEPING', s.title || '') + '<div class="phr">' + s.items.map((p, i) => '<figure style="width:' + Math.round(H * ar[i] + 18) + 'px"><div class="pim" style="height:' + Math.round(H) + 'px">' + (IMG[p.img] && IMG[p.img].d ? '<img src="' + imgUrl(p.img) + '" alt="">' : '') +
       (p.tag ? '<em class="pl ' + (p.tag === '전' ? 'rd' : p.tag === '후' ? 'ok' : 'nv') + '">작업 ' + p.tag + '</em>' : '') + '</div>' + (p.cap ? '<figcaption>' + esc(p.cap) + '</figcaption>' : '') + '</figure>').join('') + '</div>' };
   });
 }
@@ -805,7 +848,7 @@ function onClick(e) {
   if (a === 'fix') { const x = doc[wh][k][i]; x.fix = !x.fix; if (wh === 'cur' && x.fix && !doc.next[k].some(n => n.src === x.id)) doc.next[k].push(fromPrev(x, F)); touch(); redraw(); return; }
   if (a === 'up' && i > 0) { const L = doc[wh][k]; [L[i - 1], L[i]] = [L[i], L[i - 1]]; touch(); redraw(); return; }
   if (a === 'del') { doc[wh][k].splice(i, 1); touch(); redraw(); return; }
-  if (a === 'add') { doc[wh][k].push(it('', [])); touch(); redraw(); const L = document.querySelectorAll('[data-f^="t.' + wh + '.' + k + '."]'); if (L.length) L[L.length - 1].focus(); return; }
+  if (a === 'add') { doc[wh][k].push(it('', [])); touch(); redrawNow(); const L = document.querySelectorAll('[data-f^="t.' + wh + '.' + k + '."]'); if (L.length) L[L.length - 1].focus(); return; }
   if (a === 'pick') { pickOpen = pickOpen === k ? '' : k; redraw(); return; }
   if (a === 'pickOne') { const x = pickList[i]; if (x) doc.next[k].push(fromPrev(x, F)); touch(); redraw(); return; }
   if (a === 'xlOff') { doc[k] = null; delete SLX[k]; touch(); redraw(); return; }
@@ -826,9 +869,9 @@ function onClick(e) {
   if (a === 'chkOne') { const x = CHK && CHK[i]; if (x && CK.fixAll(doc, [x])) touch(); CHK = CK.check(doc, ckOpt()); redraw(); return; }
   if (a === 'chkAll') { const n2 = CK.fixAll(doc, CHK || []); if (n2) touch(); CHK = CK.check(doc, ckOpt()); msg = ''; redraw(); return; }
   if (a === 'clCopy') { const t = CK.forClaude(doc, mdw(F) + ' 보고 · ' + wkLabel(addD(F, -7)));
-    const done = ok2 => { CLMSG = ok2 ? '복사했어요 — Claude 대화에 붙여 넣으세요 (' + t.split('\n').length + '줄)' : '자동 복사가 막혀서 아래 칸에 글을 넣었어요 — 모두 선택해 복사해 주세요'; if (!ok2) { const ta = document.getElementById('wkClBack'); redraw(); const t2 = document.getElementById('wkClBack'); if (t2) { t2.value = t; t2.select(); } return; } redraw(); };
+    const done = ok2 => { CLMSG = ok2 ? '복사했어요 — Claude 대화에 붙여 넣으세요 (' + t.split('\n').length + '줄)' : '자동 복사가 막혀서 아래 칸에 글을 넣었어요 — 모두 선택해 복사해 주세요'; if (!ok2) { const ta = document.getElementById('wkClBack'); redrawNow(); const t2 = document.getElementById('wkClBack'); if (t2) { t2.value = t; t2.select(); } return; } redraw(); };
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) : done(false)); return; }
-  if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redraw(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
+  if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redrawNow(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
   if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
   if (a === 'sumAi') { if (!SUMBUSY) sumRun(); return; }
   if (a === 'polGo') { if (!POLBUSY) polRun(); return; }
