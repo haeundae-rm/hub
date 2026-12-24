@@ -150,7 +150,7 @@ async function open(browser, url, sd, vp) {
   const hubTodo = async hb => {
     const q = await open(b, 'hub/', seed({ hb }));
     await q.waitForSelector('#pw'); await q.fill('#pw', 'pw'); await q.click('[data-login]');
-    await q.waitForFunction(() => document.querySelector('.hm-todo li, .hm-ok b')); await sleep(900);
+    await q.waitForFunction(() => document.querySelector('.hm-todo li, .hb7-hero .meta')); await sleep(900);
     return q;
   };
   let q = await hubTodo({ at: Date.now() - 10 * 60e3, n: 390, ok: true, msg: '', ver: '0.3' });

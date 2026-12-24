@@ -275,7 +275,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(await p.locator('#actp').count() === 0, '✕ 로 닫힘');
   await p.click('[data-home]'); await sleep(300);
   ok(await p.locator('.hb-row').count() === 13, '첫 화면으로');
-  ok(/모두 정상/.test(await p.innerText('main')), '할 일 없으면 "모두 정상" 한 줄');
+  ok(!/모두 정상/.test(await p.innerText('main')) && /모두 정상/.test(await p.innerText('#hline')) && await p.locator('#hline [data-ref]').count() === 1, '할 일 없으면 아래 칸 없이 위 「모두 정상」 표시만 (누르면 새로 고침, 12/24)');
   await shot(p, '6_첫화면_모두정상.png');
   ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' | '));
   console.log('⑤ PC 넓은 화면');
