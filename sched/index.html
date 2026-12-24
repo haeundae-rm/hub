@@ -142,6 +142,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
       <button id="mOff" class="on">휴무신청 표시</button><button id="mEdit">근무 직접 수정</button><button id="mTag" title="칸을 꾹 누르거나(PC는 오른쪽 클릭) 이 상태에서 누르면 반차 · 연차 · 대휴 표시와 메모">반차·연차·메모</button>
     </div>
     <span class="sp"></span>
+    <select id="otOff" class="edit" aria-label="오더테이커 휴무 일수" hidden><option value="">오더 휴무 8~9일</option><option value="8">오더 휴무 8일</option><option value="9">오더 휴무 9일</option></select>
     <button id="gen" class="pri edit">자동 편성</button>
     <button id="unlock" class="edit">고정 해제</button>
     <button id="xls">엑셀 저장</button>
@@ -202,7 +203,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
 <div class="toast" id="toast"></div>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="./solver.js?v=2026.12.23-4"></script>
-<script type="module" src="./sched.js?v=2026.12.23-4"></script>
+<script src="./solver.js?v=2026.12.24-3"></script>
+<script type="module" src="./sched.js?v=2026.12.24-3"></script>
 </body>
 </html>

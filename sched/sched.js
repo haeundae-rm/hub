@@ -93,7 +93,7 @@ function buildInput(){
     extraDays:S.extra.slice(), holidays:S.holidays.slice(),
     staff:S.staff.map(s => ({ name:s.name, kind:s.kind, nightKey:s.nightKey, carry:s.carry,
       forced:(S.forced[s.name]||[]).slice(), locks:Object.assign({}, S.locks[s.name]||{}),
-      minO:s.minO != null ? s.minO : (s.kind==='ot' ? 8 : 0),
+      minO:s.minO != null ? s.minO : s.kind==='ot' ? (s.offO || 8) : 0, maxO:s.kind==='ot' ? (s.offO || 9) : null,   // offO = 이번 달 오더테이커 휴무를 8 · 9 로 고른 값 (없으면 8~9 중 알아서)
       cum:{ C:s.kind==='rot'?s.cum.C:null, E:s.kind!=='ot'?s.cum.E:null, workRate:s.cum.work, holRate:((s.cum.holW||0) + 1.5) / ((s.cum.holT||0) + 2), holW:s.cum.holW||0, holT:s.cum.holT||0, wkDev:(S._wkDev||{})[s.name]||0 } })) };
 }
 function gridArr(){ if(!S.grid) return null; return S.staff.map(s => (S.grid[s.name] || []).slice(0, nd())); }
@@ -108,6 +108,7 @@ function cellCode(p, d){
 
 function render(){
   $('ttl').textContent = `${S.year}년 ${S.month}월 근무 스케줄`;
+  const ots = S.staff.filter(s => s.kind==='ot'); $('otOff').hidden = !ots.length || !canEdit(); $('otOff').value = String((ots[0]||{}).offO || '');
   $('pastBox').hidden = !canEdit() || !!S._pastDone;
   $('conf').textContent = S.state === '확정' ? '✓ 확정됨 (풀기)' : '확정하기'; $('conf').classList.toggle('done', S.state === '확정');
   $('stChip').textContent = S.state === '확정' ? '확정' : (S._exists ? '작성 중' : '새 달'); $('stChip').className = 'stc ' + (S.state === '확정' ? 'ok' : '');
@@ -224,7 +225,8 @@ function renderSide(stats, full, X){
   else {
     chips.push(`<span class="chip ${hard.length?'bad':'ok'}">필수 규칙 위반 <b>${hard.length}</b></span>`);
     chips.push(`<span class="chip">권장 규칙 <b>${soft.length}</b></span>`);
-    chips.push(`<span class="chip ${spread(stats,'O')>1?'bad':''}">휴무 <b>${rng(stats,'O')}</b>일</span>`);
+    const rest = stats.filter(x => x.s.kind!=='ot'), hasOt = rest.length < stats.length;   // 오더테이커는 8~9일로 따로 봄 (아래 알약)
+    chips.push(`<span class="chip ${spread(rest,'O')>1?'bad':''}">휴무 <b>${rng(rest,'O')}</b>일${hasOt?' (오더테이커 빼고)':''}</span>`);
     chips.push(`<span class="chip">주말 휴무 <b>${rng(stats,'wkO')}</b>일</span>`);
     chips.push(`<span class="chip" title="나머지 휴무는 모두 2일 이상 연달아">하루짜리 휴무 <b>${stats.reduce((a,x)=>a+x.one,0)}</b>번 (한 사람 ${rng(stats,'one')}번)</span>`);
     chips.push(`<span class="chip ${spread(rot,'C')>1?'bad':''}">야간(로테이터) <b>${rng(rot,'C')}</b>일</span>`);
@@ -233,7 +235,7 @@ function renderSide(stats, full, X){
     if (S.leaveMode==='reduceA') chips.push(`<span class="chip">연차일은 근무 인원에서 차감해 편성</span>`);
     const ao = S.autoOff || {}, hd = {}; Object.keys(ao).forEach(n => ao[n].forEach(d => (hd[d] = hd[d] || []).push(n)));
     Object.keys(hd).sort((a,b)=>a-b).forEach(d => chips.push(`<span class="chip">${S.month}/${d} 국공휴 휴무 <b>${hd[d].map(esc).join('·')}</b> (누적 출근율 순)</span>`));
-    const ot = stats.filter(x => x.s.kind==='ot'); if (ot.length) chips.push(`<span class="chip ${ot.some(x=>x.O<8)?'bad':''}">오더테이커 휴무 <b>${ot.map(x=>x.O).join('/')}</b>일 (최소 8)</span>`);
+    const ot = stats.filter(x => x.s.kind==='ot'); if (ot.length) chips.push(`<span class="chip ${ot.some(x=>x.O<(x.s.offO||8)||x.O>(x.s.offO||9))?'bad':''}">오더테이커 휴무 <b>${ot.map(x=>x.O).join('/')}</b>일 (${ot[0].s.offO ? ot[0].s.offO + '일로 고름' : '8일 또는 9일'})</span>`);
   }
   $('chips').innerHTML = chips.join('');
   $('issT').textContent = full ? `규칙 검사 — 필수 ${hard.length} · 권장 ${soft.length} · 참고 ${info.length}` : '규칙 검사';
@@ -341,6 +343,7 @@ $('hHol').onclick = () => { hView='hol'; $('hHol').classList.add('on'); $('hEC')
 $('hY').onchange = renderHist;
 $('hSnap').onclick = () => snap($('histT'), `${$('hY').value || S.year}년 ${hView==='ec'?'E조·C조 월별':'국공휴 출근'} 현황`, hView==='ec' ? 'E조·C조 월별 현황 (로테이터 월평균: 붉은색 최다 · 초록 최소)' : '국공휴 출근 현황 (출근율: 붉은색 최고 · 초록 최저)');
 $('mOff').onclick = () => setMode('off'); $('mEdit').onclick = () => setMode('edit'); $('mTag').onclick = () => setMode('tag');
+$('otOff').onchange = () => { const v = +$('otOff').value; S.staff.forEach(s => { if (s.kind!=='ot') return; if (v) s.offO = v; else delete s.offO; }); save(); render(); toast('자동 편성을 누르면 오더테이커 휴무를 ' + (v ? v + '일로' : '8일 또는 9일로') + ' 짭니다'); };
 $('unlock').onclick = () => { S.locks = {}; save(); render(); toast('직접 고정한 칸을 모두 풀었습니다 (휴무신청은 유지)'); };
 
 // ---- 자동 편성 (화면이 멈추지 않도록 나눠서 실행)
@@ -411,7 +414,7 @@ $('next').onclick = async () => {
   recordHist();
   S.state = '확정'; latestKey = ymKey(S.year, S.month); confPending = latestKey; await saveNow();
   const ny = S.month === 12 ? S.year + 1 : S.year, nm = S.month === 12 ? 1 : S.month + 1;
-  latestKey = ymKey(ny, nm); S.year = ny; S.month = nm; resetMonth(); S.state = '작성중'; await saveNow();
+  latestKey = ymKey(ny, nm); S.year = ny; S.month = nm; resetMonth(); S.staff.forEach(s => { delete s.offO; }); S.state = '작성중'; await saveNow();
   location.hash = ymKey(ny, nm); toast('확정했어요 — 이월값과 누적 현황을 기록하고 다음 달로 넘어왔어요');
 };
 

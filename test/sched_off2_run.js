@@ -63,6 +63,10 @@ const BOSS = { uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'uniesha
   ok(new RegExp('하루짜리 휴무 ' + sum + '번').test(chips) && /주말 휴무/.test(chips), '위쪽 알약에 하루짜리 휴무 · 주말 휴무');
   ok(/주말\(토·일\) 휴무/.test(await p.innerText('#fair')), '형평성 칸에 주말 휴무 막대');
   ok(!errs.length, '화면 오류 없음' + (errs[0] ? ' ' + errs[0] : ''));
+  console.log('오더테이커 휴무 8일 · 9일 고르기 (12/24)');
+  const gen = async () => { await p.click('#gen'); await p.waitForFunction(() => document.getElementById('gen').textContent === '자동 편성', null, { timeout: 120000 }); return { o: await p.evaluate(() => [...document.querySelectorAll('#grid td.c[data-p="0"]')].filter(td => td.textContent.trim() === 'O').length), chips: await p.innerText('#chips') }; };
+  const first = g[0].filter(c => c === 'O').length; ok(first === 8 || first === 9, '고르지 않으면 8일 또는 9일 (' + first + '일)');
+  for (const v of ['8', '9']) { await p.selectOption('#otOff', v); const x = await gen(); ok(x.o === +v && /필수 규칙 위반 0/.test(x.chips), v + '일로 고르면 ' + v + '일 (' + x.o + '일) · 필수 위반 0'); }
   if (SHOT) for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(3000); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(over <= 0, w + 'px 옆으로 안 넘침'); await p.screenshot({ path: path.join(SHOT, `sched_${w}.png`), fullPage: true }); }
   await b.close(); console.log(`\n${pass} 통과 · ${fail} 실패`); process.exit(fail ? 1 : 0);
 })();
