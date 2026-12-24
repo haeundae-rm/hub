@@ -67,7 +67,8 @@ async function load(force) {
 }
 export function mountWeather(el) {
   if (!el || el.dataset.wxOn) return; el.dataset.wxOn = '1';
-  const paint = j => { const v = view(j); if (v) { el.innerHTML = html(v); el.title = '해운대 날씨 · Open-Meteo'; el.hidden = false; } else el.hidden = true; };
+  const paint = j => { if (j) { window.__wx = j; window.dispatchEvent(new CustomEvent('wx', { detail: j })); }   // 12/24 남색 판 날씨 그림(herofx.js)이 받아 씀
+    const v = view(j); if (v) { el.innerHTML = html(v); el.title = '해운대 날씨 · Open-Meteo'; el.hidden = false; } else el.hidden = true; };
   const x = cached(); if (x) paint(x.j); else el.hidden = true;   // 보관본 먼저 (바로 보이게)
   const go = () => load().then(paint);
   go(); setInterval(go, TTL);
