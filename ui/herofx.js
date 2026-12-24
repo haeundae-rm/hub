@@ -108,10 +108,10 @@ function drawSled(g, ph, col) {
 function santa() {
   if (!XMAS || still) return;
   const T = 1200, k = t % T, D = 165; if (k > D) return;   // 30장/초 기준 약 40초마다, 5.5초 동안
-  const p = k / D, sc = Math.max(.55, Math.min(.85, W / 1200)), w = 210 * sc, x = -w + p * (W + w * 1.4), y = H * .36 - Math.sin(p * Math.PI) * H * .18, a = Math.min(1, p * 6, (1 - p) * 6);
-  for (let i = 1; i <= 16; i++) { const q = Math.max(0, p - i * .011), tx = -w + q * (W + w * 1.4), ty = H * .36 - Math.sin(q * Math.PI) * H * .18 + 48 * sc + Math.sin(i + t * .3) * 1.5;
-    g.fillStyle = 'rgba(244,214,140,' + (a * (1 - i / 17) * .7).toFixed(2) + ')'; g.beginPath(); g.arc(tx, ty, 1.4 - i * .06, 0, 7); g.fill(); }
-  g.save(); g.translate(x, y); g.rotate(-Math.cos(p * Math.PI) * .1); g.scale(sc, sc);
+  const p = k / D, sc = Math.max(.3, Math.min(.4, W / 2600)), w = 210 * sc, x = W * .3 + p * W * .78 - w, y = H * .2 - Math.sin(p * Math.PI) * H * .08, a = Math.min(1, p * 5, (1 - p) * 5) * .7;   // 멀리 작게 · 반투명 (소장님 「퀄리티 미묘」)
+  for (let i = 1; i <= 22; i++) { const q = Math.max(0, p - i * .008), tx = W * .3 + q * W * .78 - w + 4 * sc, ty = H * .2 - Math.sin(q * Math.PI) * H * .08 + 48 * sc + Math.sin(i + t * .3) * .8;
+    g.fillStyle = 'rgba(244,214,140,' + (a * (1 - i / 23) * .8).toFixed(2) + ')'; g.beginPath(); g.arc(tx, ty, 1.1 - i * .035, 0, 7); g.fill(); }
+  g.save(); g.shadowColor = 'rgba(244,214,140,' + (a * .9).toFixed(2) + ')'; g.shadowBlur = 8; g.translate(x, y); g.rotate(-Math.cos(p * Math.PI) * .06); g.scale(sc, sc);
   drawSled(g, (t % 18) / 18, 'rgba(244,226,176,' + (a * .88).toFixed(2) + ')'); g.restore();
 }
 function loop(now) {
