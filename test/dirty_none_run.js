@@ -39,7 +39,7 @@ async function open(browser, vp, o) {
   p.on('pageerror', e => p.errs.push(String(e)));
   await p.goto(BASE + 'hub/');
   await p.waitForSelector('#pw'); await p.fill('#pw', 'pw'); await p.click('[data-login]');
-  await p.waitForFunction(() => document.querySelector('.hm-todo li, .hm-ok b'));
+  await p.waitForFunction(() => document.querySelector('.hm-todo li, .hb7-hero .meta'));
   await sleep(900);
   return p;
 }
