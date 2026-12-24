@@ -5,6 +5,7 @@
 import * as DB from '../../rm/app/store.js';
 import { printSchedule, exportSchedule } from './print.js?v=2026.12.03-12';
 import { snap, isMobile } from './snap.js?v=2026.11.22-15';
+import { cumOf, ecMonths } from './cum.js?v=2026.12.24-4';   // 📊 누적 셈 — 해를 넘겨 이어서 (12/24)
 import { tagOf, topHtml, lineText } from './tag.js?v=2026.12.01-13';   // 🏷️ 반차 · 연차 · 대휴 표시 · 메모 (12/1)
 
 const $ = id => document.getElementById(id);
@@ -132,35 +133,38 @@ function histData(staff, mgrs) {
 const ext = (vals, x) => { if (vals.length < 2) return ''; const mx = Math.max(...vals), mn = Math.min(...vals); return mx - mn < .05 ? '' : x === mx ? 'hi' : x === mn ? 'lo' : ''; };
 function histHtml(staff, mgrs) {
   const H = histData(staff, mgrs);
-  const years = [...new Set(Object.keys(H.ec || {}).map(k => +k.slice(0, 4)).concat((H.hol || []).map(x => +x.date.slice(0, 4)), [Y]))].sort();
+  const years = [...new Set(ecMonths(H).map(k => +k.slice(0, 4)).concat((H.hol || []).map(x => +x.date.slice(0, 4)), [Y]))].sort();
   const hy = years.includes(Y) ? Y : years[years.length - 1];
+  const y0 = hy + '-01', old = hView === 'ec' ? ecMonths(H).some(k => k < y0) : (H.hol || []).some(x => x.date < y0);   // 지난해까지의 기록이 있으면 이어서 셈
   let h = '<div class="card"><div class="seg">' + [['ec', 'E조 · C조 월별'], ['hol', '국공휴 출근']].map(([k, v]) => '<button data-hv="' + k + '" aria-pressed="' + (hView === k) + '">' + v + '</button>').join('') + '</div>' +
-    '<div class="hbar"><p class="note" style="margin:0">' + hy + '년 확정된 달까지 · <b class="hi">붉은색</b> 가장 많음 · <b class="lo">초록</b> 가장 적음</p><button class="snapbtn" id="hSnap">🖼️ 이미지로 공유</button></div><div class="board" id="hBoard"><table class="ht" id="histT">';
+    '<div class="hbar"><p class="note" style="margin:0">' + hy + '년 확정된 달까지' + (old ? ' (지난해 기록에 이어서 셈)' : '') + ' · <b class="hi">붉은색</b> 가장 많음 · <b class="lo">초록</b> 가장 적음</p><button class="snapbtn" id="hSnap">🖼️ 이미지로 공유</button></div><div class="board" id="hBoard"><table class="ht" id="histT">';
   if (hView === 'ec') {
-    const months = Object.keys(H.ec || {}).filter(k => +k.slice(0, 4) === hy).sort();
+    const months = ecMonths(H).filter(k => +k.slice(0, 4) === hy);
     const people = staff.filter(s => s.kind !== 'ot').map(s => s.name);
     const rows = people.map(n => {
       const v = months.map(k => (H.ec[k] || {})[n]).filter(Boolean), isRot = (staff.find(s => s.name === n) || {}).kind === 'rot';
-      return { n, isRot, aE: v.length ? +(v.reduce((a, x) => a + x[0], 0) / v.length).toFixed(1) : 0, aC: v.length ? +(v.reduce((a, x) => a + x[1], 0) / v.length).toFixed(1) : 0 };
+      const c = cumOf(H, n, hy + '-13'), p = cumOf(H, n, y0);   // c = 올해까지 이어서 · p = 지난해까지
+      return { n, isRot, p, yE: v.length ? v.reduce((a, x) => a + x[0], 0) / v.length : 0, yC: v.length ? v.reduce((a, x) => a + x[1], 0) / v.length : 0, aE: +(c.E || 0).toFixed(1), aC: +(c.C || 0).toFixed(1) };
     });
     const rE = rows.filter(r => r.isRot).map(r => r.aE), rC = rows.filter(r => r.isRot).map(r => r.aC);
-    h += '<tr><th class="nm">이름</th>' + months.map(k => '<th colspan="2">' + (+k.slice(5)) + '월</th>').join('') + '<th colspan="2">월평균</th></tr>' +
-      '<tr><th class="nm"></th>' + months.map(() => '<th>E</th><th>C</th>').join('') + '<th>E</th><th>C</th></tr>';
+    const two = '<th>E</th><th>C</th>', pair = (r, E, C) => '<td>' + E.toFixed(1) + '</td><td>' + (r.isRot ? C.toFixed(1) : '–') + '</td>';
+    h += '<tr><th class="nm">이름</th>' + (old ? '<th colspan="2">' + (hy - 1) + '년까지<br>월평균</th>' : '') + months.map(k => '<th colspan="2">' + (+k.slice(5)) + '월</th>').join('') + (old ? '<th colspan="2">' + hy + '년<br>월평균</th><th colspan="2">누적<br>월평균</th></tr>' : '<th colspan="2">월평균</th></tr>') +
+      '<tr><th class="nm"></th>' + (old ? two : '') + months.map(() => two).join('') + (old ? two : '') + two + '</tr>';
     rows.forEach(r => {
-      h += '<tr><td class="nm">' + esc(r.n) + '</td>' + months.map(k => { const x = (H.ec[k] || {})[r.n]; return x ? '<td class="E">' + x[0] + '</td><td class="C">' + (r.isRot ? x[1] : '–') + '</td>' : '<td>–</td><td>–</td>'; }).join('') +
+      h += '<tr><td class="nm">' + esc(r.n) + '</td>' + (old ? (r.p.m ? pair(r, r.p.E, r.p.C) : '<td>–</td><td>–</td>') : '') + months.map(k => { const x = (H.ec[k] || {})[r.n]; return x ? '<td class="E">' + x[0] + '</td><td class="C">' + (r.isRot ? x[1] : '–') + '</td>' : '<td>–</td><td>–</td>'; }).join('') + (old ? (months.some(k => (H.ec[k] || {})[r.n]) ? pair(r, r.yE, r.yC) : '<td>–</td><td>–</td>') : '') +
         '<td class="' + (r.isRot ? ext(rE, r.aE) : '') + '"><b>' + r.aE.toFixed(1) + '</b></td><td class="' + (r.isRot ? ext(rC, r.aC) : '') + '"><b>' + (r.isRot ? r.aC.toFixed(1) : '–') + '</b></td></tr>';
     });
     if (!months.length) h += '<tr><td class="nm" colspan="3">아직 기록이 없어요</td></tr>';
   } else {
     const hols = (H.hol || []).filter(x => +x.date.slice(0, 4) === hy);
     const people = staff.map(s => s.name).concat(mgrs);
-    const rows = people.map((n, i) => { const v = hols.map(x => (x.att || {})[n] || ''), w = v.filter(x => x === '출').length, tt = v.filter(Boolean).length; return { n, i, v, w, tt, r: tt ? Math.round(w / tt * 100) : null }; });
+    const rows = people.map((n, i) => { const v = hols.map(x => (x.att || {})[n] || ''), w = v.filter(x => x === '출').length, tt = v.filter(Boolean).length, p = cumOf(H, n, y0), W = w + p.holW, T = tt + p.holT; return { n, i, v, w, tt, p, W, T, r: T ? Math.round(W / T * 100) : null }; });
     const rr = rows.filter(x => x.i < staff.length && x.r != null).map(x => x.r);
-    h += '<tr><th class="nm">이름</th>' + hols.map(x => '<th>' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8)) + '<br>' + esc(String(x.name || '').replace(/\s/g, '')) + '</th>').join('') + '<th>출근</th><th>대상</th><th>출근율</th></tr>';
+    h += '<tr><th class="nm">이름</th>' + (old ? '<th>' + (hy - 1) + '년까지<br>출근/대상</th>' : '') + hols.map(x => '<th>' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8)) + '<br>' + esc(String(x.name || '').replace(/\s/g, '')) + '</th>').join('') + (old ? '<th>누적<br>출근</th><th>누적<br>대상</th><th>누적<br>출근율</th></tr>' : '<th>출근</th><th>대상</th><th>출근율</th></tr>');
     rows.forEach(x => {
-      h += '<tr' + (x.i === staff.length ? ' class="top2"' : '') + '><td class="nm">' + esc(x.n) + (x.i >= staff.length ? ' <small>관리자</small>' : '') + '</td>' +
+      h += '<tr' + (x.i === staff.length ? ' class="top2"' : '') + '><td class="nm">' + esc(x.n) + (x.i >= staff.length ? ' <small>관리자</small>' : '') + '</td>' + (old ? '<td>' + (x.p.holT ? x.p.holW + '/' + x.p.holT : '–') + '</td>' : '') +
         x.v.map(c => '<td class="' + (c === '출' ? 'on' : c === '휴' ? 'off' : '') + '">' + (c || '–') + '</td>').join('') +
-        '<td>' + x.w + '</td><td>' + x.tt + '</td><td class="' + (x.i < staff.length && x.r != null ? ext(rr, x.r) : '') + '"><b>' + (x.r == null ? '–' : x.r + '%') + '</b></td></tr>';
+        '<td>' + x.W + '</td><td>' + x.T + '</td><td class="' + (x.i < staff.length && x.r != null ? ext(rr, x.r) : '') + '"><b>' + (x.r == null ? '–' : x.r + '%') + '</b></td></tr>';
     });
     if (!hols.length) h += '<tr><td class="nm" colspan="3">아직 기록이 없어요</td></tr>';
   }
