@@ -65,9 +65,10 @@
     const restE = totE - dayIdx.length * tEday;
     const tE = inp.staff.map((s, i) => s.kind === 'day' ? tEday : rot[i] ? restE / nRot + fair * aE[i] : 0);
     let tO = inp.staff.map((s, i) => totO / P + fair * aO[i] + (s.kind === 'ot' ? 0.35 : -0.35 / (P - 1)));
-    // 11/22: 오더테이커 휴무 최소 8일 (휴무가 많은 달은 9까지) — 목표를 8.3 이상으로 올리고 그만큼 다른 사람 목표에서 나눠 뺌
+    // 12/24 소장님: 오더테이커 휴무는 8일 또는 9일 (minO ~ maxO, 화면에서 8 · 9 로 못 박을 수도 있음) — 범위 안이면 똑같이 좋게 보고, 목표는 가운데 값으로 두고 차이를 다른 사람 목표에서 나눠 뺌
     const minO = inp.staff.map(s => s.minO != null ? s.minO : s.kind === 'ot' ? 8 : 0);
-    inp.staff.forEach((s, i) => { if (minO[i] && tO[i] < minO[i] + 0.3) { const up = minO[i] + 0.3 - tO[i]; tO[i] += up; tO.forEach((_, j) => { if (j !== i) tO[j] -= up / (P - 1); }); } });
+    const maxO = inp.staff.map((s, i) => { const m = s.maxO != null ? s.maxO : s.kind === 'ot' ? 9 : 0; return m ? Math.max(m, minO[i], lockedO[i]) : 0; });   // 휴무신청이 더 많으면 신청이 먼저
+    inp.staff.forEach((s, i) => { if (!maxO[i]) return; const up = (minO[i] + maxO[i]) / 2 - tO[i]; tO[i] += up; tO.forEach((_, j) => { if (j !== i) tO[j] -= up / (P - 1); }); });
     // 강제휴무가 목표를 넘는 사람은 목표를 올리고 나머지를 깎음
     let excess = 0, under = [];
     tO = tO.map((t, i) => { if (lockedO[i] > t) { excess += lockedO[i] - t; return lockedO[i]; } under.push(i); return t; });
@@ -76,7 +77,7 @@
     const wkend = Array.from({ length: nd }, (_, i) => [0, 6].includes(dow(inp.year, inp.month, i + 1)));
     const meanW = need.reduce((a, t, i) => a + (wkend[i] ? t.O : 0), 0) / P;
     const tW = inp.staff.map(s => meanW - Math.max(-1, Math.min(1, (s.cum && s.cum.wkDev) || 0)));
-    return { P, nd, need, lock, forced, allowed, rot, weeks, wkend, tW, tC, tE, tO, minO, hol: new Set(inp.holidays || []), w, hw: HARD };
+    return { P, nd, need, lock, forced, allowed, rot, weeks, wkend, tW, tC, tE, tO, minO, maxO, hol: new Set(inp.holidays || []), w, hw: HARD };
   }
 
   // 하루짜리 휴무가 있는 날짜(0부터) 목록. 지난달 마지막 날 하루 쉬고 1일에 바로 근무하면 -1. 말일 하루 휴무는 다음 달로 이어질 수 있어 빼 둠
@@ -174,7 +175,8 @@
     for (let p = 0; p < X.P; p++) {
       const c = cnts[p];
       if (X.rot[p]) cost += 130 * (c.C - X.tC[p]) ** 2;   // 12/23 형평성: 야간 90 → 130 · 휴무 30 → 60
-      cost += 60 * (c.O - X.tO[p]) ** 2;
+      if (!X.maxO[p]) cost += 60 * (c.O - X.tO[p]) ** 2;
+      else if (c.O > X.maxO[p]) cost += X.hw * (c.O - X.maxO[p]);   // 오더테이커 휴무 최대 9일
       if (X.minO[p] && c.O < X.minO[p]) cost += X.hw * (X.minO[p] - c.O);   // 오더테이커 휴무 최소 8일
       if (X.tE[p]) cost += 18 * (c.E - X.tE[p]) ** 2;
     }
@@ -638,6 +640,7 @@
       if (cBlocks > 2) out.push({ lv: 'soft', p, msg: `${nm(p)} 야간 블록 ${cBlocks}회 (기준 2회)` });
       const oN = r.filter(c => c === 'O').length;
       if (X.minO[p] && oN < X.minO[p]) out.push({ lv: 'hard', p, msg: `${nm(p)} 휴무 ${oN}일 (오더테이커 최소 ${X.minO[p]}일)` });
+      if (X.maxO[p] && oN > X.maxO[p]) out.push({ lv: 'soft', p, msg: `${nm(p)} 휴무 ${oN}일 (오더테이커 최대 ${X.maxO[p]}일)` });
       const one = singleOffs(r, s.carry);
       if (one.length) out.push({ lv: 'info', p, d: Math.max(1, one[0] + 1), msg: `${nm(p)} 하루짜리 휴무 ${one.length}번 (${one.map(k => k < 0 ? '지난달 말일' : (k + 1) + '일').join(' · ')})` });
       for (const ws of X.weeks) { let wk = 0; for (let k = ws; k < ws + 7; k++) if (isWork(r[k])) wk++; if (wk > 5) out.push({ lv: 'info', p, d: ws + 1, msg: `${nm(p)} ${ws + 1}일 주간(월~일) ${wk}일 근무` }); }
