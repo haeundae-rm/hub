@@ -11,11 +11,11 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { keepVcMax } from '../vcmax.js?v=2026.12.24-12';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { keepVcMax } from '../vcmax.js?v=2026.12.24-13';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
 import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.24-12';
+const VER = '2026.12.24-13';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -423,7 +423,9 @@ const LATE = {
   map(ds) { ltWatch(ds); return LT[ds] || {}; },
   add(ds, rooms, at) { const r = {}; rooms.forEach(k => { r[k] = { at: at || '', out: false, outAt: 0, outHm: '', by: by(), set: Date.now() }; LT[ds] = LT[ds] || {}; LT[ds][k] = r[k]; });
     track(S.merge('meta/late_' + ds, { date: ds, rooms: r, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); },
-  out(ds, k, on) { const l = Object.assign({}, (LT[ds] || {})[k] || {}, { out: !!on, outAt: on ? Date.now() : 0, outHm: on ? hm(Date.now()) : '', outBy: by() });
+  // au = { at, hm } 하비스 자동 (12/24): 시각을 감지 시각으로 → 정비보고서 창이 여러 개여도 같은 값 = 휴대폰이 두 번 안 울림. xa = 처리한 감지 (되돌리면 같은 감지로 다시 안 누름)
+  out(ds, k, on, au) { const c = (LT[ds] || {})[k] || {}, e = (XW[ds] || {})[k];
+    const l = Object.assign({}, c, { out: !!on, outAt: on ? (au ? au.at : Date.now()) : 0, outHm: on ? (au ? au.hm : hm(Date.now())) : '', outBy: au ? '하비스 자동' : by(), auto: !!(on && au), xa: au ? au.at : (e && e.at) || c.xa || 0 });
     (LT[ds] = LT[ds] || {})[k] = l; track(S.merge('meta/late_' + ds, { date: ds, rooms: { [k]: l }, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); },
   del(ds, k) { if (LT[ds]) delete LT[ds][k]; track(S.merge('meta/late_' + ds, { date: ds, rooms: { [k]: null }, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); }
 };

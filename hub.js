@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.24-12';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.24-12';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.24-12';
-import { keepVcMax } from './vcmax.js?v=2026.12.24-12';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.24-12';
-import { setupClose } from './close.js?v=2026.12.24-12';
-import { setupSupAtt } from './supatt.js?v=2026.12.24-12';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.24-12';
-import { setupHand } from './handatt.js?v=2026.12.24-12';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.24-12';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.24-12';
-import { setupMeal } from './meal.js?v=2026.12.24-12';
-import * as BD from './bday.js?v=2026.12.24-12';
-import { noDirty } from './dirtynone.js?v=2026.12.24-12';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.24-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.24-13';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.24-13';
+import { keepVcMax } from './vcmax.js?v=2026.12.24-13';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.24-13';
+import { setupClose } from './close.js?v=2026.12.24-13';
+import { setupSupAtt } from './supatt.js?v=2026.12.24-13';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.24-13';
+import { setupHand } from './handatt.js?v=2026.12.24-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.24-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.24-13';
+import { setupMeal } from './meal.js?v=2026.12.24-13';
+import * as BD from './bday.js?v=2026.12.24-13';
+import { noDirty } from './dirtynone.js?v=2026.12.24-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.24-12';
+const VER = '2026.12.24-13';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -293,6 +293,19 @@ function doneRooms(v) {
   const j = v && v.jd && !v.jd.__err && (!v.jd.date || v.jd.date === v.d) && v.jd.r && typeof v.jd.r === 'object' ? v.jd.r : null;
   if (j) Object.keys(j).forEach(k => { if (j[k] && j[k][4] && String(j[k][4]) !== '0') done[String(k)] = 1; });
   return done;
+}
+// 오늘 이상 보고 [{ room, maid, text, at }] 최근 것부터 (메이드 앱 완료 기록의 이상 항목 issues + 메모, 같은 방은 한 줄)
+export function issueList(v) {
+  const M = {};
+  (Array.isArray(v && v.recs) ? v.recs : []).map(x => x.data || {}).filter(d => d.status === '이상' && d.room).sort((a, b) => tms(b.at) - tms(a.at)).forEach(d => {
+    const t = [(Array.isArray(d.issues) ? d.issues : []).filter(Boolean).join(', '), String(d.memo || '').replace(/\s+/g, ' ').trim()].filter(Boolean).join(' · '), m = M[d.room];
+    if (!m) M[d.room] = { room: String(d.room), maid: String(d.maid || ''), text: t, at: tms(d.at) }; else if (t && m.text.indexOf(t) < 0) m.text = [m.text, t].filter(Boolean).join(' / ');
+  });
+  return Object.values(M).map(x => Object.assign(x, { text: x.text || '내용 없음' })).sort((a, b) => b.at - a.at);
+}
+function issueHtml(v) {
+  const L = issueList(v); if (!L.length) return '';
+  return '<div class="card"><h2>이상 보고 ' + L.length + '실 <small>메이드가 적은 내용</small></h2><ul class="st">' + L.map(x => '<li class="wait"><span style="font-size:17px;color:inherit">⚠️</span><div><b>' + esc(x.room) + '호 · ' + esc(x.text) + '</b><span>' + [x.maid, x.at ? hm(x.at) : ''].filter(Boolean).map(esc).join(' · ') + '</span></div></li>').join('') + '</ul></div>';
 }
 function progress(v) {
   const r = Array.isArray(v.recs) ? v.recs : [], done = doneRooms(v), issue = {};
@@ -959,7 +972,9 @@ async function srvAct(t) {
 function todoItems(v) {
   const L = statusItems(v).filter(x => x.lv !== 'ok').map(x => Object.assign({ go: /휴대폰 오류/.test(x.title) ? 'field' : 'work/now' }, x));
   const p = progress(v);
-  if (p.issue) L.push({ lv: 'wait', title: '이상 보고 ' + p.issue + '실', sub: '메이드가 이상으로 표시한 객실 · 정비 레포트에서 보기', go: 'work/now' });
+  const IS = issueList(v);   // 12/24 소장님: 개수만 있던 것 → 호수 · 내용까지
+  if (IS.length) L.push({ lv: 'wait', title: '이상 보고 ' + IS.length + '실 · ' + IS.slice(0, 3).map(x => x.room + '호').join(', ') + (IS.length > 3 ? ' 외 ' + (IS.length - 3) + '실' : ''),
+    sub: IS.slice(0, 3).map(x => (IS.length > 1 ? x.room + '호 ' : '') + x.text).join(' / ') + (IS.length > 3 ? ' / 나머지는 눌러서 보기' : ''), go: 'work/now' });
   if (typeof v.lvq === 'number' && v.lvq) L.push({ lv: 'bad', title: '휴가신청서 승인 대기 ' + v.lvq + '건', sub: '연차 관리에서 승인 · 반려', href: './leave/' });
   keyTodo(v).forEach(x => L.push(x));
   lostTodo(v).forEach(x => L.push(x));
@@ -1113,10 +1128,11 @@ export function tmrOf(hk, base) {
   return { date: hk.date, jb, ppl, per: +s.per > 0 ? +s.per : ppl ? jb / ppl : 0, over: ov.reduce((t, x) => t + x.o, 0), ov, hasU: U.length > 0 };
 }
 function heroMeta(v, p, left, base) {
-  const T = p.total && left === 0 ? tmrOf(v.hk1, base) : null;
+  // 12/24 소장님: 저녁 6시부터는 남은 방(늦은 정비 · 이월)이 있어도 내일을 보여 줌 — 남은 실은 제목 줄에
+  const eve = seoul().getUTCHours() >= 18, T = (p.total && left === 0) || eve ? tmrOf(v.hk1, base) : null;
   if (T) {
     const dw = T.date ? DAYS[new Date(T.date + 'T12:00:00Z').getUTCDay()] : '', ovT = T.ov.length ? T.ov.map(x => x.n + ' ' + x.u + '(+' + x.o + ')').join(' · ') : '기준 ' + base + '실 넘는 메이드 없음';
-    return '<span class="meta tmr" data-tl="' + esc('내일 ' + (T.date ? md(T.date) + ' (' + dw + ')' : '') + ' 스케줄 인계') + '">' +
+    return '<span class="meta tmr" data-tl="' + esc('내일 ' + (T.date ? md(T.date) + ' (' + dw + ')' : '') + (left > 0 ? ' · 오늘 ' + left + '실 남음' : ' 스케줄 인계')) + '">' +
       '<span><b>' + T.jb + '</b>정비</span><span><b>' + T.ppl + '</b>출근</span><span><b>' + T.per.toFixed(1) + '</b>인당</span>' +
       '<span title="' + esc(ovT) + '"><b' + (T.over > 0 ? ' class="ov"' : '') + '>' + (T.hasU ? T.over : '-') + '</b>초과정비</span></span>';
   }
@@ -1343,7 +1359,7 @@ function secHtml() {
     if (route.tab === 'up') h += upHtml() + rsCardHtml() + srvCardHtml();
     else if (route.tab === 'dirty') h += exHtml();
     else if (route.tab === 'asg') h += assignCardHtml();
-    else h += statusHtml() + progHtml() + rmCardHtml();
+    else h += statusHtml() + (view.st ? issueHtml(view.st) : '') + progHtml() + rmCardHtml();
   } else if (sec === 'quality') h += inspCardHtml() + vocCardHtml();
   else if (sec === 'people' && !PIN.passed()) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">직원 명단 · 입퇴사 정보가 있는 화면이에요.</p><button class="big-btn" data-unlock="people">비밀번호 넣고 보기</button></div>';
   else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + staffHtml() +
@@ -1531,7 +1547,15 @@ S.onUser(u => {
   if (admin) setTimeout(embedOpen, 0);
   setTimeout(xwListen, 0);   // 🟢 12/17 퇴실 감지 경고 실시간
 });
-setInterval(() => { if (admin && document.visibilityState === 'visible') { head(); xwRedraw(); } }, 60000);
+setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload(true); else { head(); xwRedraw(); } } }, 60000);
+// 12/24 소장님: 첫 화면을 켜 두면 배정 · 습득물 · 승인 대기가 옛것으로 남고 자정이 지나도 어제 숫자 → 날이 바뀌면 바로, 아니면 10분마다(밤 10시~아침 6시 30분마다) 저절로 새로 읽음
+//   첫 화면만 (안쪽 화면은 쓰던 글이 지워질 수 있어 안 함) · 창이 떠 있거나 인터넷이 끊겼으면 다음에
+function stale() {
+  if (!view.st || view.busy || route.sec || navigator.onLine === false || document.querySelector('.vp')) return false;
+  if (view.st.d !== ymd()) return true;
+  const H = seoul().getUTCHours();
+  return Date.now() - view.at >= (H >= 22 || H < 6 ? 30 : 10) * 60000;
+}
 // 🟢 12/17 17시: 첫 화면 「인디게이터 화면이 안 보임」이 PC가 다시 잘 읽은 뒤에도 그대로 남음(첫 화면은 열 때 한 번만 읽음)
 //   → 퇴실 감지 살아있음(exitw/hb, 1분에 한 번 바뀜)만 실시간으로 듣고, 경고가 바뀌면 첫 화면만 다시 그림 (3분 끊김은 1분 타이머로)
 let xwUnsub = null, xwSig = '';
