@@ -611,7 +611,9 @@ const mHead = m => String(m || '').split('\n')[0], mTail = m => String(m || '').
 const withTail = (h, old) => { const t = mTail(old); return h ? h + (t ? '\n' + t : '') : t; };
 const mParts = m => { const s = String(m || ''); return s && memoKind(s) && mTail(s) ? [mHead(s), mTail(s)] : s ? [s] : []; };   // 격자 칩: 단추 메모 · 붙인 메모 따로
 const memoKind = m => { m = mHead(m); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
-const isBtnMemo = m => !!memoKind(m);
+// 12/25 소장님 (1704호): 직접 쓴 「시설 작업중」이 「시설」로 시작한다고 단추 메모로 잡혀 메모 칸에 안 나오고 못 지웠음 → 단추가 만드는 모양만 단추 메모, 나머지는 직접 쓴 메모 (메모 칸에서 고치고 지움)
+const isBtnMemo = m => { m = mHead(m); return MEMOS.includes(m) || /^룸체→\d+$/.test(m) || /^(악취|시설|회수)\(.*\)$/.test(m) || /^우선 .*까지$/.test(m) || Object.values(DONE_BTN).some(L => L.some(([v]) => v === m)); };
+const BUSY = /^시설\s*작업\s*중\s*(\(.*\))?$/;   // 직접 쓴 「시설 작업중」 줄 — 시설 「✓ 완료」 · 「지우기」를 누르면 같이 지움
 // ☑ 12/4 소장님: 시설 · 회수는 여러 개 — 단추 = 넣기/빼기 (다시 누르면 빠짐), 직접 쓰고 Enter = 더하기 → 「회수(다리미·와인잔)」
 //   묶는 글자는 「·」 (쉼표는 메이드 휴대폰 글에서 빠짐 — rm engine shown)
 const MULTI = { 시설: 1, 회수: 1 };
@@ -1787,7 +1789,8 @@ function mpSave(how, val) {
   if (kind === '우선' && text) { const d0 = R(); idx2 = idx.filter(i => canPrio(d0.rooms[i]) || (d0.rooms[i] && d0.rooms[i].st === '2')); skipU = idx.length - idx2.length;   // 연박 · 공실엔 우선 메모도 안 붙임 (재실 2 는 메모만)
     if (!idx2.length) { toast('퇴실 · 퇴실 예정 · 이월 · 재실 방만 우선정비로 지정할 수 있어요'); return; } }
   apply(idx2, x => {
-    const slot = memoKind(x.m1) === kind ? 'm1' : memoKind(x.m2) === kind ? 'm2' : '';
+    if (kind === '시설' && (how === 'raw' || how === 'del')) { ['m1', 'm2'].forEach(k => { if (x[k]) x[k] = x[k].split('\n').filter(l => !BUSY.test(l.trim())).join('\n'); }); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } }
+    const slot = ['m1', 'm2'].find(k => memoKind(x[k]) === kind && isBtnMemo(x[k])) || ['m1', 'm2'].find(k => memoKind(x[k]) === kind) || '';   // 단추 메모 먼저 (직접 쓴 「시설팀 …」은 그대로 둠)
     if (!text) { if (slot) x[slot] = withTail('', x[slot]); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }
     if (slot) x[slot] = withTail(text, x[slot]); else if (!x.m1) x.m1 = text; else x.m2 = text;
     if (kind === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
@@ -2956,7 +2959,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.25-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.25-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3058,13 +3061,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.25-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.25-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.25-1"></script>
+<script src="kplt.js?v=2026.12.25-3"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.25-1"></script>
+<script type="module" src="jbr.js?v=2026.12.25-3"></script>
 </body>
 </html>
