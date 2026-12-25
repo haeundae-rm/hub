@@ -35,7 +35,7 @@ async function ctxOf(b, vp) {
     await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(500);
     const cell = r => p.locator('.c[data-i]').filter({ has: p.locator('.no', { hasText: new RegExp('^' + r) }) }).first();
     const look = r => cell(r).evaluate(c => [...c.querySelectorAll('.mm span')].map(s => { let o = 1; for (let e = s; e && e !== document.body; e = e.parentElement) o *= +getComputedStyle(e).opacity; return { o: Math.round(o * 100) / 100, bg: getComputedStyle(s).backgroundColor, t: s.textContent }; }));
-    const AMB = 'rgb(15, 118, 110)';   // 진한 청록 #0F766E
+    const AMB = 'rgb(167, 216, 207)';   // 중간 청록 #A7D8CF (12/25)
     if (W === 1440) {
       const L = {}; for (const r of Object.keys(SET)) L[r] = await look(r);
       ok(L['401'][0].bg === AMB && /^🧺 린넨 회수/.test(L['401'][0].t), '401 「린넨 회수」 = 🧺 청록 (' + L['401'][0].t + ')');
