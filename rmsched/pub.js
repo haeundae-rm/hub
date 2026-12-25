@@ -8,6 +8,9 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   const HID = ['독립', '캔슬'];                       // 공지용과 같음: 빈칸 = 출근
   const OFFS = ['신청', '사유', '휴'];
   const FROM = '2026-12-28';                          // 12/25 부소장님: 12월 5주차(12/28 ~ 1/3)부터 — 그 전 주차엔 버튼 · 칸 모두 안 나옴
+  // 12/25 부소장님: 게시한 뒤 고치면 자동 반영 (저장되고 AUTO_MS 뒤 · 개인 · 전체 같이). 초안으로 돌린 동안은 멈춤
+  //   한꺼번에 MANY 명 이상 바뀌면(12/18 휴무 통째로 지워진 일 같은 것) 자동으로 안 보내고 「다시 게시」 단추로 확인받음
+  const AUTO_MS = 3000, MANY = 15;
   const path = mon => 'rmsched/pub-' + mon;
   const cut = r => ({ id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map(s => (HID.includes(s) ? '' : s || '')) });
   const sig = x => x.st.join('|');
@@ -25,13 +28,14 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     return out;
   }
 
+  let V = null;   // 미리보기 상태
   // ---------- 지켜보기 (컴퓨터 두 대에서 같이 봐도 바로 따라옴)
-  let unsub = null, busy = false, at = null;
+  let unsub = null, busy = false, at = null; const pend = new Map();
   function watch() {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
     S.pub = null; at = S.w ? S.w.mon : null; if (!S.w || S.w.mon < FROM) return;
     const mon = S.w.mon;
-    try { unsub = DB.listenDoc(path(mon), d => { if (!S.w || S.w.mon !== mon) return; S.pub = d && Array.isArray(d.rows) ? d : null; if (S.pub) loadOk(); paint(); }, () => {}); } catch (e) { unsub = null; }
+    try { unsub = DB.listenDoc(path(mon), d => { if (!S.w || S.w.mon !== mon) return; S.pub = d && Array.isArray(d.rows) ? d : null; if (S.pub) loadOk(); paint(); if (V && S.pub && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }, () => {}); } catch (e) { unsub = null; }
   }
   // 휴대폰 승인(내 근무)된 사람 이름 — 승인 전이면 메이드 앱에서 못 보므로 이름 옆에 표시. 못 읽으면 표시 안 함
   let okAsked = false;
@@ -52,7 +56,10 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const pv = p ? '<button class="sm" data-pub="view" title="메이드 휴대폰에 나올 화면을 미리 봐요">📱 메이드 화면</button>' : '';
     if (!p) return draftOf(w) ? '' : '<button class="pubgo" data-pub="go" title="지금은 시험 중 — 메이드 앱에는 보이지 않아요">📢 게시하기</button><span class="pubt">테스트</span>';
     const ch = changed(p, w);
-    return (ch.length ? `<span class="wst pubch" title="${esc(ch.join(', '))}">게시 후 바뀐 분 ${ch.length}명</span>${draftOf(w) ? '' : '<button class="pubre" data-pub="go">📢 다시 게시</button>'}` : `<span class="wst pubok">게시됨 ${hm(p.at)}</span>`) +
+    const wait = ch.length && !draftOf(w) && ch.length < MANY && pend.has(w.mon);
+    return (wait ? `<span class="wst pubok" title="${esc(ch.join(', '))}">바뀐 분 ${ch.length}명 반영 중…</span>`
+      : ch.length ? `<span class="wst pubch" title="${esc(ch.join(', '))}">${draftOf(w) ? '초안이라 반영 멈춤 · ' : ''}바뀐 분 ${ch.length}명</span>${draftOf(w) ? '' : '<button class="pubre" data-pub="go" title="한꺼번에 많이 바뀌었거나 아직 반영되지 않은 내용이에요. 확인하고 눌러 주세요">📢 다시 게시</button>'}`
+      : `<span class="wst pubok" title="고치면 자동으로 반영돼요">게시됨 ${hm(p.at)} · 자동 반영</span>`) +
       '<span class="pubt">테스트</span>' + pv;
   }
   function boxHtml() {
@@ -71,9 +78,9 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const w = S.w; if (!w || busy || w.mon < FROM) return;
     if (draftOf(w)) return toast('먼저 확정해 주세요');
     const p0 = S.pub, ch = p0 ? changed(p0, w) : [];
-    if (!await ask(`${C.weekTitle(w)} 휴무를 ${p0 ? '다시 ' : ''}게시할까요? ${ch.length ? '바뀐 분: ' + ch.join(', ') + '. ' : ''}지금은 테스트 중이라 메이드 앱에는 보이지 않아요.`, p0 ? '다시 게시' : '게시하기')) return;
+    if (!await ask(`${C.weekTitle(w)} 휴무를 ${p0 ? '다시 ' : ''}게시할까요? ${ch.length ? '바뀐 분: ' + ch.join(', ') + '. ' : ''}게시한 뒤 고치면 자동으로 반영돼요. 지금은 테스트 중이라 메이드 앱에는 보이지 않아요.`, p0 ? '다시 게시' : '게시하기')) return;
     if (S.w !== w && (!S.w || S.w.mon !== w.mon)) return;
-    busy = true;
+    busy = true; stopAuto(w.mon);
     try {
       const cur = await DB.get(path(w.mon)), rows = rowsOf(S.w), ids = new Set(rows.map(x => x.id)), seen = {};
       Object.entries((cur && cur.seen) || {}).forEach(([k, v]) => { if (ids.has(k)) seen[k] = v; });
@@ -83,9 +90,30 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     } catch (e) { toast('게시하지 못했어요: ' + errMsg(e)); }
     busy = false;
   }
+  // 자동 반영: 주차가 저장될 때마다 불림 (고친 컴퓨터에서만). 확인 기록(seen)은 안 건드리게 합치기로 씀
+  function auto(w) {
+    if (!w || w.mon < FROM) return; const mon = w.mon;
+    if (!(S.pub && S.pub.mon === mon) || !changed(S.pub, w).length || draftOf(w)) { stopAuto(mon); return; }
+    clearTimeout(pend.get(mon));
+    pend.set(mon, setTimeout(async () => {
+      try {
+        const cur = await DB.get(path(mon)); if (!cur || !Array.isArray(cur.rows)) return;
+        const w2 = S.w && S.w.mon === mon ? S.w : w, ch = changed(cur, w2);
+        if (!ch.length || ch.length >= MANY || draftOf(w2)) return;
+        const d = { title: C.weekTitle(w2), at: Date.now(), by: S.by || '', rows: rowsOf(w2) };
+        await DB.merge(path(mon), d);
+        if (S.pub && S.pub.mon === mon) { S.pub = Object.assign({}, S.pub, d); if (V && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }
+        toast(`바뀐 ${ch.length}명을 메이드 화면에 반영했어요 (테스트)`);
+      } catch (e) { toast('자동 반영을 못 했어요. 「다시 게시」를 눌러 주세요: ' + errMsg(e)); }
+      finally { pend.delete(mon); paint(); }
+    }, AUTO_MS)); paint();
+  }
+  function stopAuto(mon) { if (pend.has(mon)) { clearTimeout(pend.get(mon)); pend.delete(mon); paint(); } }
+
   async function takeDown() {
     if (!S.pub) return; const mon = S.pub.mon;
     if (!await ask('게시를 내릴까요? 확인 기록도 같이 지워져요. 근무표는 그대로예요.', '내리기')) return;
+    stopAuto(mon);
     try { await DB.del(path(mon)); if (S.w && S.w.mon === mon) { S.pub = null; paint(); } toast('게시를 내렸어요'); } catch (e) { toast('내리지 못했어요: ' + errMsg(e)); }
   }
   async function resetSeen() {
@@ -93,10 +121,9 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     if (!await ask('확인 기록을 모두 지울까요? 전원이 다시 미확인으로 나와요.', '지우기')) return;
     try { const d = await DB.get(path(mon)); if (!d) return; d.seen = {}; await DB.set(path(mon), d); if (S.w && S.w.mon === mon) { S.pub = d; paint(); } } catch (e) { toast('지우지 못했어요: ' + errMsg(e)); }
   }
-  async function drop(mon) { try { await DB.del(path(mon)); } catch (e) {} }   // 주차를 지울 때
+  async function drop(mon) { stopAuto(mon); try { await DB.del(path(mon)); } catch (e) {} }   // 주차를 지울 때
 
   // ---------- 📱 메이드 화면 미리보기
-  let V = null;
   async function openView() {
     if (!S.w || !S.pub) return;
     const t = C.mondayOf(today()), mon = S.w.mon;
@@ -170,5 +197,5 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     if (k === 'go') publish(); else if (k === 'off') takeDown(); else if (k === 'view') openView(); else if (k === 'reset') resetSeen();
     else if (k === 'copy' && S.pub) copy(`[휴무 미확인] ${S.pub.title}\n${unseen(S.pub).map(x => x.n).join(', ')}`);
   });
-  return { watch, paint, drop };
+  return { watch, paint, drop, auto };
 }
