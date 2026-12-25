@@ -4,7 +4,7 @@
 // 로그인: 소장 · 부소장 (허브 · 재고조사와 같은 계정 — 이 기기에서 한 번 들어가면 계속 열림)
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
-import { setupPub } from './pub.js?v=2026.12.25-2';   // 📢 휴무 게시 · 미확인자 (12/25, 시험 중 — 메이드 앱에는 안 보임)
+import { setupPub } from './pub.js?v=2026.12.25-3';   // 📢 휴무 게시 · 미확인자 (12/25, 시험 중 — 메이드 앱에는 안 보임)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -137,7 +137,7 @@ async function flush(k) {
       toast(mg.n ? `다른 화면에서도 같은 칸을 고쳐서 내 것(${mg.n}칸)으로 맞췄어요 — 다른 화면 변경은 합쳐졌어요` : '다른 화면에서 고친 내용과 합쳐서 저장했어요');
     }
     if (stale) { S.w = stale; S.wBase = stale.at; S.wBaseDoc = clone(stale); S.undo = []; if (!Array.isArray(S.w.work)) S.w.work = []; setSave('새로 불러옴'); draw(); toast('다른 화면에서 이 주차가 바뀌어 있어 최신 내용을 다시 불러왔어요 (방금 고친 것은 저장되지 않았어요 — 다시 해 주세요)'); }
-    else if (k === 'w' && S.w) { const at = Date.now(); S.w.at = at; mySaves.add(at); const snap = clone(S.w); S.wBase = at; S.wBaseDoc = snap; await Store.setWeek(clone(snap)); pushHk(clone(S.w)); if (liveMon !== S.w.mon) watchWeek(); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
+    else if (k === 'w' && S.w) { const at = Date.now(); S.w.at = at; mySaves.add(at); const snap = clone(S.w); S.wBase = at; S.wBaseDoc = snap; await Store.setWeek(clone(snap)); pushHk(clone(S.w)); P.auto(clone(snap)); if (liveMon !== S.w.mon) watchWeek(); if (!S.weeks.includes(S.w.mon)) { S.weeks.push(S.w.mon); S.weeks.sort(); drawBar(); } }
     if (k === 'c') { const c = clone(S.cfg); cfgMine = JSON.stringify(c); await Store.setCfg(c); }
     if (!stale) { const t = new Date(Date.now() + 9 * 3600e3); setSave('저장됨 ' + t.toISOString().slice(11, 16)); }
   } catch (e) { setSave('저장 실패'); toast('저장하지 못했어요: ' + (e && (e.code || e.message) || e)); }
