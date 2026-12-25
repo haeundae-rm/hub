@@ -415,7 +415,7 @@ let rdQ = 0, scrolling = 0, scrollT = null, rdWait = 0, extSig = '';
 function onScrollish() { scrolling = 1; clearTimeout(scrollT); scrollT = setTimeout(() => { scrolling = 0; }, 180); }
 function redraw() {
   if (rdQ) return;
-  rdQ = requestAnimationFrame(() => { rdQ = 0; if (scrolling && rdWait < 8) { rdWait++; rdQ = setTimeout(() => { rdQ = 0; redraw(); }, 150); return; } rdWait = 0; redrawNow(); });
+  rdQ = requestAnimationFrame(() => { rdQ = 0; if (window.KEEPIN && window.KEEPIN.hold()) { rdQ = setTimeout(() => { rdQ = 0; redraw(); }, 200); return; } if (scrolling && rdWait < 8) { rdWait++; rdQ = setTimeout(() => { rdQ = 0; redraw(); }, 150); return; } rdWait = 0; redrawNow(); });
 }
 function extDraw() {   // 정비보고서(jbr) 화면이 다시 그려질 때 — 주간회의 숫자가 그대로면 건너뜀
   const P = window.JBR && window.JBR.data && window.JBR.data(), role = window.__jbr && window.__jbr.role && window.__jbr.role();
@@ -426,6 +426,9 @@ function extDraw() {   // 정비보고서(jbr) 화면이 다시 그려질 때 �
 function redrawNow() {
   if (DG) { dgWait = 1; return; }   // 끄는 중엔 화면을 다시 그리지 않음 (사진 · 도면이 늦게 와도 끌던 칸이 안 사라지게) → 놓은 뒤 한 번
   const el = document.getElementById('wk'); if (!el || !ctx) return;
+  if (window.KEEPIN) window.KEEPIN.run(el, () => redrawIn(el), true); else redrawIn(el);   // ✍ 12/25 쓰던 칸 그대로
+}
+function redrawIn(el) {
   const P = window.JBR && window.JBR.data && window.JBR.data(), role = window.__jbr && window.__jbr.role && window.__jbr.role();
   if (!P || !role) { el.hidden = true; if (JST) JST.disabled = false; return; }
   el.hidden = false; if (JST) JST.disabled = true; load();
@@ -852,7 +855,7 @@ function onClick(e) {
   if (a === 'pick') { pickOpen = pickOpen === k ? '' : k; redraw(); return; }
   if (a === 'pickOne') { const x = pickList[i]; if (x) doc.next[k].push(fromPrev(x, F)); touch(); redraw(); return; }
   if (a === 'xlOff') { doc[k] = null; delete SLX[k]; touch(); redraw(); return; }
-  if (a === 'kw') { addKw(($('#kwWord') || {}).value, ($('#kwLab') || {}).value); return; }
+  if (a === 'kw') { const w = $('#kwWord'), v = w ? w.value : ''; if (w) w.value = ''; addKw(v, ($('#kwLab') || {}).value); return; }
   if (a === 'phAdd') { const g = b.dataset.g || '0', inG = doc.photos.filter(x => (x.g || '0') === g), last = inG[inG.length - 1] || doc.photos[doc.photos.length - 1]; doc.photos.push(Object.assign({ id: uid(), kick: last ? last.kick : 'HOUSEKEEPING', title: '', body: '', items: [] }, g !== '0' ? { g } : {})); touch(); redraw();
     const L = document.querySelectorAll('#wk .wk-phg[data-g="' + g + '"] .wk-ph'); if (L.length) { L[L.length - 1].scrollIntoView({ block: 'center' }); const t = L[L.length - 1].querySelector('[data-f$=".title"]'); if (t) t.focus({ preventScroll: true }); } return; }
   if (a === 'phgAdd') { const L = phGroups().map(x => Object.assign({}, x)); L.push({ id: uid(), name: '' }); doc.sum = Object.assign({}, doc.sum || {}, { phg: L }); touch(); redraw();
@@ -872,7 +875,7 @@ function onClick(e) {
     const done = ok2 => { CLMSG = ok2 ? '복사했어요 — Claude 대화에 붙여 넣으세요 (' + t.split('\n').length + '줄)' : '자동 복사가 막혀서 아래 칸에 글을 넣었어요 — 모두 선택해 복사해 주세요'; if (!ok2) { const ta = document.getElementById('wkClBack'); redrawNow(); const t2 = document.getElementById('wkClBack'); if (t2) { t2.value = t; t2.select(); } return; } redraw(); };
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) : done(false)); return; }
   if (a === 'clParse') { const ta = document.getElementById('wkClBack'); BACK = CK.parseBack(doc, ta ? ta.value : ''); CLV = ta ? ta.value : ''; redrawNow(); const t2 = document.getElementById('wkClBack'); if (t2) t2.value = CLV; return; }
-  if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
+  if (a === 'clApply') { let n2 = 0; (BACK || []).forEach(x => { if (CK.put(doc, x.key, x.to)) n2++; }); BACK = null; CLV = ''; { const ta = document.getElementById('wkClBack'); if (ta) ta.value = ''; } CLMSG = n2 + '곳을 반영했어요'; if (n2) touch(); CHK = null; redraw(); return; }
   if (a === 'sumAi') { if (!SUMBUSY) sumRun(); return; }
   if (a === 'polGo') { if (!POLBUSY) polRun(); return; }
   if (a === 'polAll') { const all = (POL || []).every((x, k) => POLON[k]); (POL || []).forEach((x, k) => { POLON[k] = !all; }); redraw(); return; }
