@@ -302,6 +302,30 @@ s.mpast{color:#A0AABB;text-decoration-color:#C3CAD5}
 .sum .cy{display:flex;gap:4px;align-items:center}.sum .cy input[type=number]{flex:1 1 0;min-width:0}.sum .cy label{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700;color:#B91C1C;white-space:nowrap;cursor:pointer}
 .wkmore summary{min-height:40px;padding:4px 13px;background:#fff}
 body.ph .wcard{padding:8px;gap:6px}body.ph .wc-l{flex-basis:100%}body.ph .wc-big{font-size:19px}body.ph .wc-d{gap:3px}body.ph .wc-d span{font-size:9.5px}body.ph .wc-d b{font-size:15px}body.ph .wc-d em{font-size:9.5px}
+
+/* 12/25 📢 휴무 게시 · 미확인자 · 메이드 화면 미리보기 (pub.js) */
+#pubBar{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}#pubBar:empty{display:none}#pubBar button{min-height:36px;padding:4px 12px}
+#pubBar .pubgo{background:#1F5FD0;color:#fff;border-color:#1F5FD0;font-weight:800}#pubBar .pubre{background:#C2410C;color:#fff;border-color:#C2410C;font-weight:800}
+.wst.pubok{background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD}.wst.pubch{background:#FFEDD5;color:#9A3412;border:1px solid #FDBA74}
+.pubt{font-size:12px;font-weight:700;color:#475569;background:#E2E8F0;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.unsb{margin-top:16px}.unsb.on{border:2px solid #F2B48A}.unsb h3{flex-wrap:wrap;margin-bottom:0;font-size:17px}.unsb h3 .sp{flex:1}.unsb .cnt{background:#DCFCE7;color:#166534;border-radius:99px;padding:1px 12px;font-size:15px}.unsb.on .cnt{background:#C2410C;color:#fff}
+.unl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.uns{display:inline-flex;align-items:center;gap:6px;background:#FFF1E6;border:1.5px solid #F2B48A;color:#7C2D12;border-radius:99px;padding:5px 14px;font-size:16px;font-weight:800}.uns small{background:#64748B;color:#fff;border-radius:99px;padding:1px 8px;font-size:11.5px}
+#mpv{position:fixed;inset:0;z-index:70;background:rgba(10,20,40,.72);display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;overflow:auto}#mpv.ph{padding:0;gap:0;background:#fff}
+.mp-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#fff;border-radius:12px;padding:8px 14px;max-width:640px}.mp-bar small{flex-basis:100%;color:var(--mut);font-size:12.5px}.mp-bar select{min-height:38px;padding:4px 8px}.mp-bar button{min-height:38px}
+#mpv.ph .mp-bar{width:100%;height:92px;border-radius:0;padding:6px 10px;border-bottom:1px solid var(--line)}#mpv.ph .mp-bar b{font-size:14px;flex:1}
+.mp-ph{flex:0 0 auto;background:#F4F6F9;border:8px solid #1b2433;border-radius:28px;box-sizing:content-box;overflow:auto;color:#111827}#mpv.ph .mp-ph{border:0;border-radius:0}
+.mp-hd{background:#fff;padding:14px 16px;border-bottom:1px solid var(--line)}.mp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.mp-chips>*{position:relative;border:1px solid #D5DDE8;background:#fff;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700;min-height:0;line-height:1.5;color:#334155}.mp-chips .me{background:#10233F;color:#fff}.mp-chips i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#FF4D4D;border:2px solid #fff}
+.mp-ghost{margin:16px;border:2px dashed #C9D2DE;border-radius:16px;padding:90px 10px;text-align:center;color:#64748B;font-weight:700}.mp-ghost small{font-weight:500}
+.mp-top{position:sticky;top:0;z-index:3;background:#1D3A6E;color:#fff;display:flex;align-items:center;gap:8px;padding:11px 14px}.mp-top b{flex:1;font-size:18px}.mp-top button{background:none;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:99px;min-height:36px;padding:4px 14px;font-weight:700}.mp-top.s{height:42px;padding:0 10px}.mp-top.s button{min-height:30px;padding:2px 12px;font-size:13px}.mp-top.s b{font-size:17px}
+.mp-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}.mp-wk{display:grid;gap:8px}.mp-wk button{font-weight:800;border-radius:12px;padding:8px}.mp-wk small{display:block;font-weight:500;font-size:13px}.mp-wk .on{background:#10233F;color:#fff;border-color:#10233F}
+.mp-card{background:#fff;border:1px solid #E0E5EC;border-radius:16px;padding:16px}.mp-t{display:flex;align-items:center;justify-content:space-between;color:#4B5563;font-weight:700}.mp-t button{border:1.5px solid #1F5FD0;background:#EEF4FF;color:#1F5FD0;border-radius:99px;min-height:34px;padding:4px 12px;font-size:14px;font-weight:800}
+.mp-big{font-size:27px;font-weight:800;color:#1D3A6E;margin:4px 0}.mp-d{display:flex;align-items:center;padding:9px 14px;border-radius:12px;margin-top:6px;background:#F4F6F9;font-size:18px;font-weight:700}.mp-d span{flex:1}.mp-d em{font-style:normal;color:#4B5563}.mp-d.o{background:#FFD8B8;color:#8A3A06}.mp-d.o em{background:#C2410C;color:#fff;border-radius:99px;padding:1px 16px;font-weight:800}.mp-at{display:block;margin-top:10px;color:#4B5563}
+.mp-none{text-align:center;padding:60px 14px}.mp-none b{display:block;font-size:20px}.mp-none small{color:#4B5563;font-size:15px}
+.mp-all{background:#fff;padding:0 4px 6px}.mp-ti{height:24px;padding:0 6px;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}.mp-ti b{font-size:13.5px;color:#10233F}.mp-ti span{font-size:10.5px;color:#5d6b80}
+.mp-all table{border-collapse:collapse;table-layout:fixed;width:100%}.mp-all th,.mp-all td{border:1px solid #d3dae4;padding:0;text-align:center;overflow:hidden;white-space:nowrap;line-height:1}.mp-all thead th{position:static;background:#1D3A6E;color:#fff;height:28px;font-size:11px;line-height:1.15;padding:0}
+.mp-all td{height:var(--rh);font-size:var(--fs);font-weight:800;color:#152033}.mp-all td.nd{font-weight:500;color:#8a94a3;font-size:calc(var(--fs)*.88)}.mp-all .fx td:not([class^="st-"]):not([class^="o"]){background:#F3EFE6}
+.mp-all .me td{border-top:2px solid #1F5FD0;border-bottom:2px solid #1F5FD0}.mp-all .me td.nm{background:#1F5FD0!important;color:#fff}
+.mp-all.bg .mp-ti{height:auto;padding:10px 6px 8px;flex-wrap:wrap}.mp-all.bg .mp-ti b{font-size:18px}.mp-all.bg .mp-ti span{font-size:13px}.mp-all.bg thead th{height:42px;font-size:13px}
 </style>
 </head>
 <body>
@@ -328,6 +352,6 @@ body.ph .wcard{padding:8px;gap:6px}body.ph .wc-l{flex-basis:100%}body.ph .wc-big
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="core.js?v=2026.12.21-5"></script>
-<script type="module" src="app.js?v=2026.12.21-9"></script>
+<script type="module" src="app.js?v=2026.12.25-1"></script>
 </body>
 </html>

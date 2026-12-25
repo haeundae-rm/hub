@@ -4,6 +4,7 @@
 // 로그인: 소장 · 부소장 (허브 · 재고조사와 같은 계정 — 이 기기에서 한 번 들어가면 계속 열림)
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
+import { setupPub } from './pub.js?v=2026.12.25-1';   // 📢 휴무 게시 · 미확인자 (12/25, 시험 중 — 메이드 앱에는 안 보임)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -114,7 +115,7 @@ const defCfg = () => ({ fullDays: 21, rooms: 417, roster: [], helpers: [] });
 // 저장: 고친 뒤 0.8초 모아 한 번 · 문서마다 한 번에 하나씩
 const q = { w: { t: 0, busy: false, again: false }, c: { t: 0, busy: false, again: false } };
 function setSave(t) { $('saveSt').textContent = (Store.local ? '이 브라우저에만 · ' : '') + t; }
-function saveW() { clearTimeout(q.w.t); setSave('저장 대기…'); q.w.t = setTimeout(() => flush('w'), 800); }
+function saveW() { P.paint(); clearTimeout(q.w.t); setSave('저장 대기…'); q.w.t = setTimeout(() => flush('w'), 800); }
 function saveC() { clearTimeout(q.c.t); q.c.t = setTimeout(() => flush('c'), 800); }
 async function flush(k) {
   const Q = q[k]; Q.t = 0;   // 12/21: 기다리던 타이머는 끝났음 — 안 비우면 계속 '저장 대기'로 보여 실시간 반영이 미뤄짐
@@ -288,7 +289,7 @@ async function openWeek(mon) {
   const w = await Store.getWeek(mon); if (!w) return toast('그 주차를 찾지 못했어요');
   S.w = w; S.wBase = isNum(w.at) ? w.at : 0; S.wBaseDoc = clone(w); S.undo = [];
   if (!Array.isArray(S.w.work)) S.w.work = [];
-  watchWeek();
+  watchWeek(); P.watch();
   await syncPrevWeek();
   await loadBlocks(); syncWork();
   await loadHol(Number(mon.slice(0, 4)));
@@ -423,16 +424,18 @@ async function unconfirmW() {
   if (!await ask(`${C.weekTitle(S.w)} 확정을 풀고 초안으로 돌릴까요? 확정할 때 합친 미정비 추가는 다시 따로 보여요.`, '확정 풀기')) return;
   change(x => C.unconfirmWeek(x)); drawBar(); toast('초안으로 돌렸어요');
 }
+const P = setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf });
 // ---------- 위 띠: 주차 고르기 · 새 주차 · 엑셀
 function drawBar() {
   const w = S.w, i = w ? S.weeks.indexOf(w.mon) : -1;
   $('weekBar').innerHTML = (w ? `<div class="wk"><button class="ds-nav" id="prevW" ${i <= 0 ? 'disabled' : ''} aria-label="지난 주차">‹</button>
       <select id="weekSel" aria-label="주차">${S.weeks.slice().reverse().map(m => `<option value="${m}" ${m === w.mon ? 'selected' : ''}>${md(m)} ~ ${md(addDays(m, 6))}</option>`).join('')}</select>
       <button class="ds-nav" id="nextW" ${i >= S.weeks.length - 1 ? 'disabled' : ''} aria-label="다음 주차">›</button>
-      <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2>${confHtml(w)}</div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
+      <h2>${esc(C.weekTitle(w))}<span class="rng">${md(w.mon)} ~ ${md(addDays(w.mon, 6))}</span></h2>${confHtml(w)}<span id="pubBar"></span></div>` : '<div class="wk"><h2>주차 없음</h2></div>') +
     `<span class="sp"></span>
     <button id="undoBtn" ${S.undo.length ? '' : 'disabled'}>↶ 되돌리기</button>${w ? '<button id="saveNowBtn" title="지금 내용을 바로 저장하고 저장본 목록에도 남겨요 (평소에도 자동 저장돼요)">💾 저장</button>' : ''}${isPh() ? '' : '<button id="newW" class="pri">＋ 새 주차 만들기</button>'}
-    <details class="wkmore" id="wkMore"><summary title="저장본 · 엑셀 · 주차 삭제">⋯ 더보기 ▾</summary><div>${isPh() ? '<button id="newW" class="pri">＋ 새 주차 만들기</button>' : ''}${w ? '<button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본 되살리기</button>' : ''}<button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}</div></details>`;   // 12/21 부소장님: 자주 안 쓰는 건 ⋯ 더보기로
+    <details class="wkmore" id="wkMore"><summary title="저장본 · 엑셀 · 주차 삭제">⋯ 더보기 ▾</summary><div>${isPh() ? '<button id="newW" class="pri">＋ 새 주차 만들기</button>' : ''}${w ? '<button id="bakBtn" title="자동으로 남은 이전 저장본에서 되살려요">🕘 저장본 되살리기</button>' : ''}<button id="impX">엑셀 가져오기</button>${w ? '<button id="expX">엑셀로 내려받기</button><button id="delWTop" class="dan" title="지금 보고 있는 주차를 지워요">🗑 주차 삭제</button>' : ''}</div></details>`;
+  P.paint();   // 12/21 부소장님: 자주 안 쓰는 건 ⋯ 더보기로
 }
 $('weekBar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -458,6 +461,7 @@ function delWeekDlg() {
     try { await download(`룸메이드_스케줄_${m}_삭제전.json`, new Blob([JSON.stringify({ app: 'rmsched', v: 1, at: today() + ' 삭제 전', cfg: S.cfg, weeks: { [m]: clone(w) }, hol: null }, null, 1)], { type: 'application/json' })); } catch (e) {}
     clearTimeout(q.w.t); q.w.t = 0;
     try { await Store.delWeek(m); } catch (e) { toast('지우지 못했어요: ' + (e && (e.code || e.message) || e)); return; }
+    await P.drop(m);
     if (!Store.local) for (let d = 0; d < 7; d++) { const ds = addDays(m, d); try { const o = await DB.get('rmsched_hk/' + ds); if (o && o.mon === m) await DB.del('rmsched_hk/' + ds); delete hkSent[ds]; } catch (e) {} }
     const i = S.weeks.indexOf(m); S.weeks = S.weeks.filter(x => x !== m); S.w = null; S.undo = []; watchWeek();
     if (S.weeks.length) await openWeek(S.weeks[Math.max(0, Math.min(i - 1, S.weeks.length - 1))]); else { drawBar(); draw(); }
@@ -483,7 +487,7 @@ function draw() {
   S.chkHtml = '';
   v.innerHTML = S.tab === 'week' ? weekView() : S.tab === 'day' ? dayHtml() : S.tab === 'hk' ? hkHtml() : S.tab === 'ros' ? rosHtml() : noticeHtml();
   $('chkSlot').innerHTML = S.chkHtml || '';   // 12/14 점검 띠: 탭 줄 오른쪽 (주간 · 근무표일 때만)
-  syncScroll(); pinHead();
+  P.paint(); syncScroll(); pinHead();
 }
 
 // 12/10 위쪽 고정: 제목 띠 · 주차 띠+탭 · 주간 고정 묶음 높이를 재서 고정 위치와 근무표 상자 높이를 맞춤
@@ -583,7 +587,7 @@ function weekSubHtml() {
 }
 function weekView() {
   S.wsub = S.wsub || 'grid'; if (S.wsub === 'work') S.wsub = 'grid';   // 12/16 작업객실 탭 숨김
-  if (S.wsub === 'grid' || S.wsub === 'sum') return weekHtml() + sumHtml();   // 근무표와 일별 요약은 늘 같이
+  if (S.wsub === 'grid' || S.wsub === 'sum') return weekHtml() + sumHtml() + '<div id="unsBox"></div>';   // 12/25 일별 요약 아래 = 휴무 미확인자 · 근무표와 일별 요약은 늘 같이
   return weekHead() + (S.wsub === 'sum' ? sumHtml() : S.wsub === 'hp' ? helperHtml() : workHtml());
 }
 function weekHead() {
