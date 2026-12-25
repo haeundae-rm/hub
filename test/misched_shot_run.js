@@ -42,6 +42,12 @@ const MN = ['강가을', '나봄', '도여름', '류하늘', '문새벽', '박�
 const MI = { part: 'mihwa', ym: '2026-12', min: 0, sent: { at: 1764900000000, by: '반장' }, rows: MN.map((n, i) => ({ id: 'm' + i, name: n, grp: MG[i], base: ['A', 'C', 'A1', 'E', 'A', 'D', 'A', 'C'][i], v: Array.from({ length: 31 }, (_, d) => (d + i) % 7 === 0 ? '주' : d === 9 + i ? '연' : d === 24 ? '공' : ['A', 'C', 'A1', 'E', 'A', 'D', 'A', 'C'][i]) })) };
 MI.pub = { at: MI.sent.at, by: '반장', rows: MI.rows };
 const seed2 = () => Object.assign(seed(), { 'misched/mihwa_2026-12': JSON.parse(JSON.stringify(MI)) });
+// 종이와 같은 조 구성 12명 (가명): 외부조 3 · 내부조 3 · 객실 1 · 지원 1 · 로비조 4, 숫자 붙은 근무조 · 대휴 섞음
+function paper12() {
+  const N = ['강가을', '나봄', '도여름', '류하늘', '문새벽', '박이슬', '서하람', '윤다온', '장노을', '조은별', '한바다', '홍달님'];
+  const G = ['외부조', '외부조', '외부조', '내부조', '내부조', '내부조', '객실', '지원', '로비조', '로비조', '로비조', '로비조'], B = ['A', 'A', 'E', 'C', 'C', 'C', 'B1', 'A', 'A2', 'A1', 'A1', 'E'];
+  return N.map((name, i) => ({ id: 'q' + i, name, grp: G[i], base: B[i], v: Array.from({ length: 31 }, (_, d) => (d + i * 3) % 7 === 0 ? '주' : d === (i * 5) % 28 + 2 ? '연' : d === (i * 4) % 25 + 3 ? '공' : i === 7 && (d === 21 || d === 26) ? '대휴' : i === 1 && d % 5 === 0 ? 'E' : i === 9 && d % 6 === 2 ? 'A2' : B[i]) }));
+}
 async function grab(p, file) {   // 대화 창의 그림을 파일로
   const b64 = await p.$eval('.shot img', async im => { const r = await fetch(im.src); const b = await r.blob(); return await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result.split(',')[1]); f.readAsDataURL(b); }); });
   fs.writeFileSync(path.join(OUT, file), Buffer.from(b64, 'base64'));
@@ -68,10 +74,10 @@ async function grab(p, file) {   // 대화 창의 그림을 파일로
       await q.context().close();
     }
   }
-  // 12/23 인쇄 = A4 가로에 꽉 차게 (사람 수 8 · 16 · 30 명, 늘 한 장)
-  for (const [part, n] of [['mihwa', 8], ['mihwa', 16], ['mihwa', 30], ['sauna', 7]]) {
+  // 12/23 인쇄 = A4 가로에 꽉 차게 (늘 한 장) · 12/26 미화 = 기존 종이 양식(P/A 스케줄). 12명은 종이와 같은 조 구성
+  for (const [part, n] of [['mihwa', 1], ['mihwa', 12], ['mihwa', 16], ['mihwa', 30], ['sauna', 7]]) {
     const sd = seed2();
-    if (part === 'mihwa') { const D = sd['misched/mihwa_2026-12']; D.rows = Array.from({ length: n }, (_, i) => Object.assign({}, MI.rows[Math.floor(i * 8 / n)], { id: 'm' + i })); D.pub.rows = D.rows; }
+    if (part === 'mihwa') { const D = sd['misched/mihwa_2026-12']; D.rows = Array.from({ length: n }, (_, i) => Object.assign({}, MI.rows[Math.floor(i * 8 / n)], { id: 'm' + i })); if (n === 12) D.rows = paper12(); D.pub.rows = D.rows; }
     const q = await page(b, { viewport: { width: 1288, height: 820 } }, 'boss', 'hub/misched/?p=' + part, sd);
     await q.click('[data-tab="view"]'); await sleep(300); await q.click('.shbar [data-print]'); await sleep(500);
     const [iw, ih] = await q.$eval('#prImg img', im => [im.naturalWidth, im.naturalHeight]);
