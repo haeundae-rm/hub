@@ -21,9 +21,11 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   const clean = s => String(s || '').replace(/\s+/g, '');
   const errMsg = e => String(e && (e.code || e.message) || e);
   // 게시한 뒤 달라진 사람 (휴무 · 신청순 · 이름 · 명단 추가 / 빠짐)
+  //   ★ Firestore 는 칸 순서를 바꿔(가나다순) 돌려줌 → 통째로 글자 비교하면 늘 '전원 바뀜'이 됨. 칸을 정해진 순서로 이어서 비교
+  const same = x => [x.n, x.o == null ? '' : x.o, x.fx ? 1 : 0, sig(x)].join('/');
   function changed(p, w) {
-    const old = new Map(p.rows.map(x => [x.id, JSON.stringify(x)])), out = [];
-    rowsOf(w).forEach(x => { if (old.get(x.id) !== JSON.stringify(x)) out.push(x.n); old.delete(x.id); });
+    const old = new Map(p.rows.map(x => [x.id, same(x)])), out = [];
+    rowsOf(w).forEach(x => { if (old.get(x.id) !== same(x)) out.push(x.n); old.delete(x.id); });
     p.rows.forEach(x => { if (old.has(x.id)) out.push(x.n); });
     return out;
   }
@@ -34,8 +36,8 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   function watch() {
     [unsub, unseenSub].forEach(f => { if (f) try { f(); } catch (e) {} }); unsub = unseenSub = null;
     S.pub = null; S.pubSeen = null; at = S.w ? S.w.mon : null; if (!S.w || S.w.mon < FROM) return;
-    const mon = S.w.mon;
-    try { unsub = DB.listenDoc(path(mon), d => { if (!S.w || S.w.mon !== mon) return; S.pub = d && Array.isArray(d.rows) ? d : null; if (S.pub) loadOk(); paint(); if (V && S.pub && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }, () => {}); } catch (e) { unsub = null; }
+    const mon = S.w.mon; let first = true;
+    try { unsub = DB.listenDoc(path(mon), d => { if (!S.w || S.w.mon !== mon) return; S.pub = d && Array.isArray(d.rows) ? d : null; if (S.pub) loadOk(); if (S.pub && first) { first = false; auto(S.w); } /* 창을 일찍 닫아 못 보낸 것은 다시 열 때 보냄 */ paint(); if (V && S.pub && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }, () => {}); } catch (e) { unsub = null; }
     try { unseenSub = DB.listenQuery(path(mon) + '/seen', [], L => { if (!S.w || S.w.mon !== mon) return; S.pubSeen = { mon, list: L.map(d => d.data) }; paint(); }, () => {}); } catch (e) { unseenSub = null; }
   }
   // 휴대폰 승인(내 근무)된 사람 이름 — 승인 전이면 메이드 앱에서 못 보므로 이름 옆에 표시. 못 읽으면 표시 안 함
