@@ -169,8 +169,15 @@ const sec = (n, t) => '<h2 class="un-s"><i>' + n + '</i>' + t + '</h2>';
 
 // 🕛 0시 넘김 (12/5): 오늘을 새 날로 — 쓰는 중이 아니고 옛 오늘을 보던 중이면 새 오늘로
 window.addEventListener('jbr-newday', e => { const o = e.detail.old; TODAY = e.detail.t; if (!edit && day === o) day = TODAY; if (ctx) redraw(); });
+let rdT = 0;
 function redraw() {
   const el = document.getElementById('un'); if (!el || !ctx) return;
+  const KI = window.KEEPIN;   // ✍ 12/25 한글 조합 중엔 잠깐 미룸 · 쓰던 칸은 그대로 다시 끼움
+  if (edit && !busy && KI && KI.hold()) { if (!rdT) rdT = setTimeout(() => { rdT = 0; redraw(); }, 200); return; }
+  if (edit && KI) KI.run(el, redrawIn, true); else redrawIn();
+}
+function redrawIn() {
+  const el = document.getElementById('un');
   if (edit && !busy) collect();   // 실시간 갱신으로 다시 그려도 쓰던 칸이 안 지워지게
   const P = window.JBR && window.JBR.data && window.JBR.data(), role = window.__jbr && window.__jbr.role && window.__jbr.role();
   if (!P || !role) { el.hidden = true; return; }

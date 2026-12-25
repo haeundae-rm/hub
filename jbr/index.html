@@ -780,12 +780,12 @@ let KT_SRC = {}, ktPop = null, ktLast = null, ktOpen = false, ktEduAsk = '';
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ktset')) ktOpen = e.target.open; }, true);
 const ktCfg = m => { const k = (AWC[m] && AWC[m].kt) || {}; return { mk: (k.mk || []).map(a => a.slice()), gb: (k.gb || []).map(a => a.slice()), io: (k.io || []).map(a => a.slice()) }; };
 function ktSave(m, k, what) { AWC[m] = Object.assign({}, AWC[m] || {}, { kt: k }); if (window.JBR && window.JBR.sv && window.JBR.sv.kt) window.JBR.sv.kt(m, k, what); draw(); if (AWC[m].ktc && window.JBR && window.JBR.ktLvSave) klvRun(m, 'auto'); }   // 📋 확정한 달 = 연차대장도 바로 다시 맞춤 (12/3)
-function ktLoad(m) { if (KT_SRC[m] || !(window.JBR && window.JBR.ktSrc)) return; KT_SRC[m] = { busy: true }; window.JBR.ktSrc(m).then(r => { KT_SRC[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+function ktLoad(m) { if (KT_SRC[m] || !(window.JBR && window.JBR.ktSrc)) return; KT_SRC[m] = { busy: true }; window.JBR.ktSrc(m).then(r => { KT_SRC[m] = r || { ok: false }; if (tab === 'close') drawLive(); }); }
 // 📋 연차대장 반영 (12/3 소장님): 근태현황 연차 1 · 반차 0.5 → 📋 연차 관리 그 달 사용 연차 · 선지급제는 그 달 1개 더 · 확정 뒤 고치면 자동으로 다시 맞춤 (jbr.js ktLv · ktLvSave)
 const KT_LVV = { '연차': 1, '반차': 0.5 }, kr1 = v => Math.round(v * 10) / 10;
 let KLV = {}, klvQ = Promise.resolve(), klvBusy = false;
 function klvLoad(m, fresh) { if ((KLV[m] && !fresh) || !(window.JBR && window.JBR.ktLv)) return; if (!KLV[m]) KLV[m] = { busy: true };
-  return window.JBR.ktLv(m).then(r => { KLV[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+  return window.JBR.ktLv(m).then(r => { KLV[m] = r || { ok: false }; if (tab === 'close') drawLive(); }); }
 function ktPlan(T) {
   const L = KLV[T.m]; if (!L || !L.ok) return null;
   const nm = v => String(v || '').replace(/\s+/g, ''), find = n => L.ppl.find(p => p.name === n || p.alias.includes(n)), by = {}, miss = [], out = [];
@@ -809,12 +809,12 @@ function otPubLater(m, ds, ns, dayOf) {
 function klvRun(m, why) {   // 차례대로 (빨리 두 번 고쳐도 겹쳐 쓰지 않게)
   const go = async () => { const T = ktLast; if (!T || T.m !== m) return; await klvLoad(m, true); const P = ktPlan(T); if (!P) return;
     if (why === 'auto' && !P.ch.length) return;
-    klvBusy = true; if (why !== 'auto') draw();
+    klvBusy = true; if (why !== 'auto') drawLive();
     try { const r = await window.JBR.ktLvSave(m, P.rows, why); if (r.ktc) AWC[m] = Object.assign({}, AWC[m] || {}, { ktc: r.ktc }); await klvLoad(m, true);
       const say = r.ch.slice(0, 4).map(x => x.n + ' ' + x.b + '→' + x.a).join(' · ') + (r.ch.length > 4 ? ' 외 ' + (r.ch.length - 4) + '명' : '');
       toast(why === 'auto' ? '📋 연차대장도 맞췄어요 — ' + say : '✅ ' + (+m.slice(5)) + '월 근태현황 확정 — 연차대장 ' + (r.n ? r.n + '명 반영 (' + say + ')' : '이미 같아요'));
     } catch (e) { toast('❌ 연차대장 반영 못 했어요 — ' + (e && e.message || e)); }
-    klvBusy = false; if (tab === 'close') draw(); };
+    klvBusy = false; if (tab === 'close') drawLive(); };
   klvQ = klvQ.then(go, go); return klvQ;
 }
 function klvHtml(T) {
@@ -841,7 +841,7 @@ function klvHtml(T) {
 try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o && +o.base > 0) OPT.exBase = +o.base; } catch (e) {}
 const excKeep = () => { try { localStorage.setItem('jbr_exc', JSON.stringify({ base: OPT.exBase })); } catch (e) {} };
 let SUPX = {};
-function supLoad(m, fresh) { if ((SUPX[m] && !fresh) || !(window.JBR && window.JBR.supSrc)) return; SUPX[m] = { busy: true }; window.JBR.supSrc(m, fresh).then(r => { SUPX[m] = r || { ok: false }; if (tab === 'close') draw(); }); }
+function supLoad(m, fresh) { if ((SUPX[m] && !fresh) || !(window.JBR && window.JBR.supSrc)) return; SUPX[m] = { busy: true }; window.JBR.supSrc(m, fresh).then(r => { SUPX[m] = r || { ok: false }; if (tab === 'close') drawLive(); }); }
 const EXG = ['패밀리', '로얄', 'PLT'];
 function excCalc(m, ds, C, cnt) {
   const nd = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), cal = Array.from({ length: nd }, (_, i) => m + '-' + String(i + 1).padStart(2, '0'));
@@ -1087,7 +1087,7 @@ async function amGo() {
   catch (e) { amErr = String(e && e.message || e); }
   amBusy = false; draw();
 }
-function amLoad() { if (!(window.JBR && window.JBR.actOpen)) return; window.JBR.actOpen().then(L => { amActs = L; if (amOpen) draw(); }).catch(() => {}); }
+function amLoad() { if (!(window.JBR && window.JBR.actOpen)) return; window.JBR.actOpen().then(L => { amActs = L; if (amOpen) drawLive(); }).catch(() => {}); }
 function kpHtml() {
   if (!window.KPLT) return '';
   const K = (window.JBR && window.JBR.kp) || null, base = K ? K.base() : null, from = K ? K.from : '2026-12';
@@ -1646,7 +1646,7 @@ function xwAuto() {
   if (hit.length || fin.length || back.length || undone.length) {
     window.JBR.sv.rooms(TODAY, ch);
     toast('🟢 하비스 ' + [hit.length ? '퇴실 → ' + hit.join(', ') + '호 「1 퇴실」' : '', fin.length ? '공실 → ' + fin.join(', ') + '호 「정비완료」' : '', back.length ? '다시 재실 → ' + back.join(', ') + '호 「1」 되돌림' : '', undone.length ? '다시 퇴실 → ' + undone.join(', ') + '호 자동 「정비완료」 풂' : '', ntMsg].filter(Boolean).join(' · '));
-    if (day === TODAY) draw();
+    if (day === TODAY) drawLive();
   } else if (ntMsg) toast(ntMsg);
 }
 // ⏩ 미정비 이월 (12/24 소장님): 전날 퇴실한 채 넘어온 방은 오늘 녹색으로 「바뀌는 순간」이 없어 메이드 폰에 퇴실이 안 떴음
@@ -2237,6 +2237,49 @@ function drawClose(only) {
   $('#main').innerHTML = h;
   const sc1 = document.querySelector('#main .scroll'); if (sc1 && sl0) sc1.scrollLeft = sl0;
 }
+// ✍ 쓰는 중 지키기 (12/25 소장님: 단체 고치는 중에 자동 퇴실 · 완료가 들어올 때마다 쓰던 글이 처음으로 돌아감)
+//   내가 누른 게 아니라 자료가 들어와서 다시 그릴 때(drawLive)는 쓰던 칸을 통째로 들고 있다가 새 화면의 같은 자리에 다시 끼움 → 글 · 커서 · 고른 글자 그대로, 격자는 새 값
+//   한글을 조합하는 중이거나 고르는 목록 · 달력이 펼쳐진 동안은 잠깐 미룸 (조합이 끊겨 글자가 깨지거나 목록이 닫히지 않게 · 끝없이 미루지 않게 조합 4초 · 목록 15초까지)
+//   unies.js · week.js 도 같은 것을 씀 (window.KEEPIN)
+const KEEPIN = (() => {
+  let ime = null, imeAt = 0, pick = null, pickAt = 0;
+  const T = e => e.target, isPick = e => e && e.matches && e.matches('select,input[type=date]');
+  document.addEventListener('compositionstart', e => { ime = T(e); imeAt = Date.now(); }, true);
+  document.addEventListener('compositionupdate', () => { imeAt = Date.now(); }, true);
+  document.addEventListener('compositionend', () => { ime = null; }, true);
+  ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, e => { if (isPick(T(e))) { pick = T(e); pickAt = Date.now(); } }, true));
+  ['change', 'focusout'].forEach(k => document.addEventListener(k, e => { if (T(e) === pick) pick = null; }, true));
+  // 쓰던 칸을 걷어 내는 순간 브라우저가 「다 썼다」(change)를 보내 덜 쓴 시간이 저장되던 것 막기 → 진짜로 Enter · 칸 밖을 누를 때 대신 보냄
+  let swap = 0; const owe = new WeakSet(), pay = e => { if (owe.has(e)) { owe.delete(e); e.dispatchEvent(new Event('change', { bubbles: true })); } };
+  ['change', 'blur', 'focusout'].forEach(k => window.addEventListener(k, e => { if (swap) { e.stopImmediatePropagation(); if (k === 'change') owe.add(T(e)); } else if (k === 'change') owe.delete(T(e)); else if (k === 'focusout') pay(T(e)); }, true));
+  window.addEventListener('keydown', e => { const t = T(e); if (e.key === 'Enter' && !e.isComposing && owe.has(t) && t.tagName === 'INPUT') setTimeout(() => pay(t), 0); }, true);
+  const on = (el, at, ms) => !!el && el.isConnected && document.activeElement === el && Date.now() - at < ms;
+  const hold = () => on(ime, imeAt, 4000) || on(pick, pickAt, 15000);
+  const SEL = 'textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button])';
+  const keyOf = e => { if (e.id) return '#' + CSS.escape(e.id); const D = [...e.attributes].filter(a => a.name.startsWith('data-')); return D.length ? e.tagName.toLowerCase() + D.map(a => '[' + a.name + '="' + CSS.escape(a.value) + '"]').join('') : ''; };
+  const norm = v => String(v).split('\n').map(x => x.trim()).filter(Boolean).join('\n');
+  const take = root => { const a = document.activeElement; if (!root) return [];
+    return [...root.querySelectorAll(SEL)].filter(e => e === a || e.value !== e.defaultValue).map(e => { const o = { e, k: keyOf(e), v: e.value, d: e.defaultValue, on: e === a, top: e.scrollTop, same: 0 };
+      if (o.on) { try { o.s = e.selectionStart; o.t = e.selectionEnd; o.dir = e.selectionDirection; } catch (x) {} } return o; }).filter(o => o.k); };
+  // 새 화면의 같은 칸이 「내가 쓰기 전 값」 그대로거나 내가 쓴 값과 같을 때만 되끼움 — 그 사이 저장된 새 값 · 순서가 밀린 다른 줄은 안 덮음. strict = 이름(id) 없는 칸은 쓴 값과 같을 때만
+  const back = (root, L, strict) => { if (!root) return; L.forEach(o => { const L2 = root.querySelectorAll(o.k), n = L2[0]; if (L2.length !== 1 || n === o.e || n.tagName !== o.e.tagName || n.disabled !== o.e.disabled) return;
+    if (!(norm(n.value) === norm(o.v) || ((!strict || o.e.id) && n.defaultValue === o.d))) { if (o.on && document.activeElement !== n) n.focus({ preventScroll: true }); return; }
+    if (n.value === o.v) owe.delete(o.e);   // 이미 저장된 값 — 또 보내지 않음
+    n.replaceWith(o.e); if (o.e.value !== o.v) o.e.value = o.v; o.e.scrollTop = o.top;
+    if (o.on) { o.e.focus({ preventScroll: true }); if (o.s != null) { try { o.e.setSelectionRange(o.s, o.t, o.dir); } catch (x) {} } } }); };
+  const run = (root, fn, strict) => { const L = take(root); swap++; try { fn(); back(root, L, strict); } finally { swap--; } };
+  return { hold, run };
+})();
+window.KEEPIN = KEEPIN;
+let liveT = 0;
+function drawLive() {
+  if (KEEPIN.hold()) { if (!liveT) liveT = setTimeout(() => { liveT = 0; drawLive(); }, 200); return; }
+  if (UNI || WKV) { draw(); return; }   // 저마다 지킴
+  KEEPIN.run($('#main'), draw);
+}
+// 단체 · 인원 칸은 내가 격자에서 방을 고를 때도 다시 그려지므로 쓴 글을 바로 담아 둠
+document.addEventListener('input', e => { const i = e.target.id, v = e.target.value;
+  if (gEdit && i === 'gname') gEdit.name = v; else if (gEdit && i === 'gtime') gEdit.time = v; else if (gEdit && i === 'grooms') gEdit.txt = v; else if (i === 'pplname') pplName = v; else if (i === 'pplu') pplU = v; }, true);
 function draw() {
   if (!P) return;
   if (UNI) { if (window.UNIES) window.UNIES.redraw(); return; }   // 📝 유니에스 일일업무보고 (12/4): ?view=unies 면 격자는 안 그림 (단축키 · 입력 칸이 보고서와 섞이지 않게) — unies.js 가 그림
@@ -2959,7 +3002,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.25-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.25-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -2990,7 +3033,7 @@ function asgDock() {
   o.classList.toggle('dock', on); document.body.classList.toggle('asgdock', on); try { localStorage.setItem('jbr_asgdock', on ? '1' : '0'); } catch (e) {}
   const b = o.querySelector('[data-asgdock]'); if (b) b.textContent = on ? '⤢ 크게' : '⇥ 옆으로'; if (P && P.days[day]) draw();
 }
-window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.hub === 'embedclose') asgClose(); if (e.origin === location.origin && e.data && e.data.hub === 'asgput' && e.data.date && P && P.days[e.data.date]) { if (day !== e.data.date || tab !== 'grid') { day = e.data.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; } draw(); } if (e.origin === location.origin && e.data && e.data.hub === 'carrypick') cpStart(e.data); });
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.hub === 'embedclose') asgClose(); if (e.origin === location.origin && e.data && e.data.hub === 'asgput' && e.data.date && P && P.days[e.data.date]) { if (day !== e.data.date || tab !== 'grid') { day = e.data.date; tab = 'grid'; sel.clear(); cur = -1; focus = ''; } drawLive(); } if (e.origin === location.origin && e.data && e.data.hub === 'carrypick') cpStart(e.data); });
 // 📦 미정비 남기기 — 👆 직접 선택 (11/29 소장님): 자동 배정 겹창에서 타입별 수량을 적고 「직접 선택」 → 겹창을 숨기고(지우지 않음) 이 격자 위 패널에서
 //   방을 눌러 고름 · 타입별 남은 수 · 「🤖 남은 것만 엔진이」 · 「✅ 확정」 → 겹창에 고른 방을 돌려주고 다시 보임. 저장은 겹창의 「✅ 정비보고서에 넣기」 때 (여기선 안 씀)
 //   CP = { date, quota:{타입:수}, order:{타입:[엔진 순서 호실]}, ok:{호실:타입}, why:{호실:못 남기는 까닭}, names:{타입:이름}, sel:Set }
@@ -3037,7 +3080,7 @@ function dayTick(now) {
   if (t === TODAY) { if (follow && P && day === follow && P.days[TODAY] && !cpOn() && !gEdit && !monOpen && Date.now() - lastAct > 3 * 60e3) { follow = ''; day = TODAY; sel.clear(); cur = -1; focus = ''; draw(); } else if (follow && day !== follow) follow = ''; return false; }
   const old = TODAY; TODAY = t; follow = day === old ? old : '';
   window.dispatchEvent(new CustomEvent('jbr-newday', { detail: { old, t } }));   // jbr.js · unies.js 도 오늘을 바꿈 (jbr.js 가 앞날을 다시 만들어 그림)
-  if (P && P.days[day]) draw();
+  if (P && P.days[day]) drawLive();
   return true;
 }
 let ddLast = '';
@@ -3050,24 +3093,24 @@ window.JBR = {
     // 📈 허브 📊 결산 → 「초과정비수」 (12/1): ?close=exc 로 열면 결산 탭의 그 표로 바로. 달 초(10일까지)는 지난달 결산이 보이게
     if (first) { const q = new URLSearchParams(location.search).get('close'); if (q && /^(room|bill|ot|unit|exc|att|award|smell)$/.test(q)) { tab = 'close'; closeTab = q;
       if (+TODAY.slice(8) <= 10) { const pm = new Date(Date.UTC(+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 2, 1)).toISOString().slice(0, 7), pd = Object.keys(P.days).filter(x => monOf(x) === pm && !P.days[x].virtual).sort(); if (pd.length) day = pd[pd.length - 1]; } } }
-    draw();
+    drawLive();
   },
   edited: () => Object.values(ED).some(x => x.edited) || !!gEdit,
   reset() { delete ED[day]; undo = undo.filter(u => u.ds !== day); draw(); },
-  day: () => day, toast: m => toast(m), redraw: () => { try { xwAuto(); } catch (e) { console.warn('xwAuto', e); } if (P && P.days[day]) draw(); },
-  setCfg(m, d) { AWC[m] = d || null; if (tab === 'close') draw(); },
+  day: () => day, toast: m => toast(m), redraw: () => { try { xwAuto(); } catch (e) { console.warn('xwAuto', e); } if (P && P.days[day]) drawLive(); },
+  setCfg(m, d) { AWC[m] = d || null; if (tab === 'close') drawLive(); },
   cfgOf: m => AWC[m] || null,
   data: () => P, calc: ds => calc(ds), roster: ds => rosterOf(ds),   // 📝 유니에스 일일업무보고 (12/4): 화면 위 「금일 정비수 · 정비 인원 · 인당」과 같은 계산을 그대로 씀
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.25-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.25-4'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.25-3"></script>
+<script src="kplt.js?v=2026.12.25-4"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.25-3"></script>
+<script type="module" src="jbr.js?v=2026.12.25-4"></script>
 </body>
 </html>
