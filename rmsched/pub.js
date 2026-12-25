@@ -1,23 +1,23 @@
-// hub/rmsched/pub.js — 📢 휴무 게시 · 휴무 미확인자 · 메이드 화면 미리보기 (2026-12-25 부소장님)
-// ★ 지금은 시험 중(TEST): 게시한 내용은 rmsched/pub-{월요일} 에만 저장 — 소장 · 부소장만 읽는 곳이라 메이드 앱에는 안 보임 (규칙 추가 없음)
-//   { mon, title, at, by, test, rows: [{ id, n, o 신청순, fx 고정, st[7] }], seen: { 줄 id: { at, h } } }
-//   h = 확인했을 때의 휴무. 다시 게시해서 휴무가 달라지면 h 가 안 맞아 저절로 미확인으로 돌아옴
-// 메이드 앱에 열 때: 메이드가 읽을 수 있는 자리 + 규칙이 따로 필요 (여기 시험 기록은 안 넘어감)
+// hub/rmsched/pub.js — 📢 휴무 게시 · 휴무 미확인자 · 메이드 화면 미리보기 (2026-12-25 부소장님, 소장님 확인)
+// 게시본: rmsched_pub/{월요일} = { mon, title, at, by, rows: [{ id, n 이름, o 신청순, fx 고정, st[7] }] } (규칙 v58)
+//   → 룸메이드 정비 레포트 앱 「내 휴무 · 전체 휴무」(rm/app/myoff.js)가 승인된 휴대폰에서 읽음. 메모 · 유닛 · 출근일수는 넣지 않음
+// 확인: rmsched_pub/{월요일}/seen/{uid}_{pid} = { uid, pid, h 본 휴무, at } — 메이드 앱이 씀. 휴무가 달라지면 h 가 안 맞아 저절로 미확인으로 돌아옴
 export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf }) {
   const { DAYS, isNum, addDays, md } = C, $ = id => document.getElementById(id);
   const HID = ['독립', '캔슬'];                       // 공지용과 같음: 빈칸 = 출근
   const OFFS = ['신청', '사유', '휴'];
-  const FROM = '2026-12-28';                          // 12/25 부소장님: 12월 5주차(12/28 ~ 1/3)부터 — 그 전 주차엔 버튼 · 칸 모두 안 나옴
+  const FROM = '2026-12-21';                          // 12/25 부소장님: 12월 4주차(12/21 ~ 12/27)부터 — 그 전 주차엔 버튼 · 칸 모두 안 나옴
   // 12/25 부소장님: 게시한 뒤 고치면 자동 반영 (저장되고 AUTO_MS 뒤 · 개인 · 전체 같이). 초안으로 돌린 동안은 멈춤
   //   한꺼번에 MANY 명 이상 바뀌면(12/18 휴무 통째로 지워진 일 같은 것) 자동으로 안 보내고 「다시 게시」 단추로 확인받음
   const AUTO_MS = 3000, MANY = 15;
-  const path = mon => 'rmsched/pub-' + mon;
+  const path = mon => 'rmsched_pub/' + mon;
   const cut = r => ({ id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map(s => (HID.includes(s) ? '' : s || '')) });
   const sig = x => x.st.join('|');
   const rowsOf = w => w.rows.filter(r => r.name).map(cut);
   const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return md(d.slice(0, 10)) + ' ' + d.slice(11, 16); };
-  const seenOk = (p, x) => { const s = p.seen && p.seen[x.id]; return !!s && s.h === sig(x); };
   const unseen = p => p.rows.filter(x => !seenOk(p, x));
+  // 본 사람: 확인 표시의 pid → 연차 명단 이름(다른 표기 포함)으로 근무표 줄과 맞춤 · 그때 본 휴무가 지금 게시본과 같아야 확인
+  const seenOk = (p, x) => (S.pubSeen && S.pubSeen.mon === p.mon ? S.pubSeen.list : []).some(d => d.h === sig(x) && ((S.pidNames || {})[d.pid] || []).includes(clean(x.n)));
   const clean = s => String(s || '').replace(/\s+/g, '');
   const errMsg = e => String(e && (e.code || e.message) || e);
   // 게시한 뒤 달라진 사람 (휴무 · 신청순 · 이름 · 명단 추가 / 빠짐)
@@ -30,12 +30,13 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
 
   let V = null;   // 미리보기 상태
   // ---------- 지켜보기 (컴퓨터 두 대에서 같이 봐도 바로 따라옴)
-  let unsub = null, busy = false, at = null; const pend = new Map();
+  let unsub = null, unseenSub = null, busy = false, at = null; const pend = new Map();
   function watch() {
-    if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
-    S.pub = null; at = S.w ? S.w.mon : null; if (!S.w || S.w.mon < FROM) return;
+    [unsub, unseenSub].forEach(f => { if (f) try { f(); } catch (e) {} }); unsub = unseenSub = null;
+    S.pub = null; S.pubSeen = null; at = S.w ? S.w.mon : null; if (!S.w || S.w.mon < FROM) return;
     const mon = S.w.mon;
     try { unsub = DB.listenDoc(path(mon), d => { if (!S.w || S.w.mon !== mon) return; S.pub = d && Array.isArray(d.rows) ? d : null; if (S.pub) loadOk(); paint(); if (V && S.pub && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }, () => {}); } catch (e) { unsub = null; }
+    try { unseenSub = DB.listenQuery(path(mon) + '/seen', [], L => { if (!S.w || S.w.mon !== mon) return; S.pubSeen = { mon, list: L.map(d => d.data) }; paint(); }, () => {}); } catch (e) { unseenSub = null; }
   }
   // 휴대폰 승인(내 근무)된 사람 이름 — 승인 전이면 메이드 앱에서 못 보므로 이름 옆에 표시. 못 읽으면 표시 안 함
   let okAsked = false;
@@ -43,7 +44,8 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     if (okAsked) return; okAsked = true;
     try {
       const [dv, pp] = await Promise.all([DB.getQuery('leave_dev', []), DB.getQuery('leave_people', [])]);
-      const pids = new Set(), set = new Set();
+      const pids = new Set(), set = new Set(), nm = {};
+      pp.forEach(p => { nm[p.id] = [p.data.name].concat(p.data.alias || []).map(clean); }); S.pidNames = nm;
       dv.forEach(d => { const L = d.data.pids || []; if (!L.length) return; L.forEach(p => pids.add(p)); set.add(clean(d.data.name)); });
       pp.forEach(p => { if (pids.has(p.id)) [p.data.name].concat(p.data.alias || []).forEach(n => set.add(clean(n))); });
       S.okNames = set; paint();
@@ -54,20 +56,21 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   function barHtml() {
     const w = S.w, p = S.pub; if (!w || w.mon < FROM) return '';
     const pv = p ? '<button class="sm" data-pub="view" title="메이드 휴대폰에 나올 화면을 미리 봐요">📱 메이드 화면</button>' : '';
-    if (!p) return draftOf(w) ? '' : '<button class="pubgo" data-pub="go" title="지금은 시험 중 — 메이드 앱에는 보이지 않아요">📢 게시하기</button><span class="pubt">테스트</span>';
+    if (!p) return draftOf(w) ? '' : '<button class="pubgo" data-pub="go" title="메이드님 정비 레포트 앱 「내 휴무」에 보여 줘요">📢 게시하기</button>';
     const ch = changed(p, w);
     const wait = ch.length && !draftOf(w) && ch.length < MANY && pend.has(w.mon);
     return (wait ? `<span class="wst pubok" title="${esc(ch.join(', '))}">바뀐 분 ${ch.length}명 반영 중…</span>`
       : ch.length ? `<span class="wst pubch" title="${esc(ch.join(', '))}">${draftOf(w) ? '초안이라 반영 멈춤 · ' : ''}바뀐 분 ${ch.length}명</span>${draftOf(w) ? '' : '<button class="pubre" data-pub="go" title="한꺼번에 많이 바뀌었거나 아직 반영되지 않은 내용이에요. 확인하고 눌러 주세요">📢 다시 게시</button>'}`
       : `<span class="wst pubok" title="고치면 자동으로 반영돼요">게시됨 ${hm(p.at)} · 자동 반영</span>`) +
-      '<span class="pubt">테스트</span>' + pv;
+      pv;
   }
   function boxHtml() {
     const p = S.pub; if (!S.w || S.w.mon < FROM) return '';
-    if (!p) return '<div class="card unsb"><h3>휴무 미확인자 <small>확정한 뒤 게시하면 아직 안 본 분이 여기에 나와요 · 지금은 테스트 중이라 메이드 앱에는 보이지 않아요</small></h3></div>';
+    if (!p) return '<div class="card unsb"><h3>휴무 미확인자 <small>확정한 뒤 게시하면 아직 안 본 분이 여기에 나와요</small></h3></div>';
+    if (!S.pidNames || !S.pubSeen) return '<div class="card unsb"><h3>휴무 미확인자 <small>불러오는 중…</small></h3></div>';
     const U = unseen(p), n = p.rows.length;
-    return `<div class="card unsb${U.length ? ' on' : ''}"><h3>휴무 미확인자 <span class="cnt">${U.length ? U.length + '명' : '전원 확인'}</span><small>${n}명 중 ${n - U.length}명 확인 · ${hm(p.at)} 게시 · 테스트 중 (메이드 앱에는 안 보임)</small><span class="sp"></span>
-      ${U.length ? '<button data-pub="copy">명단 복사</button>' : ''}<button data-pub="reset" title="시험하면서 남은 확인 기록을 지워요">확인 기록 지우기</button><button data-pub="off">게시 내리기</button></h3>
+    return `<div class="card unsb${U.length ? ' on' : ''}"><h3>휴무 미확인자 <span class="cnt">${U.length ? U.length + '명' : '전원 확인'}</span><small>${n}명 중 ${n - U.length}명 확인 · ${hm(p.at)} 기준</small><span class="sp"></span>
+      ${U.length ? '<button data-pub="copy">명단 복사</button>' : ''}<button data-pub="off">게시 내리기</button></h3>
       ${U.length ? '<div class="unl">' + U.map(x => `<span class="uns">${esc(x.n)}${S.okNames && !S.okNames.has(clean(x.n)) ? '<small>휴대폰 승인 전</small>' : ''}</span>`).join('') + '</div>' : ''}</div>`;
   }
   function paint() { if ((S.w ? S.w.mon : null) !== at) watch();   // 새 주차 만들기 등 openWeek 를 안 거친 경우
@@ -78,15 +81,13 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const w = S.w; if (!w || busy || w.mon < FROM) return;
     if (draftOf(w)) return toast('먼저 확정해 주세요');
     const p0 = S.pub, ch = p0 ? changed(p0, w) : [];
-    if (!await ask(`${C.weekTitle(w)} 휴무를 ${p0 ? '다시 ' : ''}게시할까요? ${ch.length ? '바뀐 분: ' + ch.join(', ') + '. ' : ''}게시한 뒤 고치면 자동으로 반영돼요. 지금은 테스트 중이라 메이드 앱에는 보이지 않아요.`, p0 ? '다시 게시' : '게시하기')) return;
+    if (!await ask(`${C.weekTitle(w)} 휴무를 ${p0 ? '다시 ' : ''}게시할까요? ${ch.length ? '바뀐 분: ' + ch.join(', ') + '. ' : ''}게시한 뒤 고치면 메이드님 휴대폰에 자동으로 반영돼요.`, p0 ? '다시 게시' : '게시하기')) return;
     if (S.w !== w && (!S.w || S.w.mon !== w.mon)) return;
     busy = true; stopAuto(w.mon);
     try {
-      const cur = await DB.get(path(w.mon)), rows = rowsOf(S.w), ids = new Set(rows.map(x => x.id)), seen = {};
-      Object.entries((cur && cur.seen) || {}).forEach(([k, v]) => { if (ids.has(k)) seen[k] = v; });
-      const d = { mon: w.mon, title: C.weekTitle(S.w), at: Date.now(), by: S.by || '', test: true, rows, seen };
+      const d = { mon: w.mon, title: C.weekTitle(S.w), at: Date.now(), by: S.by || '', rows: rowsOf(S.w) };
       await DB.set(path(w.mon), d); if (S.w && S.w.mon === w.mon) { S.pub = d; loadOk(); paint(); }
-      toast('게시했어요 (테스트) · 메이드 화면으로 확인해 보세요');
+      toast('게시했어요 · 메이드님 휴대폰 「내 휴무」에 보여요');
     } catch (e) { toast('게시하지 못했어요: ' + errMsg(e)); }
     busy = false;
   }
@@ -103,7 +104,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
         const d = { title: C.weekTitle(w2), at: Date.now(), by: S.by || '', rows: rowsOf(w2) };
         await DB.merge(path(mon), d);
         if (S.pub && S.pub.mon === mon) { S.pub = Object.assign({}, S.pub, d); if (V && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }
-        toast(`바뀐 ${ch.length}명을 메이드 화면에 반영했어요 (테스트)`);
+        toast(`바뀐 ${ch.length}명을 메이드님 휴대폰에 반영했어요`);
       } catch (e) { toast('자동 반영을 못 했어요. 「다시 게시」를 눌러 주세요: ' + errMsg(e)); }
       finally { pend.delete(mon); paint(); }
     }, AUTO_MS)); paint();
@@ -112,16 +113,12 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
 
   async function takeDown() {
     if (!S.pub) return; const mon = S.pub.mon;
-    if (!await ask('게시를 내릴까요? 확인 기록도 같이 지워져요. 근무표는 그대로예요.', '내리기')) return;
+    if (!await ask('게시를 내릴까요? 메이드님 휴대폰에서 이 주 휴무가 사라지고 확인 기록도 지워져요. 근무표는 그대로예요.', '내리기')) return;
     stopAuto(mon);
-    try { await DB.del(path(mon)); if (S.w && S.w.mon === mon) { S.pub = null; paint(); } toast('게시를 내렸어요'); } catch (e) { toast('내리지 못했어요: ' + errMsg(e)); }
+    try { await wipe(mon); if (S.w && S.w.mon === mon) { S.pub = null; paint(); } toast('게시를 내렸어요'); } catch (e) { toast('내리지 못했어요: ' + errMsg(e)); }
   }
-  async function resetSeen() {
-    if (!S.pub) return; const mon = S.pub.mon;
-    if (!await ask('확인 기록을 모두 지울까요? 전원이 다시 미확인으로 나와요.', '지우기')) return;
-    try { const d = await DB.get(path(mon)); if (!d) return; d.seen = {}; await DB.set(path(mon), d); if (S.w && S.w.mon === mon) { S.pub = d; paint(); } } catch (e) { toast('지우지 못했어요: ' + errMsg(e)); }
-  }
-  async function drop(mon) { stopAuto(mon); try { await DB.del(path(mon)); } catch (e) {} }   // 주차를 지울 때
+  async function wipe(mon) { await DB.del(path(mon)); const L = await DB.getQuery(path(mon) + '/seen', []); await Promise.all(L.map(d => DB.del(path(mon) + '/seen/' + d.id))); }
+  async function drop(mon) { stopAuto(mon); try { await wipe(mon); } catch (e) {} }   // 주차를 지울 때
 
   // ---------- 📱 메이드 화면 미리보기
   async function openView() {
@@ -137,18 +134,12 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   }
   function closeView() { const el = $('mpv'); if (el) el.remove(); V = null; document.body.style.overflow = ''; }
   const mine = m => { const p = V.pubs[m]; return p && Array.isArray(p.rows) ? p.rows.find(x => x.n === V.who) : null; };
-  async function markSeen(m) {
-    const p = V.pubs[m], x = mine(m); if (!p || !x || seenOk(p, x)) return;
-    const s = { at: Date.now(), h: sig(x) };
-    p.seen = Object.assign({}, p.seen, { [x.id]: s }); if (S.pub && S.pub.mon === m) { S.pub = p; paint(); }
-    try { await DB.merge(path(m), { seen: { [x.id]: s } }); } catch (e) { toast('확인 기록을 저장하지 못했어요: ' + errMsg(e)); }
-  }
   function onClick(e) {
     const b = e.target.closest('[data-mp]'); if (!b || !V) return; const k = b.dataset.mp;
     if (k === 'x') return closeView();
-    if (k === 'my') { V.page = 'my'; markSeen(V.mon); }
+    if (k === 'my') V.page = 'my';
     else if (k === 'home') V.page = 'home';
-    else if (k === 'wk') { V.mon = b.dataset.m; markSeen(V.mon); }
+    else if (k === 'wk') V.mon = b.dataset.m;
     else if (k === 'all') { V.page = 'all'; V.big = false; }
     else if (k === 'big') V.big = !V.big;
     drawView();
@@ -186,7 +177,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const ph = isPh(), w = ph ? window.innerWidth : 390, h = ph ? window.innerHeight - 92 : 760, z = ph ? 1 : Math.min(1, (window.innerHeight - 116) / 776);
     const names = [...new Set([].concat(...V.wks.map(([m]) => ((V.pubs[m] && V.pubs[m].rows) || []).map(x => x.n))))];
     el.className = ph ? 'ph' : '';
-    el.innerHTML = `<div class="mp-bar"><b>메이드 화면 미리보기</b><select id="mpvWho" aria-label="근무자">${names.map(n => `<option ${n === V.who ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button data-mp="x">닫기</button><small>테스트 · '내 휴무'를 누르면 이 분이 확인한 것으로 기록돼요</small></div>
+    el.innerHTML = `<div class="mp-bar"><b>메이드 화면 미리보기</b><select id="mpvWho" aria-label="근무자">${names.map(n => `<option ${n === V.who ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button data-mp="x">닫기</button><small>메이드님 휴대폰과 같은 화면이에요 · 여기서 봐도 확인 기록에는 안 남아요</small></div>
       <div class="mp-ph" style="width:${w}px;height:${h}px;${z < 1 ? 'zoom:' + z.toFixed(3) : ''}">${V.page === 'home' ? homeHtml() : V.page === 'my' ? myHtml() : allHtml(h)}</div>`;
   }
   window.addEventListener('resize', () => { if (V) drawView(); });
@@ -194,7 +185,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-pub]'); if (!b) return; const k = b.dataset.pub;
-    if (k === 'go') publish(); else if (k === 'off') takeDown(); else if (k === 'view') openView(); else if (k === 'reset') resetSeen();
+    if (k === 'go') publish(); else if (k === 'off') takeDown(); else if (k === 'view') openView();
     else if (k === 'copy' && S.pub) copy(`[휴무 미확인] ${S.pub.title}\n${unseen(S.pub).map(x => x.n).join(', ')}`);
   });
   return { watch, paint, drop, auto };
