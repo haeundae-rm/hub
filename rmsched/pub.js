@@ -7,6 +7,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   const { DAYS, isNum, addDays, md } = C, $ = id => document.getElementById(id);
   const HID = ['독립', '캔슬'];                       // 공지용과 같음: 빈칸 = 출근
   const OFFS = ['신청', '사유', '휴'];
+  const FROM = '2026-12-28';                          // 12/25 부소장님: 12월 5주차(12/28 ~ 1/3)부터 — 그 전 주차엔 버튼 · 칸 모두 안 나옴
   const path = mon => 'rmsched/pub-' + mon;
   const cut = r => ({ id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map(s => (HID.includes(s) ? '' : s || '')) });
   const sig = x => x.st.join('|');
@@ -28,7 +29,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   let unsub = null, busy = false, at = null;
   function watch() {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
-    S.pub = null; at = S.w ? S.w.mon : null; if (!S.w) return;
+    S.pub = null; at = S.w ? S.w.mon : null; if (!S.w || S.w.mon < FROM) return;
     const mon = S.w.mon;
     try { unsub = DB.listenDoc(path(mon), d => { if (!S.w || S.w.mon !== mon) return; S.pub = d && Array.isArray(d.rows) ? d : null; if (S.pub) loadOk(); paint(); }, () => {}); } catch (e) { unsub = null; }
   }
@@ -47,7 +48,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
 
   // ---------- 위 띠 버튼 · 미확인자 칸
   function barHtml() {
-    const w = S.w, p = S.pub; if (!w) return '';
+    const w = S.w, p = S.pub; if (!w || w.mon < FROM) return '';
     const pv = p ? '<button class="sm" data-pub="view" title="메이드 휴대폰에 나올 화면을 미리 봐요">📱 메이드 화면</button>' : '';
     if (!p) return draftOf(w) ? '' : '<button class="pubgo" data-pub="go" title="지금은 시험 중 — 메이드 앱에는 보이지 않아요">📢 게시하기</button><span class="pubt">테스트</span>';
     const ch = changed(p, w);
@@ -55,8 +56,8 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
       '<span class="pubt">테스트</span>' + pv;
   }
   function boxHtml() {
-    const p = S.pub;
-    if (!p) return '<div class="card unsb"><h3>휴무 미확인자 <small>스케줄을 게시하면 아직 안 본 분이 여기에 나와요 · 지금은 테스트 중이라 메이드 앱에는 보이지 않아요</small></h3></div>';
+    const p = S.pub; if (!S.w || S.w.mon < FROM) return '';
+    if (!p) return '<div class="card unsb"><h3>휴무 미확인자 <small>확정한 뒤 게시하면 아직 안 본 분이 여기에 나와요 · 지금은 테스트 중이라 메이드 앱에는 보이지 않아요</small></h3></div>';
     const U = unseen(p), n = p.rows.length;
     return `<div class="card unsb${U.length ? ' on' : ''}"><h3>휴무 미확인자 <span class="cnt">${U.length ? U.length + '명' : '전원 확인'}</span><small>${n}명 중 ${n - U.length}명 확인 · ${hm(p.at)} 게시 · 테스트 중 (메이드 앱에는 안 보임)</small><span class="sp"></span>
       ${U.length ? '<button data-pub="copy">명단 복사</button>' : ''}<button data-pub="reset" title="시험하면서 남은 확인 기록을 지워요">확인 기록 지우기</button><button data-pub="off">게시 내리기</button></h3>
@@ -67,7 +68,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
 
   // ---------- 게시 · 내리기
   async function publish() {
-    const w = S.w; if (!w || busy) return;
+    const w = S.w; if (!w || busy || w.mon < FROM) return;
     if (draftOf(w)) return toast('먼저 확정해 주세요');
     const p0 = S.pub, ch = p0 ? changed(p0, w) : [];
     if (!await ask(`${C.weekTitle(w)} 휴무를 ${p0 ? '다시 ' : ''}게시할까요? ${ch.length ? '바뀐 분: ' + ch.join(', ') + '. ' : ''}지금은 테스트 중이라 메이드 앱에는 보이지 않아요.`, p0 ? '다시 게시' : '게시하기')) return;
@@ -101,7 +102,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const t = C.mondayOf(today()), mon = S.w.mon;
     const wks = mon === t || mon === addDays(t, 7) ? [[t, '이번 주'], [addDays(t, 7), '다음 주']] : [[mon, '보고 있는 주차']];
     const pubs = {};
-    for (const [m] of wks) { try { pubs[m] = m === mon ? S.pub : await DB.get(path(m)); } catch (e) { pubs[m] = null; } }
+    for (const [m] of wks) { try { pubs[m] = m === mon ? S.pub : m < FROM ? null : await DB.get(path(m)); } catch (e) { pubs[m] = null; } }
     V = { wks, pubs, mon, page: 'home', big: false, who: S.pub.rows[0] && S.pub.rows[0].n };
     let el = $('mpv'); if (!el) { el = document.createElement('div'); el.id = 'mpv'; document.body.appendChild(el); el.addEventListener('click', onClick); el.addEventListener('change', e => { if (e.target.id === 'mpvWho') { V.who = e.target.value; V.page = 'home'; V.big = false; e.target.blur(); drawView(); } }); }
     const ts = $('toast'); if (ts) ts.classList.remove('on');
