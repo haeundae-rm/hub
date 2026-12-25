@@ -1,8 +1,8 @@
 // hub/misched/core.js — 🧹 미화 · 🧖 사우나 근무 편성: 계산만 (화면 · 저장소 모름, node 시험 가능)
 // 종이 양식과 같은 글자: handatt.js KINDS (미화 P/A 스케줄 · 사우나 출근부). 한 달 = 문서 하나 misched/{part}_{YYYY-MM}
 //   doc = { part, ym, rows: [{ id, name, grp, base, v: [그달 날수만큼 글자] }], min, sent: { at, by } | null, upd, updBy }
-import { KINDS, nDays, wdOf, isHol, norm } from '../handatt.js?v=2026.12.05-8';
-export { KINDS, nDays, wdOf, isHol, norm };
+import { KINDS, nDays, wdOf, isHol, norm, counts } from '../handatt.js?v=2026.12.26-1';
+export { KINDS, nDays, wdOf, isHol, norm, counts };
 
 export const PARTS = {
   mihwa: { t: '미화', ic: '🧹', base: 'A', rest: ['주', '연', '공', '대휴'], grps: ['외부조', '내부조', '객실', '지원', '로비조', '공조'], gl: '조' },

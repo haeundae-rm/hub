@@ -2,6 +2,7 @@
 //   화면 · 저장소 모름: app.js 가 표 자료(doc) + 칸 색(colorOf)을 넘기면 캔버스로 한 달 표를 그려 PNG 로 돌려줌
 //   저장: 휴대폰은 공유 창(navigator.share files) → 아이폰 「이미지 저장」 = 사진 앱 · 안드로이드 「갤러리/사진에 저장」. 못 쓰면 내려받기
 //   인쇄: A4 가로에 꽉 차게 따로 그린 그림(drawPage) 한 장 (화면 표 모양과 상관없이 휴대폰에서도 같은 결과)
+import { PA_TIME, PA_LOW } from '../handatt.js?v=2026.12.26-1';   // 종이 양식의 근무 시간표 · 아래 표에 들어가는 조 (결산 엑셀과 같은 것)
 const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",-apple-system,system-ui,sans-serif';
 const NAVY = '#10233F', BRAND = '#1D3A6E', GOLD = '#C8A96A', INK = '#111827', MUTED = '#6B7280', LINE = '#E3E8EF', SAT = '#2F6FD0', SUN = '#C0392B';
 
@@ -186,6 +187,84 @@ export function drawPage(o, scale = 2.4) {
     c.fillStyle = '#374151'; c.font = `700 19px ${FONT}`; c.fillText(word, lx + 45, LY + 1); lx += 45 + c.measureText(word).width + 20;
   });
   c.textAlign = 'right'; c.fillStyle = MUTED; c.font = `600 17px ${FONT}`; c.fillText(o.foot || '', W - 2, LY + 1);
+  return cv;
+}
+// 🧹 미화 = 기존 종이 양식 「P/A 스케줄」 (2026-12-26 소장님 「직원들이 보기 불편, 기존 양식과 유사하게」) — 이미지 · 인쇄 같은 그림
+//   제목 · 작성자 · 결재 / 위 표(외부조 · 내부조 · 객실 · 지원) / 아래 표(로비조 · 공조) / 근무 시간표 · 안내 상자. 쉬는 날만 형광펜 색
+//   o = { ym, nd, wdOf, isHol, rows, count(r) → { x, 주, 연, 공, 계 }, stamp }, pad = 그림 둘레 흰 여백 (인쇄는 0: 종이 여백 5mm 가 따로 있음)
+const PEN = { 주: '#FF8CC6', 연: '#8FD75C', 공: '#5DB1E4', 대휴: '#FFB55E', 병가: '#CFC9DC', 교육: '#E5E7EB', 퇴사: '#D1D5DB' };
+const SUMC = ['#CBC7D6', '#E0AFA8', '#9AD465', '#97CFE8', '#F3C497'], BLK = '#111111', RED = '#D92D20';
+const NOTE = [['근무시간 준수 :', '(1) 시업시간, 종료시간', '(2) 근무지(담당구역)'], ['조별 중식시간 :', '(1) 11:30 ~ 12:30', '(2) 12:00 ~ 13:00'], ['근무지 구분 :', '(1) A1 → B1F', '(2) A2 → 1F']];
+export function drawForm(o, pad = 0, scale = 2.4) {
+  const W = PAGE.w, H = PAGE.h, nd = o.nd, GW = 46, NW = 104, SW = 38, TOP = 74, HH = 25, GAP = 10;
+  const DX = GW + NW, DW = (W - DX - SW * 5) / nd, RX = DX + nd * DW, dx = d => DX + (d - 1) * DW;
+  const cv = document.createElement('canvas'); cv.width = Math.round((W + pad * 2) * scale); cv.height = Math.round((H + pad * 2) * scale);
+  const c = cv.getContext('2d'); c.scale(scale, scale); c.fillStyle = '#fff'; c.fillRect(0, 0, W + pad * 2, H + pad * 2); c.translate(pad, pad); c.textBaseline = 'middle';
+  const text = (t, x, y, size, max, { w = 700, col = BLK, al = 'center' } = {}) => { c.textAlign = al; c.fillStyle = col; if (max) fitText(c, t, max, size, w); else c.font = `${w} ${size}px ${FONT}`; c.fillText(t, x, y + 1); };
+  const fill = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const hl = (x0, x1, y, t = 1) => fill(x0 - t / 2, y - t / 2, x1 - x0 + t, t, BLK), vl = (x, y0, y1, t = 1) => fill(x - t / 2, y0 - t / 2, t, y1 - y0 + t, BLK);
+  const frame = (x, y, w, h, t = 2) => { hl(x, x + w, y, t); hl(x, x + w, y + h, t); vl(x, y, y + h, t); vl(x + w, y, y + h, t); };
+  // 세로쓰기 (조 이름 · 합계 머리)
+  const tall = (t, x, y, h, size) => { const a = [...t], g = Math.min(h / a.length, size * 1.5); a.forEach((k, i) => text(k, x, y + h / 2 + (i - (a.length - 1) / 2) * g, Math.min(size, g))); };
+  // 근무 글자: 숫자는 종이처럼 오른쪽 아래에 작게 (A₁ · B₁)
+  const code = (v, x, y, size) => {
+    if ([...v].length === 2 && PEN[v] && RH >= 30) { tall(v, x, y - RH / 2, RH, Math.min(20, RH * .42)); return; }   // 대휴 · 병가: 두 글자를 위아래로
+    const m = /^([A-E])([12])$/.exec(v); if (!m) { text(v, x, y, size, DW - 4); return; }
+    size *= .9;
+    c.font = `700 ${size}px ${FONT}`; const a = c.measureText(m[1]).width; c.font = `700 ${size * .66}px ${FONT}`; const b = c.measureText(m[2]).width, x0 = x - (a + b) / 2;
+    text(m[1], x0, y, size, 0, { al: 'left' }); text(m[2], x0 + a, y + size * .24, size * .66, 0, { al: 'left' });
+  };
+  // 제목 · 작성자 · 결재 (서명은 종이에 손으로)
+  text(`${+o.ym.slice(0, 4)}년  P/A 스케줄  ( ${+o.ym.slice(5, 7)}월 )`, W / 2, 28, 42, 0, { w: 800 });
+  text('작성자 :', 2, 56, 21, 0, { al: 'left' });
+  text(o.stamp || '', W / 2, 62, 14, 0, { w: 500, col: '#6B7280' });
+  const AX = W - 269, AY = 1, AH = TOP - 9;
+  frame(AX, AY, 268, AH, 1.5); vl(AX + 38, AY, AY + AH); vl(AX + 153, AY, AY + AH); hl(AX + 38, AX + 268, AY + 24);
+  tall('결재', AX + 19, AY, AH, 19); text('계 장', AX + 95, AY + 12, 17); text('소 장', AX + 210, AY + 12, 17);
+  // 위 · 아래 표
+  const byGrp = a => { const m = new Map(); a.forEach(r => { const g = r.grp || ''; if (!m.has(g)) m.set(g, []); m.get(g).push(r); }); return [...m]; };
+  const low = o.rows.filter(r => PA_LOW.includes(r.grp)), up = o.rows.filter(r => !PA_LOW.includes(r.grp));
+  const T = [[up, '대휴', '#A9D2E8'], [low, '병가', '#CF93C8']].filter(t => t[0].length), n = o.rows.length;
+  const BHmin = n > 20 ? 187 : 220, room = H - TOP - T.length * (HH * 2 + GAP) - 4;
+  const RH = Math.min(66, (room - BHmin) / Math.max(1, n)), fs = Math.min(29, RH * .7);
+  let y = TOP;
+  T.forEach(([list, xl, gc]) => {
+    const has = k => list.some(r => r.v.includes(k)), y0 = y, y1 = y + HH * 2, yE = y1 + list.length * RH;
+    // 첫 합계 칸: 종이처럼 위 = 대휴, 아래 = 병가. 그 표에 실제로 있는 글자가 다르면 그 이름으로
+    const xt = has('대휴') && has('병가') ? '대병' : has('대휴') ? '대휴' : has('병가') ? '병가' : xl;
+    [xt, '주휴', '연차', '공휴', '계'].forEach((t, i) => { fill(RX + i * SW, y0, SW, yE - y0, SUMC[i]); if (t === '대휴') fill(RX, y0, SW, HH * 2, PEN.대휴); if (t === '대병') { text('대휴', RX + SW / 2, y0 + HH / 2, 16); text('병가', RX + SW / 2, y0 + HH * 1.5, 16); } else tall(t, RX + i * SW + SW / 2, y0, HH * 2, 19); });
+    text('성   명', DX / 2, y0 + HH, 24);
+    for (let d = 1; d <= nd; d++) { const red = o.wdOf(d) === 0 || o.isHol(d); text(String(d), dx(d) + DW / 2, y0 + HH / 2, 21, DW - 4); text('일월화수목금토'[o.wdOf(d)], dx(d) + DW / 2, y0 + HH * 1.5 - 1, 19, 0, { col: red ? RED : BLK }); }
+    let gy = y1; const lines = [];
+    byGrp(list).forEach(([g, rs]) => {
+      const gh = rs.length * RH; fill(0, gy, GW, gh, gc);
+      if (rs.length > 1) tall(g, GW / 2, gy, gh, 24); else text(g, GW / 2, gy + gh / 2, Math.min(21, RH * .6), GW - 4);
+      rs.forEach((r, i) => {
+        const ry = gy + i * RH, my = ry + RH / 2, k = o.count(r);
+        text(r.name, GW + NW / 2, my, Math.min(29, RH * .7), NW - 8);
+        for (let d = 1; d <= nd; d++) { const v = r.v[d - 1] || ''; if (PEN[v]) fill(dx(d), ry, DW, RH, PEN[v]); if (v) code(v, dx(d) + DW / 2, my, fs); }
+        if (k.x) fill(RX, ry, SW, RH, xt === '병가' ? PEN.병가 : PEN.대휴);
+        [k.x, k.주, k.연, k.공, k.계].forEach((t, j) => text(String(t), RX + j * SW + SW / 2, my, Math.min(25, RH * .66)));
+        if (i) lines.push([GW, ry, 1]);
+      });
+      if (gy > y1) lines.push([0, gy, 2]);
+      gy += gh;
+    });
+    lines.forEach(([x, ly, t]) => hl(x, W, ly, t));
+    hl(DX, RX, y0 + HH); hl(0, W, y1, 2); vl(GW, y1, yE); vl(DX, y0, yE, 2); vl(RX, y0, yE, 2);
+    for (let d = 2; d <= nd; d++) vl(dx(d), y0, yE);
+    for (let i = 1; i < 5; i++) vl(RX + i * SW, y0, yE);
+    frame(1, y0, W - 2, yE - y0); y = yE + GAP;
+  });
+  // 근무 시간표 (종이 왼쪽 아래)
+  const BY = y + 2, bh = Math.min(300, H - 1 - BY), rh = bh / (PA_TIME.length + 1), X = [1, 150, 440, 730], bs = Math.min(19, rh * .8);
+  [['구분', '근 무 시 간', '비   고']].concat(PA_TIME).forEach((r, i) => { r.forEach((t, j) => text(t, (X[j] + X[j + 1]) / 2, BY + (i + .5) * rh, bs, X[j + 1] - X[j] - 12)); if (i) hl(X[0], X[3], BY + i * rh); });
+  vl(X[1], BY, BY + bh); vl(X[2], BY, BY + bh); frame(X[0], BY, X[3] - X[0], bh);
+  // 안내 상자 (종이 오른쪽 아래) + 색 이름
+  const NX = 790, u = bh / 11; frame(NX, BY, W - 1 - NX, bh);
+  NOTE.forEach(([h, a, b], i) => { const ly = BY + u * (1.2 + i * 2.85); text(h, NX + 24, ly, bs, 0, { al: 'left' }); text(a, NX + 176, ly, bs, 0, { al: 'left' }); text(b, NX + 176, ly + u * 1.15, bs, 0, { al: 'left' }); });
+  text('◎ 대체근무 후 휴게시간 : 10:00 ~ 22:00(12H)', NX + 24, BY + u * 9.9, bs, 0, { al: 'left' });
+  [['주 휴', '주'], ['연 차', '연'], ['공 휴', '공'], ['대 휴', '대휴']].forEach(([t, k], i) => { const by = BY + u * (.9 + i * 2.5), bw = 118, bx = W - 24 - bw; fill(bx, by, bw, u * 1.7, PEN[k]); frame(bx, by, bw, u * 1.7, 1); text(t, bx + bw / 2, by + u * .85, bs); });
   return cv;
 }
 export const toBlob = cv => new Promise(res => cv.toBlob(b => res(b), 'image/png'));

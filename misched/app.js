@@ -9,8 +9,8 @@ import * as LI from './icons.js?v=2026.12.06-15';
 import * as DB from '../../rm/app/store.js';
 import * as CR from './crew.js?v=2026.12.05-26';
 import * as PIN from '../pin.js?v=2026.12.05-8';
-import * as C from './core.js?v=2026.12.05-23';
-import * as SH from './shot.js?v=2026.12.23-3';
+import * as C from './core.js?v=2026.12.26-1';
+import * as SH from './shot.js?v=2026.12.26-1';
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -259,6 +259,10 @@ function shotDoc() {
 function shotCanvas(print) {
   const D = shotDoc(); if (!D) return null;
   const nm = (+S.ym.slice(5, 7)) + '월', memo = {};
+  if (S.part === 'mihwa') return SH.drawForm({   // 12/26 소장님: 미화는 이미지 · 인쇄 모두 기존 종이 양식(P/A 스케줄) 그대로
+    ym: S.ym, nd: nDays(S.ym), wdOf: d => wdOf(S.ym, d), isHol: d => isHol(S.ym, d), rows: D.rows.filter(r => r.name), count: r => C.counts('mihwa', r),
+    stamp: [D.done ? '편성 완료 ' + hm(D.done) : D.at ? hm(D.at) + ' 기준' : '', '출력 ' + hm(Date.now())].filter(Boolean).join('  ·  ')
+  }, print ? 0 : 24);
   const colorOf = c => memo[c] || (memo[c] = (() => {
     if (C.isWork(S.part, c) && S.part !== 'sauna') return { bg: '#E9EEF7', fg: '#1D3A6E' };
     const k = cssColor(cc(c)), clear = /rgba\(0, 0, 0, 0\)|transparent/.test(k.bg);
