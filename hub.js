@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.26-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.26-3';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.26-3';
-import { keepVcMax } from './vcmax.js?v=2026.12.26-3';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.26-3';
-import { setupClose } from './close.js?v=2026.12.26-3';
-import { setupSupAtt } from './supatt.js?v=2026.12.26-3';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.26-3';
-import { setupHand } from './handatt.js?v=2026.12.26-3';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.26-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.26-3';
-import { setupMeal } from './meal.js?v=2026.12.26-3';
-import * as BD from './bday.js?v=2026.12.26-3';
-import { noDirty } from './dirtynone.js?v=2026.12.26-3';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.26-4';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.26-4';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.26-4';
+import { keepVcMax } from './vcmax.js?v=2026.12.26-4';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.26-4';
+import { setupClose } from './close.js?v=2026.12.26-4';
+import { setupSupAtt } from './supatt.js?v=2026.12.26-4';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.26-4';
+import { setupHand } from './handatt.js?v=2026.12.26-4';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.26-4';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.26-4';
+import { setupMeal } from './meal.js?v=2026.12.26-4';
+import * as BD from './bday.js?v=2026.12.26-4';
+import { noDirty } from './dirtynone.js?v=2026.12.26-4';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.26-3';
+const VER = '2026.12.26-4';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -834,6 +834,13 @@ function linksHtml() {
   return '<div class="card"><h2>현장 앱 <small>같은 로그인으로 열려요</small></h2><div class="go-grid">' +
     LINKS.filter(l => FIELD.indexOf(l.href) >= 0 && !((isHk() || HR_HIDE) && l.href === '../unies-contract/')).map(l => '<a class="go" href="' + l.href + '"' + (l.tab ? ' target="_blank" rel="noopener"' : '') + '><span class="ic">' + l.ic + '</span><b>' + esc(l.t) + '</b><span>' + esc(l.s) + '</span></a>').join('') + '</div></div>';
 }
+// 면담 기록 (12/26 소장님: 2027년부터 근로자 면담을 기록으로) — hub/talk/ (talks · 규칙 v60, 소장 · 부소장만). 인사 화면 4자리 뒤에 둠
+function talkCardHtml() {
+  if (isHk()) return '';
+  return '<div class="card"><h2>📝 면담 기록 <small>소장 · 부소장만</small></h2>' +
+    '<p class="note" style="margin:0 0 12px">면담 내용을 쓰고 그 자리에서 손가락 서명을 받아 보관해요. 서명 뒤에는 내용이 잠기고, A4로 뽑거나 사람별 이력을 한 장으로 볼 수 있어요.</p>' +
+    '<a class="big-btn" href="./talk/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">면담 기록 열기</a></div>';
+}
 function staffHtml() {
   return '<div class="card"><h2>👥 전 파트 직원 명단</h2><p class="note" style="margin:0 0 12px">룸메이드 · 정비보조 · 미화 · 사우나 · 하우스맨 · 오더테이커를 한곳에서 봐요. 입사일 · 근속 · 재직/퇴사.<br>파트별 관리는 각 앱에서 해도 되고, 여기서 고쳐도 같은 명단이에요.</p>' +
     '<button class="big-btn" data-staff="1">명단 열기</button></div>';
@@ -871,7 +878,7 @@ const TILES = [
   { g:1,o:1,k:'leave', href: './leave/', ic: '📋', t: '룸메이드 연차 · 근무', s: '연차 · 신청서 승인' },
   { g:1,o:0,k:'cal', href: './rmsched/', ic: '🗓️', t: '룸메이드 스케줄', s: '주간 편성 · 휴무' },   // 11/25 부소장 Claude 제작 (rmsched/{cfg | 월요일 | hol-연도}, 규칙 v29 isBoss)
   { g:1,o:4,k:'bed', href: './floors/', ic: '🛏', t: '층별 담당 현황', s: 'A키 · B키 · 린넨실 사용자' },   // 12/7 Claude 제작 (floors/current, 규칙 v39 — 하우스키퍼는 보기만)
-  { g:1,o:3,k:'people', go: 'people', ic: '👥', t: '인사', s: '입퇴사 · 직원 명단' },
+  { g:1,o:3,k:'people', go: 'people', ic: '👥', t: '인사', s: '입퇴사 · 면담 · 직원 명단' },
   { g:0,o:2,k:'bell', go: 'hk', ic: '🛎️', t: '하우스키퍼', s: '야간 보고서 · 근무 · 연차' },
   { g:1,o:2,k:'drop', go: 'cs', ic: '🧽', t: '미화 / 사우나', s: '스케줄 · 캐셔 휴무' },
   { g:0,o:4,k:'key', href: './keys/', ic: '🔑', t: '플로어 키', s: '키 서명 · 오후 대조' },
@@ -1366,7 +1373,7 @@ function secHtml() {
     else h += statusHtml() + (view.st ? issueHtml(view.st) : '') + progHtml() + rmCardHtml();
   } else if (sec === 'quality') h += inspCardHtml() + vocCardHtml();
   else if (sec === 'people' && !PIN.passed()) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">직원 명단 · 입퇴사 정보가 있는 화면이에요.</p><button class="big-btn" data-unlock="people">비밀번호 넣고 보기</button></div>';
-  else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + staffHtml() +
+  else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + talkCardHtml() + staffHtml() +
     '<div class="card"><h2>🔒 화면 비밀번호</h2><p class="note" style="margin:0 0 12px">인사 · 연차·근무 화면에 들어갈 때 묻는 숫자 4자리예요. 한 번 넣으면 이 창에서 30분 동안 다시 안 물어요.</p><button class="big-btn sec" data-pinchg="1">비밀번호 바꾸기</button></div>';
   else if (sec === 'field') h += fieldHtml();
   else if (sec === 'close' && !PIN.passed('close')) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">결산 특이사항 · 입퇴사 현황 · 정비보조 · 사우나 · 미화 근태 · 연차 대장이 있는 화면이에요.</p><button class="big-btn" data-unlock="close">비밀번호 넣고 보기</button></div>';   // 11/29 소장님: 결산 잠금
