@@ -4,7 +4,7 @@
 // 로그인: 소장 · 부소장 (허브 · 재고조사와 같은 계정 — 이 기기에서 한 번 들어가면 계속 열림)
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
-import { setupPub } from './pub.js?v=2026.12.26-2';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
+import { setupPub } from './pub.js?v=2026.12.26-3';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -1667,6 +1667,24 @@ async function doLogin() {
   try { await DB.signInEmail(ROLES[login.who].email, pw); } catch (e) { login.err = /network|offline/i.test(String(e && (e.code || e.message))) ? '인터넷 연결을 확인해 주세요.' : '비밀번호가 맞지 않아요.'; login.busy = false; drawLogin(); return; }
   login.busy = false;
 }
+// ---------- 🔄 새 버전 자동 적용 (12/26 부소장님: 안내 말고 자동으로) — 예전 창이 옛 방식으로 덮어쓰는 일 방지
+//   rmsched/version.json 이 바뀌면 허브와 같은 autoreload.js 로 조용히 새로고침: 화면을 안 보거나 30초 넘게 안 만졌을 때만,
+//   저장 대기 · 창 열림 · 글자 쓰는 중 · 신청순 매기는 중 · 휴무 반영 대기 중이면 기다림. 보던 주차 · 탭 · 위치는 그대로
+//   ★ rmsched 를 고칠 때마다 VER · version.json · index.html 의 app.js?v= 를 같은 값으로 올릴 것
+const VER = '2026.12.26-3', KEEP = 'rmsched_keep';
+function keepSave() { try { if (S.w) sessionStorage.setItem(KEEP, JSON.stringify({ t: Date.now(), mon: S.w.mon, tab: S.tab, di: S.di, y: window.scrollY })); } catch (e) {} }
+async function keepBack() {
+  let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) {}
+  if (!k || Date.now() - k.t > 60e3 || !S.w || S.hkOnly) return;
+  if (k.mon !== S.w.mon && S.weeks.includes(k.mon)) await openWeek(k.mon);
+  if (k.tab && k.tab !== S.tab) { const b = document.querySelector('#tabs button[data-tab="' + k.tab + '"]'); if (b) b.click(); }
+  if (isNum(k.di) && k.di !== S.di) { S.di = k.di; draw(); }
+  setTimeout(() => window.scrollTo(0, k.y || 0), 300);
+  toast('새 버전으로 자동으로 바뀌었어요');
+}
+if (window.AutoReload) window.AutoReload.start({ key: 'rmsched', cur: VER, url: 'version.json', idleMin: 0.5, everyMin: 2, tickSec: 10,
+  safe: () => !busyNow() && !P.busy() && !S.ordMode && !/대기|저장 중|실패/.test($('saveSt').textContent),
+  go: u => { keepSave(); location.replace(u); } });
 $('logout').onclick = async () => { await flushNow(); await DB.signOut(); location.reload(); };
 window.addEventListener('beforeunload', e => { if (q.w.t || q.c.t) { e.preventDefault(); e.returnValue = ''; } });
 DB.onUser(u => {
@@ -1675,6 +1693,6 @@ DB.onUser(u => {
   if (!role) { drawLogin(); return; }
   $('loginBox').hidden = true; $('appBox').hidden = false; $('logout').hidden = false;
   S.by = role.label;
-  if (role.hk) startHk(); else start();
+  if (role.hk) startHk(); else Promise.resolve(start()).then(keepBack);
 });
 }
