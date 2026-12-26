@@ -253,10 +253,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):
  body:not(.ph) #gridScroll{max-height:max(320px,calc(100dvh - var(--gridTop,300px) - 10px));overflow:auto}   /* 좁은 PC(1359px 이하): 표가 넓어 가로 스크롤이 필요해서 상자 안에서 스크롤 */
 }
 /* 12/10-4 넓은 화면(1360px 이상): 근무표 안 스크롤 없이 화면 스크롤 그대로 — 머리줄은 고정 띠 바로 아래, 출근인원 줄은 화면 맨 아래에 붙음 */
+/* 12/26 부소장님: 화면 정가운데 — 위쪽 띠 · 탭 · 근무표가 모두 같은 너비(표 1618). 창이 좁으면 메모 칸(280→180), 그다음 요일 칸(124→)이 줄어 오른쪽으로 안 삐져나옴. 45px = 양옆 여백 28 + 스크롤 막대 17 */
+@media (min-width:1360px){
+ body:not(.ph){--memoW:clamp(180px,calc(100vw - 45px - 1338px),280px);--dayW:clamp(94px,calc((100vw - 45px - 650px)/7),124px)}
+ body:not(.ph) .wrap{max-width:1646px;padding-left:14px;padding-right:14px}
+}
 @media (min-width:1360px) and (min-height:560px){
  body:not(.ph) #gridScroll{max-height:none;overflow:visible}
  body:not(.ph) #gridScroll thead th{top:var(--gridTop,300px)}
- body:not(.ph) .stk::after,body:not(.ph) .wkhead::after{content:'';position:absolute;top:0;bottom:0;left:100%;width:320px;background:#fff}   /* 표가 화면보다 넓을 때 오른쪽으로 삐져나온 줄이 고정 띠 옆으로 비치지 않게 */
 }
 </style>
 <link rel="stylesheet" href="../ui/base.css?v=4">
@@ -353,6 +357,6 @@ body.ph .wcard{padding:8px;gap:6px}body.ph .wc-l{flex-basis:100%}body.ph .wc-big
 <script src="../ui/dlg.js?v=1"></script>
 <script src="../autoreload.js?v=1"></script>
 <script src="core.js?v=2026.12.26-6"></script>
-<script type="module" src="app.js?v=2026.12.26-6"></script>
+<script type="module" src="app.js?v=2026.12.26-7"></script>
 </body>
 </html>

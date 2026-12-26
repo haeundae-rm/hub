@@ -4,7 +4,7 @@
 // 로그인: 소장 · 부소장 (허브 · 재고조사와 같은 계정 — 이 기기에서 한 번 들어가면 계속 열림)
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
-import { setupPub } from './pub.js?v=2026.12.26-6';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
+import { setupPub } from './pub.js?v=2026.12.26-7';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -513,10 +513,13 @@ const ordCls = o => !isNum(o) ? '' : o <= 9 ? 'o1' : o <= 19 ? 'o2' : o <= 29 ? 
 // 근무표와 일별 요약의 요일 칸을 같은 자리 · 같은 폭으로 (왼쪽 4칸 합 = 일별 요약 첫 칸)
 const CW = { no: 44, gp: 44, ord: 66, nm: 116, day: 124, prev: 72, cnt: 64, tot: 64, memo: 280 };
 const CL = CW.no + CW.gp + CW.ord + CW.nm;
-const COLW = { grid: CL + CW.day * 7 + CW.prev + CW.cnt + CW.tot + CW.memo, sum: CL + CW.day * 8 };
+// 12/26 부소장님: 화면 가운데 — 위쪽 띠와 표를 같은 너비(1618)로. 넓은 PC 에서 창이 그보다 좁으면 메모 → 요일 칸 순으로 줄어듦 (--dayW · --memoW 는 index.html)
+const vw = (k, n) => `var(${k},${n}px)`, DAYW = vw('--dayW', CW.day), MEMOW = vw('--memoW', CW.memo);
+const pxw = x => (typeof x === 'number' ? x + 'px' : x);
+const COLW = { grid: `calc(${CL + CW.prev + CW.cnt + CW.tot}px + 7*${DAYW} + ${MEMOW})`, sum: `calc(${CL}px + 8*${DAYW})` };
 const COLG = {
-  grid: '<colgroup>' + [CW.no, CW.gp, CW.ord, CW.nm, ...Array(7).fill(CW.day), CW.prev, CW.cnt, CW.tot, CW.memo].map(x => `<col style="width:${x}px">`).join('') + '</colgroup>',
-  sum: '<colgroup>' + [CL, ...Array(8).fill(CW.day)].map(x => `<col style="width:${x}px">`).join('') + '</colgroup>'
+  grid: '<colgroup>' + [CW.no, CW.gp, CW.ord, CW.nm, ...Array(7).fill(DAYW), CW.prev, CW.cnt, CW.tot, MEMOW].map(x => `<col style="width:${pxw(x)}">`).join('') + '</colgroup>',
+  sum: '<colgroup>' + [CL, ...Array(8).fill(DAYW)].map(x => `<col style="width:${pxw(x)}">`).join('') + '</colgroup>'
 };
 // 휴대폰: 순번 · 그룹 · 메모 칸 없이 (메모는 이름 누르면) — 신청순 + 이름 + 7일이 390px 화면에 들어감
 const CWP = { ord: 26, nm: 54, day: 41, prev: 36, cnt: 32, tot: 34 };
@@ -546,7 +549,7 @@ function weekHtml() {
     <button id="addRow">＋ 직원 추가</button>${phBtn()}</div>`;   // 12/21: 월 만근 · 총 객실은 '명단 · 기본값' 탭으로
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 이름 정보에서 '9시 이전 신청'을 체크하면 늘 맨 뒤 번호로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
   h += '</div>';   // 12/10 위쪽 고정 묶음 끝
-  h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${P ? COLP.grid : COLW.grid}px">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
+  h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${pxw(P ? COLP.grid : COLW.grid)}">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
   DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds), g = C.dayGap(w, i); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''} ${g.k === 'bad' ? 'short' : ''}" title="${[hd ? hd.name : '', g.k === 'bad' ? g.need + '명 필요 · ' + g.t + ' (' + g.n + '실을 더 정비해야 함, 1명 9실 기준)' : ''].filter(Boolean).map(esc).join(' · ')}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}${g.k === 'bad' ? `<small class="gapd">● ${esc(g.t)}</small>` : ''}</th>`; });   // 12/21 부족한 요일 표시
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
   h += P ? `<th>지난<br>누적</th>${cut > 0 ? `<th class="mcut">이번<br><small>${md(addDays(w.mon, cut))}~</small></th><th class="mcut">합계<br><small>${nm}월</small></th>` : '<th>이번<br>주</th><th>합계</th>'}</tr></thead><tbody>`
@@ -609,7 +612,7 @@ function sumHtml() {
   const calRow = (l, f, n8) => `<tr><td class="rh">${l}</td>${Cd.map((x, d) => f(x, d)).join('')}<td class="calc">${n8 ? n8() : ''}</td></tr>`;
   const avail = v => v == null ? '' : v < 0 ? '-' : v;
   const nAvail = () => isNum(nx.res[7]) ? avail(w.rooms - nx.res[7] - (isNum(nx.spare[7]) ? nx.spare[7] : 0)) : '';
-  return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 엑셀에서 여러 칸 복사해 첫 칸에 붙여넣으면 한 번에 들어가요 · 나머지는 자동 계산</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${S.ph ? COLP.sum : COLW.sum}px">${S.ph ? COLP.sumG : COLG.sum}${head}
+  return `<h3 class="sumh">📊 일별 요약 <small>노란 칸에 입력 · 엑셀에서 여러 칸 복사해 첫 칸에 붙여넣으면 한 번에 들어가요 · 나머지는 자동 계산</small></h3><div class="scroll" id="sumScroll"><table class="sum wkt" style="width:${pxw(S.ph ? COLP.sum : COLW.sum)}">${S.ph ? COLP.sumG : COLG.sum}${head}
     ${inRow('res', '예약', 1)}${draftOf(w) ? coDraftRow() : inRow('co', '체크아웃', 1)}${inRow('inroom', '재실정비')}${inRow('stay', '유숙')}${inRow('carry', '미정비 이월')}${inRow('spare', '여유공실', 1)}
     ${calRow('미정비 가능수', x => `<td class="calc">${avail(x.avail)}</td>`, nAvail)}
     ${calRow('정비수', x => `<td class="calc">${x.jb}</td>`)}${calRow('출근인원', x => `<td class="calc">${x.ppl}</td>`)}
@@ -1671,7 +1674,7 @@ async function doLogin() {
 //   rmsched/version.json 이 바뀌면 허브와 같은 autoreload.js 로 조용히 새로고침: 화면을 안 보거나 30초 넘게 안 만졌을 때만,
 //   저장 대기 · 창 열림 · 글자 쓰는 중 · 신청순 매기는 중 · 휴무 반영 대기 중이면 기다림. 보던 주차 · 탭 · 위치는 그대로
 //   ★ rmsched 를 고칠 때마다 VER · version.json · index.html 의 app.js?v= 를 같은 값으로 올릴 것
-const VER = '2026.12.26-6', KEEP = 'rmsched_keep';
+const VER = '2026.12.26-7', KEEP = 'rmsched_keep';
 function keepSave() { try { if (S.w) sessionStorage.setItem(KEEP, JSON.stringify({ t: Date.now(), mon: S.w.mon, tab: S.tab, di: S.di, y: window.scrollY })); } catch (e) {} }
 async function keepBack() {
   let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) {}
