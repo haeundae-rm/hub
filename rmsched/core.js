@@ -567,6 +567,6 @@
     const ppl = Math.ceil(short / PER_ONE);
     return short > 0 ? { k: 'bad', t: ppl + '명 부족', n: short, ppl, need: x.ppl + ppl } : { k: 'ok', t: '미정비 ' + x.coRe + '실', n: 0 };
   }
-  const API = { ordCompact, memoParts, dayGap, noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { ordCompact, memoParts, dayGap, noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, planned, worked, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,7 +14,11 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   // 12/26 부소장님: 쉬는 날인데 나온 '추가 출근'(정비보고서 실제, 근무표의 추가 출근 표시와 같은 것)도 게시본에 — 칸 값 '추가출근'
   //   '추가 휴무'(나올 날인데 정비보고서에 없음)는 안 보냄: 아침에 배정을 넣는 중이면 나온 분도 잠깐 그렇게 떠서, 메이드님이 오늘 휴무로 잘못 볼 수 있음
   const PLUS = '추가출근', isPlus = (w, r, d) => C.actDiff(w, r, d) === 'plus';
-  const cut = (w, r) => ({ id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map((s, d) => (isPlus(w, r, d) ? PLUS : HID.includes(s) ? '' : s || '')) });
+  // 12/26 부소장님: 「오늘까지 출근 ○일」 — c = 지난 누적(이 주 앞까지), k = 요일별 출근 1 · 쉼 0. 근무표 '합계'와 같은 셈
+  //   지난 날은 정비보고서 실제대로, 오늘은 예정(추가 출근은 포함) — 아침 배정 중에 안 나온 것으로 잘못 세지 않게
+  const cntOf = (w, r) => ({ c: isNum(r.prev) ? r.prev : 0, k: r.st.map((s, d) => ((addDays(w.mon, d) < today() ? C.worked(w, r, d) : C.planned(r, d) || isPlus(w, r, d)) ? 1 : 0)).join('') });
+  const cntDiff = (p, w) => { const m = new Map(p.rows.map(x => [x.id, x.c + '/' + x.k])); return rowsOf(w).some(x => m.has(x.id) && m.get(x.id) !== x.c + '/' + x.k); };
+  const cut = (w, r) => ({ ...cntOf(w, r), id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map((s, d) => (isPlus(w, r, d) ? PLUS : HID.includes(s) ? '' : s || '')) });
   const sig = x => x.st.join('|');
   const rowsOf = w => w.rows.filter(r => r.name).map(r => cut(w, r));
   const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return md(d.slice(0, 10)) + ' ' + d.slice(11, 16); };
@@ -108,17 +112,17 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   // 자동 반영: 주차가 저장될 때마다 불림 (고친 컴퓨터에서만). 확인 기록(seen)은 안 건드리게 합치기로 씀
   function auto(w) {
     if (!w || w.mon < FROM) return; const mon = w.mon;
-    if (!(S.pub && S.pub.mon === mon) || !changed(S.pub, w).length || draftOf(w)) { stopAuto(mon); return; }
+    if (!(S.pub && S.pub.mon === mon) || !(changed(S.pub, w).length || cntDiff(S.pub, w)) || draftOf(w)) { stopAuto(mon); return; }
     clearTimeout(pend.get(mon));
     pend.set(mon, setTimeout(async () => {
       try {
         const cur = await DB.get(path(mon)); if (!cur || !Array.isArray(cur.rows)) return;
         const w2 = S.w && S.w.mon === mon ? S.w : w, ch = changed(cur, w2);
-        if (!ch.length || manyN(cur, w2) >= MANY || draftOf(w2)) return;
+        if (!(ch.length || cntDiff(cur, w2)) || manyN(cur, w2) >= MANY || draftOf(w2)) return;
         const d = { title: C.weekTitle(w2), at: Date.now(), by: S.by || '', rows: rowsOf(w2) };
         await DB.merge(path(mon), d);
         if (S.pub && S.pub.mon === mon) { S.pub = Object.assign({}, S.pub, d); if (V && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }
-        toast(`바뀐 ${ch.length}명을 메이드님 휴대폰에 반영했어요`);
+        if (ch.length) toast(`바뀐 ${ch.length}명을 메이드님 휴대폰에 반영했어요`);
       } catch (e) { toast('자동 반영을 못 했어요. 「다시 게시」를 눌러 주세요: ' + errMsg(e)); }
       finally { pend.delete(mon); paint(); }
     }, AUTO_MS)); paint();
@@ -149,7 +153,10 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   function closeView() { const el = $('mpv'); if (el) el.remove(); V = null; document.body.style.overflow = ''; }
   // 월 만근일수 = 그 달 날수 − 토 · 일 (공휴일 안 뺌) — 메이드 앱 myoff.js 의 manTxt 와 같게 (12/26 부소장님)
   const manOf = ym => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() % 6) c++; return c; };
-  const manTxt = mon => [...new Set([mon.slice(0, 7), addDays(mon, 6).slice(0, 7)])].map(v => `<span>${+v.slice(5)}월 만근 <b>${manOf(v)}일</b></span>`).join('');
+  // 오늘까지 출근일수: 이번 주 게시본의 누적 + 월요일(이번 주에 1일이 끼어 지났으면 1일)부터 오늘까지. 옛 게시본(c · k 없음)이면 안 보임
+  const workTo = (p, x, t) => { if (!p || !x || !isNum(x.c) || typeof x.k !== 'string') return null; const n = Math.min(6, Math.round((Date.parse(t) - Date.parse(p.mon)) / 864e5)); if (n < 0) return null; const same = p.mon.slice(0, 7) === t.slice(0, 7); let v = same ? x.c : 0; for (let d = 0; d <= n; d++) if (addDays(p.mon, d).slice(0, 7) === t.slice(0, 7) && x.k[d] === '1') v++; return v; };
+  const manTxt = mon => { const t = today(), m0 = C.mondayOf(t), n = workTo(V.pubs[m0], mine(m0), t);
+    return [...new Set([mon.slice(0, 7), addDays(mon, 6).slice(0, 7)])].map(v => `<span>${+v.slice(5)}월 만근 <b>${manOf(v)}일</b></span>` + (n != null && v === t.slice(0, 7) ? `<span>오늘까지 출근 <b>${n}일</b></span>` : '')).join(''); };
   const mine = m => { const p = V.pubs[m]; return p && Array.isArray(p.rows) ? p.rows.find(x => x.n === V.who) : null; };
   function onClick(e) {
     const b = e.target.closest('[data-mp]'); if (!b || !V) return; const k = b.dataset.mp;
