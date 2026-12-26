@@ -62,6 +62,7 @@ rules_version = '2';
 //   v57 2026-12-20: 🏨 exitw/hb 에 vc 칸 허용 — 판독 PC 가 인디게이터 흰색 칸(공실) 수를 같이 씀 (숫자 하나, 0~600). 정비보고서 머리줄 「VC n」 80 이하 주의 · 59 이하 위험. 그 밖은 v56 과 한 글자도 같음
 //   v58 2026-12-25: 📅 주간 휴무 게시본 rmsched_pub/{월요일} · 봤다는 표시 rmsched_pub/{월요일}/seen/{id} 추가 (맨 아래 블록) — 읽기는 소장 · 부소장 · 봇 · 「내 근무」 승인된 휴대폰(leave_dev), 게시는 소장 · 부소장 · 봇만.
 //                   승인된 휴대폰은 본인(과 2인 1조 짝) 확인 표시만 씀. 이름 · 신청순 · 요일별 휴무만 (특이사항 메모 · 유닛 없음). 그 밖은 v57 과 한 글자도 같음
+//   v59 2026-12-26: 🗂 문서 양식 파일 form_docs/{id} · 조각 form_docs/{id}/p/{0~15} · 출근부에 찍을 명단 · 앵글 라벨 내용 form_set/{양식} 추가 (맨 아래 블록) — 보기는 관리자(하우스키퍼 공용 계정 포함), 넣기 · 지우기는 소장 · 부소장 · 봇만. 그 밖은 v58 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -914,6 +915,31 @@ service cloud.firestore {
           && request.resource.data.h is string && request.resource.data.h.size() <= 60
           && request.resource.data.at == request.time;
       }
+    }
+    // ---------- 🗂 문서 양식 (v59, 2026-12-26, 허브 hub/forms/ — 자주 출력하는 서류 파일)
+    //   form_docs/{id} = { t 이름, cat 묶음 0~4, rep 대신하는 기본 양식, fn 파일 이름, mt 종류, sz 크기, n 조각 수, at, by } · form_docs/{id}/p/{0~15} = { d: base64 조각 }
+    match /form_docs/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isBoss() && id.matches('^f[a-z0-9]{6,24}$')
+        && request.resource.data.keys().hasOnly(['t', 'cat', 'rep', 'fn', 'mt', 'sz', 'n', 'at', 'by'])
+        && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 40
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 16;
+      allow delete: if isBoss();
+      match /p/{i} {
+        allow read: if isAdmin();
+        allow create, update: if isBoss() && i.matches('^([0-9]|1[0-5])$')
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 1000000;
+        allow delete: if isBoss();
+      }
+    }
+    //   form_set/{att_…} = { names: [이름], at, by } 출근부에 미리 찍을 명단 · form_set/{label_store|label_big} = { rows: [{ 칸 }], at, by } 앵글 라벨 내용
+    match /form_set/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isBoss() && request.resource.data.keys().hasOnly(['names', 'rows', 'at', 'by'])
+        && ((id.matches('^att_[a-z_]{2,20}$') && request.resource.data.names is list && request.resource.data.names.size() <= 60)
+          || (id in ['label_store', 'label_big'] && request.resource.data.rows is list && request.resource.data.rows.size() <= 200));
+      allow delete: if isBoss();
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
   }

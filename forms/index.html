@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문서 양식</title>
+<meta name="theme-color" content="#10233F">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon-192.png?v=2">
+<link rel="apple-touch-icon" href="../icon-180.png?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 🗂 문서 양식 (2026-12-26 소장님) — 현장에서 자주 출력하는 서류를 한곳에. 누르면 미리보기, 인쇄 단추로 바로 출력
+   기본 양식(시말서 · 경위서 · 출근부 3종)은 app.js 가 그림 · 사우나 체크리스트 3종은 misched/checklist.html 을 그대로 씀
+   소장 · 부소장이 넣은 파일 = Firestore form_docs/{id} + /p/{n} (조각). 보기는 하우스키퍼도 */
+:root{--bg:#F4F6F9;--surface:#fff;--ink:#111827;--muted:#4B5563;--line:#DCE1E8;--navy:#10233F;--brand:#1D3A6E;--gold:#C8A96A;--warn:#B23A48;
+  --f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);-webkit-text-size-adjust:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--gold)}
+.top a{color:#fff;text-decoration:none;font-size:28px;line-height:1;padding:4px 10px}
+.top h1{margin:0;font-size:19px;font-weight:900;flex:1}.top h1 small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.top button{background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:10px;min-height:38px;padding:4px 12px;font-size:14px;color:#fff}
+.login{max-width:420px;margin:30px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.login h2{margin:0 0 12px;font-size:19px}.login input{display:block;width:100%;min-height:50px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;margin:0 0 10px}
+.login .err{color:var(--warn);font-weight:700;margin:0 0 8px}
+.seg{display:flex;gap:6px;margin:0 0 10px}.seg button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700}
+.seg button.on,.pri{background:var(--brand)!important;border-color:var(--brand)!important;color:#fff!important}
+.pri{min-height:48px;border-radius:12px;border:1.5px solid;font-weight:700;padding:0 18px}
+.wrap{max-width:1400px;margin:0 auto;padding:16px;display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px;align-items:start}
+.list{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 14px 14px}
+.list h2{margin:14px 0 4px;font-size:13.5px;font-weight:700;color:var(--brand)}
+.it{display:flex;align-items:center;border-radius:12px;margin:0 -8px}
+.it.on{background:#EAF0F8}
+.it .nm{flex:1;border:0;background:none;text-align:left;padding:9px 8px;min-height:48px}
+.it .nm b{display:block;font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.it .nm small{display:block;font-size:12.5px;color:var(--muted)}
+.it .go{flex:none;min-height:40px;margin-right:6px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font-weight:700;font-size:14px;color:var(--brand)}
+.add{width:100%;margin-top:14px;min-height:50px;border:1.5px dashed var(--brand);background:#F5F8FD;color:var(--brand);border-radius:12px;font-weight:700}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.view{min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+.bar h2{margin:0;font-size:18px;flex:1 1 180px;overflow-wrap:anywhere}
+.bar .sub{border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:48px;padding:0 14px;font-weight:700}
+.bar .del{color:var(--warn)}
+.opt{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:15px}
+.opt select,.opt input[type=text]{min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff}
+.opt label{display:inline-flex;align-items:center;gap:8px}.opt input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+#paper{overflow:hidden}
+#paper iframe{display:block;width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.file{background:#fff;border:1px solid var(--line);border-radius:16px;padding:36px 20px;text-align:center}
+.file b{display:block;font-size:18px;overflow-wrap:anywhere}
+.pg{background:#fff;margin:0 auto 16px;box-shadow:0 2px 14px rgba(16,35,63,.14);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.pg.v{width:210mm;height:297mm;padding:7.4mm 15.9mm 9mm}.pg.h{width:297mm;height:209.5mm;padding:8mm 10mm}
+.pg.im{padding:0;align-items:center;justify-content:center}.pg.im img{max-width:100%;max-height:100%;display:block}
+/* 12/26 소장님: 「여백형」으로 통일 — 면담 기록지 출력(남색 제목 · 금색 작은 글 · 가는 선, 칸 테두리와 바탕색 없음)과 같은 모양.
+   항목 · 차례 · 글자 크기는 원본 양식 그대로. 손으로 채우는 출근부는 옅은 칸 선을 남김 */
+.pg{--n:#10233F;--g:#8A6A28;--l:#C5CCD6;--l2:#8A95A5;color:#111;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:10pt;line-height:1.45;font-variant-numeric:tabular-nums}
+.pg table{border-collapse:collapse;width:100%;table-layout:fixed}.pg td,.pg th{padding:0;vertical-align:middle}
+.pg .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.6mm solid var(--n)}
+.pg .eb{font-size:9.5pt;font-weight:700;color:var(--g);line-height:1.4}
+.pg h3{margin:0;color:var(--n);font-weight:900;line-height:1.3;letter-spacing:-.03em}
+.pg.v{padding:13mm 17mm 10mm}
+/* 경위서 · 시말서 */
+.gw .hd{padding-bottom:3mm}.gw h3{font-size:22pt}.gw .no{font-size:9pt;color:#555}
+.gw h4{margin:3.8mm 0 0;font-size:11pt;font-weight:900;color:var(--n);line-height:1.4}.gw h4 i{font-style:normal;color:var(--g);margin-right:1.8mm}.gw h4 small{font-size:8.5pt;font-weight:400;color:#666;margin-left:1.5mm}
+.gw .t th,.gw .t td{vertical-align:bottom;padding-bottom:1mm!important}.gw .t th{height:8.3mm;font-size:9.5pt;font-weight:500;color:#555;text-align:left}.gw .t td{height:8.3mm;border-bottom:.2mm solid var(--l);font-size:10pt;font-weight:500;padding:0 1.5mm}.gw .t th.r{padding-left:7mm}
+.gw .bx{position:relative;flex:none;overflow:hidden}.gw .bx i{display:block;height:8mm;border-bottom:.2mm solid var(--l)}.gw .bx div{position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;line-height:8mm;padding:0 1.5mm}
+.gw .ck{cursor:pointer;white-space:nowrap;margin-right:4mm}.gw .ck i{font-style:normal}
+.gw .p1{font-size:10.5pt;margin:auto 0 0;padding-top:4mm;display:flex;justify-content:space-between;gap:4mm;white-space:nowrap}.gw .p1 span{white-space:pre}
+.gw .sg{display:flex;gap:7mm;margin-top:3mm}.gw .sg div{flex:1;border-top:.3mm solid var(--n);padding-top:2mm;height:16mm;font-size:9pt;color:#555}.gw .sg p{margin:1.4mm 0 0;font-size:10.5pt;color:#111;display:flex;justify-content:space-between}.gw .sg p span:first-child{flex:1}.gw .sg p span:last-child{color:#888}
+.gw .ps{font-size:8pt;color:#777}
+/* 출근부 */
+.at .hd{height:14mm;padding-bottom:2mm;margin-bottom:2.5mm}.at h3{font-size:17pt}.at .hd img{height:9mm}
+.at td,.at th{border:.2mm solid var(--l);text-align:center;height:var(--h);line-height:1;font-size:8.5pt}
+.at tr>:last-child{border-right:0}.at .f{border-left:0}
+.at th{color:var(--n);font-weight:700;border-top:0}.at thead tr:last-child th,.at thead th[rowspan]{border-bottom:.35mm solid var(--n)}
+.at:not(.day) tbody tr:nth-child(3n) td,.at tr.a td[rowspan]{border-bottom-color:var(--l2)}.at tr.a td{border-top-color:var(--l2)}.at tbody tr:first-child td{border-top:.35mm solid var(--n)}
+.at .hd+table{border-bottom:.35mm solid var(--n)}.at:not(.day) tbody tr:last-child td,.at.day tbody tr:last-child td,.at tbody tr.a:nth-last-child(3) td[rowspan]{border-bottom:.35mm solid var(--n)}
+.at .n{font-size:10pt;font-weight:700}.at .no{color:#555}.at .k{font-size:8pt;color:#555;font-weight:400}
+.at .sa{background:#EFF4FB}.at .su{background:#FCF0F1}.at th.sa{color:#1D4ED8}.at th.su{color:#C2313F}.at .x{background:#EEF0F3}
+.at.day td,.at.day th{font-size:10.5pt}
+/* 앵글 라벨 (원본: 앵글라벨_9108_규격맞춤.xlsx · 앵글_린넨실_품명라벨.xlsx) — 하늘색 테두리와 로고는 원본 그대로 */
+.pg.lb8{padding:0;display:grid;grid-template-columns:93mm 93mm;grid-auto-rows:62mm;gap:8mm;place-content:start center;padding-top:12.5mm}
+.lbl{position:relative;background:linear-gradient(#BAD3E1,#D5E6EE);display:flex;flex-direction:column;overflow:hidden}
+.lbl .in{flex:1;min-height:0;background:#fff;position:relative;display:flex;flex-direction:column}
+.lbl .em{position:absolute;z-index:1;left:50%;transform:translateX(-50%);display:block}
+.lbl .rs{text-align:center;color:#6B7A83;font-weight:500;line-height:1;white-space:nowrap}
+.pg .lbl .rs{font-variant-numeric:normal}
+.lb8 .lbl{padding:10mm 4mm 4mm}.lb8 .in{padding:1.2mm 2mm 1.6mm}.lb8 .em{top:.8mm;width:32mm}.lb8 .rs{font-size:5.5pt;letter-spacing:.42em;padding-left:.42em;margin-bottom:1.2mm;position:relative}
+.lb8 table{flex:1;border:.35mm solid var(--n)}.lb8 th,.lb8 td{border:.2mm solid #8A95A5;text-align:center;line-height:1.1;overflow:hidden;white-space:nowrap}
+.lb8 .h th{background:#B7D0DD;color:var(--n);font-size:12.5pt;font-weight:900;height:7.6mm;border-bottom:.35mm solid var(--n)}.lb8 tr:not(.h) th{color:var(--n);font-size:10.5pt;font-weight:700;background:#F4F8FA}.lb8 td{height:7.4mm;font-size:13pt;font-weight:700}.lb8 .m td{font-size:18pt;font-weight:900;height:11.5mm}
+.pg.lb1{padding:5mm}.pg.lb1.two{gap:7mm}.lb1 .lbl{flex:1;min-height:0}
+.lb1 .lbl{padding:25mm 11mm 11mm}.lb1 .em{top:2mm;width:80mm}.lb1 .rs{font-size:13pt;letter-spacing:.42em;padding-left:.42em;margin-top:3mm;position:relative}
+.lb1.two .lbl{padding:18mm 9mm 9mm}.lb1.two .em{top:1.5mm;width:57mm}.lb1.two .rs{font-size:9.5pt;margin-top:2mm}
+.lb1 .bg{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}.lb1 .bg span{white-space:pre;text-align:center;font-weight:700;line-height:1.15;letter-spacing:-.02em;color:#111}.lb1 .bg small{white-space:nowrap;font-weight:500;line-height:1.4;color:#333}
+.lb{display:block}.lb .hd2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.lb .hd2 p{flex:1 1 200px;margin:0;font-size:14px;font-weight:700;color:var(--brand)}.lb .sub{min-height:42px}
+.lr{display:grid;gap:6px;align-items:center;margin-top:6px}.lr.c5{grid-template-columns:1.2fr 1.3fr .9fr .8fr .9fr 70px 42px}.lr.c2{grid-template-columns:1.4fr 1.2fr 70px 42px}
+.lb .rows{max-height:290px;overflow:auto;padding:0 2px 4px}.lr.t{font-size:13px;font-weight:700;color:var(--muted);position:sticky;top:0;background:#fff;margin:0;padding:4px 0;z-index:1}.lr.t span{padding-left:4px}
+.lr input,.lr select{width:100%;min-height:42px!important}.lr button{min-height:42px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--warn);font-size:18px;line-height:1;padding:0}
+@media (max-width:699px){.lr.t{display:none}.lr.c5{grid-template-columns:1fr 1fr 1fr 70px 42px;border-top:1px solid var(--line);padding-top:8px}.lr.c5>:nth-child(1){grid-column:1/3}.lr.c5>:nth-child(2){grid-column:3/6}.lb .rows{max-height:340px}}
+.pg [contenteditable]{outline:none}.pg [contenteditable]:focus{background-color:#FFFBEB}
+dialog{border:0;border-radius:16px;padding:20px;width:min(440px,92vw);color:var(--ink)}dialog::backdrop{background:rgba(16,35,63,.45)}
+dialog h2{margin:0 0 12px;font-size:19px}dialog label{display:block;font-weight:700;font-size:14.5px;margin:0 0 12px}
+dialog input,dialog select{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:4px;font-weight:400;background:#fff}
+dialog textarea{display:block;width:100%;min-height:230px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:16px/1.6 var(--f);margin-top:4px;resize:vertical}dialog .sm{min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-weight:700;padding:0 14px;margin:0 0 12px;color:var(--brand)}
+dialog .bt{display:flex;gap:8px}dialog .bt button{flex:1}dialog .no{min-height:48px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-weight:700}
+dialog .err{color:var(--warn);font-weight:700;margin:0 0 10px}
+@media (max-width:899px){.wrap{grid-template-columns:minmax(0,1fr);padding:12px}.view{scroll-margin-top:76px}.bar .pri{flex:1 1 100%}}
+@media print{
+  body{background:#fff}.top,.list,.bar,.login,dialog{display:none!important}
+  .wrap{display:block;padding:0;margin:0;max-width:none}#paper{overflow:visible}
+  .pg{zoom:1!important;margin:0;box-shadow:none;break-after:page}.pg:last-child{break-after:auto}
+}
+</style>
+<style id="pgsize">@page{size:A4 portrait;margin:0}</style>
+<script src="../ui/dlg.js?v=2026.12.26"></script>
+</head>
+<body>
+<header class="top"><a href="../" aria-label="허브로">‹</a><h1>문서 양식<small>누르면 미리보기 · 인쇄 단추로 바로 출력</small></h1><button id="out" hidden>로그아웃</button></header>
+<div id="login" hidden></div>
+<div class="wrap" id="app" hidden><nav class="list" id="list" aria-label="문서 목록"></nav><section class="view" id="view"><div class="bar" id="bar"></div><div id="paper"></div></section></div>
+<dialog id="dlg"></dialog>
+<script type="module" src="./app.js?v=2"></script>
+</body>
+</html>
