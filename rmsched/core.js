@@ -330,8 +330,10 @@
       '항목마다: name = 보낸 사람을 직원 명단의 이름으로 (카톡 이름에 호칭·이모티콘·숫자가 붙어 있거나 성이 빠져도 가장 가까운 명단 이름, 못 찾으면 보이는 그대로), raw = 카톡에 보이는 이름,',
       ' time = 메시지 옆 시각을 24시간 "HH:MM" 으로 (오전/오후 바꾸기, 안 보이면 null), dates = 쉬고 싶다고 한 날짜들 "YYYY-MM-DD" (요일·"25일"·"다음주 화요일" 같은 말은 위 주의 날짜로 바꾸기, 이번 주 밖이면 그 날짜 그대로),',
       ' reason = 사유가 적혀 있으면 10자 안쪽으로 (없으면 ""), cancel = 이미 신청한 휴무를 취소하는 메시지면 true, text = 메시지 내용 30자 안쪽.',
+      ' with = 보낸 사람이 다른 직원 휴무까지 함께 신청했으면 (예: "1/3 휴무 신청합니다 성락욱과 같이", "저랑 이영희님 둘 다 화요일이요") 그 직원들의 명단 이름 배열, 없으면 []. "○○과 같이"는 reason 에 넣지 마세요. 가족 · 친구 등 직원이 아닌 사람은 with 에 넣지 마세요.',
+      '두 사람의 쉬는 날짜가 서로 다르면 with 를 쓰지 말고, 사람마다 항목을 따로 만들어 name 에 쉬는 사람 이름을 적으세요. 관리자나 다른 직원에게 말만 거는 이름(부르는 말, 대신 근무할 사람)은 신청자가 아닙니다.',
       '한 사람이 여러 번 보냈으면 메시지마다 따로 적으세요. 같은 메시지가 두 사진에 겹쳐 보이면 한 번만 적으세요.',
-      '다른 말 없이 JSON 만: {"items":[{"name":"","raw":"","time":"08:55","dates":["2026-11-24"],"reason":"","cancel":false,"text":""}]}'
+      '다른 말 없이 JSON 만: {"items":[{"name":"","raw":"","time":"08:55","dates":["2026-11-24"],"with":[],"reason":"","cancel":false,"text":""}]}'
     ].join('\n');
   }
   // 명단 이름 찾기: 같은 이름 → 공백·기호 뺀 이름 → 이름이 들어 있거나 끝 두 글자가 같은 사람이 한 명뿐일 때
@@ -353,17 +355,38 @@
     late.forEach(r => { r.ord = ++n; });
   }
   const nextOrd = w => Math.max(0, ...w.rows.filter(r => isNum(r.ord) && !r.early).map(r => r.ord)) + 1;
+  // 같이 신청 (12/26 부소장님): "1/3 휴무 · 성락욱과 같이" 처럼 한 메시지에 다른 직원도 있으면 그분 것도 따로 한 건 — 보낸 분 바로 다음 신청순
+  //   AI 가 with 를 빠뜨려도 사유 · 메시지에 '명단 이름 + 같이 / 함께'가 있으면 찾음. '○○과 같이'는 사유에서 뺌 (사유가 아니라 신청)
+  function splitWith(w, items) {
+    const out = [], esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pat = n => new RegExp(esc(n) + '\\s*(?:메이드)?\\s*(?:님|씨|언니|이모)?\\s*(?:이랑|하고|과|와|랑|도)?\\s*(?:같이|함께)(?!\\s*(?:근무|출근|일(?:하|할|해|합)))');
+    (items || []).forEach(it => {
+      const me = findRow(w, String(it.name || '').trim()) || findRow(w, String(it.raw || '').trim());
+      const mates = [], miss = []; let rs = String(it.reason || '').trim();
+      const add = r => { if (r && r !== me && !mates.includes(r)) mates.push(r); };
+      (Array.isArray(it.with) ? it.with : []).forEach(n => { const s = String(n || '').trim(); if (!s) return; const r = findRow(w, s); if (r) add(r); else miss.push(s); });
+      w.rows.forEach(r => { if (r.name && r !== me && (pat(r.name).test(rs) || pat(r.name).test(String(it.text || '')))) add(r); });
+      mates.forEach(r => { rs = rs.replace(pat(r.name), ' '); });
+      rs = rs.replace(/\s+/g, ' ').replace(/^[\s,·\/]+|[\s,·\/]+$/g, '');
+      out.push(Object.assign({}, it, { reason: rs }));
+      // AI 가 그분 것을 이미 따로 뽑았으면(같은 시각 · 같은 날짜) 두 번 넣지 않음
+      const dup = r => items.some(o => o !== it && findRow(w, String(o.name || '').trim()) === r && String(o.time || '') === String(it.time || '') && String(o.dates || '') === String(it.dates || ''));
+      mates.filter(r => !dup(r)).forEach(r => out.push(Object.assign({}, it, { name: r.name, raw: '', reason: rs, by: me ? me.name : String(it.raw || it.name || '') })));
+      miss.forEach(s => out.push(Object.assign({}, it, { name: '', raw: s, lost: true })));
+    });
+    return out;
+  }
   // 적용: 처음 나온 순서대로 신청순 (9시 이전 메시지만 있는 사람은 뒤로), 빈 칸 · 캔슬 칸만 '신청'으로 (휴 · 사유 · 독립 · 교육은 그대로)
   //   12/7: 사유가 적힌 신청은 '사유'로 칠함 (빈 칸 · 캔슬 · 신청 칸 → 사유), 취소 메시지는 신청 · 사유 칸을 비움
   function applyOff(w, items) {
     const out = { done: [], skip: [] }, seen = {}, order = [];
     const end = addDays(w.mon, 6);
-    (items || []).forEach(it => {
-      const r = findRow(w, String(it.name || '').trim()) || findRow(w, String(it.raw || '').trim());
+    splitWith(w, items).forEach(it => {
+      const r = it.lost ? null : findRow(w, String(it.name || '').trim()) || findRow(w, String(it.raw || '').trim());
       const dates = (Array.isArray(it.dates) ? it.dates : []).map(String);
       const inWk = dates.filter(d => d >= w.mon && d <= end).map(d => dowIdx(d));
       const time = /^\d{1,2}:\d\d$/.test(String(it.time || '')) ? String(it.time).padStart(5, '0') : '';
-      if (!r) { out.skip.push({ who: it.raw || it.name || '?', why: '명단에서 이름을 못 찾음', text: it.text || '' }); return; }
+      if (!r) { out.skip.push({ who: it.raw || it.name || '?', why: (it.lost ? '같이 신청한 분인데 ' : '') + '명단에서 이름을 못 찾음', text: it.text || '' }); return; }
       if (!inWk.length) { out.skip.push({ who: r.name, why: dates.length ? '이번 주 날짜가 아님 (' + dates.map(md).join(', ') + ')' : '날짜를 못 읽음', text: it.text || '' }); return; }
       const ch = [], kept = [], rs = String(it.reason || '').trim(), tag = rs ? '사유' : '신청';
       inWk.forEach(d => {
@@ -373,7 +396,7 @@
       });
       if (rs && !it.cancel) { const note = inWk.map(d => md(addDays(w.mon, d))).join(',') + ' ' + rs; if (!(r.memo || '').includes(rs)) r.memo = (r.memo ? r.memo + ' / ' : '') + note; }
       if (!it.cancel && !seen[r.id]) { seen[r.id] = 1; order.push({ r, early: !!time && time < '09:00' }); }
-      out.done.push({ id: r.id, who: r.name, raw: it.raw || '', time, early: !!time && time < '09:00', cancel: !!it.cancel, days: ch, kept, reason: rs, tag: it.cancel ? '' : tag });
+      out.done.push({ id: r.id, who: r.name, raw: it.raw || '', by: it.by || '', time, early: !!time && time < '09:00', cancel: !!it.cancel, days: ch, kept, reason: rs, tag: it.cancel ? '' : tag });
     });
     // 신청순: 9시 이전은 맨 뒤 (사진을 나눠 넣어도 9시 이전 신청자는 늘 마지막), 이미 번호가 있는 사람은 그대로
     ordAdd(w, order);

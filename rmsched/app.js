@@ -4,7 +4,7 @@
 // 로그인: 소장 · 부소장 (허브 · 재고조사와 같은 계정 — 이 기기에서 한 번 들어가면 계속 열림)
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
-import { setupPub } from './pub.js?v=2026.12.26-8';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
+import { setupPub } from './pub.js?v=2026.12.26-9';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -1231,7 +1231,8 @@ function offImgDlg() {
     <ul class="lbl" style="margin:0 0 6px;padding-left:18px;line-height:1.7">
       <li>${esc(C.weekTitle(S.w))} (${md(S.w.mon)} ~ ${md(addDays(S.w.mon, 6))}) 표에 넣어요 — 다른 주면 먼저 그 주차를 여세요</li>
       <li>올라온 순서대로 신청순을 매기고, <b>9시 이전</b>에 올린 분은 맨 마지막 번호로 보내요 (나중에 사진을 더 넣어도 늘 맨 뒤)</li>
-      <li>빈 칸만 '신청'으로 칠해요 — <b>사유가 적힌 신청은 '사유'</b>로 칠하고 메모에도 적어요 (이미 휴 · 독립 · 교육인 칸은 그대로)</li></ul>
+      <li>빈 칸만 '신청'으로 칠해요 — <b>사유가 적힌 신청은 '사유'</b>로 칠하고 메모에도 적어요 (이미 휴 · 독립 · 교육인 칸은 그대로)</li>
+      <li><b>'○○과 같이'</b>처럼 다른 분 이름도 있으면 두 분 다 넣고, 신청순도 바로 이어서 매겨요</li></ul>
     <p id="offSt" class="lbl" style="margin:8px 0 0"></p>
     <div class="acts"><button data-a="x">닫기</button><button class="pri" data-a="go">읽고 적용</button></div>`);
   m.querySelector('#offF').onchange = ev => { const n = ev.target.files.length; m.querySelector('#offN').textContent = n ? '사진 ' + n + '장 골랐어요' + (n > 10 ? ' (앞 10장만 읽어요)' : '') : '아직 고른 사진이 없어요'; };
@@ -1254,7 +1255,7 @@ function offResult(res) {
   const m = dlg(`<h3>휴무 신청 ${res.done.length}건 적용했어요</h3>
     ${res.done.length ? `<div class="scroll" style="max-height:46vh"><table class="sum"><tr><th>신청순</th><th class="rh">이름</th><th>시각</th><th>요일</th><th>비고</th></tr>
     ${res.done.map(x => `<tr><td class="calc">${x.ord == null ? '' : x.ord}</td><td class="rh">${esc(x.who)}</td><td style="${x.early ? 'color:#B45309;font-weight:700' : ''}">${esc(x.time || '-')}${x.early ? ' · 9시 전' : ''}</td>
-      <td style="font-weight:700">${x.cancel ? '취소 ' : x.tag === '사유' ? '사유 ' : ''}${dd(x.days)}</td><td style="text-align:left;font-size:13px">${[x.kept.length ? dd(x.kept) + ' 이미 다른 표시라 그대로' : '', x.reason ? '사유: ' + esc(x.reason) + ' (사유로 칠하고 메모에 적음)' : ''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>` : ''}
+      <td style="font-weight:700">${x.cancel ? '취소 ' : x.tag === '사유' ? '사유 ' : ''}${dd(x.days)}</td><td style="text-align:left;font-size:13px">${[x.by ? esc(x.by) + ' 님 메시지에서 같이 신청' : '', x.kept.length ? dd(x.kept) + ' 이미 다른 표시라 그대로' : '', x.reason ? '사유: ' + esc(x.reason) + ' (사유로 칠하고 메모에 적음)' : ''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>` : ''}
     ${res.skip.length ? `<p style="margin:12px 0 4px;color:var(--red);font-weight:700">못 넣은 것 ${res.skip.length}건 — 직접 확인해 주세요</p><ul style="margin:0;padding-left:18px;line-height:1.7">${res.skip.map(x => `<li><b>${esc(x.who)}</b> · ${esc(x.why)}${x.text ? ' — "' + esc(x.text) + '"' : ''}</li>`).join('')}</ul>` : ''}
     <p class="lbl" style="margin:10px 0 0">AI 가 읽은 결과라 틀릴 수 있어요. 표에서 한 번 확인해 주세요.</p>
     <div class="acts"><button data-a="undo">되돌리기</button><button class="pri" data-a="ok">확인</button></div>`);
@@ -1674,7 +1675,7 @@ async function doLogin() {
 //   rmsched/version.json 이 바뀌면 허브와 같은 autoreload.js 로 조용히 새로고침: 화면을 안 보거나 30초 넘게 안 만졌을 때만,
 //   저장 대기 · 창 열림 · 글자 쓰는 중 · 신청순 매기는 중 · 휴무 반영 대기 중이면 기다림. 보던 주차 · 탭 · 위치는 그대로
 //   ★ rmsched 를 고칠 때마다 VER · version.json · index.html 의 app.js?v= 를 같은 값으로 올릴 것
-const VER = '2026.12.26-8', KEEP = 'rmsched_keep';
+const VER = '2026.12.26-9', KEEP = 'rmsched_keep';
 function keepSave() { try { if (S.w) sessionStorage.setItem(KEEP, JSON.stringify({ t: Date.now(), mon: S.w.mon, tab: S.tab, di: S.di, y: window.scrollY })); } catch (e) {} }
 async function keepBack() {
   let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) {}
