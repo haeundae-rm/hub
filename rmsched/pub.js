@@ -11,13 +11,18 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   //   한꺼번에 MANY 명 이상 바뀌면(12/18 휴무 통째로 지워진 일 같은 것) 자동으로 안 보내고 「다시 게시」 단추로 확인받음
   const AUTO_MS = 3000, MANY = 15;
   const path = mon => 'rmsched_pub/' + mon;
-  const cut = r => ({ id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map(s => (HID.includes(s) ? '' : s || '')) });
+  // 12/26 부소장님: 쉬는 날인데 나온 '추가 출근'(정비보고서 실제, 근무표의 추가 출근 표시와 같은 것)도 게시본에 — 칸 값 '추가출근'
+  //   '추가 휴무'(나올 날인데 정비보고서에 없음)는 안 보냄: 아침에 배정을 넣는 중이면 나온 분도 잠깐 그렇게 떠서, 메이드님이 오늘 휴무로 잘못 볼 수 있음
+  const PLUS = '추가출근', isPlus = (w, r, d) => C.actDiff(w, r, d) === 'plus';
+  const cut = (w, r) => ({ id: r.id, n: r.name, o: isNum(r.ord) ? r.ord : null, fx: r.group === '고정', st: r.st.map((s, d) => (isPlus(w, r, d) ? PLUS : HID.includes(s) ? '' : s || '')) });
   const sig = x => x.st.join('|');
-  const rowsOf = w => w.rows.filter(r => r.name).map(cut);
+  const rowsOf = w => w.rows.filter(r => r.name).map(r => cut(w, r));
   const hm = t => { const d = new Date(t + 9 * 3600e3).toISOString(); return md(d.slice(0, 10)) + ' ' + d.slice(11, 16); };
   const unseen = p => p.rows.filter(x => !seenOk(p, x));
   // 본 사람: 확인 표시의 pid → 연차 명단 이름(다른 표기 포함)으로 근무표 줄과 맞춤 · 그때 본 휴무가 지금 게시본과 같아야 확인
-  const seenOk = (p, x) => (S.pubSeen && S.pubSeen.mon === p.mon ? S.pubSeen.list : []).some(d => d.h === sig(x) && ((S.pidNames || {})[d.pid] || []).includes(clean(x.n)));
+  //   비교는 오늘부터 남은 날만 — 지난 날이 나중에 바뀐 것(추가 출근 등)으로 다시 미확인이 되지 않게
+  const sameLeft = (mon, h, x) => { const a = String(h || '').split('|'); return a.length === 7 && x.st.every((s, i) => addDays(mon, i) < today() || a[i] === s); };
+  const seenOk = (p, x) => (S.pubSeen && S.pubSeen.mon === p.mon ? S.pubSeen.list : []).some(d => sameLeft(p.mon, d.h, x) && ((S.pidNames || {})[d.pid] || []).includes(clean(x.n)));
   const clean = s => String(s || '').replace(/\s+/g, '');
   const errMsg = e => String(e && (e.code || e.message) || e);
   // 게시한 뒤 달라진 사람 (휴무 · 신청순 · 이름 · 명단 추가 / 빠짐)
@@ -31,6 +36,12 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   }
 
   let V = null;   // 미리보기 상태
+  // 한꺼번에 바뀜(MANY) 셀 때는 추가 출근만 달라진 사람은 뺌 — 정비보고서에서 온 것이라 휴무가 지워진 사고와 다름
+  function manyN(p, w) {
+    const old = new Map(p.rows.map(x => [x.id, x])), R = rowsOf(w); let n = p.rows.filter(x => !R.some(y => y.id === x.id)).length;
+    R.forEach(x => { const o = old.get(x.id); if (!o || o.n !== x.n || (o.o == null ? '' : o.o) !== (x.o == null ? '' : x.o) || x.st.some((s, i) => s !== o.st[i] && s !== PLUS && o.st[i] !== PLUS)) n++; });
+    return n;
+  }
   // ---------- 지켜보기 (컴퓨터 두 대에서 같이 봐도 바로 따라옴)
   let unsub = null, unseenSub = null, busy = false, at = null; const pend = new Map();
   function watch() {
@@ -60,7 +71,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const pv = p ? '<button class="sm" data-pub="view" title="메이드 휴대폰에 나올 화면을 미리 봐요">📱 메이드 화면</button>' : '';
     if (!p) return draftOf(w) ? '' : '<button class="pubgo" data-pub="go" title="메이드님 정비 레포트 앱 「내 휴무」에 보여 줘요">📢 게시하기</button>';
     const ch = changed(p, w);
-    const wait = ch.length && !draftOf(w) && ch.length < MANY && pend.has(w.mon);
+    const wait = ch.length && !draftOf(w) && manyN(p, w) < MANY && pend.has(w.mon);
     return (wait ? `<span class="wst pubok" title="${esc(ch.join(', '))}">바뀐 분 ${ch.length}명 반영 중…</span>`
       : ch.length ? `<span class="wst pubch" title="${esc(ch.join(', '))}">${draftOf(w) ? '초안이라 반영 멈춤 · ' : ''}바뀐 분 ${ch.length}명</span>${draftOf(w) ? '' : '<button class="pubre" data-pub="go" title="한꺼번에 많이 바뀌었거나 아직 반영되지 않은 내용이에요. 확인하고 눌러 주세요">📢 다시 게시</button>'}`
       : `<span class="wst pubok" title="고치면 자동으로 반영돼요">게시됨 ${hm(p.at)} · 자동 반영</span>`) +
@@ -102,7 +113,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
       try {
         const cur = await DB.get(path(mon)); if (!cur || !Array.isArray(cur.rows)) return;
         const w2 = S.w && S.w.mon === mon ? S.w : w, ch = changed(cur, w2);
-        if (!ch.length || ch.length >= MANY || draftOf(w2)) return;
+        if (!ch.length || manyN(cur, w2) >= MANY || draftOf(w2)) return;
         const d = { title: C.weekTitle(w2), at: Date.now(), by: S.by || '', rows: rowsOf(w2) };
         await DB.merge(path(mon), d);
         if (S.pub && S.pub.mon === mon) { S.pub = Object.assign({}, S.pub, d); if (V && mon in V.pubs) { V.pubs[mon] = S.pub; drawView(); } }
@@ -160,7 +171,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     else {
       const off = x.st.map((s, d) => (OFFS.includes(s) ? DAYS[d] + '요일' : '')).filter(Boolean), sm = off.length > 3;
       h = `<div class="mp-card"><div class="mp-t"><span>${lab} 내 휴무</span><button data-mp="all">전체 휴무 보기</button></div><div class="mp-big">${off.length === 7 ? '일주일 모두 휴무' : off.length ? (sm ? off.map(s => s[0]).join(' · ') : off.join(' · ')) : '휴무 없음'}</div>
-        ${x.st.map((s, d) => { const o = OFFS.includes(s); return `<div class="mp-d${o ? ' o' : ''}"><span>${DAYS[d]}요일 ${md(addDays(V.mon, d))}</span><em>${o ? '휴무' : s === '교육' ? '교육' : '출근'}</em></div>`; }).join('')}<small class="mp-at">${hm(p.at)} 게시</small></div>`;
+        ${x.st.map((s, d) => { const o = OFFS.includes(s); return `<div class="mp-d${o ? ' o' : s === PLUS ? ' p' : ''}"><span>${DAYS[d]}요일 ${md(addDays(V.mon, d))}</span><em>${o ? '휴무' : s === '교육' ? '교육' : s === PLUS ? '추가 출근' : '출근'}</em></div>`; }).join('')}<small class="mp-at">${hm(p.at)} 게시</small></div>`;
     }
     return `<div class="mp-top"><b>${esc(V.who)} 님 휴무</b><button data-mp="home">← 오늘 정비</button></div><div class="mp-body">${tabs}${h}</div>`;
   }
@@ -172,7 +183,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     return `<div class="mp-top s"><b>전체 휴무</b><button data-mp="big">${V.big ? '한눈에' : '크게'}</button><button data-mp="my">← 내 휴무</button></div>
       <div class="mp-all${V.big ? ' bg' : ''}" style="--rh:${rh.toFixed(2)}px;--fs:${fs.toFixed(1)}px"><div class="mp-ti"><b>${esc(p.title)} 룸메이드 휴무</b><span>${md(p.mon)} ~ ${md(addDays(p.mon, 6))} · 빈칸 = 출근</span></div>
       <table><colgroup><col style="width:44px"><col style="width:58px">${'<col>'.repeat(7)}</colgroup><thead><tr><th>신청순</th><th>직원성명</th>${DAYS.map((d, i) => `<th>${d}<br>${md(addDays(p.mon, i))}</th>`).join('')}</tr></thead><tbody>
-      ${p.rows.map(x => `<tr class="${x.fx ? 'fx' : ''}${x.n === V.who ? ' me' : ''}"><td class="${oc(x.o)}">${x.o == null ? '미신청' : x.o}</td><td class="nm">${esc(x.n)}</td>${x.st.map(s => `<td class="${s ? 'st-' + s : ''}">${esc(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      ${p.rows.map(x => `<tr class="${x.fx ? 'fx' : ''}${x.n === V.who ? ' me' : ''}"><td class="${oc(x.o)}">${x.o == null ? '미신청' : x.o}</td><td class="nm">${esc(x.n)}</td>${x.st.map(s => `<td class="${s ? 'st-' + s : ''}">${esc(s === PLUS ? '추가' : s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   function drawView() {
     const el = $('mpv'); if (!el || !V) return;
