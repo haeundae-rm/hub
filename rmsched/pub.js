@@ -201,5 +201,5 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     if (k === 'go') publish(); else if (k === 'off') takeDown(); else if (k === 'view') openView();
     else if (k === 'copy' && S.pub) copy(`[휴무 미확인] ${S.pub.title}\n${unseen(S.pub).map(x => x.n).join(', ')}`);
   });
-  return { watch, paint, drop, auto };
+  return { watch, paint, drop, auto, busy: () => busy || pend.size > 0 || !!V };
 }
