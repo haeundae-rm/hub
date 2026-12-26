@@ -55,7 +55,7 @@ async function page(b, url, sd, vp, wrap) {
   await m.waitForSelector('[data-room]', { timeout: 15000 }); await sleep(1500);
   const card = k => m.evaluate(k => { const c = document.querySelector('.room[data-room="' + k + '"]'); return c ? { t: c.innerText, cls: c.className } : null; }, k);
   const c1 = await card('1201'), c2 = await card('1202'), c3 = await card('1203');
-  ok(c1 && /전날 퇴실 · 미정비 이월/.test(c1.t), '1201 카드 「전날 퇴실 · 미정비 이월」'); ok(c2 && /09:12 퇴실/.test(c2.t) && !/이월/.test(c2.t), '1202 카드 「09:12 퇴실」');
+  ok(c1 && /전날 퇴실\s*미정비 이월/.test(c1.t), '1201 카드 「전날 퇴실 · 미정비 이월」'); ok(c2 && /09:12 퇴실/.test(c2.t) && !/이월/.test(c2.t), '1202 카드 「09:12 퇴실」');
   ok(c3 && !/퇴실/.test(c3.t), '1203 카드 표시 없음');
   const band = await m.evaluate(() => (document.querySelector('.xwnb') || {}).innerText || ''); ok(!/1201/.test(band), '1201 은 위 초록 띠(소리 알림)에 없음 「' + band.replace(/\n/g, ' ').slice(0, 40) + '」');
   const keys = await m.evaluate(() => Object.keys(localStorage).filter(k => /rm_xw_.*_1201_/.test(k))); ok(!keys.length, '1201 소리 · 휴대폰 알림 안 울림');

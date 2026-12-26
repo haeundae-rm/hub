@@ -57,7 +57,7 @@ function step({ now, r, xw, late, seen }) {
         if (held) { if (okRoom) nt[k] = { hm: e.hm, at: e.at, first, carry: false };
           m.anAt = e.at; m.an = okRoom ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl'; }
         else wait = Math.max(wait, left);
-      } else if (!rv && e.an === 'nomaid' && okRoom) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창에 없던 것: 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
+      } else if (!rv && e.an === 'nomaid' && okRoom) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창도 같음(12/27): 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
       else if (rv && e.an === '1' && e.anAt === e.at && e.rvn !== e.rv.at) { nt[k] = null; m.rvn = e.rv.at; }
       if (l && !l.out && !first && !rv && !cl && x && x.st === '1' && !x.done && e.at > (l.set || 0) && l.xa !== e.at) {
         if (held) lt[k] = Object.assign({}, l, { out: true, outAt: e.at, outHm: e.hm, outBy: '하비스 자동', auto: true, xa: e.at }); else wait = Math.max(wait, left);

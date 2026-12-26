@@ -19,7 +19,7 @@ function win(state) {   // state = { r, xw, late, xwn, xy } 를 고침
   const window = { JBR: { exSrv: () => state.srvLive, sv: { rooms: (ds, ch) => { Object.keys(ch).forEach(k => { state.r[k] = ch[k].a; }); } }, xw: ds => (ds === DAY ? state.xw : state.xy), xwMark: (ds, m) => mrg(state.xw, m),
     late: Object.assign(() => state.late, { out: (ds, k, on, au) => { const c = state.late[k] || {}, e = state.xw[k]; state.late[k] = Object.assign({}, c, { out: !!on, outAt: on ? au.at : 0, outHm: on ? au.hm : '', auto: !!(on && au), xa: au ? au.at : (e && e.at) || c.xa || 0 }); } }),
     xwn: { put: (ds, m) => mrg(state.xwn, m), map: () => state.xwn, xwOn: () => true } } };
-  const f = new Function('window', 'P', 'TODAY', 'live', 'dayData', 'packX', 'canDone', 'JD', 'toast', 'day', 'draw', 'Date', body + '\nreturn { xwAuto, xwCarry };')(window, { rooms }, DAY, () => true, () => D,
+  const f = new Function('window', 'P', 'TODAY', 'live', 'dayData', 'packX', 'canDone', 'JD', 'toast', 'day', 'drawLive', 'Date', body + '\nreturn { xwAuto, xwCarry };')(window, { rooms }, DAY, () => true, () => D,
     x => [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0], x => !!x && (/^[1-4]$/.test(x.st) || /간단/.test(x.st)), {}, () => {}, DAY, () => {}, Date);
   return () => { load(); f.xwAuto(); load(); f.xwCarry(); };
 }
@@ -46,7 +46,8 @@ function event(s, noAssign) {
   if (q < 6) return { k, add: { rv: { at: NOW, hm: HM(NOW), to: '재실' } } };
   if (q < 7) return { k, add: { cl: { at: NOW, hm: HM(NOW) } } };
   if (q < 8 && e.cl) return { k, add: { uc: { at: NOW, hm: HM(NOW) } } };
-  const a = s.r[k].slice(); if (rnd(2)) a[4] = a[4] ? 0 : 1; else a[0] = pick(['1', '2', '3', '4']); return { k, r: a };
+  const a = s.r[k].slice(); if (!noAssign && !rnd(3)) { a[1] = a[1] ? '' : '가람'; return { k, r: a }; }   // 12/27 배정 넣기 · 빼기도
+  if (rnd(2)) a[4] = a[4] ? 0 : 1; else a[0] = pick(['1', '2', '3', '4']); return { k, r: a };
 }
 const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.xw[ev.k] = Object.assign({}, s.xw[ev.k], clone(ev.add)); if (ev.r) s.r[ev.k] = ev.r.slice(); };
 

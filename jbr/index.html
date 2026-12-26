@@ -1631,6 +1631,10 @@ function xwAuto() {
       if (ok) { nt[r] = { hm: e.hm, at: e.at, first: e.from === '처음', carry: false }; if (e.from !== '처음' && !LTM[r]) ntRooms.push(r); }
       else if (x && !x.nm && !x.done && e.from !== '처음') noMaid.push(r);
       mark[r] = Object.assign(mark[r] || {}, { anAt: e.at, an: ok ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl' });
+    } else if (e.hm && e.at && !rvA && anAt === e.at && an === 'nomaid' && x && x.nm && !x.done && !(e.cl && e.cl.at > e.at)) {
+      // 12/27 소장님 1613호 · 1603호: 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (서버 exitsrv.js 와 같은 규칙. 30분 지난 소식은 소리 없이 카드만)
+      nt[r] = { hm: e.hm, at: e.at, first: e.from === '처음', carry: false }; if (e.from !== '처음' && !LTM[r]) ntRooms.push(r);
+      mark[r] = Object.assign(mark[r] || {}, { anAt: e.at, an: '1', an2: 1 });
     } else if (rvA && an === '1' && anAt === e.at && e.rvn !== e.rv.at) { nt[r] = null; mark[r] = Object.assign(mark[r] || {}, { rvn: e.rv.at }); }
     // 🟣 늦은퇴실 방 (12/24 소장님 「늦은 퇴실도 자동으로 알림하자」): 하비스 퇴실 알림은 늦은퇴실 방을 빼므로, 녹색 20초 넘으면 「🔔 퇴실했어요」를 대신 누름 → 담당 메이드 휴대폰 「정비 가능해요」
     //   지정한 뒤(set)의 새 퇴실만 · 「1 퇴실」인 방만(사람이 되돌린 방은 손대지 않음) · 감시 켤 때 이미 녹색(처음)인 방은 안 함. xa = 이미 처리한 감지 시각 (되돌린 뒤 다시 안 누르게)
@@ -3019,7 +3023,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.26-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.27-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3121,13 +3125,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.26-6'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.26-6"></script>
+<script src="kplt.js?v=2026.12.27-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.26-6"></script>
+<script type="module" src="jbr.js?v=2026.12.27-2"></script>
 </body>
 </html>

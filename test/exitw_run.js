@@ -90,6 +90,10 @@ async function open(browser, url, sd, vp) {
   const ex5 = await p.evaluate(o => JSON.parse(JSON.stringify(window.__seed['exitw/' + o.d].rooms[o.r])), { d: TODAY, r: R5 });
   ok(ex5.an === 'nomaid' && !((await xn())[R5]), R5 + '(배정 없음) → 알림 안 보냄 · an=nomaid');
   const t5 = await tagOf(R5); ok(t5 && /담당 메이드 없음/.test(t5.title), '모서리 설명 「담당 메이드 없음 (알림 못 보냄)」');
+  console.log('  12/27: 나중에 메이드가 배정되면 그때 보냄');
+  await p.evaluate(o => { window.__seed['jbr/' + o.d].r[o.r][1] = '가람'; window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R5 }); await sleep(8000);
+  X = await xn(); ok(X[R5] && X[R5].hm === '09:30', R5 + ' 배정된 뒤 → 메이드 알림 보냄');
+  ok(/메이드 퇴실 알림 보냄/.test((await tagOf(R5)).title), '모서리 설명도 「메이드 퇴실 알림 보냄」으로');
   console.log('  PC 가 새로 감지하면(ap 없음) 다시 반영');
   await p.evaluate(o => { const s = window.__seed['exitw/' + o.d]; s.rooms[o.r] = { hm: '10:05', at: Date.now(), from: '외출' }; window.__fsFire && window.__fsFire(); }, { d: TODAY, r: R4 });
   await sleep(8000);
