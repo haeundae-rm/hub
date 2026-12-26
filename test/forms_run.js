@@ -30,13 +30,13 @@ const seed = { ['misched/sauna_' + YM]: { rows: ['가람', '나래', '다솜', '
   ok(await p.evaluate(() => [...document.querySelectorAll('.hb-list')].every(l => l.children.length <= 5)) && !(await p.locator('a.hb-row[href="./forms/"]').count()), '첫 화면 묶음마다 5칸까지');
   await p.click('.hb-row[data-go="field"]'); await p.waitForSelector('a.big-btn[href="./forms/"]'); ok(/문서 양식/.test(await p.innerText('.card >> nth=0')), '하우스키퍼 · 현장 관리 맨 위에 「문서 양식」'); await p.click('a.big-btn[href="./forms/"]'); await p.waitForSelector('.pg'); await p.click('.top a'); await p.waitForSelector('a.big-btn[href="./forms/"]'); ok(true, '뒤로 = 현장 관리');
   p = await open(HK, 1288, 'hub/forms/'); await p.waitForSelector('.pg');
-  ok(await p.locator('.it').count() === 11, '기본 양식 11가지'); ok(!(await p.locator('#add').count()), '하우스키퍼는 파일 넣기 없음');
-  for (const [k, n] of [['gyeongwi', 1], ['simal', 1], ['att_sauna', 2], ['att_mihwa_m', 1], ['att_mihwa_f', 1], ['att_day', 1], ['label_store', 2], ['label_big', 1]]) {
+  ok(await p.locator('.it').count() === 12, '기본 양식 12가지'); ok(!(await p.locator('#add').count()), '하우스키퍼는 파일 넣기 없음');
+  for (const [k, n] of [['gyeongwi', 1], ['simal', 1], ['att_sauna', 2], ['att_mihwa_m', 1], ['att_mihwa_f', 1], ['att_day', 1], ['label_store', 2], ['label_big', 1], ['linen', 1]]) {
     await p.click(`[data-p="${k}"]`); await p.waitForTimeout(500); await p.evaluate(() => document.fonts.ready);
     const f = `${OUT}/${k}.pdf`; await p.pdf({ path: f, preferCSSPageSize: true, printBackground: true }); ok(nPages(f) === n, k + ' 인쇄 ' + n + '장');
     ok(await p.evaluate(() => [...document.querySelectorAll('.pg')].every(x => x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1)), k + ' 종이 밖으로 안 넘침');
   }
-  ok(await p.evaluate(() => window.__pr) === 8, '누르면 바로 인쇄 창 8번');
+  ok(await p.evaluate(() => window.__pr) === 9, '누르면 바로 인쇄 창 9번');
   await p.click('[data-k="att_sauna"]'); await p.waitForTimeout(200);
   ok(/가람/.test(await p.innerText('.pg')), '사우나 명단 이름 채움'); await p.uncheck('#nm'); await p.waitForTimeout(200); ok(!/가람/.test(await p.innerText('.pg')) && await p.locator('.pg').count() === 1, '끄면 빈 이름칸');
   await p.selectOption('#yy', '2027'); await p.selectOption('#mm', '2'); await p.waitForTimeout(200); ok(await p.locator('.pg thead tr:first-child th.x').count() === 3 && /2027년 2월/.test(await p.innerText('.pg')), '년도 · 월 고르기, 2월 = 28일까지');
@@ -45,6 +45,7 @@ const seed = { ['misched/sauna_' + YM]: { rows: ['가람', '나래', '다솜', '
   for (const k of ['p1', 'p3', 'p2']) { await p.click(`[data-p="chk_${k}"]`); await p.waitForTimeout(700); const v = await p.frames()[1].evaluate(() => [[...document.querySelectorAll('.page')].filter(x => x.offsetHeight).map(x => x.id).join(), window.__pr, document.querySelector('.top').offsetHeight].join('|')); ok(v === k + '|1|0', '체크리스트 ' + k + ' 한 장만 · 인쇄'); }
   ok(!p.errs.length, '오류 없음 ' + p.errs.join());
 
+  await p.click('[data-k="linen"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => { const L = [...document.querySelectorAll('.ln section')]; return L.length === 4 && L.every(x => x.querySelectorAll('tbody tr').length === 7 && /작성자/.test(x.textContent) && x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1); }), '린넨 재고조사표 한 장에 4개 · 7품목');
   await p.click('[data-k="label_store"]'); await p.waitForTimeout(300);
   ok(await p.locator('.pg').first().locator('.lbl').count() === 8, '창고 라벨 A4 한 장에 8개');
   ok(await p.evaluate(() => { const z = +document.querySelector('.pg').style.zoom || 1, r = document.querySelector('.lbl').getBoundingClientRect(), k = 25.4 / 96 / z; return Math.abs(r.width * k - 93) < .5 && Math.abs(r.height * k - 62) < .5; }), '라벨 크기 93×62mm');
@@ -76,7 +77,7 @@ const seed = { ['misched/sauna_' + YM]: { rows: ['가람', '나래', '다솜', '
   await Promise.all([1000, 1093, 1288, 1440, 390].map(async w => {
     const u = w === 390 ? HK : BOSS; let p = await open(u, w, 'hub/forms/'); await p.waitForSelector('.pg'); await p.click('[data-k="att_sauna"]'); await p.waitForTimeout(1200);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' 가로 넘침 없음'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); await p.screenshot({ path: `${OUT}/forms_${w}.png` });
-    for (const k of ['label_store', 'label_big']) { await p.click(`[data-k="${k}"]`); await p.waitForTimeout(700); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' ' + k + ' 가로 넘침 없음'); if (w >= 900) await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/${k}_${w}.png` }); }
+    for (const k of ['label_store', 'label_big', 'linen']) { await p.click(`[data-k="${k}"]`); await p.waitForTimeout(700); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' ' + k + ' 가로 넘침 없음'); if (w >= 900) await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/${k}_${w}.png` }); }
     p = await open(u, w, 'hub/', w === 1093 ? 720 : 900); await p.waitForSelector('.hb-row'); await p.waitForTimeout(1500);
     if (w >= 1100) ok(await p.evaluate(() => { const l = [...document.querySelectorAll('.hb-list')]; return l.every(x => x.scrollHeight <= x.clientHeight + 1) && l.every(x => x.children.length <= 5) && document.documentElement.scrollHeight <= innerHeight + 1; }), w + ' 첫 화면 한 화면에 맞음 ');
     await p.screenshot({ path: `${OUT}/home_${w}.png` });
