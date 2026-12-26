@@ -81,10 +81,11 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const p = S.pub; if (!S.w || S.w.mon < FROM) return '';
     if (!p) return '<div class="card unsb"><h3>휴무 미확인자 <small>확정한 뒤 게시하면 아직 안 본 분이 여기에 나와요</small></h3></div>';
     if (!S.pidNames || !S.pubSeen) return '<div class="card unsb"><h3>휴무 미확인자 <small>불러오는 중…</small></h3></div>';
-    const U = unseen(p), n = p.rows.length;
+    const U = unseen(p), K = p.rows.filter(x => seenOk(p, x)), n = p.rows.length; // 붉은색 = 미확인, 초록색 = 확인 (12/26 부소장님)
     return `<div class="card unsb${U.length ? ' on' : ''}"><h3>휴무 미확인자 <span class="cnt">${U.length ? U.length + '명' : '전원 확인'}</span><small>${n}명 중 ${n - U.length}명 확인 · ${hm(p.at)} 기준</small><span class="sp"></span>
       ${U.length ? '<button data-pub="copy">명단 복사</button>' : ''}<button data-pub="off">게시 내리기</button></h3>
-      ${U.length ? '<div class="unl">' + U.map(x => `<span class="uns">${esc(x.n)}${S.okNames && !S.okNames.has(clean(x.n)) ? '<small>휴대폰 승인 전</small>' : ''}</span>`).join('') + '</div>' : ''}</div>`;
+      ${U.length ? '<div class="unl">' + U.map(x => `<span class="uns">${esc(x.n)}${S.okNames && !S.okNames.has(clean(x.n)) ? '<small>휴대폰 승인 전</small>' : ''}</span>`).join('') + '</div>' : ''}
+      ${K.length ? '<div class="unl"><b class="okh">✓ 확인 ' + K.length + '명</b>' + K.map(x => `<span class="uns ok">${esc(x.n)}</span>`).join('') + '</div>' : ''}</div>`;
   }
   function paint() { if ((S.w ? S.w.mon : null) !== at) watch();   // 새 주차 만들기 등 openWeek 를 안 거친 경우
     const a = $('pubBar'), b = $('unsBox'); if (a) a.innerHTML = barHtml(); if (b) b.innerHTML = boxHtml(); }
