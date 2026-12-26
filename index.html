@@ -309,6 +309,7 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
   .hb-row{flex:1 1 auto;max-height:104px;min-height:0;padding:clamp(4px,1.1vh,12px) 2px}   /* 12/20 소장님: 6칸(관리와 결산)이 낮은 화면에서 아래 「층별 진행」 위로 삐져나옴 → 칸 높이 · 아이콘을 화면 높이에 맞춰 줄임 */
   .hb-row .hb-ic{width:clamp(32px,4.4vh,44px);height:clamp(32px,4.4vh,44px)}
   .hb-list{min-height:0;overflow:hidden}
+  .hb-list:has(>:nth-child(6)) .hb-tx small{display:none}.hb-list:has(>:nth-child(6)) .hb-ic{width:26px;height:26px;border-radius:8px}.hb-list:has(>:nth-child(6)) .hb-ic svg{width:17px;height:17px}.hb-list:has(>:nth-child(6)) .hb-row{padding-top:1px;padding-bottom:1px}   /* 12/26 여섯 칸이면 이름만 (설명까지 넣으면 낮은 화면에서 글자가 겹침) */
   .hb-b{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
   .hb-tl{height:110px}
 }
@@ -609,11 +610,11 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.26-4"></script>
-<script src="autoreload.js?v=2026.12.26-4"></script>
+<script src="ui/dlg.js?v=2026.12.26-5"></script>
+<script src="autoreload.js?v=2026.12.26-5"></script>
 <script type="module" src="ui/icons.js?v=3"></script>
 <script type="module">import { mountHeroFx } from './ui/herofx.js?v=3'; import { mountWeather } from './ui/weather.js?v=2'; mountHeroFx(); mountWeather(document.getElementById('wx'));</script>
-<script type="module" src="hub.js?v=2026.12.26-4"></script>
+<script type="module" src="hub.js?v=2026.12.26-5"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

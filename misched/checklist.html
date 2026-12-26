@@ -91,6 +91,19 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sheets .insp div{flex:1;height:9mm;display:flex;align-items:center;padding-left:3mm;font-size:9pt;font-weight:700;color:var(--navy);border-left:1px solid var(--soft)}
 .sheets .insp div.h{flex:0 0 26mm;justify-content:center;padding:0;background:var(--tint);border-left:none;letter-spacing:.3em}
 .sheets .legend{font-size:7.5pt;color:var(--sub);margin-top:1.6mm}
+/* 12/26 소장님: 문서 양식(hub/forms/)과 같은 「여백형」 — 바탕색 · 바깥 테두리 빼고 남색 제목 · 금색 작은 글 · 가는 선 */
+.sheets{--navy:#10233F;--line:#A9B3C0;--soft:#C5CCD6;--sub:#555}
+.sheets .ttl .en{font-size:9pt;font-weight:700;letter-spacing:0;text-transform:none;color:#8A6A28}.sheets .ttl h1{letter-spacing:-.03em}
+.sheets .sign th{background:none;color:var(--sub);border:0;border-top:1.4px solid var(--navy)}.sheets .sign td{border:0;border-bottom:1px solid var(--line);border-left:1px solid var(--soft)}
+.sheets .sign th.side{border-bottom:1px solid var(--line)}
+.sheets table.g{border:0;border-top:1.4px solid var(--navy);border-bottom:1.4px solid var(--navy)}
+.sheets table.g thead th,.sheets table.g th.lbl,.sheets .temp td.t,.sheets .chk td.cat,.sheets .temp tbody tr:nth-child(even) td{background:none!important}
+.sheets table.g:not(.chk) tr>:first-child,.sheets .chk td.big{border-left:0}.sheets table.g tr>:last-child{border-right:0}
+.sheets .temp thead tr.rng>:first-child{border-left:1px solid var(--soft)}.sheets .temp thead tr.rng>:last-child{border-right:1px solid var(--soft)}
+.sheets .sec:before{display:none}.sheets .sec{font-weight:900;font-size:11pt}
+.sheets .blind{border:0;border-bottom:1px solid var(--soft);border-radius:0;padding:2.2mm 0}
+.sheets .chk td.big{background:none;color:var(--navy);border-color:var(--soft)}
+.sheets .insp{border:0;border-bottom:1.4px solid var(--navy)}.sheets .insp div.h{background:none}
 @media print{
   body{background:#fff}
   .top,.bar,.hint,.sheets .lbl-p{display:none!important}
@@ -210,6 +223,9 @@ document.querySelectorAll('.bar button').forEach(b=>b.addEventListener('click',(
   setTimeout(()=>window.print(),50);
 }));
 const TITLE0=document.title;
+// 12/26 「문서 양식」(hub/forms/) 안에서 미리보기 한 장만: ?only=p1 | p2 | p3 — 인쇄는 바깥 화면이 위 단추를 대신 누름
+{const only=new URLSearchParams(location.search).get('only');if(document.getElementById(only)){
+  document.querySelectorAll('.top,.bar,.hint,.lbl-p').forEach(x=>x.style.display='none');document.querySelectorAll('.sheets .page').forEach(x=>{if(x.id!==only)x.style.display='none';});}}
 addEventListener('afterprint',()=>{document.querySelectorAll('.sheets .page').forEach(x=>x.classList.remove('pr-hide'));document.title=TITLE0;});
 </script>
 </body>
