@@ -147,6 +147,9 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     document.body.style.overflow = 'hidden'; drawView();
   }
   function closeView() { const el = $('mpv'); if (el) el.remove(); V = null; document.body.style.overflow = ''; }
+  // 월 만근일수 = 그 달 날수 − 토 · 일 (공휴일 안 뺌) — 메이드 앱 myoff.js 의 manTxt 와 같게 (12/26 부소장님)
+  const manOf = ym => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() % 6) c++; return c; };
+  const manTxt = mon => [...new Set([mon.slice(0, 7), addDays(mon, 6).slice(0, 7)])].map(v => `<span>${+v.slice(5)}월 만근 <b>${manOf(v)}일</b></span>`).join('');
   const mine = m => { const p = V.pubs[m]; return p && Array.isArray(p.rows) ? p.rows.find(x => x.n === V.who) : null; };
   function onClick(e) {
     const b = e.target.closest('[data-mp]'); if (!b || !V) return; const k = b.dataset.mp;
@@ -171,7 +174,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     else if (!x) h = '<div class="mp-card mp-none"><b>이 주 명단에 이름이 없어요</b><small>객실팀 사무실에 문의해 주세요.</small></div>';
     else {
       const off = x.st.map((s, d) => (OFFS.includes(s) ? DAYS[d] + '요일' : '')).filter(Boolean), sm = off.length > 3;
-      h = `<div class="mp-card"><div class="mp-t"><span>${lab} 내 휴무</span><button data-mp="all">전체 휴무 보기</button></div><div class="mp-big">${off.length === 7 ? '일주일 모두 휴무' : off.length ? (sm ? off.map(s => s[0]).join(' · ') : off.join(' · ')) : '휴무 없음'}</div>
+      h = `<div class="mp-card"><div class="mp-t"><span>${lab} 내 휴무</span><button data-mp="all">전체 휴무 보기</button></div><div class="mp-big">${off.length === 7 ? '일주일 모두 휴무' : off.length ? (sm ? off.map(s => s[0]).join(' · ') : off.join(' · ')) : '휴무 없음'}</div><div class="mp-man">${manTxt(V.mon)}</div>
         ${x.st.map((s, d) => { const o = OFFS.includes(s); return `<div class="mp-d${o ? ' o' : s === PLUS ? ' p' : ''}"><span>${DAYS[d]}요일 ${md(addDays(V.mon, d))}</span><em>${o ? '휴무' : s === '교육' ? '교육' : s === PLUS ? '추가 출근' : '출근'}</em></div>`; }).join('')}<small class="mp-at">${hm(p.at)} 게시</small></div>`;
     }
     return `<div class="mp-top"><b>${esc(V.who)} 님 휴무</b><button data-mp="home">← 오늘 정비</button></div><div class="mp-body">${tabs}${h}</div>`;
