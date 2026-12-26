@@ -1058,7 +1058,7 @@ let amOpen = false, amWord = '', amName = '', amBusy = false, amMsg = '', amErr 
 const amOk = () => !!(window.JBR && window.JBR.actMake) && P && P.days[day] && !P.days[day].virtual;
 function amBtn() { return amOk() ? '<button class="kpb amb' + (amOpen ? ' on' : '') + '" data-amo="1" title="비품교체 등 메모가 적힌 방을 정비보조 앱 작업(활동판)으로">🧰 정비보조 작업<small>' + (amOpen ? '닫기 ▴' : '메모로 만들기 ▾') + '</small></button>' : ''; }
 const amPieces = x => [x && x.m1, x && x.m2].map(v => String(v || '').trim()).filter(Boolean);
-function amWords(d) { const C = {}; d.rooms.forEach(x => amPieces(x).forEach(w => { C[w] = (C[w] || 0) + 1; })); return Object.keys(C).map(w => [w, C[w]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
+function amWords(d) { const C = {}; d.rooms.forEach(x => amPieces(x).filter(w => !isName(w)).forEach(w => { C[w] = (C[w] || 0) + 1; })); return Object.keys(C).map(w => [w, C[w]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
 const amRooms = (d, w) => w ? d.rooms.map((x, i) => amPieces(x).some(t => t.includes(w)) ? String(P.rooms[i]) : '').filter(Boolean).sort((a, b) => +a - +b) : [];
 const amDefName = w => (+day.slice(5, 7)) + '월' + (+day.slice(8)) + '일 ' + w;
 function amFloors(L) { const F = {}; L.forEach(r => { const f = Math.floor(+r / 100); (F[f] = F[f] || []).push(r.slice(-2)); }); return Object.keys(F).sort((a, b) => a - b).map(f => '<b>' + f + 'F</b> ' + F[f].join('·')).join(' &nbsp; '); }
@@ -1852,6 +1852,20 @@ function sugHtml(q) {
   if (!L.length) { const near = rosterOf(day).map(n => [n, dist(last, n)]).sort((a, b) => a[1] - b[1]).filter(x => x[1] <= 2).slice(0, 3); return '<span class="err">명단에 없는 이름이에요</span>' + near.map(x => '<button data-pick="' + esc(x[0]) + '">혹시 ' + esc(x[0]) + '?</button>').join(''); }
   return L.slice(0, 6).map((x, k) => '<button data-pick="' + esc(x[0]) + '"' + (k === 0 ? ' class="top"' : '') + '>' + esc(x[0]) + (x[2] ? '' : ' <small class="off">휴무</small>') + '</button>').join('') + (L.length > 6 ? '<span class="off">+' + (L.length - 6) + '</span>' : '');
 }
+// 👤 12/26 소장님 (1512호): 배정된 방의 정비자를 다른 분으로 바꾸면 기존 정비자 이름을 메모에 자동으로 남김 (전엔 오더테이커가 직접 적음)
+//   맨 처음 정비자 한 분만 — 가람 → 나래 → 다솜이면 「가람」 그대로, 가람으로 되돌리면 메모에서 뺌. 다른 메모는 그대로 두고 빈 칸이나 아래 줄에
+//   휴대폰으로 보내기 전 초안을 다듬는 동안(배정 짜는 중)과 아직 안 보낸 앞날은 안 남김
+function keepsPrev() { const g = P.days[day] && P.days[day].asg; return g ? !!g.sentAt : day <= TODAY; }
+function prevMemo(x, old, multi) {   // 이름을 새로 남겼으면 그 이름, 아니면 ''
+  const split = v => String(v || '').split(',').map(t => t.trim()).filter(Boolean), now = split(x.nm), gone = split(old).filter(n => !now.includes(n));
+  let has = [], back = false;   // has = 이미 적힌 이름 · back = 메모에 있던 분에게 돌아감
+  ['m1', 'm2'].forEach(k => { if (!x[k]) return;
+    x[k] = x[k].split('\n').map(l => { const L = split(l); if (!L.length || !L.every(isName)) return l; const left = L.filter(n => !now.includes(n)); has = has.concat(left); if (left.length < L.length) back = true; return left.length === L.length ? l : left.join(', '); }).filter(Boolean).join('\n'); });
+  if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; }
+  const add = multi ? gone.filter(n => !has.includes(n)) : has.length || back ? [] : gone; if (!add.length) return '';
+  const t = add.join(', '); if (!x.m1) x.m1 = t; else if (!x.m2) x.m2 = t; else x.m2 += '\n' + t;
+  return t;
+}
 function assignTyped(raw) {   // Enter: 맨 앞 후보로 배정. 2901 은 쉼표로 여러 명
   const idx = [...sel]; if (!idx.length) return;
   const parts = raw.split(',').map(x => x.trim()).filter(Boolean), out = [];
@@ -1859,8 +1873,9 @@ function assignTyped(raw) {   // Enter: 맨 앞 후보로 배정. 2901 은 쉼�
   const many = out.length > 1 && !(idx.length === 1 && P.rooms[idx[0]] === '2901');
   if (many) { toast('여러 명은 2901호에만 적을 수 있어요'); return; }
   const work = R().cards.filter(k => !/휴|퇴사|공란/.test(k.u)).map(k => k.n), off = out.filter(n => !work.includes(n));
-  apply(idx, x => { x.nm = out.join(', '); if (!x.st) x.st = '1'; });
-  cmdVal = ''; toast(idx.map(i => P.rooms[i]).slice(0, 4).join(', ') + (idx.length > 4 ? ' 외' : '') + ' → ' + out.join(', ') + (off.length ? ' · ⚠ 오늘 휴무로 되어 있는 분' : ''));
+  const keep = keepsPrev(), kept = [];
+  apply(idx, (x, i) => { const old = x.nm; x.nm = out.join(', '); if (!x.st) x.st = '1'; if (keep) { const k = prevMemo(x, old, P.rooms[i] === '2901'); if (k) kept.push(k); } });
+  cmdVal = ''; toast(idx.map(i => P.rooms[i]).slice(0, 4).join(', ') + (idx.length > 4 ? ' 외' : '') + ' → ' + out.join(', ') + (kept.length ? ' · 기존 정비자 ' + [...new Set(kept)].slice(0, 3).join(', ') + ' 메모에 남김' : '') + (off.length ? ' · ⚠ 오늘 휴무로 되어 있는 분' : ''));
   if (idx.length === 1) move(1, 0, true);
   focusCmd();
 }
@@ -3002,7 +3017,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.26-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.26-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3104,13 +3119,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.26-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.26-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.26-1"></script>
+<script src="kplt.js?v=2026.12.26-2"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.26-1"></script>
+<script type="module" src="jbr.js?v=2026.12.26-2"></script>
 </body>
 </html>
