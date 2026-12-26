@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>업무 앱 설치 모음</title>
+<meta name="description" content="룸메이드 · 정비보조 · 통합 관리 앱 설치 주소">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="업무 앱 설치 모음">
+<meta property="og:description" content="룸메이드 · 정비보조 · 통합 관리 · 눌러서 주소 복사하고 보내기">
+<meta property="og:image" content="https://haeundae-rm.github.io/hub/apps/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://haeundae-rm.github.io/hub/apps/">
+<link rel="icon" type="image/png" href="../icon-192.png?v=2">
+<meta name="theme-color" content="#F3F6FB">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Inter:wght@600;700;800&display=swap">
+<!-- 앱 설치 모음 (2026-12-26): 관리자 카톡 공지에 올릴 주소 하나. 앱이 늘면 아래 APPS 에 한 줄만 추가. 모양은 install/install.css 와 같게 -->
+<style>
+:root{--ink:#111827;--muted:#4B5563;--line:#E0E5EC;--navy:#10233F;--navy2:#1B3A6B;--gold:#C8A96A;--done:#2E7D4F;--f:"Inter","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#F3F6FB 0,#fff 420px) no-repeat,#fff;color:var(--ink);font:400 16px/1.5 var(--f);word-break:keep-all;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:calc(32px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}
+h1{font-size:27px;line-height:1.25;font-weight:900;letter-spacing:-.02em}
+.lead{color:var(--muted);margin-top:6px}
+.app{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 2px rgba(16,35,63,.05),0 8px 24px rgba(16,35,63,.08);padding:18px;margin-top:16px}
+.hd{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none}
+.hd img{width:64px;height:64px;border-radius:16px;flex:none;box-shadow:0 6px 16px rgba(16,35,63,.22)}
+.hd div{flex:1;min-width:0}
+.hd h2{font-size:20px;line-height:1.3;font-weight:900}
+.hd p{color:var(--muted);font-size:14.5px;margin-top:2px}
+.hd svg{color:#9AA7B6;flex:none}
+.bts{display:flex;gap:10px;margin-top:16px}
+button{flex:1;min-height:54px;border-radius:16px;font:800 17px var(--f);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.985)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:16px}
+.copy{border:1.5px solid #C9D3E1;background:#fff;color:var(--navy)}
+.send{border:0;background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff}
+button.ok{background:#E2F2E8;border:1.5px solid #B9DEC6;color:var(--done)}
+.tip{margin-top:12px;color:var(--done);font-size:14.5px;font-weight:700;text-align:center}
+.tip:empty{display:none}
+.foot{margin-top:24px;text-align:center;color:var(--muted);font-size:14px}
+@media (min-width:900px){.wrap{max-width:640px;padding-top:56px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>업무 앱 설치 모음</h1>
+  <p class="lead">필요한 앱의 주소를 복사하거나 바로 보내 주세요.</p>
+  <div id="list"></div>
+  <p class="foot">받은 사람은 주소를 눌러 화면대로 따라 하면 설치돼요.<br>이미 앱을 쓰는 분은 다시 설치하지 않아도 돼요.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var B = location.origin + '/';
+  var APPS = [
+    { name: '룸메이드 정비 레포트', who: '룸메이드', icon: 'rm/icon-192.png', url: 'rm/install/' },
+    { name: '정비 지원', who: '정비보조', icon: 'dirty/icon-192.png', url: 'dirty/install/?k=1' },
+    { name: '객실 통합 관리', who: '관리자 · 휴대폰과 컴퓨터', icon: 'hub/icon-192.png?v=2', url: 'hub/install/?k=1' }
+  ];
+  function svg(d) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var COPY = svg('<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6A2 2 0 0 0 13.500 4H6a2 2 0 0 0-2 2v7.500a2 2 0 0 0 2 2h2.500"/>') + '<span>주소 복사</span>';
+  var SEND = svg('<path d="M20.500 3.500 10.500 13.500M20.500 3.500l-6.300 17-3.700-7-7-3.700z"/>') + '<span>보내기</span>';
+  var OK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>') + '<span>복사했어요</span>';
+  document.getElementById('list').innerHTML = APPS.map(function (a, i) {
+    return '<section class="app"><a class="hd" href="' + B + a.url + '"><img src="' + B + a.icon + '" alt=""><div><h2>' + a.name + '</h2><p>' + a.who + '</p></div>' + svg('<path d="M9 5l7 7-7 7"/>') + '</a>' +
+      '<div class="bts"><button class="copy" data-copy="' + i + '" aria-label="' + a.name + ' 주소 복사">' + COPY + '</button><button class="send" data-send="' + i + '" aria-label="' + a.name + ' 보내기">' + SEND + '</button></div><p class="tip" role="status"></p></section>';
+  }).join('');
+  // 카톡 안 화면처럼 새 복사 기능이 막힌 곳은 옛 방식으로 한 번 더
+  function old(t) {
+    var x = document.createElement('textarea'); x.value = t; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); return ok;
+  }
+  function copy(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return old(t); });
+    return Promise.resolve(old(t));
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var send = b.hasAttribute('data-send'), a = APPS[+b.getAttribute(send ? 'data-send' : 'data-copy')], url = B + a.url, tip = b.closest('.app').querySelector('.tip');
+    var text = '[객실관리] ' + a.name + ' 앱 설치\n주소를 눌러 설치해 주세요.';
+    function say(ok, msg) { tip.textContent = ok ? msg : '복사가 안 돼요. 이 주소를 길게 눌러 복사해 주세요: ' + url; }
+    function sendByCopy() { copy(text + '\n' + url).then(function (ok) { say(ok, '보낼 글을 복사했어요. 채팅방에 붙여 넣어 주세요.'); }); }
+    tip.textContent = '';
+    if (!send) {
+      copy(url).then(function (ok) { say(ok, ''); if (!ok) return; b.classList.add('ok'); b.innerHTML = OK; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('ok'); b.innerHTML = COPY; }, 2000); });
+    } else if (navigator.share) {
+      navigator.share({ title: a.name + ' 앱 설치', text: text, url: url }).catch(function (er) { if (!er || er.name !== 'AbortError') sendByCopy(); });
+    } else sendByCopy();
+  });
+})();
+</script>
+</body>
+</html>
