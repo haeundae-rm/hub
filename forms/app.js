@@ -25,6 +25,7 @@ const BASE = [
   { k: 'chk_p1', cat: 2, t: '여 사우나 일일 체크리스트', s: '온도 · 업무 · 시설 하자', chk: 'p1' },
   { k: 'chk_p3', cat: 2, t: '남 사우나 일일 체크리스트', s: '온도 · 업무 · 시설 하자', chk: 'p3' },
   { k: 'chk_p2', cat: 2, t: '사우나(남,여) 점검 체크리스트', s: '점검 문항 1차 · 2차', chk: 'p2' },
+  { k: 'linen', cat: 2, t: '룸메이드 린넨 재고조사표', s: 'A4 한 장에 4개 · 4등분으로 잘라서', blank: 1 },
   { k: 'label_store', cat: 4, t: '창고 라벨', s: 'A4 한 장에 8개 · 잘라서 코팅', label: 1 },
   { k: 'label_big', cat: 4, t: '품명 라벨', s: 'A4 한 장에 꽉 차게', label: 1 }
 ];
@@ -46,7 +47,10 @@ const statement = (t, w) => `<div class="pg v gw"><div class="hd"><div><div clas
   `<div class="p1">위 내용은 사실과 다름이 없음을 확인하며, 이에 ${w}를 제출합니다.<span${ED}>20        년        월        일</span></div>` +
   `<div class="sg">${['작성자', '확인자'].map(x => `<div>${x}<p><span${ED}>성명</span><span>(인)</span></p></div>`).join('')}</div>` +
   '<div class="ps">※ 본 문서는 사실에 근거하여 작성되어야 하며, 허위 작성 시 별도의 책임이 따를 수 있습니다.</div></div>';
-const PAPER = { gyeongwi: () => statement('경위서', '경위서'), simal: () => statement('시말서', '시말서') };   // 12/26 소장님: 시말서는 제목만 바꿈 (제출 문구의 서류 이름도 같이)
+// 룸메이드 린넨 재고조사표 (12/26 소장님): A4 를 4등분해 잘라 쓰는 쪽지. 룸메이드가 자기 카트의 린넨을 세어 적고 카트 위에 올려 둠 → 이름 칸을 크게
+const LINEN = ['시트', '스프레드', '이불피', '요피', '베개피', '수건', '발매트'];
+const linen = () => '<div class="pg v ln">' + `<section><div class="eb">Linen Inventory</div><h3>룸메이드 린넨 재고조사표</h3><div class="who"><div class="w"><span>작성자</span></div><div><span>날짜</span><p>월</p><p>일</p></div></div><table><colgroup><col style="width:28mm"><col><col style="width:21mm"></colgroup><thead><tr><th>품목</th><th>수량</th><th>비고</th></tr></thead><tbody>${LINEN.map(x => `<tr><th>${x}</th><td></td><td></td></tr>`).join('')}</tbody></table></section>`.repeat(4) + '</div>';
+const PAPER = { gyeongwi: () => statement('경위서', '경위서'), simal: () => statement('시말서', '시말서'), linen };   // 12/26 소장님: 시말서는 제목만 바꿈 (제출 문구의 서류 이름도 같이)
 const WD = '일월화수목금토', D31 = Array.from({ length: 31 }, (_, i) => i + 1);
 function attPaper(f, names) {
   const nd = nDays(att.ym), Y = +att.ym.slice(0, 4), M = +att.ym.slice(5), day = !f.part, PER = day ? 10 : Math.min(10, Math.max(f.n, names.length)), pages = Math.max(day ? att.pages : 1, Math.ceil(names.length / PER));
@@ -124,7 +128,7 @@ function drawBar() {
       (f.part ? '' : `<label>업체 <input type="text" id="co" maxlength="20" value="${esc(att.co)}" style="width:150px"></label><label>장수 <select id="pn">${[1, 2, 3, 4, 5].map(n => `<option${n === att.pages ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`) +
       `<label><input type="checkbox" id="nm"${att.names ? ' checked' : ''}>이름 넣기</label>` + (role.boss ? '<button class="sub" data-b="names" style="min-height:42px">명단 고치기</button>' : '') + '</div>' : '') +
     (f.label ? '<div class="opt lb" id="lb"></div>' : '') +
-    (PAPER[f.k] ? '<div class="opt note" style="margin:0">빈 채로 인쇄해도 되고, 칸을 눌러 적은 뒤 인쇄해도 돼요. 적은 글은 저장되지 않아요.</div>' : '');
+    (PAPER[f.k] && !f.blank ? '<div class="opt note" style="margin:0">빈 채로 인쇄해도 되고, 칸을 눌러 적은 뒤 인쇄해도 돼요. 적은 글은 저장되지 않아요.</div>' : '');
 }
 function fit() { const w = $('paper').clientWidth; document.querySelectorAll('.pg').forEach(p => { p.style.zoom = Math.min(1, w / ((p.classList.contains('h') ? 297 : 210) * 96 / 25.4)); }); }
 const pageSize = o => { $('pgsize').textContent = `@page{size:A4 ${o};margin:0}`; };

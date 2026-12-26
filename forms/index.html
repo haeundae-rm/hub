@@ -81,6 +81,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .at .n{font-size:10pt;font-weight:700}.at .no{color:#555}.at .k{font-size:8pt;color:#555;font-weight:400}
 .at .sa{background:#EFF4FB}.at .su{background:#FCF0F1}.at th.sa{color:#1D4ED8}.at th.su{color:#C2313F}.at .x{background:#EEF0F3}
 .at.day td,.at.day th{font-size:10.5pt}
+/* 룸메이드 린넨 재고조사표 — A4 4등분(한 쪽 105×148.5mm), 가운데 옅은 점선 = 자르는 선 */
+.pg.v.ln{padding:0;display:grid;grid-template:148.5mm 148.5mm/105mm 105mm}
+.ln section{padding:10mm 9mm 9mm;display:flex;flex-direction:column}.ln section:nth-child(odd){border-right:.2mm dashed #B4BCC8}.ln section:nth-child(-n+2){border-bottom:.2mm dashed #B4BCC8}
+.ln .eb{font-size:8pt}.ln h3{font-size:16.5pt;white-space:nowrap;padding-bottom:2.6mm;border-bottom:.6mm solid var(--n)}
+.ln .who{display:flex;gap:4mm;margin:4mm 0 4.5mm}.ln .who div{flex:none;width:31mm;height:15mm;border-bottom:.35mm solid var(--n);background:#F6F8FB;position:relative;display:flex;align-items:flex-end;justify-content:space-around;padding:0 1.5mm 1.6mm 7mm}.ln .who .w{flex:1}
+.ln .who span{position:absolute;left:1.8mm;top:1.2mm;font-size:8.5pt;font-weight:700;color:var(--g);line-height:1.3}.ln .who p{margin:0;font-size:10pt;font-weight:500;color:#555;line-height:1.2}
+.ln table{flex:1;border-bottom:.35mm solid var(--n)}.ln td,.ln tbody th{border-bottom:.2mm solid var(--l)}.ln td{border-left:.2mm solid var(--l)}
+.ln thead th{height:7.5mm;font-size:9pt;font-weight:700;color:var(--g);border-bottom:.35mm solid var(--n)}.ln tbody th{font-size:13pt;font-weight:700;color:var(--n);text-align:left;padding-left:2mm}
 /* 앵글 라벨 (원본: 앵글라벨_9108_규격맞춤.xlsx · 앵글_린넨실_품명라벨.xlsx) — 하늘색 테두리와 로고는 원본 그대로 */
 .pg.lb8{padding:0;display:grid;grid-template-columns:93mm 93mm;grid-auto-rows:62mm;gap:8mm;place-content:start center;padding-top:12.5mm}
 .lbl{position:relative;background:linear-gradient(#BAD3E1,#D5E6EE);display:flex;flex-direction:column;overflow:hidden}
@@ -122,6 +130,6 @@ dialog .err{color:var(--warn);font-weight:700;margin:0 0 10px}
 <div id="login" hidden></div>
 <div class="wrap" id="app" hidden><nav class="list" id="list" aria-label="문서 목록"></nav><section class="view" id="view"><div class="bar" id="bar"></div><div id="paper"></div></section></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body>
 </html>
