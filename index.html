@@ -610,11 +610,11 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.26-4"></script>
-<script src="autoreload.js?v=2026.12.26-4"></script>
+<script src="ui/dlg.js?v=2026.12.26-5"></script>
+<script src="autoreload.js?v=2026.12.26-5"></script>
 <script type="module" src="ui/icons.js?v=3"></script>
 <script type="module">import { mountHeroFx } from './ui/herofx.js?v=3'; import { mountWeather } from './ui/weather.js?v=2'; mountHeroFx(); mountWeather(document.getElementById('wx'));</script>
-<script type="module" src="hub.js?v=2026.12.26-4"></script>
+<script type="module" src="hub.js?v=2026.12.26-5"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
