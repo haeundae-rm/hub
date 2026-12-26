@@ -557,12 +557,15 @@
     return out;
   }
   // 12/21 그날 정비 여유 · 부족: 필요재입(C/O − 정비수)이 미정비 가능수를 넘으면 부족
+  // 12/26 부소장님: '20실 부족'(재입)이 헷갈림 → 1명 9실로 나눠 '3명 부족 · 31명 필요' (올림). 실 수는 작게 같이
+  const PER_ONE = 9;
   function dayGap(w, d) {
     const x = dayCalc(w, d);
     if (x.coRe == null) return { k: '', t: '' };
     if (x.coRe <= 0) return { k: 'ok', t: (-x.coRe) + '실 여유', n: -x.coRe };
     const room = isNum(x.avail) && x.avail > 0 ? x.avail : 0, short = x.coRe - room;
-    return short > 0 ? { k: 'bad', t: short + '실 부족', n: short } : { k: 'ok', t: '미정비 ' + x.coRe + '실', n: 0 };
+    const ppl = Math.ceil(short / PER_ONE);
+    return short > 0 ? { k: 'bad', t: ppl + '명 부족', n: short, ppl, need: x.ppl + ppl } : { k: 'ok', t: '미정비 ' + x.coRe + '실', n: 0 };
   }
   const API = { ordCompact, memoParts, dayGap, noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
