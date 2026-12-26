@@ -25,8 +25,12 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   const unseen = p => p.rows.filter(x => !seenOk(p, x));
   // 본 사람: 확인 표시의 pid → 연차 명단 이름(다른 표기 포함)으로 근무표 줄과 맞춤 · 그때 본 휴무가 지금 게시본과 같아야 확인
   //   비교는 오늘부터 남은 날만 — 지난 날이 나중에 바뀐 것(추가 출근 등)으로 다시 미확인이 되지 않게
-  const sameLeft = (mon, h, x) => { const a = String(h || '').split('|'); return a.length === 7 && x.st.every((s, i) => addDays(mon, i) < today() || a[i] === s); };
-  const seenOk = (p, x) => (S.pubSeen && S.pubSeen.mon === p.mon ? S.pubSeen.list : []).some(d => sameLeft(p.mon, d.h, x) && ((S.pidNames || {})[d.pid] || []).includes(clean(x.n)));
+  //   12/26 부소장님: '휴' → '신청'처럼 쉬는 날이 그대로면 확인 유지 (신청 · 사유 · 휴 = 같은 휴무) — 메이드 앱 myoff.js 의 same 과 같게
+  const kind = s => (OFFS.includes(s) ? '휴' : s || '');
+  const sameLeft = (mon, h, x) => { const a = String(h || '').split('|'); return a.length === 7 && x.st.every((s, i) => addDays(mon, i) < today() || kind(a[i]) === kind(s)); };
+  const seenOf = (p, x) => (S.pubSeen && S.pubSeen.mon === p.mon ? S.pubSeen.list : []).filter(d => ((S.pidNames || {})[d.pid] || []).includes(clean(x.n)));
+  const seenOk = (p, x) => seenOf(p, x).some(d => sameLeft(p.mon, d.h, x));
+  const seenOld = (p, x) => !seenOk(p, x) && seenOf(p, x).length > 0;   // 봤는데 그 뒤 휴무가 바뀜 → 이름 옆 「확인 후 변경」 (12/26 부소장님)
   const clean = s => String(s || '').replace(/\s+/g, '');
   const errMsg = e => String(e && (e.code || e.message) || e);
   // 게시한 뒤 달라진 사람 (휴무 · 신청순 · 이름 · 명단 추가 / 빠짐)
@@ -85,10 +89,10 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const p = S.pub; if (!S.w || S.w.mon < FROM) return '';
     if (!p) return '<div class="card unsb"><h3>휴무 미확인자 <small>확정한 뒤 게시하면 아직 안 본 분이 여기에 나와요</small></h3></div>';
     if (!S.pidNames || !S.pubSeen) return '<div class="card unsb"><h3>휴무 미확인자 <small>불러오는 중…</small></h3></div>';
-    const U = unseen(p), K = p.rows.filter(x => seenOk(p, x)), n = p.rows.length; // 붉은색 = 미확인, 초록색 = 확인 (12/26 부소장님)
+    const U0 = unseen(p), U = U0.filter(x => seenOld(p, x)).concat(U0.filter(x => !seenOld(p, x))), K = p.rows.filter(x => seenOk(p, x)), n = p.rows.length; // 붉은색 = 미확인, 초록색 = 확인 (12/26 부소장님)
     return `<div class="card unsb${U.length ? ' on' : ''}"><h3>휴무 미확인자 <span class="cnt">${U.length ? U.length + '명' : '전원 확인'}</span><small>${n}명 중 ${n - U.length}명 확인 · ${hm(p.at)} 기준</small><span class="sp"></span>
       ${U.length ? '<button data-pub="copy">명단 복사</button>' : ''}<button data-pub="off">게시 내리기</button></h3>
-      ${U.length ? '<div class="unl">' + U.map(x => `<span class="uns">${esc(x.n)}${S.okNames && !S.okNames.has(clean(x.n)) ? '<small>휴대폰 승인 전</small>' : ''}</span>`).join('') + '</div>' : ''}
+      ${U.length ? '<div class="unl">' + U.map(x => `<span class="uns"${seenOld(p, x) ? ' title="휴무를 확인한 뒤 쉬는 날이 바뀌었어요. 다시 보시면 확인으로 바뀌어요"' : ''}>${esc(x.n)}${seenOld(p, x) ? '<small class="chg">확인 후 변경</small>' : ''}${S.okNames && !S.okNames.has(clean(x.n)) ? '<small>휴대폰 승인 전</small>' : ''}</span>`).join('') + '</div>' : ''}
       ${K.length ? '<div class="unl"><b class="okh">✓ 확인 ' + K.length + '명</b>' + K.map(x => `<span class="uns ok">${esc(x.n)}</span>`).join('') + '</div>' : ''}</div>`;
   }
   function paint() { if ((S.w ? S.w.mon : null) !== at) watch();   // 새 주차 만들기 등 openWeek 를 안 거친 경우
