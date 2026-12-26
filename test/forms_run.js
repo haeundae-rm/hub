@@ -27,7 +27,8 @@ const seed = { ['misched/sauna_' + YM]: { rows: ['가람', '나래', '다솜', '
 
   console.log('① 하우스키퍼 — 첫 화면 칸 · 보기 · 출력');
   let p = await open(HK, 1288, 'hub/'); await p.waitForSelector('.hb-row');
-  ok(await p.locator('a.hb-row[href="./forms/"]').count() === 1, '첫 화면에 「문서 양식」');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.hb-list')].every(l => l.children.length <= 5)) && !(await p.locator('a.hb-row[href="./forms/"]').count()), '첫 화면 묶음마다 5칸까지');
+  await p.click('.hb-row[data-go="field"]'); await p.waitForSelector('a.big-btn[href="./forms/"]'); ok(/문서 양식/.test(await p.innerText('.card >> nth=0')), '하우스키퍼 · 현장 관리 맨 위에 「문서 양식」'); await p.click('a.big-btn[href="./forms/"]'); await p.waitForSelector('.pg'); await p.click('.top a'); await p.waitForSelector('a.big-btn[href="./forms/"]'); ok(true, '뒤로 = 현장 관리');
   p = await open(HK, 1288, 'hub/forms/'); await p.waitForSelector('.pg');
   ok(await p.locator('.it').count() === 11, '기본 양식 11가지'); ok(!(await p.locator('#add').count()), '하우스키퍼는 파일 넣기 없음');
   for (const [k, n] of [['gyeongwi', 1], ['simal', 1], ['att_sauna', 2], ['att_mihwa_m', 1], ['att_mihwa_f', 1], ['att_day', 1], ['label_store', 2], ['label_big', 1]]) {
@@ -77,8 +78,9 @@ const seed = { ['misched/sauna_' + YM]: { rows: ['가람', '나래', '다솜', '
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' 가로 넘침 없음'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); await p.screenshot({ path: `${OUT}/forms_${w}.png` });
     for (const k of ['label_store', 'label_big']) { await p.click(`[data-k="${k}"]`); await p.waitForTimeout(700); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' ' + k + ' 가로 넘침 없음'); if (w >= 900) await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/${k}_${w}.png` }); }
     p = await open(u, w, 'hub/', w === 1093 ? 720 : 900); await p.waitForSelector('.hb-row'); await p.waitForTimeout(1500);
-    if (w >= 1100) ok(await p.evaluate(() => { const l = [...document.querySelectorAll('.hb-list')]; const t = [...document.querySelectorAll('.hb-tx')]; return l.every(x => x.scrollHeight <= x.clientHeight + 1) && t.filter(x => x.closest('.hb-list').children.length > 5).every(x => x.offsetHeight <= x.parentNode.offsetHeight + 1) && document.documentElement.scrollHeight <= innerHeight + 1; }), w + ' 첫 화면 한 화면에 맞음 ');
+    if (w >= 1100) ok(await p.evaluate(() => { const l = [...document.querySelectorAll('.hb-list')]; return l.every(x => x.scrollHeight <= x.clientHeight + 1) && l.every(x => x.children.length <= 5) && document.documentElement.scrollHeight <= innerHeight + 1; }), w + ' 첫 화면 한 화면에 맞음 ');
     await p.screenshot({ path: `${OUT}/home_${w}.png` });
+    await p.click('.hb-row[data-go="field"]'); await p.waitForSelector('a.big-btn[href="./forms/"]'); await p.waitForTimeout(500); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' 현장 관리 가로 넘침 없음'); await p.screenshot({ path: `${OUT}/field_${w}.png` });
   }));
   const c = await b.newContext(), q = await c.newPage(); await q.goto('file://' + path.join(ROOT.hub, 'misched/checklist.html')); await q.pdf({ path: `${OUT}/chk.pdf`, preferCSSPageSize: true, printBackground: true }); ok(nPages(`${OUT}/chk.pdf`) === 3, '체크리스트 3장 그대로');
   await b.close(); console.log(`\n${pass} 통과 · ${fail} 실패`); process.exit(fail ? 1 : 0);
