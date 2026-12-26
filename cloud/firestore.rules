@@ -62,6 +62,8 @@ rules_version = '2';
 //   v57 2026-12-20: 🏨 exitw/hb 에 vc 칸 허용 — 판독 PC 가 인디게이터 흰색 칸(공실) 수를 같이 씀 (숫자 하나, 0~600). 정비보고서 머리줄 「VC n」 80 이하 주의 · 59 이하 위험. 그 밖은 v56 과 한 글자도 같음
 //   v58 2026-12-25: 📅 주간 휴무 게시본 rmsched_pub/{월요일} · 봤다는 표시 rmsched_pub/{월요일}/seen/{id} 추가 (맨 아래 블록) — 읽기는 소장 · 부소장 · 봇 · 「내 근무」 승인된 휴대폰(leave_dev), 게시는 소장 · 부소장 · 봇만.
 //                   승인된 휴대폰은 본인(과 2인 1조 짝) 확인 표시만 씀. 이름 · 신청순 · 요일별 휴무만 (특이사항 메모 · 유닛 없음). 그 밖은 v57 과 한 글자도 같음
+//   v60 2026-12-26: 📝 근로자 면담 기록 talks/{id} · talks/{id}/fix/{id} · talk_sig/{uid} 추가 (맨 아래 블록) — 소장 · 부소장 · 봇만 읽음 (하우스키퍼 공용 계정 · 근로자 못 봄).
+//                   서명(또는 서명 거부 기록) 뒤에는 관리자도 내용을 고치거나 지울 수 없음 — 정정은 fix 에 덧붙이기만. 그 밖은 앞 버전과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -914,6 +916,44 @@ service cloud.firestore {
           && request.resource.data.h is string && request.resource.data.h.size() <= 60
           && request.resource.data.at == request.time;
       }
+    }
+    // ---------- 📝 근로자 면담 기록 (v60, 2026-12-26, 허브 hub/talk/ — 인사 화면 안)
+    //   talks/{id} = { no 기록번호, name, part, hire, kind, day, t1, t2, place, by, uid, att, fact, say, guide, plan, next, c1 c2(계약), d1 d2(사직), memo, done, msig(면담한 사람 서명), at,
+    //                  st: 'wait' 서명 전 | 'ok' 서명 | 'no' 거부, sig, op(근로자 의견), why, wit(거부 이유 · 함께 있던 사람), sat }
+    //     서명 전(wait)만 고치기 · 지우기. 잠긴 뒤(ok · no)엔 관리자 메모(memo) · 챙김 끝(done) 두 칸만. 저장 · 서명 시각은 서버 시각
+    //   talks/{id}/fix/{id} = 정정 기록 { t, by, uid, at } — 만들기만 · talk_sig/{내 uid} = { sig, at } 면담한 사람 서명
+    function talkOk() {
+      return request.resource.data.keys().hasOnly(['no', 'name', 'part', 'hire', 'kind', 'day', 't1', 't2', 'place', 'by', 'uid', 'att', 'fact', 'say', 'guide', 'plan', 'next',
+          'c1', 'c2', 'd1', 'd2', 'memo', 'done', 'msig', 'at', 'st', 'sig', 'op', 'why', 'wit', 'sat'])
+        && isName(request.resource.data.name) && request.resource.data.fact is string && request.resource.data.fact.size() >= 1 && request.resource.data.fact.size() <= 4000
+        && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    match /talks/{id} {
+      allow read: if isBoss();
+      allow create: if isBoss() && talkOk() && request.resource.data.st == 'wait' && !('sat' in request.resource.data)
+        && request.resource.data.at == request.time && request.resource.data.uid == request.auth.uid;
+      allow update: if isBoss() && talkOk() && (
+        (resource.data.st == 'wait'
+          && request.resource.data.no == resource.data.no && request.resource.data.at == resource.data.at
+          && request.resource.data.by == resource.data.by && request.resource.data.uid == resource.data.uid
+          && ((request.resource.data.st == 'wait' && !('sat' in request.resource.data))
+            || (request.resource.data.sat == request.time
+              && ((request.resource.data.st == 'ok' && request.resource.data.sig is string && request.resource.data.sig.size() >= 8 && request.resource.data.sig.size() <= 30000)
+                || (request.resource.data.st == 'no' && request.resource.data.why.size() >= 1 && request.resource.data.wit.size() >= 1)))))
+        || (resource.data.st in ['ok', 'no'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memo', 'done'])));
+      allow delete: if isBoss() && resource.data.st == 'wait';
+      match /fix/{fid} {
+        allow read: if isBoss();
+        allow create: if isBoss() && request.resource.data.keys().hasOnly(['t', 'by', 'uid', 'at'])
+          && request.resource.data.t is string && request.resource.data.t.size() >= 1 && request.resource.data.t.size() <= 1000
+          && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+    match /talk_sig/{uid} {
+      allow read: if isBoss() && request.auth.uid == uid;
+      allow create, update: if isBoss() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['sig', 'at'])
+        && request.resource.data.sig is string && request.resource.data.sig.size() >= 8 && request.resource.data.sig.size() <= 30000;
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
   }
