@@ -52,7 +52,7 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
   await img(p, '1_내일'); await shot(p, '창_내일_1440');
   console.log('② 글 · 이미지 복사');
   await p.click('.rp [data-a="t"]'); await sleep(200); const tx = await p.evaluate(() => navigator.clipboard.readText());
-  ok(/내일 \(월\) 출근 인원 보고/.test(tx) && /룸메이드 인원 : 29명/.test(tx) && /필요한 재입실 수 \(9유닛 이하 기준\) : 26실/.test(tx) && /정비수 예상 : 247실/.test(tx) && /모니터링 예정/.test(tx), '글: ' + tx.replace(/\n/g, ' | '));
+  ok(/내일 \(월\) 출근 인원 보고/.test(tx) && /룸메이드 인원 : 29명/.test(tx) && /필요한 재입실 수 \(인당 9유닛 이하 기준\) : 26실/.test(tx) && /정비수 예상 : 247실/.test(tx) && /모니터링 예정/.test(tx), '글: ' + tx.replace(/\n/g, ' | '));
   await p.click('.rp [data-a="c"]'); await sleep(400);
   ok(await p.evaluate(async () => { const [x] = await navigator.clipboard.read(); return x.types.includes('image/png') && (await x.getType('image/png')).size > 5000; }), '이미지가 클립보드에');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('.rp [data-a="s"]')]); ok(dl.suggestedFilename() === '출근인원보고_2026-12-28.png', '저장: ' + dl.suggestedFilename());

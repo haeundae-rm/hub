@@ -8,7 +8,7 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const isN = v => typeof v === 'number' && isFinite(v);
 const DW = ['월', '화', '수', '목', '금', '토', '일'];
 const NOTE = '* 재입 현황 지속 모니터링 예정', MAX = 14;
-const RE = '필요한 재입실 수', RE2 = '(9유닛 이하 기준)', UMAX = 9;   // 12/27 소장님: '재입실 예상' → 이 글귀 · 추정치라는 말은 안 씀
+const RE = '필요한 재입실 수', RE2 = '(인당 9유닛 이하 기준)', UMAX = 9;   // 12/27 소장님: '재입실 예상' → 이 글귀 · 추정치라는 말은 안 씀
 const SHOW = [['num', '숫자'], ['tbd', '미확정']];
 
 /** 하루 값: b = 스케줄 값 { co, jb, ppl, help } · o = 고친 값 { reent | jobs, ppl, help } */
@@ -27,7 +27,7 @@ const mdK = d => Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일';
 
 // ---------- 이미지 그리기 (캔버스에 바로 — 화면 크기 · 기기와 상관없이 늘 같은 모양)
 const FF = 'Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const K = { navy: '#14295A', ink: '#152033', mut: '#5D6B80', line: '#DCE2EC', soft: '#F4F7FB', blue: '#1F5FD0', bg: '#E9F1FF', or: '#B45309', sat: '#1F5FD0', sun: '#C0392B' };
+const K = { navy: '#14295A', ink: '#152033', mut: '#5D6B80', line: '#DCE2EC', soft: '#F4F7FB', blue: '#1F5FD0', bg: '#E9F1FF', or: '#B45309', sat: '#1F5FD0', sun: '#C0392B', red: '#D92020' };
 function pen(cv, W, H) {
   const k = 2; cv.width = W * k; cv.height = H * k;
   const g = cv.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
@@ -64,7 +64,7 @@ export function drawReport(rows, o) {
   p.t(dt, W - PAD, 68, one ? 26 : 23, 800, '#fff', 'right'); if (one && a.hol) p.t(a.hol, W - PAD, 34, 15, 700, '#FFC9C2', 'right');
   let y = HD + 24;
   if (one) {
-    const v = a.v, tile = (x, w, l, fn, fill, sub) => { p.box(x + .5, y + .5, w - 1, 117, 14, fill || K.soft, K.line); p.t(l, x + w / 2, y + (sub ? 25 : 32), 16, 700, K.mut, 'center'); if (sub) p.t(sub, x + w / 2, y + 46, 13, 500, K.mut, 'center'); fn(x + w / 2, y + (sub ? 82 : 76)); };
+    const v = a.v, tile = (x, w, l, fn, fill, sub) => { p.box(x + .5, y + .5, w - 1, 117, 14, fill || K.soft, K.line); p.t(l, x + w / 2, y + (sub ? 25 : 32), 16, 700, K.mut, 'center'); if (sub) p.t(sub, x + w / 2, y + 46, 14, 700, K.red, 'center'); fn(x + w / 2, y + (sub ? 82 : 76)); };
     const w2 = (IN - 12) / 2, w3 = (IN - 24) / 3;
     tile(PAD, w2, '룸메이드 인원', (x, m) => big(p, v.ppl, '명', x, m, 42, K.ink)); tile(PAD + w2 + 12, w2, '정비보조 인원', (x, m) => big(p, v.help, '명', x, m, 42, K.ink));
     y += 130;
@@ -84,7 +84,7 @@ export function drawReport(rows, o) {
     const TH = 54 + rows.length * 60, px = PAD + IN - 124;
     g.save(); g.beginPath(); g.roundRect(PAD, y, IN, TH, 14); g.clip();
     g.fillStyle = K.soft; g.fillRect(PAD, y, IN, 54); g.fillStyle = K.bg; g.fillRect(px, y, 124, TH);
-    C.forEach(([l, , sub], i) => { p.t(l, hx[i], y + (sub ? 19 : 27), 16, 700, i === 6 ? K.navy : K.mut, 'center'); if (sub) p.t(sub, hx[i], y + 39, 13, 500, K.mut, 'center'); });
+    C.forEach(([l, , sub], i) => { p.t(l, hx[i], y + (sub ? 19 : 27), 16, 700, i === 6 ? K.navy : K.mut, 'center'); if (sub) p.t(sub, hx[i], y + 39, 13, 700, K.red, 'center'); });
     rows.forEach((r, i) => {
       const t = y + 54 + i * 60, m = t + 30, v = r.v;
       g.fillStyle = K.line; g.fillRect(PAD, t, IN, 1);
