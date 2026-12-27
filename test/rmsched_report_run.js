@@ -60,8 +60,8 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
   const src0 = await p.getAttribute('.rp img', 'src');
   await p.fill('.rp [data-k="ppl"]', '31'); r = await row(p); ok(r.per === '8.0' && r.jobs === '247', '인원 31 → 인당 ' + r.per);
   ok(await p.getAttribute('.rp img', 'src') !== src0, '미리보기도 바뀜');
-  await p.fill('.rp [data-k="reent"]', '40'); r = await row(p); ok(r.jobs === '233' && r.per === '7.5', '재입 40 → 정비수 ' + r.jobs + ' · 인당 ' + r.per);
-  await p.fill('.rp [data-k="jobs"]', '250'); r = await row(p); ok(r.reent === '23' && r.per === '8.1', '정비수 250 → 재입 ' + r.reent + ' · 인당 ' + r.per);
+  await p.fill('.rp [data-k="reent"]', '40'); r = await row(p); ok(r.jobs === '233' && r.per === '7.5' && r.show === 'both', '재입 40 → 정비수 ' + r.jobs + ' · 인당 ' + r.per);
+  await img(p, '1_내일_추정치'); await p.fill('.rp [data-k="jobs"]', '250'); r = await row(p); ok(r.reent === '23' && r.per === '8.1', '정비수 250 → 재입 ' + r.reent + ' · 인당 ' + r.per);
   await p.fill('.rp [data-k="help"]', '6'); r = await row(p); ok(r.help === '6' && r.per === '8.1', '정비보조 6');
   await p.fill('.rp [data-k="ppl"]', '0'); r = await row(p); ok(r.per === '-', '인원 0 → 인당 -');
   await p.fill('.rp [data-k="ppl"]', ''); await p.press('.rp [data-k="ppl"]', 'Tab'); r = await row(p); ok(r.ppl === '29', '비우면 스케줄 값');
@@ -69,11 +69,12 @@ const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + '.png') }
   await p.click('.rp [data-rst]'); r = await row(p); ok(r.reent === '26' && r.help === '4' && r.per === '8.5', '되돌리기');
   console.log('④ 며칠 · 일주일');
   await p.click('.rp [data-q]:nth-child(2)'); await sleep(300); ok(await p.locator('.rp tr[data-r]').count() === 3, '3일');
-  r = await row(p, 1); ok(r.show === 'tbd' && r.jobs === '236', '모레부터 재입 미확정 ' + J(r)); await img(p, '2_3일');
+  r = await row(p, 1); ok(r.show === 'both' && r.jobs === '236', '모레부터 재입 숫자 (추정치) ' + J(r)); await img(p, '2_3일');
   await p.click('.rp [data-q]:nth-child(3)'); await sleep(300); ok(await p.locator('.rp tr[data-r]').count() === 7, '일주일');
   ok(/1\/1 \(금\) 신정/.test((await row(p, 4)).d), '1/1 신정'); r = await row(p, 6); ok(r.reent === '0' && r.jobs === '200', '배정이 체크아웃보다 많은 날: 재입 0 · 정비수 = 체크아웃'); await img(p, '3_일주일'); await shot(p, '창_일주일_1440');
-  await p.fill('.rp tr[data-r="1"] [data-k="reent"]', '30'); ok((await row(p, 1)).show === 'both', '미확정 날 재입을 적으면 숫자 + 미확정');
-  await p.selectOption('.rp [data-all]', 'both'); r = await row(p, 5); ok(r.show === 'both', '한꺼번에 바꾸기'); await img(p, '4_일주일_숫자와미확정');
+  await p.fill('.rp tr[data-r="1"] [data-k="reent"]', '30'); ok((await row(p, 1)).jobs === '232', '다른 날 재입 30 → 정비수 232');
+  await p.click('.rp [data-a="t"]'); await sleep(200); ok(/재입실 예상 : 30실 \(추정치\)/.test(await p.evaluate(() => navigator.clipboard.readText())), '글에도 (추정치)');
+  await p.selectOption('.rp [data-all]', 'tbd'); r = await row(p, 5); ok(r.show === 'tbd', '한꺼번에 바꾸기'); await img(p, '4_일주일_미확정');
   await p.fill('.rp [data-dt="to"]', '2027-01-06'); await sleep(300); ok(await p.locator('.rp tr[data-r]').count() === 7 && /1\/4, 1\/5, 1\/6/.test(await p.innerText('.rp-warn')), '없는 주차는 빼고 알림');
   await p.click('.rp [data-a="x"]');
   ok(await p.evaluate(() => JSON.stringify(window.__seed)) === before, '스케줄 자료는 그대로'); ok(!p.errs.length, '화면 오류 없음 ' + p.errs); await p.context().close();
