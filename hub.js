@@ -20,23 +20,24 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.27-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.27-3';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.27-3';
-import { keepVcMax } from './vcmax.js?v=2026.12.27-3';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.27-3';
-import { setupClose } from './close.js?v=2026.12.27-3';
-import { setupSupAtt } from './supatt.js?v=2026.12.27-3';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.27-3';
-import { setupHand } from './handatt.js?v=2026.12.27-3';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.27-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.27-3';
-import { setupMeal } from './meal.js?v=2026.12.27-3';
-import * as BD from './bday.js?v=2026.12.27-3';
-import { noDirty } from './dirtynone.js?v=2026.12.27-3';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.27-4';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.27-4';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.27-4';
+import { keepVcMax } from './vcmax.js?v=2026.12.27-4';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.27-4';
+import { setupClose } from './close.js?v=2026.12.27-4';
+import { setupSupAtt } from './supatt.js?v=2026.12.27-4';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.27-4';
+import { setupHand } from './handatt.js?v=2026.12.27-4';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.27-4';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.27-4';
+import { setupMeal } from './meal.js?v=2026.12.27-4';
+import * as BD from './bday.js?v=2026.12.27-4';
+import * as QO from './quitoff.js?v=2026.12.27-4';   // 🔌 퇴사하면 휴대폰 연결 끊기 (12/27)
+import { noDirty } from './dirtynone.js?v=2026.12.27-4';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.27-3';
+const VER = '2026.12.27-4';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -190,7 +191,19 @@ async function load(force) {
   if (xw && !xw.__err) keepVcMax(S, xw, admin && admin.label).then(ch => { if (ch && view.st && view.st.d === d) view.st.vm = { vc: xw.vc, at: Number(xw.at), from: (view.st.vm && view.st.vm.from) || Number(xw.at) }; });
   recsListen(d);
   view.busy = false; view.at = Date.now(); draw();
+  if (!isHk() && hr && !hr.__err) quitRun(false);
 }
+// 🔌 퇴사하면 휴대폰 연결 끊기 (12/27 소장님): 소장 · 부소장이 허브를 열 때 — 첫 화면을 먼저 보여 주고 뒤에서 (quitoff.js)
+let qo = null, qoP = null;
+const qoOpt = () => ({ today: ymd(), by: (admin && admin.label) || '', uid: user && user.uid });
+function quitRun(force) {
+  if (qoP) return force ? qoP.then(() => quitRun(true)) : qoP;
+  const h = view.st && view.st.hr, sig = h && !h.__err ? h.past.concat(h.soon).map(p => p.id + ':' + p.left).join(',') : '';
+  qoP = QO.run(S, Object.assign(qoOpt(), { sig, force })).then(r => { if (r) qo = r; }, e => { console.warn('퇴사자 연결 끊기', e); if (!qo) qo = { ask: [], pw: { acct: [], crew: [] }, log: [], err: '명단을 못 읽었어요 (' + (e && (e.code || e.message) || e) + ')' }; })
+    .then(() => { qoP = null; if (!route.sec) draw(); });
+  return qoP;
+}
+function openQuit() { QO.openDlg(Object.assign(qoOpt(), { S, UI, esc, get: () => qo, redo: () => quitRun(true) })); }
 // 더티·정비보조 / 진행 중 활동 — '오늘 정비 → 더티 · 활동' 탭을 열 때만 읽음 (첫 화면에선 안 읽음)
 let ex = { rows: null, rm: null, sa: null, req: null, acts: null, at: 0, busy: false, d: '' };
 async function loadEx(force) {
@@ -807,6 +820,7 @@ function hrHtml(v) {
   if (r.join.length) h += '<h3 class="hrh">입사 진행 <small>서류 링크를 보냈고 아직 제출 전</small></h3><ul class="hrl">' + r.join.map(p => row(p, p.hired ? '입사 ' + md(p.hired) : '')).join('') + '</ul>';
   if (r.soon.length) h += '<h3 class="hrh">퇴사 예정</h3><ul class="hrl">' + r.soon.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul>';
   if (r.past.length) h += '<h3 class="hrh">최근 퇴사 <small>사직서 퇴사일이 지나 자동으로 퇴사로 봐요 (30일까지 보임)</small></h3><ul class="hrl">' + r.past.map(p => row(p, '퇴사 ' + md(p.left) + ' (' + dd(p.left) + ')')).join('') + '</ul>';
+  if (!isHk()) h += '<button class="big-btn sec" style="margin-top:12px" data-quit="1">퇴사자 휴대폰 연결 보기</button>';   // 12/27
   return h + open + '</div>';
 }
 // 🛎️ 하우스키퍼 (11/21): 첫 화면 칸 → 안쪽에서 야간 업무 보고서 · 근무 스케줄 보기(11/22, sched/view.html) · 근무 스케줄 편성(sched/, 소장·부소장에게만 보임) · 연차 현황 고르기 (다른 칸과 같은 방식)
@@ -993,6 +1007,7 @@ function todoItems(v) {
   if (IS.length) L.push({ lv: 'wait', title: '이상 보고 ' + IS.length + '실 · ' + IS.slice(0, 3).map(x => x.room + '호').join(', ') + (IS.length > 3 ? ' 외 ' + (IS.length - 3) + '실' : ''),
     sub: IS.slice(0, 3).map(x => (IS.length > 1 ? x.room + '호 ' : '') + x.text).join(' / ') + (IS.length > 3 ? ' / 나머지는 눌러서 보기' : ''), go: 'work/now' });
   if (typeof v.lvq === 'number' && v.lvq) L.push({ lv: 'bad', title: '휴가신청서 승인 대기 ' + v.lvq + '건', sub: '연차 관리에서 승인 · 반려', href: './leave/' });
+  if (!isHk()) QO.todo(qo).forEach(x => L.push(x));   // 🔌 12/27 퇴사자 휴대폰 · 공용 비밀번호
   keyTodo(v).forEach(x => L.push(x));
   lostTodo(v).forEach(x => L.push(x));
   xwTodo(v).forEach(x => L.push(x));
@@ -1309,7 +1324,7 @@ function homeHtml() {
       todo = '<div class="card hm-todo' + (nb ? '' : ' w') + '"><h2>' + (nt ? '지금 확인할 것 ' + nt : '오늘 안내') + ' <button class="ref" data-ref="1">' + (view.busy ? '읽는 중…' : '↻ ' + hm(view.at)) + '</button></h2><ul>' +
         T.map(x => {
           const inner = '<span class="hm-i ' + x.lv + '"></span><span class="hm-t"><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span class="hm-c">›</span>';
-          return '<li class="' + x.lv + '">' + (x.href ? '<a href="' + x.href + '"' + (x.rs ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>' : '<button data-go="' + x.go + '">' + inner + '</button>') + '</li>';
+          return '<li class="' + x.lv + '">' + (x.href ? '<a href="' + x.href + '"' + (x.rs ? ' target="_blank" rel="noopener"' : '') + '>' + inner + '</a>' : x.quit ? '<button data-quit="1">' + inner + '</button>' : '<button data-go="' + x.go + '">' + inner + '</button>') + '</li>';
         }).join('') + '</ul></div>';
     }   // 12/24 소장님: 확인할 것이 없을 때의 「모두 정상 · 새로 고침」 칸은 뺌 (위 초록 표시와 같은 말 → 그걸 누르면 새로 고침)
   }
@@ -1464,6 +1479,7 @@ function openStaff() {
 
 // ---------- 누르기
 document.addEventListener('click', e => {
+  if (admin && !isHk() && e.target.closest && e.target.closest('[data-quit]')) { openQuit(); return; }   // 🔌 12/27
   // 12/14: 방 변경 더티 알림(sup/{오늘}/auto) 지우기 — 관리자만 (규칙: delete isAdmin)
   { const ac = e.target.closest && e.target.closest('[data-autoclr]');
     if (ac) {
