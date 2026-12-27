@@ -8,7 +8,8 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const isN = v => typeof v === 'number' && isFinite(v);
 const DW = ['월', '화', '수', '목', '금', '토', '일'];
 const NOTE = '* 재입 현황 지속 모니터링 예정', MAX = 14;
-const SHOW = [['num', '숫자'], ['both', '숫자 (추정치)'], ['tbd', '미확정']];
+const RE = '필요한 재입실 수', RE2 = '(9유닛 이하 기준)', UMAX = 9;   // 12/27 소장님: '재입실 예상' → 이 글귀 · 추정치라는 말은 안 씀
+const SHOW = [['num', '숫자'], ['tbd', '미확정']];
 
 /** 하루 값: b = 스케줄 값 { co, jb, ppl, help } · o = 고친 값 { reent | jobs, ppl, help } */
 export function calcDay(b, o = {}) {
@@ -26,7 +27,7 @@ const mdK = d => Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일';
 
 // ---------- 이미지 그리기 (캔버스에 바로 — 화면 크기 · 기기와 상관없이 늘 같은 모양)
 const FF = 'Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const K = { navy: '#14295A', ink: '#152033', mut: '#5D6B80', line: '#DCE2EC', soft: '#F4F7FB', blue: '#1F5FD0', bg: '#E9F1FF', or: '#B45309', orB: '#FFF1DC', sat: '#1F5FD0', sun: '#C0392B', red: '#D92020' };
+const K = { navy: '#14295A', ink: '#152033', mut: '#5D6B80', line: '#DCE2EC', soft: '#F4F7FB', blue: '#1F5FD0', bg: '#E9F1FF', or: '#B45309', sat: '#1F5FD0', sun: '#C0392B' };
 function pen(cv, W, H) {
   const k = 2; cv.width = W * k; cv.height = H * k;
   const g = cv.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
@@ -44,7 +45,6 @@ function big(p, v, u, x, y, sz, c) {
   const n = typeof v === 'number' ? v.toLocaleString() : v, us = Math.round(sz * .5), a = p.w(n, sz, 800), b = p.w(u, us, 700), x0 = x - (a + b + 3) / 2;
   p.t(n, x0, y, sz, 800, c); p.t(u, x0 + a + 3, y + sz * .15, us, 700, c);
 }
-const est = (p, x, y, sz) => p.t('(추정치)', x, y, sz, 700, K.red, 'center');   // 12/27 소장님: 재입 숫자 밑에 빨간 (추정치)
 function wrap(p, note, w, sz) {
   const out = [];
   String(note || '').split('\n').forEach(l => { let s = ''; for (const ch of l) { if (s && p.w(s + ch, sz, 500) > w) { out.push(s); s = ch.trimStart(); } else s += ch; } out.push(s); });
@@ -64,28 +64,27 @@ export function drawReport(rows, o) {
   p.t(dt, W - PAD, 68, one ? 26 : 23, 800, '#fff', 'right'); if (one && a.hol) p.t(a.hol, W - PAD, 34, 15, 700, '#FFC9C2', 'right');
   let y = HD + 24;
   if (one) {
-    const v = a.v, tile = (x, w, l, fn, fill) => { p.box(x + .5, y + .5, w - 1, 117, 14, fill || K.soft, K.line); p.t(l, x + w / 2, y + 32, 16, 700, K.mut, 'center'); fn(x + w / 2, y + 76); };
+    const v = a.v, tile = (x, w, l, fn, fill, sub) => { p.box(x + .5, y + .5, w - 1, 117, 14, fill || K.soft, K.line); p.t(l, x + w / 2, y + (sub ? 25 : 32), 16, 700, K.mut, 'center'); if (sub) p.t(sub, x + w / 2, y + 46, 13, 500, K.mut, 'center'); fn(x + w / 2, y + (sub ? 82 : 76)); };
     const w2 = (IN - 12) / 2, w3 = (IN - 24) / 3;
     tile(PAD, w2, '룸메이드 인원', (x, m) => big(p, v.ppl, '명', x, m, 42, K.ink)); tile(PAD + w2 + 12, w2, '정비보조 인원', (x, m) => big(p, v.help, '명', x, m, 42, K.ink));
     y += 130;
     tile(PAD, w3, '체크아웃', (x, m) => big(p, v.co, '실', x, m, 38, K.ink), '#fff');
-    tile(PAD + w3 + 12, w3, '재입실 예상', (x, m) => {
+    tile(PAD + w3 + 12, w3, RE, (x, m) => {
       if (a.show === 'tbd') p.t('미확정', x, m, 28, 800, K.or, 'center');
-      else if (a.show === 'both' && v.reent != null) { big(p, v.reent, '실', x, m - 8, 36, K.ink); est(p, x, m + 24, 15); }
       else big(p, v.reent, '실', x, m, 38, K.ink);
-    }, '#fff');
+    }, '#fff', RE2);
     tile(PAD + (w3 + 12) * 2, w3, '정비수 예상', (x, m) => big(p, v.jobs, '실', x, m, 38, K.ink), '#fff');
     y += 130;
     p.box(PAD, y, IN, 78, 14, K.bg); p.t('예상 인당 정비수', PAD + 24, y + 39, 19, 700, K.navy);
     const s = v.per == null ? '-' : f1(v.per), uw = p.w('실', 19, 700); p.t('실', W - PAD - 24, y + 45, 19, 700, K.blue, 'right'); p.t(s, W - PAD - 24 - uw - 4, y + 39, 38, 800, K.blue, 'right');
     y += 78;
   } else {
-    const C = [['날짜', 150], ['룸메이드', 110], ['정비보조', 110], ['체크아웃', 110], ['재입실 예상', 126], ['정비수 예상', 110], ['인당 정비수', 124]], hx = []; let x = PAD;
+    const C = [['날짜', 144], ['룸메이드', 100], ['정비보조', 100], ['체크아웃', 104], [RE, 156, RE2], ['정비수 예상', 112], ['인당 정비수', 124]], hx = []; let x = PAD;
     C.forEach(([, w]) => { hx.push(x + w / 2); x += w; });
     const TH = 54 + rows.length * 60, px = PAD + IN - 124;
     g.save(); g.beginPath(); g.roundRect(PAD, y, IN, TH, 14); g.clip();
     g.fillStyle = K.soft; g.fillRect(PAD, y, IN, 54); g.fillStyle = K.bg; g.fillRect(px, y, 124, TH);
-    C.forEach(([l], i) => p.t(l, hx[i], y + 27, 16, 700, i === 6 ? K.navy : K.mut, 'center'));
+    C.forEach(([l, , sub], i) => { p.t(l, hx[i], y + (sub ? 19 : 27), 16, 700, i === 6 ? K.navy : K.mut, 'center'); if (sub) p.t(sub, hx[i], y + 39, 13, 500, K.mut, 'center'); });
     rows.forEach((r, i) => {
       const t = y + 54 + i * 60, m = t + 30, v = r.v;
       g.fillStyle = K.line; g.fillRect(PAD, t, IN, 1);
@@ -93,7 +92,6 @@ export function drawReport(rows, o) {
       else p.t(`${Number(r.date.slice(5, 7))}/${Number(r.date.slice(8))} (${DW[r.dow]})`, hx[0], m, 19, 800, dayC(r), 'center');
       big(p, v.ppl, '명', hx[1], m, 23, K.ink); big(p, v.help, '명', hx[2], m, 23, K.ink); big(p, v.co, '실', hx[3], m, 23, K.ink);
       if (r.show === 'tbd') p.t('미확정', hx[4], m, 18, 700, K.or, 'center');
-      else if (r.show === 'both' && v.reent != null) { big(p, v.reent, '실', hx[4], m - 9, 23, K.ink); est(p, hx[4], m + 16, 13); }
       else big(p, v.reent, '실', hx[4], m, 23, K.ink);
       big(p, v.jobs, '실', hx[5], m, 23, K.ink); big(p, v.per == null ? null : f1(v.per), '실', hx[6], m, 24, K.blue);
     });
@@ -105,12 +103,12 @@ export function drawReport(rows, o) {
   return cv;
 }
 export function reportText(rows, o) {
-  const re = r => r.show === 'tbd' ? '미확정' : cnt(r.v.reent, '실') + (r.show === 'both' && r.v.reent != null ? ' (추정치)' : '');
+  const re = r => r.show === 'tbd' ? '미확정' : cnt(r.v.reent, '실');
   const h = rows.length === 1 ? (rows[0].tmr ? '내일 (' + DW[rows[0].dow] + ') ' : '') + '출근 인원 보고' : '출근 인원 보고';
-  return [h, ''].concat(...rows.map(r => [`✅ ${mdK(r.date)} (${DW[r.dow]})${r.hol ? ' ' + r.hol : ''}`, `• 룸메이드 인원 : ${cnt(r.v.ppl, '명')}`, `• 정비보조 인원 : ${cnt(r.v.help, '명')}`, `• 체크아웃 : ${cnt(r.v.co, '실')}`, `• 재입실 예상 : ${re(r)}`, `• 정비수 예상 : ${cnt(r.v.jobs, '실')}`, `• 예상 인당 정비수 : ${r.v.per == null ? '-' : f1(r.v.per) + '실'}`, '']), o.note || []).join('\n').trim();
+  return [h, ''].concat(...rows.map(r => [`✅ ${mdK(r.date)} (${DW[r.dow]})${r.hol ? ' ' + r.hol : ''}`, `• 룸메이드 인원 : ${cnt(r.v.ppl, '명')}`, `• 정비보조 인원 : ${cnt(r.v.help, '명')}`, `• 체크아웃 : ${cnt(r.v.co, '실')}`, `• ${RE} ${RE2} : ${re(r)}`, `• 정비수 예상 : ${cnt(r.v.jobs, '실')}`, `• 예상 인당 정비수 : ${r.v.per == null ? '-' : f1(r.v.per) + '실'}`, '']), o.note || []).join('\n').trim();
 }
 let fontP = null;
-const fonts = () => fontP || (fontP = Promise.race([Promise.all([500, 700, 800].flatMap(w => [document.fonts.load(`${w} 20px "Noto Sans KR"`, '한화리조트 해운대 객실 정비 출근 인원 보고 룸메이드 보조 체크아웃 재입실 예상 정비수 인당 미확정 추정치 현황 지속 모니터링 예정 작성 날짜 월화수목금토일 명실'), document.fonts.load(`${w} 20px Inter`, '0123456789.')])), new Promise(r => setTimeout(r, 2500))]).catch(() => {}));
+const fonts = () => fontP || (fontP = Promise.race([Promise.all([500, 700, 800].flatMap(w => [document.fonts.load(`${w} 20px "Noto Sans KR"`, '한화리조트 해운대 객실 정비 출근 인원 보고 룸메이드 보조 체크아웃 필요한 재입실 수 유닛 이하 기준 예상 정비수 인당 미확정 현황 지속 모니터링 예정 작성 날짜 월화수목금토일 명실'), document.fonts.load(`${w} 20px Inter`, '0123456789.')])), new Promise(r => setTimeout(r, 2500))]).catch(() => {}));
 
 const CSS = `
 .rp h3{display:flex;align-items:center;gap:10px}.rp h3 small{font-size:13px;font-weight:500;color:var(--mut)}
@@ -120,8 +118,7 @@ const CSS = `
 .rp td{padding:4px;font-size:15px;font-weight:700;white-space:nowrap}.rp td.d.sat{color:#1F5FD0}.rp td.d.sun{color:#C0392B}.rp td.d small{display:block;font-size:11px;line-height:1.2}
 .rp td input{appearance:textfield;-moz-appearance:textfield;width:100%;max-width:74px;min-height:36px;padding:2px 4px;text-align:center;font-size:16px;font-weight:700;background:#FFFBE6}.rp td input.ed{background:#FFD59A;color:#7C2D12}
 .rp td input::-webkit-inner-spin-button,.rp td input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.rp td.sh{min-width:104px}.rp td.d{padding:4px 7px}.rp td select{min-height:36px;padding:2px 4px;font-size:13px;font-weight:700;width:100%}.rp td.lk{background:#F2F5FA}.rp td.per{color:#1F5FD0;font-size:17px}
-.rp th.hand{color:#D92020}.rp td input[data-k=reent]{border-color:#E58A8A}
+.rp td.sh{min-width:104px}.rp td.d{padding:4px 7px}.rp td select{min-height:36px;padding:2px 4px;font-size:13px;font-weight:700;width:100%}.rp td.lk{background:#F2F5FA}.rp td.per{color:#1F5FD0;font-size:17px}.rp td.per.hi{color:#C0392B}
 .rp th select{min-height:28px;padding:0 2px;font-size:12px;width:100%}
 .rp .rp-warn{background:#FFF1DC;color:#92400E;border-radius:9px;padding:8px 12px;font-size:13.5px;font-weight:700;margin:0 0 10px}
 .rp .rp-note{min-height:62px;margin-top:4px;font-size:14.5px;padding:8px 10px}.rp .rp-pv{border:1px solid var(--line);border-radius:12px;background:#E9EDF3;padding:10px;text-align:center}.rp .rp-pv img{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 2px 10px rgba(16,35,63,.16)}
@@ -137,7 +134,7 @@ export function setupReport(X) {
   const add = C.addDays, wkC = {};
   const range = () => { const a = []; for (let d = st.from; d <= st.to && a.length < MAX; d = add(d, 1)) a.push(d); return a; };
   const weekOf = async mon => S.w && S.w.mon === mon ? S.w : S.weeks.includes(mon) ? (wkC[mon] || (wkC[mon] = await X.Store.getWeek(mon))) : null;
-  const vals = r => { r.v = calcDay(r.b, st.ov[r.date]); r.show = st.show[r.date] || (r.date > add(X.today(), 1) ? 'both' : 'num'); };   // 내일까지는 숫자 · 그 뒤나 직접 넣은 날은 숫자 (추정치)
+  const vals = r => { r.v = calcDay(r.b, st.ov[r.date]); r.show = st.show[r.date] || 'num'; };
   async function load() {
     const me = ++seq, out = [], none = [];
     for (const date of range()) {
@@ -164,9 +161,9 @@ export function setupReport(X) {
       <input type="date" data-dt="from" value="${st.from}" aria-label="첫날"> ~ <input type="date" data-dt="to" value="${st.to}" aria-label="끝날"></div>
     ${W.length ? `<p class="rp-warn">${W.map(esc).join('<br>')}</p>` : ''}
     ${!rows.length ? '<p class="empty">보여 줄 날이 없어요. 새 주차를 먼저 만들어 주세요.</p>' : `<div class="rp-g ${rows.length > 1 ? 'many' : ''}"><div>
-      <table><thead><tr><th>날짜</th><th>룸메이드</th><th>정비보조</th><th>체크아웃</th><th class="hand">재입 ✎</th><th>${rows.length > 1 ? `<select data-all="1" aria-label="재입 표시 한꺼번에"><option value="">재입 표시</option>${SHOW.map(([k, l]) => `<option value="${k}">모두 ${l}</option>`).join('')}</select>` : '재입 표시'}</th><th>정비수</th><th>인당</th></tr></thead><tbody>
+      <table><thead><tr><th>날짜</th><th>룸메이드</th><th>정비보조</th><th>체크아웃</th><th>필요 재입</th><th>${rows.length > 1 ? `<select data-all="1" aria-label="재입 표시 한꺼번에"><option value="">재입 표시</option>${SHOW.map(([k, l]) => `<option value="${k}">모두 ${l}</option>`).join('')}</select>` : '재입 표시'}</th><th>정비수</th><th>인당</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr data-r="${i}"><td class="d ${r.hol || r.dow === 6 ? 'sun' : r.dow === 5 ? 'sat' : ''}" data-l="날짜">${C.md(r.date)} (${DW[r.dow]})${r.hol ? `<small>${esc(r.hol)}</small>` : ''}</td>${cell(r, i, 'ppl', '룸메이드')}${cell(r, i, 'help', '정비보조')}<td class="lk" data-l="체크아웃" title="스케줄에서 그대로 가져와요">${r.v.co == null ? '-' : r.v.co}</td>${cell(r, i, 'reent', '재입')}<td class="sh" data-l="재입 표시"><select data-show="${i}" aria-label="${mdK(r.date)} 재입 표시">${SHOW.map(([k, l]) => `<option value="${k}" ${r.show === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>${cell(r, i, 'jobs', '정비수')}<td class="per" data-l="인당">${f1(r.v.per)}</td></tr>`).join('')}</tbody></table>
-      <p class="lbl" style="margin:8px 0 0">재입 추정치를 직접 넣으면 정비수 · 인당 정비수가 바로 다시 계산돼요. 정비수를 고치면 재입이 맞춰져요. 칸을 비우면 스케줄 값으로 돌아가요. <button data-rst="1" style="min-height:30px;padding:2px 10px" hidden>스케줄 값으로 모두 되돌리기</button></p>
+      <p class="lbl" style="margin:8px 0 0">필요한 재입실 수를 직접 넣으면 정비수 · 인당 정비수가 바로 다시 계산돼요. 정비수를 고치면 재입이 맞춰져요. 칸을 비우면 스케줄 값으로 돌아가요. <b class="rp-hi" style="color:#C0392B" hidden>빨간 인당은 9유닛을 넘은 날이에요 (재입이 더 필요해요).</b> <button data-rst="1" style="min-height:30px;padding:2px 10px" hidden>스케줄 값으로 모두 되돌리기</button></p>
       <label class="lbl" style="display:block;margin-top:10px">아래 한마디<textarea class="rp-note" data-note="1">${esc(st.note)}</textarea></label></div>
       <div class="rp-pv ${rows.length === 1 ? 'one' : ''}"><img alt="보고 이미지 미리보기"></div></div>`}
     <div class="acts"><button data-a="x">닫기</button>${rows.length ? '<button data-a="t">글로 복사</button><button data-a="s">이미지 저장</button><button class="pri" data-a="c">이미지 복사</button>' : ''}</div>`;
@@ -176,8 +173,9 @@ export function setupReport(X) {
     rows.forEach((r, i) => {
       vals(r); const tr = $q(`tr[data-r="${i}"]`), o = st.ov[r.date] || {}; if (!tr) return;
       ['ppl', 'help', 'reent', 'jobs'].forEach(k => { const e = tr.querySelector(`[data-k="${k}"]`); if (e !== skip) e.value = r.v[k] == null ? '' : r.v[k]; e.classList.toggle('ed', isN(o[k])); });
-      tr.querySelector('.per').textContent = f1(r.v.per); tr.querySelector('[data-show]').value = r.show;
+      const pe = tr.querySelector('.per'); pe.textContent = f1(r.v.per); pe.classList.toggle('hi', r.v.per > UMAX); tr.querySelector('[data-show]').value = r.show;
     });
+    const hi = $q('.rp-hi'); if (hi) hi.hidden = !rows.some(r => r.v.per > UMAX);
     const b = $q('[data-rst]'); if (b) b.hidden = !rows.some(r => st.ov[r.date]);
     paint();
   }
@@ -215,7 +213,7 @@ export function setupReport(X) {
       if (!D.k) return;
       const r = rows[+D.i], v = t.value.trim() === '' ? null : Math.max(0, Math.round(Number(t.value)));
       setOv(r.date, D.k, v != null && isN(v) ? v : null);
-      if (D.k === 'reent' && v != null && st.show[r.date] !== 'num') st.show[r.date] = 'both';   // 재입을 직접 넣으면 (추정치)로 — [숫자]를 일부러 골랐으면 그대로
+      if (D.k === 'reent' && v != null) delete st.show[r.date];   // 숫자를 넣었으면 '미확정' 대신 숫자로
       refresh(t);
     });
     el.addEventListener('change', e => {
