@@ -1,6 +1,7 @@
 // ❄ 첫 화면 윗줄 칸 위에 쌓인 눈 (2026-12-27, 소장님 시안 2안 「윗줄까지」)
 //   마우스가 눈을 지나가면 무너져 또르르 굴러 떨어지고, 아래 칸 눈에 얹힘. 떨어진 자리는 5초 뒤부터 약 40초에 걸쳐 다시 쌓임
 //   12월 1일 ~ 2월 말에만 나옴 (3월이 되면 저절로 꺼짐). 손대지 않을 때는 아무 것도 그리지 않고, 그림 칸은 모두 누르기를 통과시킴
+//   휴대폰은 칸을 옆으로 쓸거나 화면을 내리면 떨어짐
 //   미리 보기: 주소 끝에 ?pile=on (끄기는 off)
 export const pileOn = (now, q) => (q === 'on' ? true : q === 'off' ? false : [12, 1, 2].includes(new Date(now + 9 * 36e5).getUTCMonth() + 1));   // 서울 달
 export function mountSnowPile() {
@@ -156,8 +157,10 @@ export function mountSnowPile() {
     if (!busy) { clearInterval(regrow); regrow = 0; }
   }
 
+  const mine = el => !!(shelves.length && el && el.closest && (el === document.body || el === document.documentElement || el.closest('#main,.top')));   // 위에 뜬 창 안에서는 반응 안 함
   function move(e) {
-    const el = e.target; if (!shelves.length || !el || !el.closest || !(el === document.body || el === document.documentElement || el.closest('#main,.top'))) { ptr = null; return; }   // 위에 뜬 창 안에서는 반응 안 함
+    if (e.pointerType === 'touch') return;   // 손가락은 아래 touch 에서
+    if (!mine(e.target)) { ptr = null; return; }
     const x = e.pageX, y = e.pageY, t = e.timeStamp, p = ptr && t - ptr.t < 250 ? ptr : { x, y, t: t - 16 }, dt = Math.max(8, t - p.t) / 1000, vx = clamp((x - p.x) / dt, -900, 900), len = Math.hypot(x - p.x, y - p.y), n = Math.min(80, Math.ceil(len / 9)) || 1;
     for (const s of shelves) {
       if (Math.max(x, p.x) < s.x - 6 || Math.min(x, p.x) > s.x + s.w + 6) { s.in = false; continue; }
@@ -169,6 +172,25 @@ export function mountSnowPile() {
     ptr = { x, y, t };
   }
 
+  // 휴대폰 (12/27 소장님 「치우기가 쉽지 않네」): 눈을 콕 짚지 않아도 ① 칸 어디든 옆으로 쓸면 그 위 눈이 ② 화면을 내리면 흔들려서 떨어짐
+  //   듣기만 하므로(passive) 화면 내리기 · 단추 누르기는 그대로
+  let fin = null, touched = -1e9, sy = 0, acc = 0;
+  function swipe(e, first) {
+    const f = e.touches[0]; if (!f || e.touches.length > 1 || !mine(e.target)) { fin = null; return; }
+    const x = f.pageX, y = f.pageY, t = e.timeStamp, p = !first && fin ? fin : { x, y, t: t - 16 }; touched = performance.now();
+    const dx = x - p.x, dy = f.clientY - (p.cy === undefined ? f.clientY : p.cy), side = Math.abs(dx) > 1.5 && Math.abs(dx) > Math.abs(dy) * .8, vx = clamp(dx / (Math.max(8, t - p.t) / 1000), -700, 700), n = Math.min(20, Math.ceil(Math.abs(dx) / 16)) || 1;
+    for (const s of shelves) {
+      if (y < s.y - 30 || y > s.y + s.H || !(side || Math.abs(y - s.y) < 30)) continue;
+      for (let i = 1; i <= n; i++) { const qx = p.x + dx * i / n - s.x; if (qx > -10 && qx < s.w + 10) knock(s, clamp(qx, 0, s.w), vx, 26, .8); }
+    }
+    fin = { x, y, t, cy: f.clientY };
+  }
+  function shake() {
+    const y = scrollY, d = Math.abs(y - sy); sy = y; if (performance.now() - touched > 1500 || !shelves.length) return;
+    acc = Math.min(acc + d, 150);
+    for (; acc >= 50; acc -= 50) for (const s of shelves) if (s.y > y - 10 && s.y < y + innerHeight) knock(s, R() * s.w, 0, 30, .5);
+  }
+
   // 칸 자리 다시 재기: 첫 화면은 새 숫자가 올 때마다 판을 새로 만듦 → 허물어진 모양 · 떨어지는 눈은 그대로 이어 줌
   let sig = '', ro = null, wait = 0;
   function sync() {
@@ -177,7 +199,7 @@ export function mountSnowPile() {
     if (ro) { ro.disconnect(); els.forEach(e => e && ro.observe(e)); const m = document.getElementById('main'), t = document.querySelector('.top'); if (m) ro.observe(m); if (t) ro.observe(t); }
     if (g === sig) return; sig = g;
     const old = shelves; dpr = dp; old.forEach(s => s.c.remove());
-    if (pc.width !== Math.ceil(innerWidth * dpr) || pc.height !== Math.ceil(innerHeight * dpr)) { pc.width = Math.ceil(innerWidth * dpr); pc.height = Math.ceil(innerHeight * dpr); }
+    if (pc.width !== Math.ceil(innerWidth * dpr) || pc.height !== Math.ceil(innerHeight * dpr)) { pc.width = Math.ceil(innerWidth * dpr); pc.height = Math.ceil(innerHeight * dpr); pc.style.width = innerWidth + 'px'; pc.style.height = innerHeight + 'px'; }
     shelves = els.map((e, i) => e && shelf(e, i)).filter(Boolean);
     for (const s of shelves) {
       const o = old.find(x => x.key === s.key); s.h.set(s.t);
@@ -193,7 +215,7 @@ export function mountSnowPile() {
   sprites();
   const st = document.createElement('style'); st.textContent = '.snowp{left:0;top:0;pointer-events:none;transition:opacity .3s}body.boot .snowp{opacity:0}@media print{.snowp{display:none}}'; document.head.appendChild(st);
   layer = document.createElement('div'); layer.style.cssText = 'position:absolute;width:0;height:0;z-index:5';
-  pc = mk(1, 1); pg = pc.getContext('2d'); pc.style.cssText = 'position:fixed;width:100vw;height:100vh;z-index:6';
+  pc = mk(1, 1); pg = pc.getContext('2d'); pc.style.cssText = 'position:fixed;z-index:6';
   [layer, pc].forEach(x => { x.className = 'snowp'; x.setAttribute('aria-hidden', 'true'); document.body.appendChild(x); });
   ro = new ResizeObserver(later);
   new MutationObserver(later).observe(document.getElementById('main') || document.body, { childList: true });
@@ -201,7 +223,10 @@ export function mountSnowPile() {
   addEventListener('resize', later); if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
   const out = () => { ptr = null; shelves.forEach(s => { s.in = false; }); };
   addEventListener('pointermove', move, { passive: true });
-  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { out(); move(e); } }, { passive: true });
+  addEventListener('touchstart', e => swipe(e, true), { passive: true });
+  addEventListener('touchmove', e => swipe(e, false), { passive: true });
+  ['touchend', 'touchcancel'].forEach(k => addEventListener(k, () => { fin = null; touched = performance.now(); }, { passive: true }));
+  addEventListener('scroll', shake, { passive: true });
   document.documentElement.addEventListener('pointerleave', out);
   sync();
   window.__pile = () => ({ n: shelves.length, balls: clumps.length, dust: dust.length, idle: !raf && !regrow, snow: shelves.map(s => Math.round(s.h.reduce((a, b) => a + b, 0))) });   // 시험용
