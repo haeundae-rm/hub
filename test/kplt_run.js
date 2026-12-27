@@ -2,7 +2,7 @@
 //   ① 엑셀 계산과 같은지 (kplt.js calc) ② 단추 · 창 · 탭 ③ 정비보고서에서 2901 · 키즈 배정하면 바로 숫자가 바뀜 ④ 4가지 폭 사진
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const ROOT = { hub: path.resolve(__dirname, '..') };
+const ROOT = { hub: path.resolve(__dirname, '..'), rm: process.env.RM || path.resolve(__dirname, '../../rm') };
 const BASE = 'https://haeundae-rm.github.io/';
 const OUT = process.env.OUT || '/tmp';
 let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
@@ -45,8 +45,8 @@ const SEED = {
     });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]', { timeout: 8000 }); await sleep(600);
-    ok(await p.locator('.cards .kpb').count() === 1, W + 'px 메이드 카드 줄 끝에 「📊 PLT · 키즈」 단추');
-    await p.click('.kpb'); await sleep(300);
+    ok(await p.locator('.cards .kpb[data-kp]').count() === 1, W + 'px 메이드 카드 줄 끝에 「📊 PLT · 키즈」 단추');
+    await p.click('.kpb[data-kp]'); await sleep(300);
     const cum = async n => +(await p.locator('.kpc[data-kpn="' + n + '"] .a b').innerText()).replace(/\D/g, '');
     if (W === 1440) {
       ok(await cum('가람') === 7 && await cum('나래') === 5, 'PLT 누적 = 엑셀 11월까지 + 12월 배정 (가람 3+2+2 = 7)');
@@ -91,7 +91,7 @@ const SEED = {
       const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app] || '/nope', f);
       if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'nf' });
       return route.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : 'text/html') + '; charset=utf-8', body: fs.readFileSync(file) }); });
-    const p = await ctx.newPage(); await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]'); await sleep(500); await p.click('.kpb'); await sleep(300);
+    const p = await ctx.newPage(); await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.c[data-i]'); await sleep(500); await p.click('.kpb[data-kp]'); await sleep(300);
     ok(await p.locator('.kpp .imp #kpFile').count() === 1, '지난 기록이 없으면 「엑셀 지난 기록 넣기」 안내');
     await p.screenshot({ path: OUT + '/4_지난기록없음.png', clip: await p.locator('#kpp').boundingBox() });
     await ctx.close(); }

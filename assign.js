@@ -512,7 +512,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     if (o.g >= 3 && o.t - o.g < Math.ceil(o.t * GRP_RATIO - 1e-9)) W[n].why.unshift('단체 ' + o.g + ' / 일반 ' + (o.t - o.g) + (o.t === o.g ? ' — 단체만 (정비 지원 검토)' : ' — 일반이 적음')); }
   // 12/10 (소장님): 방마다 「왜 이분께」 한 줄 — 결과 화면에서 방을 누르면 보임 (이름 없이 역할로만)
   function whyRoom(n, r) {
-    if (r === '2901') { const k = String(owner['2901'] || '').split(', ').filter(Boolean).length; return 'PLT(2901) ' + k + '명 · 이번 달 PLT 적게 한 분 · 전날 안 한 분 먼저'; }
+    if (r === '2901') { const k = String(owner['2901'] || '').split(', ').filter(Boolean).length; return 'PLT(2901) ' + k + '명 · 누적 PLT 적게 한 분 · 전날 안 한 분 먼저'; }
     const x = TX[r]; if (!x) return '';
     const f = x.floor, z = zone(x), ko = keyOf(x), kz = z === 'A' ? A_KEY[f] : B_KEY[f];
     if (fixed.includes(r)) return '손으로 고친 칸 그대로 둠';

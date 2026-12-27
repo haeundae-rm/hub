@@ -38,12 +38,15 @@
     Object.keys(DF).forEach(n => { if (P[n]) P[n].fair += DF[n]; });
     const lv = LV[kind], today = (o.days && o.days[o.onDay]) || { plt: [], kids: [], ppl: [] };
     // 보이는 분 = 이번 달 명단 (앱 달이면 출근한 분 · PLT 는 가능자) — 이번 달 자료가 아직 없으면 가장 최근 달 명단
-    const show = M[cur] ? M[cur].ppl : ms.length ? M[ms[ms.length - 1]].ppl : new Set();
+    //   12/27 소장님 「올해 것에 이어서」: 앱 달은 그 날까지 31일 안에 출근한 분도 — 달(해)이 바뀐 첫 며칠에 아직 안 나온 분이 목록에서 빠지지 않게
+    const show = new Set(M[cur] ? M[cur].ppl : ms.length ? M[ms[ms.length - 1]].ppl : []);
+    const back = new Date(Date.parse(o.upTo + 'T00:00:00Z') - 31 * 864e5).toISOString().slice(0, 10);
+    Object.keys(o.days || {}).filter(ds => ds.slice(0, 7) >= from && ds > back && ds <= o.upTo).forEach(ds => o.days[ds].ppl.forEach(n => { if (!ex.has(n) && (kind === 'kids' || ok.has(n))) show.add(n); }));
     const names = new Set([...show].concat(kind === 'plt' ? [...ok] : []));
     const rows = [...names].map(n => { const p = P[n] || { n, cum: 0, fair: 0, mons: 0, mon: 0 }, rate = p.fair > 0 ? p.cum / p.fair : null;
       return Object.assign({}, p, { rate, st: rate == null ? 'na' : rate < lv[0] ? 'lo' : rate > lv[1] ? 'hi' : 'mid', work: today.ppl.includes(n), now: today[kind].filter(x => x === n).length, ok: kind !== 'plt' || ok.has(n), rot: (R[n] || {}).k || 0, last: (R[n] || {}).last || '' }); })
       .sort((a, b) => (a.rate == null ? -1 : a.rate) - (b.rate == null ? -1 : b.rate) || a.cum - b.cum || a.n.localeCompare(b.n, 'ko'));
-    return { ex: [...ex], rows, months: ms.map(m => ({ m, tot: M[m].tot, cnt: M[m].cnt, xl: M[m].xl })), cur, today: today[kind], first: ms[0] || '', lv };
+    return { ex: [...ex], rows, rot: R, months: ms.map(m => ({ m, tot: M[m].tot, cnt: M[m].cnt, xl: M[m].xl })), cur, today: today[kind], first: ms[0] || '', lv };
   }
   // 엑셀 「26년 PLT / 키즈 헬퍼 배정 현황」 → { kind, months } (XLSX = SheetJS) — 'YYYY-MM' 이름 시트 · B열 「이름」 줄 아래 · 날짜 칸 숫자 합
   function readXl(XLSX, buf, fileName, before) {
