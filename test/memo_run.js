@@ -202,7 +202,7 @@ const asp = p => p.innerText('#asp');
   const mm = async r => { const x = await doc0(r); return [x[2], x[3]]; };
   await cell('512').click(); await p.click('[data-memo="르씨엘"]'); await sleep(250); await p.click('[data-memo="미정비"]'); await sleep(250);
   await p.click('[data-memo="회수"]'); await sleep(150); await p.click('#mpop [data-mpv="다리미"]'); await sleep(300);
-  ok((await mm('512')).join('|') === '르씨엘|미정비', '르씨엘 + 미정비 방(메모 두 칸 참, 12/19 이름은 그대로) → 회수 안 넣고 「미정비」 그대로 (덮어쓰기 막음)'); await p.keyboard.press('Escape');
+  ok((await mm('512')).join('|') === '르씨엘|미정비\n회수(다리미)', '르씨엘 + 미정비 방(메모 두 칸 참) → 회수도 들어가고 「미정비」 그대로 (12/27)'); await p.click('#mpop [data-mpv="다리미"]'); await sleep(300); await p.keyboard.press('Escape');
   await cell('512').click(); await p.click('[data-memo="미정비"]'); await sleep(250); await p.click('[data-memo="르씨엘"]'); await sleep(250); ok((await mm('512')).join('|') === '|' && (await doc0('512'))[1] === '다솜', '미정비 · 르씨엘 되돌림 (이름 다솜 그대로)');
   await p.click('[data-memo="시설"]'); await p.click('#mpop [data-mpv="전등"]'); await sleep(250); await p.keyboard.press('Escape');
   await p.click('[data-memo="회수"]'); await sleep(150);

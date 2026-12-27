@@ -171,6 +171,7 @@ button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;borde
 .hrow .imptop{flex:none;border:1px solid #FF9C8A;background:#C62828;color:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:clamp(11px,.8vw,13px);font-weight:800;white-space:nowrap;cursor:pointer;margin-left:4px}.hrow .imptop[hidden]{display:none}.hrow .imptop.on,.hrow .imptop:hover{background:#fff;color:#C62828}.hrow .imptop.alld{background:none;color:#FFB4A8;border-color:#ffffff40;font-weight:600}
 .wpop.ipop{border-color:#F3A5A5}.ipop .wh b{color:#C62828}.ipop tr{cursor:pointer}.ipop tr:hover td{background:#FFF4F4}.ipop td.im{color:#C62828;font-weight:800}.ipop tr.dn td{color:#9aa1ab}.ipop tr.dn td.im{color:#C62828aa}
 #pv .qo b.qimp{color:#C62828;font-weight:900}
+.c .mm .mi{font-style:normal}.c .mm.many .mi{display:none}.c .mm.many span{font-size:clamp(7.4px,15.5cqw,9.5px);letter-spacing:min(-.5px,calc(-1.6px + 1.5cqw));padding:0 1px}   /* 12/27: 셋 이상이면 그림을 빼고 폭에 맞춰 「…」 없이 (칸 높이는 그대로) */
 .c .mm.many span{-webkit-line-clamp:1}   /* 12/18: 메모 칩 3개 이상(단추 메모 2 + 아래 줄 메모)이면 한 줄씩 — 칸 안에 다 보이게 · 전체는 마우스 · 편집 칸 */
 .c .mm.one span{-webkit-line-clamp:3}   /* 11/28 소장님 (2차): 긴 메모는 아래 줄까지 — 메모 하나면 3줄, 둘이면 2줄씩 · 넘치면 … · 전체는 칸에 마우스 · 오른쪽 편집 칸 */
 .c .mm{flex-wrap:nowrap;flex-direction:column;align-items:flex-start;gap:1px;max-height:38px;overflow:hidden}
@@ -608,12 +609,29 @@ const FACS = ['전등', '영선', '걸레받이', '비데', '샤워기', '하수
 // 12/18 소장님 (2212호): 메모 두 칸이 다 단추 메모(예: 르씨엘 + 악취)면 직접 쓴 메모를 못 넣었음 → 둘째 단추 메모 아래 줄에 붙임 「악취(화장품)\n직접 메모」
 //   단추 메모 판정 · 항목은 첫 줄만 보고, 단추를 바꾸거나 빼도 아래 줄(직접 메모)은 남김
 const mHead = m => String(m || '').split('\n')[0], mTail = m => String(m || '').split('\n').slice(1).join('\n');
-const withTail = (h, old) => { const t = mTail(old); return h ? h + (t ? '\n' + t : '') : t; };
 const BIPUM = /비품\s*교체/;   // 12/26: 여러 줄 메모 중 「비품교체」 줄은 따로 한 칩 — 옆 줄(린넨 회수 · 기존 정비자 이름 등) 색과 섞이지 않게
-const mParts = m => { const s = String(m || ''); const B = s.split('\n'); if (B.length > 1 && B.some(l => BIPUM.test(l)) && !isImp(s)) return B.filter(Boolean); return s && memoKind(s) && mTail(s) ? [mHead(s), mTail(s)] : s ? [s] : []; };   // 격자 칩: 단추 메모 · 붙인 메모 따로
+const mParts = m => { const s = String(m || ''); const B = s.split('\n'); if (B.length > 1 && B.some(l => BIPUM.test(l)) && !isImp(s)) return B.filter(Boolean); let n = 0; while (n < B.length && isBtnMemo(B[n])) n++; if (n) return B.slice(0, n).concat(B.slice(n).join('\n')).filter(Boolean); return s && memoKind(s) && mTail(s) ? [mHead(s), mTail(s)] : s ? [s] : []; };   // 격자 칩: 단추 메모 · 붙인 메모 따로
 const memoKind = m => { m = mHead(m); return MEMOS.includes(m) ? m : /^룸체(→|\s|$)/.test(m) ? '룸체' : /^악취/.test(m) ? '악취' : /^시설/.test(m) ? '시설' : /^회수/.test(m) ? '회수' : /^우선(\s|$)/.test(m) ? '우선' : ''; };   // 버튼으로 넣은 메모 (자세히 붙은 것 포함)
 // 12/25 소장님 (1704호): 직접 쓴 「시설 작업중」이 「시설」로 시작한다고 단추 메모로 잡혀 메모 칸에 안 나오고 못 지웠음 → 단추가 만드는 모양만 단추 메모, 나머지는 직접 쓴 메모 (메모 칸에서 고치고 지움)
 const isBtnMemo = m => { m = mHead(m); return MEMOS.includes(m) || /^룸체→\d+$/.test(m) || /^(악취|시설|회수)\(.*\)$/.test(m) || /^우선 .*까지$/.test(m) || Object.values(DONE_BTN).some(L => L.some(([v]) => v === m)); };
+// 12/27 소장님 (3007호 르씨엘 + 「린넨회수 완료」에 시설 하자): 메모 두 칸이 다 차도 단추 메모를 넣음 → 거절 · 덮어쓰기 대신 둘째 칸에 줄로 더함 (단추 메모가 위, 직접 쓴 메모는 아래 그대로)
+//   그래서 단추 메모는 칸의 첫 줄만이 아니라 줄마다 찾음. 재입 · 미정비 방(메모1 = 이름)은 메모2 만, 줄 대신 「 · 」 (엑셀 · 배정과 같은 모양)
+const mSep = x => downKind(x) ? ' · ' : '\n', mSlots = x => downKind(x) ? ['m2'] : ['m1', 'm2'];
+const mLines = (x, k) => String((x && x[k]) || '').split(mSep(x)).filter(Boolean);
+function mAt(kind, x) {   // 그 단추 메모가 있는 칸 · 줄 (단추가 만든 모양 먼저, 없으면 칸 첫 줄이 「시설 …」처럼 시작하는 것)
+  if (!x) return null; const S = mSlots(x);
+  for (const k of S) { const j = mLines(x, k).findIndex(l => isBtnMemo(l) && memoKind(l) === kind); if (j >= 0) return { k, j }; }
+  const k = S.find(k => memoKind(mLines(x, k)[0]) === kind); return k ? { k, j: 0 } : null;
+}
+const mGet = (kind, x) => { const a = mAt(kind, x); return a ? mLines(x, a.k)[a.j] : ''; };
+function mPut(kind, x, text) {   // 넣기 · 바꾸기 · 빼기(text = '') — 다른 메모는 그대로
+  const a = mAt(kind, x), down = !!downKind(x), sep = mSep(x);
+  if (a) { const L = mLines(x, a.k); if (text) L[a.j] = text; else L.splice(a.j, 1); x[a.k] = L.join(sep); }
+  else if (text) {
+    if (!down && !x.m1) x.m1 = text; else if (!x.m2) x.m2 = text;
+    else { const L = mLines(x, 'm2'); let n = 0; if (kind !== '미정비') while (n < L.length && isBtnMemo(L[n])) n++; L.splice(n, 0, text); x.m2 = L.join(sep); } }
+  if (!down && !x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; }
+}
 const BUSY = /^시설\s*작업\s*중\s*(\(.*\))?$/;   // 직접 쓴 「시설 작업중」 줄 — 시설 「✓ 완료」 · 「지우기」를 누르면 같이 지움
 // ☑ 12/4 소장님: 시설 · 회수는 여러 개 — 단추 = 넣기/빼기 (다시 누르면 빠짐), 직접 쓰고 Enter = 더하기 → 「회수(다리미·와인잔)」
 //   묶는 글자는 「·」 (쉼표는 메이드 휴대폰 글에서 빠짐 — rm engine shown)
@@ -621,7 +639,7 @@ const MULTI = { 시설: 1, 회수: 1 };
 const mItems = (kind, m) => { const s = mHead(m); if (memoKind(s) !== kind || /작업완료$/.test(s)) return []; const x = new RegExp('^' + kind + '\\((.*)\\)$').exec(s);
   const rest = x ? x[1] : s.replace(new RegExp('^' + kind + '\\s*'), ''); return rest.split(/\s*[·,]\s*/).map(t => t.trim()).filter(Boolean); };
 const mText = (kind, arr) => arr.length ? kind + '(' + arr.join('·') + ')' : kind;
-const mRoomItems = (kind, x) => mItems(kind, [x && x.m1, x && x.m2].find(m => memoKind(m) === kind));
+const mRoomItems = (kind, x) => mItems(kind, mGet(kind, x));
 let mpop = null;   // { kind, idx:[] }
 const MCOL = { '🚧': '#FFE2B8', '🏨': '#D7E8FF',  재입: '#FFE36E', VIP: '#BFE8C9', 르씨엘: '#BFE8C9', 룸체: '#F9C9DD', RC: '#F9C9DD', 당직: '#CDE8F8', 악취: '#DCCBF3', 조기퇴실: '#F6B6B6', 미정비: '#D4D4D4', 가입력: '#FFF1A8', 'H/U': '#C9D6F2', 시설: '#E8DCC8', 회수: '#CFEBE4', 우선: '#FFD2A6' };
 // 🎨 계속 챙길 메모 (11/28 소장님): 르씨엘 = 💧 + 연파랑 · 악취 = 처음 연보라, 글자는 기존 그대로. 둘 다 완료여도 흐려지지 않음 (.loud)
@@ -644,7 +662,7 @@ const isImp = m => String(m || '').split('\n').some(l => IMP.test(l));
 const impLines = x => x ? [x.m1, x.m2].flatMap(m => String(m || '').split('\n')).filter(l => IMP.test(l)).map(l => l.replace(IMP, '').trim()).filter(Boolean) : [];
 const impHtml = m => String(m).split('\n').map(l => IMP.test(l) ? '❗' + esc(l.replace(IMP, '')) : esc(l)).join(' ');
 const mchip = m => { if (isImp(m)) return '<span class="loud imp">' + impHtml(m) + '</span>'; const L = LOUD.find(x => x.re.test(m));
-  if (L) return '<span class="loud" style="background:' + (L.bg || mcolOf(m)) + (L.fg ? ';color:' + L.fg : '') + (L.bd ? ';box-shadow:inset 0 0 0 1px ' + L.bd : '') + '">' + (L.ic || '') + esc(m) + '</span>';
+  if (L) return '<span class="loud" style="background:' + (L.bg || mcolOf(m)) + (L.fg ? ';color:' + L.fg : '') + (L.bd ? ';box-shadow:inset 0 0 0 1px ' + L.bd : '') + '">' + (L.ic ? '<i class="mi">' + L.ic + '</i>' : '') + esc(m) + '</span>';
   return '<span style="background:' + mcolOf(m) + '">' + esc(m) + '</span>'; };
 const GCOL = ['#E53935', '#1E88E5', '#43A047', '#8E24AA', '#F4511E', '#00897B', '#6D4C41', '#3949AB', '#C0CA33', '#D81B60'];
 let TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 12/5 소장님: 자정(0시)에 저절로 다음 날 — 아래 「🕛 자정 넘김」
@@ -1059,7 +1077,7 @@ function kpBtn() { return '<button class="kpb' + (kpOpen ? ' on' : '') + '" data
 let amOpen = false, amWord = '', amName = '', amBusy = false, amMsg = '', amErr = '', amActs = null;
 const amOk = () => !!(window.JBR && window.JBR.actMake) && P && P.days[day] && !P.days[day].virtual;
 function amBtn() { return amOk() ? '<button class="kpb amb' + (amOpen ? ' on' : '') + '" data-amo="1" title="비품교체 등 메모가 적힌 방을 정비보조 앱 작업(활동판)으로">🧰 정비보조 작업<small>' + (amOpen ? '닫기 ▴' : '메모로 만들기 ▾') + '</small></button>' : ''; }
-const amPieces = x => [x && x.m1, x && x.m2].map(v => String(v || '').trim()).filter(Boolean);
+const amPieces = x => [x && x.m1, x && x.m2].flatMap(v => String(v || '').split('\n')).map(v => v.trim()).filter(Boolean);
 function amWords(d) { const C = {}; d.rooms.forEach(x => amPieces(x).filter(w => !isName(w)).forEach(w => { C[w] = (C[w] || 0) + 1; })); return Object.keys(C).map(w => [w, C[w]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
 const amRooms = (d, w) => w ? d.rooms.map((x, i) => amPieces(x).some(t => t.includes(w)) ? String(P.rooms[i]) : '').filter(Boolean).sort((a, b) => +a - +b) : [];
 const amDefName = w => (+day.slice(5, 7)) + '월' + (+day.slice(8)) + '일 ' + w;
@@ -1475,8 +1493,8 @@ function barHtml(d) {
   h += '<span class="namebox"><input class="inp" id="cmd" autocomplete="off" placeholder="' + (n ? '정비자 → Enter' : '방을 먼저 고르세요') + '"' + dis + ' value="' + esc(cmdVal) + '"><span class="sug" id="sug">' + sugHtml(cmdVal) + '</span></span>';
   h += '<span class="btns"><button data-unasg="1"' + (anyName ? '' : ' disabled') + ' title="Backspace">✕ 배정 취소</button></span>';
   h += '<span class="btns drw"><button data-drawer="grp"' + (drawer === 'grp' ? ' class="on"' : '') + '>단체 ' + d.groups.length + '</button><button data-blocks="1" title="며칠 걸리는 시설 작업 — 카톡 메시지 붙여 넣기 · 도면에서 고르기 · 기간 (그 기간 초안에 시설 메모 · 자동 배정에서 빠짐)">🚧<span class="lb"> 기간 작업</span> ' + ((window.JBR && window.JBR.blocks) ? window.JBR.blocks().filter(b => b.to >= TODAY).length : 0) + '</button><button data-stay="1" title="방을 고르고 누르면 장기 투숙 지정 · 고치기 / 방을 안 고르고 누르면 목록 (매일 연박 + 정한 요일 재실 청소)">🏨<span class="lb"> 장기 투숙</span> ' + Object.keys((window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {}).length + '</button></span></div>';   // 11/28 소장님: 우선정비 · 늦은퇴실은 아래 줄 단추 하나씩 (목록도 그 단추로) · 🏨 장기 투숙
-  { const r1 = one ? P.rooms[[...sel][0]] : '', onPr = !!(one && (memoKind(one.m1) === '우선' || memoKind(one.m2) === '우선' || prioList().some(q => q.rooms.includes(r1)))), onLt = !!(one && lateOf(r1));
-    h += '<div class="eb2"><span class="btns">' + MEMOS.filter(m => m !== '우선').map(m => '<button data-memo="' + m + '"' + (one && (memoKind(one.m1) === m || memoKind(one.m2) === m) ? ' class="on"' : '') + dis + '>' + m + '</button>').join('') +
+  { const r1 = one ? P.rooms[[...sel][0]] : '', onPr = !!(one && (mAt('우선', one) || prioList().some(q => q.rooms.includes(r1)))), onLt = !!(one && lateOf(r1));
+    h += '<div class="eb2"><span class="btns">' + MEMOS.filter(m => m !== '우선').map(m => '<button data-memo="' + m + '"' + (one && mAt(m, one) ? ' class="on"' : '') + dis + '>' + m + '</button>').join('') +
       '</span><span class="btns pl"><button data-memo="우선" class="mpr' + (onPr || drawer === 'prio' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 해제 / 방을 안 고르고 누르면 목록">🟠 우선정비 <b class="num">' + prioList().reduce((a, q) => a + q.rooms.length, 0) + '</b></button><button data-memo="늦은퇴실" class="mlt' + (onLt || drawer === 'late' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 퇴실 · 해제 / 방을 안 고르고 누르면 목록">🟣 늦은퇴실 <b class="num">' + Object.values(lateMap()).filter(l => !l.out).length + '</b></button></span>'; }
   { const fv = one ? freeMemo(one) : ''; h += '<textarea class="inp" id="fmemo" rows="' + Math.min(3, Math.max(1, fv.split('\n').length)) + '" autocomplete="off" placeholder="' + (n ? '메모 → Enter 저장 · Shift+Enter 다음 줄 · * 로 시작 = ❗중요(빨강)' : '메모') + '"' + dis + '>' + esc(fv) + '</textarea>'; }   // 11/26 기존 메모 두고 다음 줄에 추가
   h += '</div>';   // 11/28 소장님: 「호실 번호로 → 퇴실 · 재실 · 완료」 칸 뺌 — 방 고르고 Space 가 더 빠름
@@ -1721,7 +1739,7 @@ function drawMpop(btn) {
   let o = document.getElementById('mpop'); if (o) o.remove(); if (!mpop) return;
   if (btn && btn.getBoundingClientRect) mpop.at = btn.getBoundingClientRect(); else if (mpop.at) btn = { getBoundingClientRect: () => mpop.at };
   const K = DETAIL[mpop.kind], d = R(), one = mpop.idx.length === 1 ? d.rooms[mpop.idx[0]] : null;
-  const curM = one ? mHead([one.m1, one.m2].find(m => memoKind(m) === mpop.kind) || '') : ''; let curV = /해제|탈취완료|작업완료/.test(curM) ? '' : curM.replace(/^(룸체→?|악취\(?|시설\(?|회수\(?|우선)\s*|\)$|까지$/g, '').trim();
+  const curM = one ? mGet(mpop.kind, one) : ''; let curV = /해제|탈취완료|작업완료/.test(curM) ? '' : curM.replace(/^(룸체→?|악취\(?|시설\(?|회수\(?|우선)\s*|\)$|까지$/g, '').trim();
   const mul = MULTI[mpop.kind], picked = mul ? mpop.idx.map(i => mRoomItems(mpop.kind, d.rooms[i])) : [];
   if (mul) curV = '';   // 여러 개: 칸은 더할 것만 (지금 들어간 것은 ✓ 단추로)
   if (mpop.kind === '우선' && !curV && prCur()) curV = prCur().until || '';
@@ -1778,16 +1796,11 @@ function mpSave(how, val) {
     const add = how === 'tog' ? [val] : typed.split(/\s*[·,]\s*/).map(t => t.replace(new RegExp('^' + kind + '\\(?|\\)$', 'g'), '').trim()).filter(Boolean);
     const off = how === 'tog' && idx.every(i => mRoomItems(kind, d0.rooms[i]).includes(val));   // 고른 방 모두에 있으면 빼기
     if (how === 'ok' && !add.length && idx.every(i => mRoomItems(kind, d0.rooms[i]).length)) { mpop = null; drawMpop(); focusCmd(); return; }   // 그대로 닫기
-    const full = x => x && x.m1 && x.m2 && memoKind(x.m1) !== kind && memoKind(x.m2) !== kind;   // 메모 두 칸이 다른 것으로 차 있음 (예: 미정비 = 이름 + 「미정비」) → 덮어쓰지 않음
-    const okI = off ? idx : idx.filter(i => !full(d0.rooms[i])), skipF = idx.filter(i => !okI.includes(i)).map(i => P.rooms[i]);
-    if (!okI.length) { toast('⚠ ' + skipF.slice(0, 3).join(', ') + ' 메모 두 칸이 다 차 있어요 (' + [d0.rooms[idx[0]].m1, d0.rooms[idx[0]].m2].join(' / ') + ') — 지우지 않으려고 안 넣었어요'); return; }
-    apply(okI, x => {
-      const slot = memoKind(x.m1) === kind ? 'm1' : memoKind(x.m2) === kind ? 'm2' : ''; let a = mItems(kind, slot ? x[slot] : '');
+    apply(idx, x => { let a = mRoomItems(kind, x);   // 두 칸이 차 있으면 둘째 칸에 줄로 (12/27) · 마지막 하나를 빼면 메모도 지움
       a = off ? a.filter(t => t !== val) : a.concat(add.filter(t => !a.includes(t)));
-      if (off && !a.length) { if (slot) x[slot] = withTail('', x[slot]); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }   // 마지막 하나를 빼면 메모도 지움 (붙인 메모는 남김)
-      const t = mText(kind, a); if (slot) x[slot] = withTail(t, x[slot]); else if (!x.m1) x.m1 = t; else x.m2 = t; });
-    const rs = idx.map(i => P.rooms[i]).slice(0, 3).join(', ') + (idx.length > 3 ? ' 외' : ''), one = idx.length === 1 ? [R().rooms[idx[0]]].map(x => [x.m1, x.m2].find(m => memoKind(m) === kind) || '')[0] : null;
-    toast(rs + ' → ' + (how === 'tog' ? '「' + val + '」 ' + (off ? '뺌' : '넣음') : add.length ? '「' + add.join('·') + '」 더함' : kind) + (one != null ? ' · 지금 ' + (one || kind + ' 메모 없음') : ' (방마다 다른 항목은 그대로)') + (skipF.length ? ' · ⚠ ' + skipF.slice(0, 3).join(', ') + ' 은 메모 두 칸이 차 있어 뺌' : ''));
+      mPut(kind, x, off && !a.length ? '' : mText(kind, a)); });
+    const rs = idx.map(i => P.rooms[i]).slice(0, 3).join(', ') + (idx.length > 3 ? ' 외' : ''), one = idx.length === 1 ? mGet(kind, R().rooms[idx[0]]) : null;
+    toast(rs + ' → ' + (how === 'tog' ? '「' + val + '」 ' + (off ? '뺌' : '넣음') : add.length ? '「' + add.join('·') + '」 더함' : kind) + (one != null ? ' · 지금 ' + (one || kind + ' 메모 없음') : ' (방마다 다른 항목은 그대로)'));
     if (how === 'tog') { drawMpop(); return; }   // 창은 열어 둠 — 이어서 다른 것도 누르기
     mpop = null; drawMpop(); focusCmd(); return; }
   if (kind === '우선' && how === 'ok' && !(val != null ? val : ((document.getElementById('mpin') || {}).value || '').trim())) { toast('몇 시까지인지 적거나 빠른 단추를 눌러 주세요'); return; }
@@ -1804,16 +1817,14 @@ function mpSave(how, val) {
     if (!idx2.length) { toast('퇴실 · 퇴실 예정 · 이월 · 재실 방만 우선정비로 지정할 수 있어요'); return; } }
   apply(idx2, x => {
     if (kind === '시설' && (how === 'raw' || how === 'del')) { ['m1', 'm2'].forEach(k => { if (x[k]) x[k] = x[k].split('\n').filter(l => !BUSY.test(l.trim())).join('\n'); }); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } }
-    const slot = ['m1', 'm2'].find(k => memoKind(x[k]) === kind && isBtnMemo(x[k])) || ['m1', 'm2'].find(k => memoKind(x[k]) === kind) || '';   // 단추 메모 먼저 (직접 쓴 「시설팀 …」은 그대로 둠)
-    if (!text) { if (slot) x[slot] = withTail('', x[slot]); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } return; }
-    if (slot) x[slot] = withTail(text, x[slot]); else if (!x.m1) x.m1 = text; else x.m2 = text;
+    mPut(kind, x, text); if (!text) return;   // 단추 메모 먼저 (직접 쓴 「시설팀 …」은 그대로 둠)
     if (kind === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
   // ↔ 상대 방 표시 (11/28 소장님 「같이」): 룸체→2603 이면 2603 에 「402에서 옴」 — '룸체' 글자는 안 씀 (2603 이 '룸 변경 후 정비'로 잡히지 않게). 고치거나 지우면 예전 상대 방 표시도 정리
   if (kind === '룸체' && idx.length === 1) {
-    const src = P.rooms[idx[0]], d = R(), link = src + '에서 옴', isLink = m => String(m || '') === link;
+    const src = P.rooms[idx[0]], d = R(), link = src + '에서 옴', isLink = m => String(m || '').split('\n').includes(link), unLink = m => String(m || '').split('\n').filter(l => l !== link).join('\n');
     const old = d.rooms.map((y, k) => (y && (isLink(y.m1) || isLink(y.m2)) ? k : -1)).filter(k => k >= 0), tgt = /^룸체→(\d+)$/.exec(text) ? P.rooms.indexOf(/^룸체→(\d+)$/.exec(text)[1]) : -1;
-    const drop = old.filter(k => k !== tgt); if (drop.length) apply(drop, y => { if (isLink(y.m1)) y.m1 = ''; if (isLink(y.m2)) y.m2 = ''; if (!y.m1 && y.m2) { y.m1 = y.m2; y.m2 = ''; } });
-    if (tgt >= 0 && !old.includes(tgt)) apply([tgt], y => { if (!y.m1) y.m1 = link; else if (!y.m2) y.m2 = link; });
+    const drop = old.filter(k => k !== tgt); if (drop.length) apply(drop, y => { y.m1 = unLink(y.m1); y.m2 = unLink(y.m2); if (!y.m1 && y.m2) { y.m1 = y.m2; y.m2 = ''; } });
+    if (tgt >= 0 && !old.includes(tgt)) apply([tgt], y => { if (!y.m1) y.m1 = link; else if (!y.m2) y.m2 = link; else y.m2 += mSep(y) + link; });
   }
   let notiMsg = '';
   // 🟠 메모로 만든 우선정비(이름 '우선') 따라가기 (11/28 소장님: 내용 지우기 해도 발광이 남음) — 메모를 지우면 그 방을 우선정비에서 빼고, 시각만 바꾸면(알림 체크 안 해도) 우선정비 시각도 같이
@@ -1991,7 +2002,7 @@ function reEntry(idx) {
   else { apply(back, x => { x.nm = x.m1; x.m1 = x.m2; x.m2 = ''; x.yl = false; if (!x.st) x.st = '4'; }); toast('재입을 되돌렸어요 (4 퇴실 예정)'); }
 }
 // 재입 · 미정비: 내려 적은 이름은 빼고
-function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].map(m => isBtnMemo(m) ? mTail(m) : m).filter(Boolean).join('\n'); }
+function freeMemo(x) { if (downKind(x)) return (x.m2 || '').replace(/^미정비( · )?/, '').split(' · ').join('\n'); return [x.m1, x.m2].map(m => String(m || '').split('\n').filter(l => !isBtnMemo(l)).join('\n')).filter(Boolean).join('\n'); }
 // 완료는 정비할 방에만: 1 금일 퇴실 · 2 재실청소 · 3 미정비 이월 · 4 퇴실 예정 (+ 간단 재정비). 연박(상태 없음) · 공실은 안 됨 (11/26 소장님)
 const canDone = x => !!x && (/^[1-4]$/.test(x.st) || /간단/.test(x.st));
 // 12/5 소장님 (옛 엑셀 각 층 오른쪽 열 = 미완 · 공실): 층별로 셈
@@ -2232,7 +2243,7 @@ function drawClose(only) {
     h += awSplitHtml(AS);
     html.award = h; badOf.award = 0; }
   { // 🫧 악취 기록 (11/28 소장님): 이번 달 악취 메모가 있던 방 · 정비한 분 · 냄새 → 「악취 시상」 근거 + 같은 방 반복 = 시설 점검 후보
-    const rec = []; ds.forEach(x => { const d = dayData(x); d.rooms.forEach((y, i) => { if (!y) return; const mm = [y.m1, y.m2].find(v => /악취/.test(String(v || ''))); if (!mm) return;
+    const rec = []; ds.forEach(x => { const d = dayData(x); d.rooms.forEach((y, i) => { if (!y) return; const mm = [y.m1, y.m2].flatMap(v => String(v || '').split('\n')).find(v => /악취/.test(v)); if (!mm) return;
       const room = P.rooms[i], stt = /탈취\s*완료/.test(mm) ? '탈취완료' : /해제/.test(mm) ? '해제' : '', what = stt ? '' : (/악취\(([^)]*)\)/.exec(mm) || [])[1] || String(mm).replace(/악취/, '').trim(), who = y.nm ? people(room, y) : (downKind(y) ? [] : []);
       rec.push({ d: x, room, what, stt, who, done: !!y.done }); }); });
     const byW = {}; rec.forEach(r => r.who.forEach(n => { (byW[n] = byW[n] || []).push(r); }));
@@ -2440,7 +2451,7 @@ document.addEventListener('click', async e => {
   if ((t.dataset.memo === '우선' || t.dataset.memo === '늦은퇴실') && !idx.length) { const w = t.dataset.memo === '우선' ? 'prio' : 'late'; drawer = drawer === w ? '' : w; gEdit = null; draw(); return; }
   if (t.dataset.memo && DETAIL[t.dataset.memo] && idx.length) { mpop = { kind: t.dataset.memo, idx: idx.slice() }; drawMpop(t); return; }
   if (t.dataset.memo) { const m = t.dataset.memo; let moved = 0;
-    apply(idx, x => { if (mHead(x.m1) === m) { x.m1 = mTail(x.m1); if (!x.m1 && x.m2) { x.m1 = x.m2; x.m2 = ''; } } else if (mHead(x.m2) === m) x.m2 = mTail(x.m2); else { if (!x.m1) x.m1 = m; else x.m2 = m;
+    apply(idx, x => { if (mGet(m, x) === m) mPut(m, x, ''); else { mPut(m, x, m);
       if (m === '룸체' && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; moved++; } } });   // 연박 방 룸체인지 = 사실상 퇴실 (11/26 소장님)
     if (moved) toast('연박 ' + moved + '실 룸체인지 → 퇴실(1)로 바꿨어요'); return; }
   if (t.dataset.done) { t.blur(); toggleDone(idx); return; }
@@ -2613,9 +2624,9 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); const txt = e.target.value.split('\n').map(l => l.trim()).filter(Boolean).join('\n'), idx = [...sel]; if (!idx.length) return;
     let full = 0;
     apply(idx, x => { const dk = downKind(x); if (dk) { const t2 = txt.split('\n').join(' · '); x.m2 = dk === '미정비' ? '미정비' + (t2 ? ' · ' + t2 : '') : t2; return; }   // 재입 · 미정비 방: 이름(메모1)은 그대로
-      const kw = [x.m1, x.m2].filter(m => m && isBtnMemo(m)).map(mHead);   // 버튼 메모는 그대로, 나머지 칸에 직접 쓴 메모
-      x.m1 = kw[0] || ''; x.m2 = kw[1] || ''; if (txt) { if (!x.m1) x.m1 = txt; else if (!x.m2) x.m2 = txt; else { x.m2 += '\n' + txt; full++; } }   /* 12/18: 두 칸 다 단추 메모면 둘째 칸 아래 줄에 */ if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; } });   // 12/6: 룸체 = 퇴실이라 연박(노랑)도 풀기
-    toast(full ? '메모를 남겼어요 (단추 메모 두 개인 방 ' + full + '실은 둘째 메모 아래 줄에)' : txt ? '메모를 남겼어요' : '직접 쓴 메모를 지웠어요'); focusCmd(); return;
+      const kw = [x.m1, x.m2].flatMap(m => String(m || '').split('\n')).filter(isBtnMemo);   // 버튼 메모는 그대로, 나머지 칸에 직접 쓴 메모
+      x.m1 = kw[0] || ''; x.m2 = kw.slice(1).join('\n'); if (txt) { if (!x.m1) x.m1 = txt; else if (!x.m2) x.m2 = txt; else { x.m2 += '\n' + txt; full++; } }   /* 12/18: 두 칸 다 단추 메모면 둘째 칸 아래 줄에 */ if (/룸체|RC/i.test(txt) && x.yl && !/^[1-4]$/.test(x.st)) { x.st = '1'; x.yl = false; } });   // 12/6: 룸체 = 퇴실이라 연박(노랑)도 풀기
+    toast(full ? '메모를 남겼어요 (단추 메모가 두 개 이상인 방 ' + full + '실은 둘째 메모 아래 줄에)' : txt ? '메모를 남겼어요' : '직접 쓴 메모를 지웠어요'); focusCmd(); return;
   }
   if ((e.target.id === 'pplname' || e.target.id === 'pplu') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pplAdd(); return; }   // 👥 인원 추가
   if (e.target.id === 'quick' && e.key === 'Enter') {
@@ -3031,7 +3042,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.27-16'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.27-19'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3133,13 +3144,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-16'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-19'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.27-16"></script>
+<script src="kplt.js?v=2026.12.27-19"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.27-16"></script>
+<script type="module" src="jbr.js?v=2026.12.27-19"></script>
 </body>
 </html>
