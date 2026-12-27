@@ -9,7 +9,7 @@ import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable
 import * as LA from './lostai.js?v=2026.12.04-1';
 import { readBook, parseLedger } from './lostxl.js?v=2026.12.05-7';
 
-const VER = '2026.12.27-13';
+const VER = '2026.12.27-14';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
