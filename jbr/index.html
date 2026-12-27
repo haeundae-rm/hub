@@ -595,7 +595,7 @@ header .tag{background:#EEF2F7;color:#334155}
   .g button.fl{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:8px;min-height:32px;padding:4px 6px 0;font-size:15px;scroll-margin-top:60px}.g button.fl .fb{flex:1;width:auto;height:5px}
   .c .nm{letter-spacing:-.4px}
   body.gm:not(.mvm) .left>.ebar:not(:has(.plate.empty)){display:flex;position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;margin:0;border:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(15,30,60,.2);max-height:62vh;overflow-y:auto}
-  body.gm:not(.mvm):not(:has(.plate.empty)) main{padding-bottom:300px}
+  body.gm:not(.mvm):not(:has(.plate.empty)) main{padding-bottom:calc(var(--eb,340px) + 16px)}
   .ebar .plate{flex:1 1 auto!important}.mclr{display:block;flex:none;width:44px;height:44px;border:0;background:#EEF1F6;border-radius:12px;font-size:16px;color:#475569}
   .ebar .btns button{min-height:40px}.ebar .eb1 .btns,.ebar .eb2 .btns{flex-wrap:wrap}.ebar .eb1>.btns:nth-of-type(2){width:100%}
   .ebar .eb1>.btns:first-of-type,.ebar .plate+.mclr+.btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
@@ -1537,7 +1537,9 @@ function mSync() {   // 지금 보는 층을 층 줄에 표시
   s.querySelectorAll('button').forEach(b => { const o = on && b.dataset.mf === on.dataset.flp; b.classList.toggle('on', !!o); if (o) s.scrollLeft = b.offsetLeft - s.offsetLeft - s.clientWidth / 2 + b.offsetWidth / 2; });
 }
 function mShow() {   // 고른 방이 아래 입력 단추에 가리면 그만큼 올림
-  if (!mob() || sel.size !== 1) return; const c = document.querySelector('.c.cur'), b = $('#ebar'); if (!c || !b || !b.offsetHeight) return;
+  if (!mob()) return; const c = document.querySelector('.c.cur'), b = $('#ebar'); if (!b || !b.offsetHeight) return;
+  document.body.style.setProperty('--eb', b.offsetHeight + 'px');   // 아래 여백 = 입력 칸 높이 → 맨 아랫줄(4층 끝 방)도 안 가림
+  if (!c || sel.size !== 1) return;
   const d = c.getBoundingClientRect().bottom + 8 - b.getBoundingClientRect().top; if (d > 0) scrollBy(0, d);
 }
 let mRaf = 0;
@@ -3119,7 +3121,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.27-23'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.27-24'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3221,13 +3223,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-23'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-24'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.27-23"></script>
+<script src="kplt.js?v=2026.12.27-24"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.27-23"></script>
+<script type="module" src="jbr.js?v=2026.12.27-24"></script>
 </body>
 </html>
