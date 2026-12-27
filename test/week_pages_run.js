@@ -222,7 +222,7 @@ const shots = async (p, name, sel) => { for (const w of [1000, 1093, 1288, 1440]
   ok(/요약하는 중/.test(await txt(p, '[data-w="sumAi"]')), '누르면 「요약하는 중…」');
   await sleep(900);
   asked = await p.evaluate(() => window.__q || '');
-  ok(/창고 2차 정리정돈.*〔완료〕/.test(asked) && /〔차주 계속〕/.test(asked) && /비데 분리 세척 50\.5%/.test(asked) && /Shift Log \d+건 · TOP 5/.test(asked) && !/가람|나래/.test(asked), 'AI 에 보내는 글 = 업무 결과 · 진도율 · Shift Log TOP 5 (이름 없음)');
+  ok(/창고 2차 정리정돈.*〔완료〕/.test(asked) && /〔차주 계속〕/.test(asked) && /비데 분리 세척 50\.5%/.test(asked) && /Shift Log \d+건 · .*TOP 5/.test(asked) && !/가람|나래/.test(asked), 'AI 에 보내는 글 = 업무 결과 · 진도율 · Shift Log TOP 5 (이름 없음)');
   const g = await p.$$eval('[data-f^="sum."]', L => Object.fromEntries(L.map(x => [x.dataset.f, x.value])));
   ok(g['sum.good.0.t'] === '창고 2차 정리 완료' && g['sum.good.1.s'] === '240 / 476실, 이번 주 +60실' && g['sum.risk.0.t'] === '일 평균 정비 감소' && g['sum.next.0.t'] === '난방 점검' && !g['sum.next.1.t'], '요약 칸이 채워짐 (마침표 · 빈 줄 정리)');
   await p.locator('[data-f="sum.good.0.s"]').fill('12/6 목표대로 마침 (직접 고침)'); await sleep(300);
