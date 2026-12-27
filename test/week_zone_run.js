@@ -59,8 +59,8 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
   const b = await chromium.launch(), rows = p => p.$$eval('#wk .wk-act', L => L.map(e => e.innerText.replace(/\s+/g, ' ')));
   for (const w of [1000, 1093, 1288, 1440]) { const p = await open(b, w); await ready(p); const R = await rows(p), f = n => R.find(x => x.includes(n)) || '';
     ok(/240 \/ 417실 · 이번 주 \+60/.test(f('비데')) && !/엘베홀/.test(f('비데')), w + ' 객실 활동 = 객실 417실만 — ' + f('비데').slice(0, 70));
-    ok(/25\.0% 20 \/ 80곳 · 이번 주 \+15 · 복도 구역/.test(f('시스템에어컨')), w + ' 복도 구역 활동 = 80곳 — ' + f('시스템에어컨').slice(0, 70));
-    ok(/2 \/ 418실 · 이번 주 \+2 · 4층 엘베홀 포함/.test(f('카펫')), w + ' 엘베홀을 일부러 넣은 활동은 표시 — ' + f('카펫').slice(0, 70));
+    ok(/복도 구역 25\.0% 20 \/ 80곳 · 이번 주 \+15/.test(f('시스템에어컨')), w + ' 복도 구역 활동 = 80곳 — ' + f('시스템에어컨').slice(0, 70));
+    ok(/4층 엘베홀 포함 0\.5% 2 \/ 418실 · 이번 주 \+2/.test(f('카펫')), w + ' 엘베홀을 일부러 넣은 활동은 표시 — ' + f('카펫').slice(0, 70));
     const o = await p.evaluate(() => ({ x: document.documentElement.scrollWidth - innerWidth, cut: [...document.querySelectorAll('#wk .wk-act *')].filter(e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline').length })); ok(o.x <= 0 && !o.cut, w + ' 넘침 없음 ' + JSON.stringify(o));
     await p.locator('#wk .wk-acts').scrollIntoViewIfNeeded(); await p.locator('#wk .wk-card', { has: p.locator('.wk-acts') }).screenshot({ path: OUT + '/진도율_' + w + '.png' });
     if (w === 1288) { await p.click('[data-w="tab"][data-t="view"]'); await sleep(6000); const T = await p.evaluate(() => document.querySelector('#wk').innerText); ok(/시스템에어컨/.test(T) || await p.locator('.bdimg').count() >= 1, '보고서 보기 도면 장 있음'); await p.screenshot({ path: OUT + '/보고서.png', fullPage: true }); }

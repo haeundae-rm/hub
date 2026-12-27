@@ -474,7 +474,7 @@ function prep() {
   else if (ACTS.err) h += '<p class="wk-note err">활동판을 못 읽었어요: ' + esc(ACTS.err) + '</p>';
   else if (!ACTS.length) h += '<p class="wk-note">진행 중인 활동이 없어요.</p>';
   else h += '<div class="wk-acts">' + ACTS.map(a => { const on = !(doc.actOff || []).includes(a.id), bd = !(doc.boardOff || []).includes(a.id), p = a.target ? a.proc / a.target * 100 : 0;
-    return '<div class="wk-act"><label><input type="checkbox" data-w="actOn" data-a="' + esc(a.id) + '"' + (on ? ' checked' : '') + '> <b>' + esc(a.name) + '</b></label><span class="pc">' + f1(p) + '%</span><span class="mu">' + a.proc + ' / ' + a.target + a.u + ' · 이번 주 +' + a.wk + (a.co ? ' · 복도 구역' : a.hall ? ' · 4층 엘베홀 포함' : '') + '</span>' +
+    return '<div class="wk-act"><label><input type="checkbox" data-w="actOn" data-a="' + esc(a.id) + '"' + (on ? ' checked' : '') + '> <b>' + esc(a.name) + '</b>' + (a.co ? ' <span class="mu">복도 구역</span>' : a.hall ? ' <span class="mu">4층 엘베홀 포함</span>' : '') + '</label><span class="pc">' + f1(p) + '%</span><span class="mu">' + a.proc + ' / ' + a.target + a.u + ' · 이번 주 +' + a.wk + '</span>' +
       '<label class="mu"><input type="checkbox" data-w="board" data-a="' + esc(a.id) + '"' + (bd ? ' checked' : '') + (on ? '' : ' disabled') + '> 층별 도면 한 장</label></div>'; }).join('') + '</div>';
   h += '</section>';
   // ④ Shift Log · 스마트오더
