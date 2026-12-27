@@ -11,6 +11,8 @@
   }
   addEventListener('resize', fit); addEventListener('load', fit);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit); else fit();
+  // 제목 띠가 늦게 나타나거나(연차: 자료를 읽은 뒤) 높이가 바뀌면 다시 셈
+  document.addEventListener('DOMContentLoaded', function () { var t = document.querySelector('.top'); if (t && window.ResizeObserver) new ResizeObserver(fit).observe(t); });
   // 화면을 다시 그리기 전에 부르고, 그린 뒤 돌려받은 것을 부르면 [data-keep] 칸의 스크롤 자리가 그대로
   window.WideKeep = function () {
     var S = {};

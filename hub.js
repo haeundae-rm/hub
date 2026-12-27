@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.27-10';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.27-10';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.27-10';
-import { keepVcMax } from './vcmax.js?v=2026.12.27-10';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.27-10';
-import { setupClose } from './close.js?v=2026.12.27-10';
-import { setupSupAtt } from './supatt.js?v=2026.12.27-10';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.27-10';
-import { setupHand } from './handatt.js?v=2026.12.27-10';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.27-10';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.27-10';
-import { setupMeal } from './meal.js?v=2026.12.27-10';
-import * as BD from './bday.js?v=2026.12.27-10';
-import { noDirty } from './dirtynone.js?v=2026.12.27-10';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.27-11';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.27-11';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.27-11';
+import { keepVcMax } from './vcmax.js?v=2026.12.27-11';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.27-11';
+import { setupClose } from './close.js?v=2026.12.27-11';
+import { setupSupAtt } from './supatt.js?v=2026.12.27-11';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.27-11';
+import { setupHand } from './handatt.js?v=2026.12.27-11';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.27-11';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.27-11';
+import { setupMeal } from './meal.js?v=2026.12.27-11';
+import * as BD from './bday.js?v=2026.12.27-11';
+import { noDirty } from './dirtynone.js?v=2026.12.27-11';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.27-10';
+const VER = '2026.12.27-11';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -810,7 +810,7 @@ function hrLoad(d) {
 function hrHtml(v) {
   const open = HR_HIDE ? '' : '<a class="big-btn sec linkbtn" style="margin-top:12px" href="' + HR_URL + '" target="_blank" rel="noopener">🧾 입퇴사 서류 열기 <small style="font-weight:600;color:var(--muted);margin-left:6px">새 창</small></a>' +
     '<p class="note">안 열리고 「현재 파일을 열 수 없습니다」가 나오면, 크롬 <b>시크릿 창</b>이나 <b>「해운대객실」 프로필</b>에서 열어 주세요. (크롬에 구글 계정이 여러 개 로그인돼 있으면 생기는 문제예요)</p>';
-  let h = '<div class="card"><h2>🧾 입퇴사 진행 <small>1시간마다 갱신</small></h2>';
+  let h = '<div class="card hr-now"><h2>🧾 입퇴사 진행 <small>1시간마다 갱신</small></h2>';
   const r = v.hr;
   if (!r) return h + '<p class="note" style="margin:0">읽는 중…</p>' + open + '</div>';
   if (r.__err) return h + '<p class="err">직원 명단을 못 읽었어요: ' + esc(r.__err) + '</p>' + open + '</div>';
@@ -858,12 +858,12 @@ function linksHtml() {
 // 면담 기록 (12/26 소장님: 2027년부터 근로자 면담을 기록으로) — hub/talk/ (talks · 규칙 v60, 소장 · 부소장만). 인사 화면 4자리 뒤에 둠
 function talkCardHtml() {
   if (isHk()) return '';
-  return '<div class="card"><h2>📝 면담 기록 <small>소장 · 부소장만</small></h2>' +
+  return '<div class="card lk"><h2>📝 면담 기록 <small>소장 · 부소장만</small></h2>' +
     '<p class="note" style="margin:0 0 12px">면담 내용을 쓰고 그 자리에서 손가락 서명을 받아 보관해요. 서명 뒤에는 내용이 잠기고, A4로 뽑거나 사람별 이력을 한 장으로 볼 수 있어요.</p>' +
     '<a class="big-btn" href="./talk/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">면담 기록 열기</a></div>';
 }
 function staffHtml() {
-  return '<div class="card"><h2>👥 전 파트 직원 명단</h2><p class="note" style="margin:0 0 12px">룸메이드 · 정비보조 · 미화 · 사우나 · 하우스맨 · 오더테이커를 한곳에서 봐요. 입사일 · 근속 · 재직/퇴사.<br>파트별 관리는 각 앱에서 해도 되고, 여기서 고쳐도 같은 명단이에요.</p>' +
+  return '<div class="card lk"><h2>👥 전 파트 직원 명단</h2><p class="note" style="margin:0 0 12px">룸메이드 · 정비보조 · 미화 · 사우나 · 하우스맨 · 오더테이커를 한곳에서 봐요. 입사일 · 근속 · 재직/퇴사.<br>파트별 관리는 각 앱에서 해도 되고, 여기서 고쳐도 같은 명단이에요.</p>' +
     '<button class="big-btn" data-staff="1">명단 열기</button></div>';
 }
 // ---------- 📊 결산 (2026-11-19): close.js — 연차 대장 길 · supatt.js — 📅 정비보조 근태현황(12/1, 예전 월 출역표) · handatt.js — 사우나 · 미화 근태. 하우스키퍼에겐 안 보임 (출퇴근 기록)
@@ -1364,10 +1364,10 @@ function packTl() {
   });
 }
 // 12/27 소장님: 안쪽 화면도 노트북 · PC 에서는 좌우를 넓게, 되도록 한 화면에 (휴대폰 · 1000px 아래는 예전 한 줄 그대로)
-//   노트북 1000~1599px / 큰 모니터 1600px~ 배치는 index.html 끝 body.sw. 인사 · 결산 안쪽(비밀번호 화면)은 다음 차례라 아직 예전 폭
+//   노트북 1000~1599px / 큰 모니터 1600px~ 배치는 index.html 끝 body.sw
 function fitSec(m, ti) {
   const b = document.body, sg = m && m.querySelector('.sg'), sec = route.sec;
-  const on = !!(sg && admin && window.innerWidth >= 1000 && sec !== 'people' && !(sec === 'close' && route.tab));
+  const on = !!(sg && admin && window.innerWidth >= 1000);
   Array.from(b.classList).forEach(c => { if (/^s-/.test(c)) b.classList.remove(c); });
   b.classList.toggle('sw', on);
   if (!on) return;
@@ -1452,7 +1452,7 @@ function secHtml() {
       '<div class="card"><p class="note" style="margin:0">근무자는 계정 없이 「📲 근무자 앱」에서 공통 4자리로 들어가요 (4자리는 스케줄 화면 「🔑 근무자 공통 4자리」에서 소장 · 부소장이 정함). 미화 편성은 반장 4자리, 사우나는 누구나.</p></div>');
   return h + '</div>';
 }
-const KEEP = ['#ntcard', '#ntcard .nt-list'];
+const KEEP = ['#ntcard', '#ntcard .nt-list', '[data-keep=cs-b]', '[data-keep=cs-c]', '[data-keep=sa]'];
 let drawnAt = '';
 function draw() {
   head();

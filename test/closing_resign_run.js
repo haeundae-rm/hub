@@ -52,7 +52,7 @@ async function open(browser, vp) {
   return p;
 }
 const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage: true }) : null;
-const names = p => p.evaluate(() => [...document.querySelectorAll('.cs > .cs-list .cs-it .cs-body b')].map(b => b.innerText));
+const names = p => p.evaluate(() => [...document.querySelectorAll('.cs-b > .cs-list .cs-it .cs-body b')].map(b => b.innerText));
 const items = p => p.evaluate(() => Object.keys(window.__seed).filter(k => /^close_items\/res-/.test(k)).sort());
 const overflow = p => p.evaluate(() => { const W = document.documentElement.clientWidth, bad = []; document.querySelectorAll('.cs-it, .cs-it *').forEach(el => { const r = el.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1)) bad.push(el.className || el.tagName); }); return { bad, sw: document.documentElement.scrollWidth, W }; });
 (async () => {
@@ -69,7 +69,7 @@ const overflow = p => p.evaluate(() => { const W = document.documentElement.clie
     let L = await names(p);
     ok(L.includes('퇴사가') && L.includes('룸가') && !L.includes('퇴사나') && !L.includes('지운가'), '11월 목록에 퇴사가 ' + JSON.stringify(L));
     ok(/사직서 접수된 2명을 특이사항에 넣었어요/.test(await p.innerText('.cs')), '넣었다는 안내');
-    ok(await p.evaluate(() => [...document.querySelectorAll('.cs > .cs-list .cs-tag')].some(t => t.innerText === '퇴사')), '「퇴사」 유형 꼬리표');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.cs-b > .cs-list .cs-tag')].some(t => t.innerText === '퇴사')), '「퇴사」 유형 꼬리표');
     ok(await p.locator('.cs-stray').count() === 0, '12월 퇴사 예정 자동 건은 「11월로 옮기기」에 안 나옴');
     await shot(p, '1_퇴사_자동_휴대폰.png');
     await p.click('[data-cs="next"]'); await sleep(300);

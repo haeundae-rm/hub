@@ -186,7 +186,7 @@ export function setupSupAtt(c) {
     // 12/1 소장님: 들어오면 바로 표 (「만들기」 안 눌러도) — 달을 바꿔도 바로 읽음
     if (!(st.res && st.res.ym === st.ym) && !st.busy && !st.err) setTimeout(make, 0);
     const R = st.res && st.res.ym === st.ym ? st.res : null, T = R ? table(R) : null, M = T ? pay(R, T) : null;
-    let h = '<div class="card sa-card' + (T && T.names.length ? ' wide' : '') + '"><h2>📅 정비보조 근태현황 · 출역</h2><p class="note" style="margin:0 0 12px">정비 지원 앱 출퇴근 기록으로 한 달 출역표와 지급 금액을 만들어요. 출근한 날만 칸이 차고 쉬는 날은 빈칸이에요. 날짜 칸을 누르면 출퇴근 · 시간제 · 금액을, 이름을 누르면 성별 · 구분 · 추가 지급을 고칠 수 있어요.</p>' +
+    let h = '<div class="card sa-card' + (T && T.names.length ? ' wide' : '') + '"><h2>📅 정비보조 근태현황 · 출역</h2><p class="note sa-intro" style="margin:0 0 12px">정비 지원 앱 출퇴근 기록으로 한 달 출역표와 지급 금액을 만들어요. 출근한 날만 칸이 차고 쉬는 날은 빈칸이에요. 날짜 칸을 누르면 출퇴근 · 시간제 · 금액을, 이름을 누르면 성별 · 구분 · 추가 지급을 고칠 수 있어요.</p>' +
       '<div class="cl-ym"><button class="ds-nav ref" data-sa="prev" aria-label="이전 달">‹</button><b>' + esc(st.ym.replace('-', '년 ')) + '월</b><button class="ds-nav ref" data-sa="next" aria-label="다음 달"' + (st.ym >= thisYm() ? ' disabled' : '') + '>›</button></div>' +
       '<button class="big-btn" style="margin-top:12px" data-sa="make"' + (st.busy ? ' disabled' : '') + '>' + (st.busy || !R && !st.err ? '출퇴근 기록 읽는 중…' : '↻ 다시 읽기') + '</button>';
     if (st.err) h += '<p class="err" style="margin:10px 0 0">' + esc(st.err) + '</p>';
@@ -203,7 +203,7 @@ export function setupSupAtt(c) {
         h += '<div class="sa-bar"><button class="sa-gear" data-sa="rateopen" title="시급 설정">⚙ 시급 ' + won(P.rate) + '원</button><span class="note" style="margin:0">칸에 마우스를 올리면 출퇴근 시각이 보여요 · 엑셀엔 「출근」과 금액만 들어가요</span>' +
           '<span class="sa-add"><input id="sa-add" placeholder="이름 추가" maxlength="20" value="' + esc(st.add) + '"><button data-sa="add">+ 줄</button></span></div>';
         const dcls = d => { const w = wd(d); return w === 6 ? ' sat' : w === 0 ? ' sun' : ''; };
-        h += '<div class="sa-wrap"><table class="sa-t sa-p"><thead><tr><th class="sa-n">성 명</th>' + R.cal.map(d => '<th class="dy' + dcls(d) + '">' + (+d.slice(8)) + '<small>' + W[wd(d)] + '</small></th>').join('') + '<th>출근<br>일수</th><th class="amt">지급 금액</th></tr></thead><tbody>' +
+        h += '<div class="sa-wrap" data-keep="sa"><table class="sa-t sa-p"><thead><tr><th class="sa-n">성 명</th>' + R.cal.map(d => '<th class="dy' + dcls(d) + '">' + (+d.slice(8)) + '<small>' + W[wd(d)] + '</small></th>').join('') + '<th>출근<br>일수</th><th class="amt">지급 금액</th></tr></thead><tbody>' +
           T.names.map((n, j) => { const p = M.per[j];
             return '<tr><td class="sa-n" data-saper="' + esc(n) + '" title="누르면 성별 · 구분 · 추가 지급"><b>' + esc(n) + '</b><small>' + esc([p.ppl[0], p.ppl[1]].filter(Boolean).join(' · ')) + (p.add ? ' · +' + won(p.add) : '') + '</small></td>' +
               R.cal.map((d, i) => { const x = T.grid[j][i], v = M.V[j][i], we = dcls(d) ? ' we' : '';

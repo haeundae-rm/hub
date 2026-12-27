@@ -1,0 +1,131 @@
+/* 12/27 3차: 문서 양식 · 인스펙션 · 캐셔 휴무 · 층별 담당표 · 수불서 · 연차 · 면담의 PC 모양 (body.w3 + body.w-<화면>)
+   ① 옛 남색 머리띠 → 허브와 같은 밝은 띠, 뒤로 단추 한 모양(글자는 data-w) ② 좌우 여백 줄이고 한 화면에
+   전부 @media screen 1000px 이상 안에만 — 휴대폰 · 인쇄는 그대로. --wh 는 ui/wide.js (연차 · 캐셔 · 면담) */
+@media screen and (min-width:1000px){
+/* ---- 밝은 머리띠 */
+.w3 .top:not([hidden]):not(.ds-top){display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 18px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#0F172A;border-bottom:1px solid #E2E8F0}
+.w3 .top:not(.ds-top):after{display:none}
+.w3 .top:not(.ds-top) h1{font:800 19px/1.25 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.4px;color:#0F172A}
+.w3 .top:not(.ds-top) h1 small{font-weight:500;color:#64748B;opacity:1;letter-spacing:0}
+.w3 .top [data-w]{display:inline-flex;flex:none;flex-direction:row;align-items:center;gap:7px;height:40px;min-width:0;margin:0;padding:0 16px 0 12px;border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;font-size:0;text-decoration:none;white-space:nowrap}
+.w3 .top [data-w][hidden]{display:none}
+.w3 .top [data-w]>*{display:none}
+.w3 .top [data-w]:before{content:"‹";font:500 21px/1 "Noto Sans KR",sans-serif;margin-top:-3px}
+.w3 .top [data-w]:after{content:attr(data-w);font:700 14px/1 "Noto Sans KR","Malgun Gothic",sans-serif}
+.w3 .top [data-w]:hover{background:#F2F6FC;border-color:#B9C6DA}
+.w3 .top #out:not([hidden]),.w3 .top #logout:not([hidden]){min-height:40px;padding:0 16px;border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#334155;font-size:14px;font-weight:600}
+.w3{background:radial-gradient(1200px 520px at 8% -8%,#E3EBF9 0,transparent 60%),radial-gradient(900px 520px at 100% 108%,#F6EEDD 0,transparent 55%),#F3F6FB;background-attachment:fixed}
+.w3 ::-webkit-scrollbar{width:10px;height:10px}.w3 ::-webkit-scrollbar-thumb{background:#C5CEDB;border-radius:9px;border:2px solid #fff}
+
+/* ---- 문서 양식: 왼쪽 목록은 늘 보이게 (목록만 따로 내려 봄) */
+.w-forms .wrap{max-width:1760px;padding:14px 18px}
+.w-forms .list{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto;border-radius:20px}
+.w-forms .bar{border-radius:20px}
+
+/* ---- 인스펙션 */
+.w-insp .top-in{max-width:none;width:100%}
+.w-insp .top .tt{display:flex;align-items:baseline;gap:10px}
+.w-insp .top .sub{margin:0;opacity:1;color:#64748B;font-size:13.5px}
+.w-insp main:has(>.shoot){max-width:1500px;display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:16px;align-items:start}
+.w-insp main:has(>.shoot)>*{grid-column:1}
+.w-insp main:has(>.shoot)>.day{grid-column:2;grid-row:1;margin-bottom:12px}
+.w-insp main:has(>.shoot)>.day~.card{grid-column:2;grid-row:2/-1}
+.w-insp main:has(>.shoot)>.day~.err{grid-column:1}
+.w-insp main:has(>.itop){max-width:1500px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 14px;align-items:start}
+.w-insp main:has(>.itop)>.itop,.w-insp main:has(>.itop)>.card,.w-insp main:has(>.itop)>.ibar{grid-column:1/-1}
+
+/* ---- 층별 담당표 */
+.w-floors .wrap{max-width:1320px}
+
+/* ---- 캐셔 휴무: 왼쪽 달 · 이름 · 규칙, 오른쪽 달력과 합계 */
+.w-cash .top #saveSt{color:#64748B}
+.w-cash main:has(>.grid2){zoom:var(--wz,1);max-width:none;padding:14px 18px 96px;display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr;column-gap:14px;align-items:start}
+.w-cash main:has(>.grid2)>*{grid-column:1}
+.w-cash main:has(>.grid2)>.grid2{grid-column:2;grid-row:1/-1}
+.w-cash main:has(>.grid2) .who{gap:8px}.w-cash main:has(>.grid2) .who button{padding:10px;gap:8px}
+.w-cash main:has(>.grid2) .card{padding:14px 16px}
+.w-cash .memo{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;grid-auto-flow:column;gap:0 10px}.w-cash .memo .eyebrow{grid-column:1/-1;grid-row:1}.w-cash .memo label{grid-row:2;margin:0 0 4px}.w-cash .memo textarea{grid-row:3;min-height:58px}
+.w-cash .grid2{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:14px}
+.w-cash .grid2>.card{margin:0}
+.w-cash .card{border-color:rgba(226,232,240,.9);border-radius:20px}
+.w-cash .day{aspect-ratio:auto;height:max(74px,calc((var(--wh,680px) - 220px)/6))}
+.w-cash .foot{background:rgba(255,255,255,.9);border-top-color:#E2E8F0;padding:10px 18px}
+.w-cash .foot .in{max-width:none;justify-content:flex-end}
+.w-cash .foot button{min-height:50px}.w-cash .foot .pri{flex:0 1 460px}
+
+/* ---- 연차 관리 */
+.w-leave .top:not([hidden]){flex-wrap:wrap;gap:8px 14px}
+.w-leave .top-row{display:contents}
+.w-leave .top h1{order:1;white-space:nowrap}.w-leave .top h1 small{display:none}
+.w-leave .top .back{order:0}
+.w-leave .tabs{order:4;flex:1 0 100%;margin:0;max-width:none;gap:2px}
+.w-leave .tabs button{color:#475569;padding:0 14px}
+.w-leave .tabs button:hover{background:#EEF3FA}
+.w-leave .tabs button[aria-pressed="true"]{background:#1D3A6E;color:#fff}
+.w-leave .grpsw{order:2;border-color:#D5DDE8;border-radius:99px}.w-leave .grpsw button{padding:8px 14px}
+.w-leave .grpsw button[aria-pressed="true"]{background:#E3EBF8;color:#1D3A6E}
+.w-leave .asof{order:3;color:#64748B}
+.w-leave .asof input{background:#fff;border-color:#D5DDE8;color:#0F172A;color-scheme:light;min-height:38px;border-radius:12px}
+.w-leave main{zoom:var(--wz,1);max-width:none;padding:14px 18px;gap:14px}
+.w-leave .card{border-radius:20px;border-color:rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.w-leave .tw{border-radius:18px;border-color:rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.w-leave .kpi{border-radius:18px;padding:14px 16px}
+.w-leave .kpi b{font-size:30px;font-weight:800;letter-spacing:-.6px;color:#1D3A6E}.w-leave .kpi.warn b{color:var(--red)}
+/* 현황 · 명단: 표는 오른쪽 큰 칸에서 따로 내려 봄(제목 줄 고정), 숫자 · 안내는 왼쪽 */
+.w-leave main[data-pg=sum]{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:repeat(9,auto) 1fr;align-items:start;gap:0 14px}
+.w-leave main[data-pg=sum]>*{grid-column:1;margin:0 0 12px}
+.w-leave main[data-pg=sum]>.tw{grid-column:2;grid-row:1/-1;margin:0}
+.w-leave main[data-pg=sum]>.kpis{grid-row:1;grid-template-columns:repeat(3,1fr);gap:8px}
+.w-leave main[data-pg=sum]>.kpis .kpi{padding:10px 12px}.w-leave main[data-pg=sum]>.kpis .kpi b{font-size:24px}.w-leave main[data-pg=sum]>.kpis .kpi span{display:block;margin-top:4px;line-height:1.35;word-break:keep-all}
+.w-leave main[data-pg=sum]>.kpis .kpi:first-child{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:14px 18px;border:0;color:#fff;background:linear-gradient(135deg,#0B1F3A,#1D3A6E);box-shadow:0 14px 30px -14px rgba(11,31,58,.5)}
+.w-leave main[data-pg=sum]>.kpis .kpi:first-child b{color:#fff;font-size:40px}
+.w-leave main[data-pg=sum]>.kpis .kpi:first-child span{color:#C3CEE0}
+.w-leave main[data-pg=sum]>.tw{max-height:calc(var(--wh,640px) - 28px)}
+.w-leave main[data-pg=sum]>.tw,.w-leave main[data-pg=people]>.tw{overflow:auto}
+.w-leave main[data-pg=people]{height:var(--wh,640px)}.w-leave main[data-pg=people]>*{flex:none}
+.w-leave main[data-pg=people]>.tw{flex:0 1 auto;max-height:none;min-height:300px}
+.w-leave main>.tw th{position:sticky;top:0;z-index:1;box-shadow:inset 0 -1px 0 var(--line)}.w-leave main>.tw th{border-bottom:0}
+.w-leave main[data-pg=sum]>details[open]{grid-column:1/-1;grid-row:11}
+.w-leave .unk{border-radius:18px}
+.w-leave main[data-pg=people]>.unk{padding:8px 14px}
+/* 신청서: 기다리는 것 | 처리된 것 */
+.w-leave main[data-pg=apps]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.w-leave main[data-pg=apps]>.hrok{grid-column:1/-1}
+.w-leave main[data-pg=apps]>.card{max-height:calc(var(--wh,640px) - 28px);overflow:auto}
+/* 월 사용 입력: 왼쪽 달 · 채우기 · 저장, 오른쪽 이름을 여러 줄로 */
+.w-leave main[data-pg=month]{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:repeat(4,auto) 1fr;align-items:start;gap:0 14px}
+.w-leave main[data-pg=month]>*{grid-column:1;margin:0 0 12px}
+.w-leave main[data-pg=month]>.card{grid-row:1}
+.w-leave main[data-pg=month]>.card+.card{grid-column:2;grid-row:1/-1;margin:0;max-height:calc(var(--wh,640px) - 28px);overflow:auto;padding:8px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 24px}
+.w-leave main[data-pg=month]>.unk{grid-row:3}.w-leave main[data-pg=month]>.hrok{grid-row:4}
+.w-leave main[data-pg=month]>.card:not(.card+.card) .row:first-child h2{flex:1 0 100%}.w-leave main[data-pg=month]>.card .row:first-child input{flex:1}
+.w-leave main[data-pg=month]>.row{grid-row:2;top:0;bottom:auto!important}.w-leave main[data-pg=month]>.row .grow{display:none}.w-leave main[data-pg=month]>.row .btn{flex:1;min-height:46px}
+.w-leave main[data-pg=month] .mrow{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;border-top:0;border-bottom:1px solid var(--line)}
+.w-leave main[data-pg=month] .stp input{width:52px}.w-leave main[data-pg=month] .stp label{width:auto}.w-leave main[data-pg=month] .stp button{width:32px}
+/* 대장 출력 · 휴대폰 승인 · 옮기기 */
+.w-leave main[data-pg=dev]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.w-leave main[data-pg=print]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.w-leave main[data-pg=print]>.muted{grid-column:1/-1}
+.w-leave main[data-pg=print]>.card{height:100%}
+
+/* ---- 면담 기록: 첫 목록은 한 화면 (목록 · 챙길 일 칸 안에서 내려 봄) */
+.w-talk main{max-width:1640px;padding:14px 18px 80px}
+.w-talk main:has(>.home){max-width:none;padding-bottom:18px}
+.w-talk .home{height:calc(var(--wh,640px) - 32px);min-height:480px;align-items:stretch;grid-template-columns:320px minmax(0,1fr)}
+.w-talk .home>.side{grid-template-rows:auto minmax(0,1fr);min-height:0}
+.w-talk .home>.side>.card:not(.hero),.w-talk .home>.card{overflow:auto;min-height:0}
+}
+@media screen and (min-width:1360px){   /* 탭까지 한 줄 */
+.w-leave .top:not([hidden]){flex-wrap:nowrap}
+.w-leave .tabs{order:2;flex:1 1 auto;justify-content:center}
+}
+@media screen and (min-width:1600px){   /* 큰 모니터 */
+.w-leave main[data-pg=sum],.w-leave main[data-pg=month]{grid-template-columns:350px minmax(0,1fr)}
+.w-leave main[data-pg=print]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.w-cash main:has(>.grid2){grid-template-columns:390px minmax(0,1fr)}
+.w-insp main:has(>.shoot){max-width:1760px;grid-template-columns:440px minmax(0,1fr)}
+}
+@media screen and (min-width:1000px) and (max-width:1299px){   /* 작은 노트북 */
+.w-cash main:has(>.grid2){grid-template-columns:290px minmax(0,1fr)}
+.w-cash .grid2{grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr)}
+}

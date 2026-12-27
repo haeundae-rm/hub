@@ -151,7 +151,7 @@ function draw() {
 function backBtn() {
   const b = $('#back'); if (!b) return;
   const inner = acct && V.view !== 'home', toHub = !inner && (!acct || acct.admin);
-  b.hidden = !inner && !toHub; $('#backt').textContent = inner ? '목록' : '허브';
+  b.hidden = !inner && !toHub; $('#backt').textContent = inner ? '목록' : '허브'; b.dataset.w = inner ? '목록' : '처음으로';
 }
 function go(v) { V.view = v; V.keep = false; draw(); }
 
