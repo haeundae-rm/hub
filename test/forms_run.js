@@ -45,7 +45,7 @@ const seed = { ['misched/sauna_' + YM]: { rows: ['가람', '나래', '다솜', '
   for (const k of ['p1', 'p3', 'p2']) { await p.click(`[data-p="chk_${k}"]`); await p.waitForTimeout(700); const v = await p.frames()[1].evaluate(() => [[...document.querySelectorAll('.page')].filter(x => x.offsetHeight).map(x => x.id).join(), window.__pr, document.querySelector('.top').offsetHeight].join('|')); ok(v === k + '|1|0', '체크리스트 ' + k + ' 한 장만 · 인쇄'); }
   ok(!p.errs.length, '오류 없음 ' + p.errs.join());
 
-  await p.click('[data-k="linen"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => { const L = [...document.querySelectorAll('.ln section')]; return L.length === 4 && L.every(x => x.querySelectorAll('tbody tr').length === 7 && /작성자/.test(x.textContent) && x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1); }), '린넨 재고조사표 한 장에 4개 · 7품목');
+  await p.click('[data-k="linen"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => { const L = [...document.querySelectorAll('.ln section')]; return L.length === 4 && L.every(x => x.querySelectorAll('tbody tr').length === 7 && /층작성자/.test(x.textContent) && x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1); }), '린넨 재고조사표 한 장에 4개 · 7품목');
   await p.click('[data-k="label_store"]'); await p.waitForTimeout(300);
   ok(await p.locator('.pg').first().locator('.lbl').count() === 8, '창고 라벨 A4 한 장에 8개');
   ok(await p.evaluate(() => { const z = +document.querySelector('.pg').style.zoom || 1, r = document.querySelector('.lbl').getBoundingClientRect(), k = 25.4 / 96 / z; return Math.abs(r.width * k - 93) < .5 && Math.abs(r.height * k - 62) < .5; }), '라벨 크기 93×62mm');
