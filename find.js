@@ -36,9 +36,24 @@ const names = r => String((r && r[1]) || '').split(',').map(s => s.trim()).filte
 const ST = { 1: '퇴실', 2: '재실', 3: '이월', 4: '퇴실 예정' };
 const stOf = r => !r ? '' : /간단/.test(r[0]) ? '간단 정비' : ST[r[0]] || (r[5] ? '연박' : '공실');
 
+// 휴대폰: 뒤로 = 띄운 창만 닫힘. shut() 은 화면에서 창을 치우는 일, close(then) 은 닫은 뒤 이어서 할 일
+export function backLayer(shut) {
+  let on = false, pushed = false;
+  addEventListener('popstate', () => { if (on) { on = pushed = false; shut(); } });
+  return {
+    open() { on = true; if (matchMedia('(pointer:coarse)').matches) { history.pushState({ find: 1 }, ''); pushed = true; } },
+    close(then) {
+      if (!on) return; on = false; shut(); if (!pushed) { if (then) then(); return; }
+      pushed = false; const f = () => { removeEventListener('popstate', f); if (then) setTimeout(then, 0); }; addEventListener('popstate', f); history.back();
+    }
+  };
+}
+// 창 안의 단추를 허브의 원래 단추를 누른 것과 같게 (4자리 · 따로 창 · 화면 넘기기 모두 그대로)
+export function pressAs(r) { const n = r.cloneNode(true); n.hidden = true; n.style.display = 'none'; document.body.appendChild(n); n.click(); setTimeout(() => n.remove(), 0); }
+
 export function setupFind(c) {   // c = { S, esc, ymd, addDays, md, hm, view(), admin(), isHk(), staffOk(), floors }
   const { S, esc, md, hm } = c;
-  let box = null, q = '', tok = 0, timer = 0, pushed = false, staff = null, staffErr = false, prev = null; const cache = {};
+  let box = null, q = '', tok = 0, timer = 0, staff = null, staffErr = false, prev = null; const cache = {};
   const rec = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => typeof x === 'string').slice(0, 6); } catch (e) { return []; } };
   const keep = t => { try { localStorage.setItem(KEY, JSON.stringify([t].concat(rec().filter(x => x !== t)).slice(0, 6))); } catch (e) {} };
   const arr = v => (Array.isArray(v) ? v : []), at = v => (v && v.toMillis ? v.toMillis() : Number(v) || 0);
@@ -116,24 +131,19 @@ export function setupFind(c) {   // c = { S, esc, ymd, addDays, md, hm, view(), 
     box = document.createElement('div'); box.className = 'fd';
     box.innerHTML = '<div class="fd-b" role="dialog" aria-modal="true" aria-label="찾기"><div class="fd-i">' + ICON + '<input id="fdq" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="호실 · 이름 · 메뉴" aria-label="호실, 이름, 메뉴 찾기"><button data-fx="1" aria-label="닫기">✕</button></div><div class="fd-l"></div></div>';
     document.body.appendChild(box); document.body.classList.add('find-lock');
-    if (matchMedia('(pointer:coarse)').matches) { history.pushState({ find: 1 }, ''); pushed = true; }   // 휴대폰: 뒤로 = 찾기만 닫힘
+    layer.open();   // 휴대폰: 뒤로 = 찾기만 닫힘
     const i = box.querySelector('#fdq'); i.value = q; i.focus(); i.addEventListener('input', () => { q = i.value; run(false); }); run(true);
     box.addEventListener('click', click); box.addEventListener('keydown', keys);
   }
   function shut() { if (!box) return; box.remove(); box = null; tok++; clearTimeout(timer); document.body.classList.remove('find-lock'); if (prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true }); }
-  function close(then) {
-    if (!box) return; if (!pushed) { shut(); if (then) then(); return; }
-    pushed = false; const f = () => { removeEventListener('popstate', f); if (then) setTimeout(then, 0); }; addEventListener('popstate', f); shut(); history.back();
-  }
-  addEventListener('popstate', () => { if (box) { pushed = false; shut(); } });
+  const layer = backLayer(shut), close = layer.close;
   function click(e) {
     if (e.target === box || e.target.closest('[data-fx]')) { e.stopPropagation(); close(); return; }
     const f = e.target.closest('[data-fq]'); if (f) { e.stopPropagation(); const i = box.querySelector('#fdq'); q = i.value = f.dataset.fq; run(true); box.scrollTop = 0; list().scrollTop = 0; return; }
     const r = e.target.closest('a.fd-r,button.fd-r'); if (!r) return;
     if (r.dataset.fk) keep(r.dataset.fk);
     e.preventDefault(); e.stopPropagation();
-    // 찾기 창을 닫고 허브의 원래 단추를 누른 것과 같게 (4자리 · 따로 창 · 화면 넘기기 모두 그대로)
-    const go = () => { const n = r.cloneNode(true); n.hidden = true; n.style.display = 'none'; document.body.appendChild(n); n.click(); setTimeout(() => n.remove(), 0); }; close(go);
+    close(() => pressAs(r));
   }
   function keys(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }

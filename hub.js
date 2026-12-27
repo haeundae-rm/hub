@@ -20,24 +20,25 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.27-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.27-13';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.27-13';
-import { keepVcMax } from './vcmax.js?v=2026.12.27-13';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.27-13';
-import { setupClose } from './close.js?v=2026.12.27-13';
-import { setupSupAtt } from './supatt.js?v=2026.12.27-13';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.27-13';
-import { setupHand } from './handatt.js?v=2026.12.27-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.27-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.27-13';
-import { setupMeal } from './meal.js?v=2026.12.27-13';
-import { setupFind } from './find.js?v=2026.12.27-13';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2026.12.27-13';
-import { noDirty } from './dirtynone.js?v=2026.12.27-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.27-16';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.27-16';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.27-16';
+import { keepVcMax } from './vcmax.js?v=2026.12.27-16';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.27-16';
+import { setupClose } from './close.js?v=2026.12.27-16';
+import { setupSupAtt } from './supatt.js?v=2026.12.27-16';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.27-16';
+import { setupHand } from './handatt.js?v=2026.12.27-16';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.27-16';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.27-16';
+import { setupMeal } from './meal.js?v=2026.12.27-16';
+import { setupNav } from './mnav.js?v=2026.12.27-16';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2026.12.27-16';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2026.12.27-16';
+import { noDirty } from './dirtynone.js?v=2026.12.27-16';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.27-13';
+const VER = '2026.12.27-16';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -940,9 +941,31 @@ function goSec(sec, tab) {
 }
 function goHome() {
   if (fromHome) { history.back(); return; }
-  history.replaceState(null, '', location.pathname + location.search);
-  route = parseRoute(); draw(); window.scrollTo(0, 0);
+  posSave(); history.replaceState(null, '', location.pathname + location.search);
+  route = parseRoute(); draw(); arrive(true);
 }
+// 👀 보던 자리 기억 (12/27 소장님): 안쪽 화면 · 습득물 같은 다른 쪽에 갔다가 뒤로 오면 보던 자리로. 새로 들어간 화면은 늘 맨 위. 이 창에서 30분 동안만
+let want = null, wantT = 0, navTo = '';
+const posAll = () => { try { return JSON.parse(sessionStorage.getItem('hub_pos') || '{}') || {}; } catch (e) { return {}; } };
+function posSave() { if (want !== null || !admin) return; const P = posAll(); P[route.sec + '/' + route.tab] = { y: Math.round(window.scrollY), t: Date.now() }; try { sessionStorage.setItem('hub_pos', JSON.stringify(P)); } catch (e) {} }
+function arrive(back) {   // back = 뒤로 온 것. navTo = 아래 메뉴 줄에서 고른 곳('top' 맨 위 · 'todo' 확인할 것)
+  try { if (!(history.state && history.state.seen)) history.replaceState(Object.assign({}, history.state, { seen: 1 }), ''); } catch (e) {}
+  const p = posAll()[route.sec + '/' + route.tab], f = navTo; navTo = ''; clearTimeout(wantT);
+  want = f === 'todo' ? 'todo' : !f && back && p && Date.now() - p.t < 1800e3 ? p.y : null;
+  if (want === null) { window.scrollTo(0, 0); return; }
+  wantT = setTimeout(() => { want = null; }, 10000); settle();
+}
+function settle() {   // 자료를 다 읽어 화면 길이가 찰 때까지 그릴 때마다 다시 맞춤
+  if (want === null) return;
+  if (want !== 'todo') window.scrollTo(0, want);
+  else { const e = document.querySelector('.hm-todo'); if (e) window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 12); else if (view.st) { window.scrollTo(0, 0); UI.say('지금 확인할 것이 없어요.'); } }
+  if (view.st) want = null;
+}
+['touchstart', 'wheel', 'keydown'].forEach(k => window.addEventListener(k, () => { if (want !== null && view.st) want = null; }, { passive: true }));
+window.addEventListener('pagehide', posSave);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') posSave(); });
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function navHome(how) { navTo = how; if (route.sec) goHome(); else arrive(false); }
 // 📄 정비보고서 연결 (2026-11-21): 오늘 켜져 있을 때만. 조용히 멈추는 게 제일 위험 → 근무 시간(7~18시)에 15분 넘게 소식 없으면 끊김 경고
 const RS_URL = '../rm/?link=1';
 function rsItems(v, now, H) {
@@ -1079,7 +1102,7 @@ function badgeOf(t, v) {
   }
   return '';
 }
-let ML = null, FD = null;
+let ML = null, FD = null, NAV = null;
 // 🔎 찾기 (12/27 소장님): 호실 · 이름 · 메뉴. 직원 명단은 인사 4자리를 넣은 동안만 찾음
 function finder() { if (!FD) FD = setupFind({ S, esc, ymd, addDays, md, hm, view: () => view.st, admin: () => admin, isHk, staffOk: () => PIN.passed(), inspOk: () => PIN.passed('insp') }); return FD; }
 function meal() { if (!ML) ML = setupMeal({ S, esc, ymd, addDays, md, draw: () => draw(), go: s => goSec(s, ''), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); return ML; }
@@ -1088,6 +1111,7 @@ function meal() { if (!ML) ML = setupMeal({ S, esc, ymd, addDays, md, draw: () =
 // 휴대폰 · 좁은 화면: 같은 내용을 위에서 아래로 (숫자 → 확인할 것 → 메뉴 묶음 → 소식 · 일정 · 층별)
 const GRP = ['오늘 운영', '사람과 근무', '관리와 결산'];
 const IC = {
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', warn: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/>',
   clean: '<path d="M4 20h16M6 20l2-8h8l2 8M12 12V3"/>', subul: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 14h16M10 9v11M15 9v11"/>', doc: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
   check: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11l2 2 3-3.5"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   leave: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 15l2 2 4-4M9 3v4M15 3v4"/>', people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6"/>',
@@ -1331,15 +1355,18 @@ function homeHtml() {
         }).join('') + '</ul></div>';
     }   // 12/24 소장님: 확인할 것이 없을 때의 「모두 정상 · 새로 고침」 칸은 뺌 (위 초록 표시와 같은 말 → 그걸 누르면 새로 고침)
   }
+  return '<div class="hb hb7">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
+    '<div class="hb-m">' + groupsHtml(v) + '</div><div class="hb-b">' + (v ? flowHtml(v) + floorHtml(v) : '') + '</div></div>';
+}
+// 메뉴 세 묶음: 첫 화면 · 휴대폰 「전체 메뉴」 같이 씀
+function groupsHtml(v) {
   const tiles = TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.href === './leave/' || t.href === './rmsched/' || t.href === './subul/')))
     .map(t => (t.go === 'stock' && isHk() ? Object.assign({}, t, { go: undefined, href: '../inventory/', t: '재고조사', s: '객실 · 사우나 재고' }) : t));   // 12/20 하우스키퍼는 수불서가 없으니 재고조사로 바로
-  const grp = GRP.map((g, gi) => { const L = tiles.filter(t => t.g === gi).sort((a, b) => a.o - b.o); if (!L.length) return '';
+  return GRP.map((g, gi) => { const L = tiles.filter(t => t.g === gi).sort((a, b) => a.o - b.o); if (!L.length) return '';
     return '<section class="hb-g g' + gi + '"><h3>' + g + '</h3><div class="hb-list">' + L.map(t => {
       const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + badgeOf(t, v) + '<span class="hb-go">›</span>';
       return t.href ? '<a class="hb-row" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hb-row" data-go="' + t.go + '">' + inner + '</button>';
     }).join('') + '</div></section>'; }).join('');
-  return '<div class="hb hb7">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
-    '<div class="hb-m">' + grp + '</div><div class="hb-b">' + (v ? flowHtml(v) + floorHtml(v) : '') + '</div></div>';
 }
 // 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
 // 12/6 소장님: 휴대폰(좁은 폭)에서 「오늘 일정」 꼬리표가 겹침 → 그린 뒤 실제 폭을 재서, 겹치면 다음 줄로 내리고 칸 밖으로 나가지 않게 (줄 수만큼 높이)
@@ -1458,7 +1485,7 @@ function secHtml() {
 const KEEP = ['#ntcard', '#ntcard .nt-list', '[data-keep=cs-b]', '[data-keep=cs-c]', '[data-keep=sa]'];
 let drawnAt = '';
 function draw() {
-  head();
+  head(); if (NAV && !admin) NAV.update();
   if (user === null) { $('#main').innerHTML = ''; fitHome(); return; }   // 12/20 여는 중: 빈 바탕 + 밝은 머리띠 (예전 「여는 중…」 칸 없앰)
   if (!admin) { $('#main').innerHTML = loginHtml(); fitHome(); reveal(); return; }
   // 12/27 노트북 · PC: 칸 안에서 내려 보던 자리(공지 목록 등)를 다시 그려도 그대로
@@ -1468,6 +1495,7 @@ function draw() {
     '<div class="foot">객실 통합 관리 시스템 ' + VER + ' · <button data-logout="1">로그아웃</button></div>';
   fitHome();
   keep.forEach((y, i) => { const e = y && document.querySelector(KEEP[i]); if (e) e.scrollTop = y; });
+  settle(); if (NAV) NAV.update();
   if (route.sec || view.st) reveal();   // 첫 화면은 오늘 숫자를 다 읽은 뒤 한 번에 보임
 }
 // 12/20 소장님: 첫 화면이 60% 먼저 보이고 0.3초 뒤 다 보이는 게 불편 → 다 그린 뒤(글꼴 포함) 한 번에 나타냄. 늦어도 3초면 그냥 보임
@@ -1481,12 +1509,15 @@ function reveal() {
 setTimeout(() => { if (!revealed) { revealed = true; document.body.classList.remove('boot'); } }, 3000);
 window.addEventListener('hashchange', () => {
   if (/^#(assign|work\/asg)/.test(location.hash)) { EMBED = 'asg'; embedDone = false; setTimeout(embedOpen, 0); }   // 예전 자동 배정 주소
-  route = parseRoute();
+  posSave(); route = parseRoute();
   if (!route.sec) fromHome = false;
-  draw(); window.scrollTo(0, 0);
+  draw(); arrive(!!(history.state && history.state.seen));
   if (route.sec === 'work' && route.tab === 'dirty') loadEx(false);
 });
 route = parseRoute();
+{ let ref = false; try { const u = new URL(document.referrer), h = new URL('./', location.href); ref = u.origin === h.origin && u.pathname.startsWith(h.pathname) && u.pathname !== location.pathname; } catch (e) {}
+  arrive(!!(history.state && history.state.seen) || (ref && !route.sec)); }   // 습득물 등에서 「‹ 처음으로」 로 와도 보던 자리
+NAV = setupNav({ backLayer, pressAs, icSvg, home: navHome, groups: () => groupsHtml(view.st), isHome: () => !route.sec, show: () => admin && !EMBQ, todoN: () => (view.st ? todoItems(view.st).filter(x => x.lv !== 'info').length : 0) });
 
 // ---------- 직원 명단 (정비 레포트 · 정비 지원과 같은 화면 파일 — 여기선 전 파트)
 // 정비보조 이름 고르기 목록 맞추기 (2026-11-19): 정비 지원 앱 명단(dirty index.html '정비보조 명단' sync)과 같은 규칙
