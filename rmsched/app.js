@@ -5,6 +5,7 @@
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
 import { setupPub } from './pub.js?v=2026.12.27-1';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
+import { setupReport } from './report.js?v=2026.12.27-2';   // 📤 원청 보고 이미지 (12/27)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -546,7 +547,7 @@ function weekHtml() {
   h += `<div class="tools wtools">${weekSubHtml()}<span class="vsep"></span><span class="lbl">칸을 누르면</span><div class="seg" id="brush">${B.map(([k, l]) => `<button data-b="${k}" class="${S.brush === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button id="ordBtn" class="${S.ordMode ? 'pri' : ''}">${S.ordMode ? '신청순 매기는 중 · 다음 ' + nextOrd + '번 (끝내기)' : '신청순 매기기'}</button>
     <button id="offImg">📷 카톡 사진으로 휴무 넣기</button>
-    <button id="addRow">＋ 직원 추가</button>${phBtn()}</div>`;   // 12/21: 월 만근 · 총 객실은 '명단 · 기본값' 탭으로
+    <button id="addRow">＋ 직원 추가</button><button id="repImg">📤 원청 보고</button>${phBtn()}</div>`;   // 12/21: 월 만근 · 총 객실은 '명단 · 기본값' 탭으로
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 이름 정보에서 '9시 이전 신청'을 체크하면 늘 맨 뒤 번호로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
   h += '</div>';   // 12/10 위쪽 고정 묶음 끝
   h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${pxw(P ? COLP.grid : COLW.grid)}">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
@@ -824,6 +825,7 @@ $('view').addEventListener('click', e => {
     if (b.id === 'ordClear') { ask('신청순 번호를 모두 지울까요?', '모두 지우기').then(ok => ok && change(w => w.rows.forEach(r => { r.ord = null; r.early = false; }))); return; }
     if (b.id === 'addRow') { rowDlg(null); return; }
     if (b.id === 'offImg') { offImgDlg(); return; }
+    if (b.id === 'repImg') { REP.open(); return; }
     if (b.id === 'workImg') { workImgDlg(); return; }
     if (b.id === 'addWork') { change(w => w.work.push({ name: '', d: Array(7).fill(null), resume: '' })); return; }
     if (b.id === 'addWorkMap') { editWorkMap(-1); return; }
@@ -1629,6 +1631,7 @@ async function shareImg(id, fn, title) {
   } catch (e) { if (e && e.name === 'AbortError') return; }
   if (await download(fn + '.png', blob)) toast('이미지를 저장했어요 · 카톡 채팅방에서 사진으로 보내 주세요');
 }
+const REP = setupReport({ C, S, Store, dlg, closeDlg, toast, copy, download, weekHols, today });   // 📤 원청 보고 이미지 (12/27) — 스케줄은 읽기만
 // 이미지 복사 (11/27): 팝업에 이미지를 띄우고 '복사' — PC는 클립보드로 바로(카톡 PC · 채팅창에 Ctrl+V), 휴대폰은 이미지를 길게 눌러 복사
 async function copyImg(id) {
   toast('이미지 만드는 중…');
@@ -1692,7 +1695,7 @@ async function doLogin() {
 //   rmsched/version.json 이 바뀌면 허브와 같은 autoreload.js 로 조용히 새로고침: 화면을 안 보거나 30초 넘게 안 만졌을 때만,
 //   저장 대기 · 창 열림 · 글자 쓰는 중 · 신청순 매기는 중 · 휴무 반영 대기 중이면 기다림. 보던 주차 · 탭 · 위치는 그대로
 //   ★ rmsched 를 고칠 때마다 VER · version.json · index.html 의 app.js?v= 를 같은 값으로 올릴 것
-const VER = '2026.12.27-1', KEEP = 'rmsched_keep';
+const VER = '2026.12.27-2', KEEP = 'rmsched_keep';
 function keepSave() { try { if (S.w) sessionStorage.setItem(KEEP, JSON.stringify({ t: Date.now(), mon: S.w.mon, tab: S.tab, di: S.di, y: window.scrollY })); } catch (e) {} }
 async function keepBack() {
   let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) {}
