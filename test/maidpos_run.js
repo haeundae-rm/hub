@@ -22,9 +22,13 @@ r['1501'] = ['2', '가람', '', '', 0, 1]; r['1502'] = ['', '', '', '', 0, 1];  
 ROOMS.forEach(x => { if (+x.slice(0, -2) > 13) r[x] = ['4', '', '', '', 0, 0]; });   // 12/20: 위층은 배정 없음 → 오늘 배정 = 아래층 FOR 16실만
 
 ['1312','1214','1116','1317','1313','1215','1217'].forEach(k => { r[k] = ['1', r[k][1] || '가람', '', '', 0, 0]; });
-r['1313'] = ['1', '나래', '린넨 회수', '비품교체', 0, 0]; r['1216'] = ['1', '다솜', '', '', 1, 0];
+r['1313'] = ['1', '나래', '린넨 회수', '비품교체', 0, 0]; // 긴 메모 · 메모 셋 · 타입 약자(1807 FAK · 1707 FAW) 칸에서도 메모 · 이름을 안 가리는지 (12/27 소장님 「메모가 길어지면 가릴라나」)
+const LONG = { 1212: ['시설(욕실 배수구 냄새 점검)', '엑스트라베드 추가 요청'], 1213: ['시설', '린넨 회수, 비품교체, 우선'], 1807: ['시설(에어컨 필터 교체 작업중)', '비품교체'], 1707: ['유아침대 설치 부탁드립니다', '린넨 회수'] };
+Object.keys(LONG).forEach(k => { r[k] = ['1', '가나다', LONG[k][0], LONG[k][1], 0, 0]; });
+r['1216'] = ['1', '다솜', '', '', 1, 0];
 const now = Date.now(), RM = { 1312: { at: now, hm: '13:03', on: true }, 1214: { at: now, hm: '12:58', on: true, pre: true }, 1313: { at: now, hm: '13:10', on: true }, 1216: { at: now, hm: '12:10', on: true }, 1317: { at: now, hm: '12:47', on: false, off: now } };
-const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl: {}, cards: NM.map(n => ({ n, u: '9' })), groups: [], roster: NM },
+Object.keys(LONG).forEach(k => { RM[k] = { at: now, hm: '13:20', on: true }; });
+const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl: {}, cards: NM.concat('가나다').map(n => ({ n, u: '9' })), groups: [], roster: NM.concat('가나다') },
   ['exitw/' + TODAY]: { date: TODAY, rooms: { 1312: { hm: '11:00', at: now, from: '재실' }, 1313: { hm: '11:00', at: now, from: '재실' } } },
   'exitw/hb': { at: now, n: 417, ok: true, msg: '', ver: '0.7.0', vc: 95 }, 'maidpos/now': { day: TODAY, at: now, ver: '0.7.0', rooms: RM } };
 fs.mkdirSync(OUT, { recursive: true });
@@ -52,13 +56,13 @@ fs.mkdirSync(OUT, { recursive: true });
   const seedWith = pos => { const s = Object.assign({}, SEED); if (pos) s['maidpos/now'] = pos; else delete s['maidpos/now']; return s; };
   await Promise.all([1000, 1093, 1288, 1440].map(async W => {
     const { p } = await open(W); const m = await marks(p);
-    ok(Object.keys(m).sort().join() === '1214,1312,1313', W + 'px 켜진 방만 (완료 1216 · 꺼진 1317 없음) ' + Object.keys(m));
+    ok(Object.keys(m).sort().join() === '1212,1213,1214,1312,1313,1707,1807', W + 'px 켜진 방만 (완료 1216 · 꺼진 1317 없음) ' + Object.keys(m));
     ok(m['1312'].startsWith('13:03|') && m['1313'].startsWith('|') && /13:10 시작/.test(m['1313']) && /12:58 이전부터/.test(m['1214']), W + 'px 시각 · 메모 칸은 그림만 · 「이전부터」');
     const bad = await p.evaluate(() => [...document.querySelectorAll('#gridbox .mkc')].filter(e => { const a = e.getBoundingClientRect(), c = e.closest('.c'), q = c.getBoundingClientRect(); if (a.left < q.left || a.right > q.right + .5 || a.bottom > q.bottom + .5) return true;
       return [...c.querySelectorAll('.nm,.no,.mm span')].some(x => { const g = document.createRange(); g.selectNodeContents(x); const z = g.getBoundingClientRect(); return z.right > a.left + 1 && z.bottom > a.top + 2 && z.top < a.bottom; }); }).map(e => e.closest('.c').textContent));
     ok(!bad.length, W + 'px 이름 · 호수 · 메모와 안 겹치고 칸 밖으로 안 나감 ' + bad.join(' / '));
     ok(!p.errs.length, W + 'px 오류 없음 ' + p.errs.join('/').slice(0, 200));
-    const y = await p.evaluate(() => { const c = [...document.querySelectorAll('#gridbox .c[data-i]')].find(x => x.querySelector('.no').textContent.startsWith('1317')); c.scrollIntoView({ block: 'center' }); return 1; }); await sleep(150);
+    const y = await p.evaluate(() => { const c = [...document.querySelectorAll('#gridbox .c[data-i]')].find(x => x.querySelector('.no').textContent.startsWith('1513')); c.scrollIntoView({ block: 'center' }); return 1; }); await sleep(150);
     await p.screenshot({ path: path.join(OUT, 'maidpos_jbr_' + W + '.png') });
   }));
   const [a, c, d] = await Promise.all([open(1288, seedWith({ day: TODAY, at: now - 9 * 60e3, rooms: RM })), open(1288, seedWith({ day: '2020-01-01', at: now, rooms: RM })), open(1288, seedWith(null))]);
