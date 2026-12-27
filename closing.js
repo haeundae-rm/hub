@@ -291,20 +291,21 @@ export function setupClosing(c) {
     if (!PIN.passed('close')) return '<div class="card"><h2>📋 결산마감 특이사항</h2><p class="note" style="margin:0 0 12px">금액 · 인사 내용이 있어 화면 비밀번호를 물어요.</p><button class="big-btn" data-cs="unlock">🔒 비밀번호 넣고 열기</button></div>';
     if (!st.items && !st.busy && !st.err) setTimeout(() => load(false), 0);
     const M = st.ym;
-    let h = '<div class="card cs"><h2>📋 결산마감 특이사항 <button class="ref" data-cs="reload">' + (st.busy ? '읽는 중…' : '↻') + '</button></h2>' +
+    // 12/27 PC 배치: .cs-w 묶음 셋(왼쪽 위 숫자 · 오른쪽 목록 · 왼쪽 아래 근속/입퇴사/마감). 1000px 아래에선 display:contents 라 예전 한 줄 그대로
+    let h = '<div class="card cs"><div class="cs-w cs-a"><h2>📋 결산마감 특이사항 <button class="ref" data-cs="reload">' + (st.busy ? '읽는 중…' : '↻') + '</button></h2>' +
       '<div class="cl-ym"><button class="ds-nav ref" data-cs="prev" aria-label="이전 달">‹</button><b>' + esc(M.replace('-', '년 ')) + '월' + (locked() ? ' 🔒' : '') + '</b><button class="ds-nav ref" data-cs="next" aria-label="다음 달">›</button></div>';
     if (st.err) h += '<p class="err">' + esc(st.err) + '</p>';
     if (st.msg) h += '<p class="cs-msg">' + esc(st.msg) + '</p>';
-    if (!st.items) return h + '<p class="note">읽는 중…</p></div>';
+    if (!st.items) return h + '<p class="note">읽는 중…</p></div></div>';
     const today = ymd(), cy = closeYmOf(today);
     if (cy !== today.slice(0, 7) && (M === cy || M === today.slice(0, 7)))   // 1~10일: 지난달 결산 기간 알림
       h += '<p class="cs-prev">' + (M === cy ? '📌 ' + +today.slice(5, 7) + '월 ' + CLOSE_DAY + '일까지는 <b>' + esc(ymLabel(cy)) + ' 결산</b>이 먼저 열려요. ' + esc(ymLabel(today.slice(0, 7))) + ' 것은 › 를 눌러 넣어 주세요.'
         : '⚠ 지금은 <b>' + esc(ymLabel(cy)) + ' 결산</b> 정리 기간이에요. ' + esc(ymLabel(cy)) + ' 일이면 ‹ 를 눌러 ' + esc(ymLabel(cy)) + '에 넣어 주세요.') + '</p>';
     const rows = rowsFor(st.items, M), hr = hrRows(st.staff || [], M, note(), ymd()), sm = summary(rows, hr);
     h += '<div class="cs-kpi"><div><b>' + sm.hin + '</b><span>당월 입사</span></div><div><b>' + sm.hout + '</b><span>당월 퇴사</span></div><div><b>' + sm.n + '</b><span>특이사항</span></div><div class="' + (sm.open ? 'hot' : '') + '"><b>' + sm.open + '</b><span>미완료' + (sm.carry ? '<br>이월 ' + sm.carry : '') + '</span></div><div class="wide"><b>' + (sm.amount ? won(sm.amount) + '원' : '-') + '</b><span>금액 합계' + (sm.dmiss ? ' · <b style="display:inline;font-size:inherit;color:#B91C1C">서류 미비 ' + sm.dmiss + '명</b>' : '') + (sm.ot ? ' · OT ' + sm.ot + '시간' : '') + (sm.days ? ' · 특근 ' + sm.days + '일' : '') + '</span></div></div>';
-    h += '<div class="cl-acts"><button class="big-btn" data-cs="xlsx">⬇ 엑셀 받기</button><button class="big-btn sec" data-cs="pdf">📄 PDF · 인쇄</button></div>';
-    if (st.form) return h + formHtml() + '</div>';
-    if (st.hrForm) return h + hrFormHtml() + '</div>';
+    h += '<div class="cl-acts"><button class="big-btn" data-cs="xlsx">⬇ 엑셀 받기</button><button class="big-btn sec" data-cs="pdf">📄 PDF · 인쇄</button></div></div><div class="cs-w cs-b" data-keep="cs-b">';
+    if (st.form) return h + formHtml() + '</div></div>';
+    if (st.hrForm) return h + hrFormHtml() + '</div></div>';
     // 특이사항
     const F = st.filter, shown = rows.filter(r => F === 'all' || (F === 'open' ? r.st !== '완료' : r.st === '완료'));
     h += '<div class="cs-head"><h3>특이사항 ' + rows.length + '건</h3><div class="cs-fil">' + [['all', '전체'], ['open', '미완료'], ['done', '완료']].map(o => '<button data-cs="filter" data-v="' + o[0] + '" aria-pressed="' + (F === o[0]) + '">' + o[1] + '</button>').join('') + '</div></div>' +
@@ -317,6 +318,7 @@ export function setupClosing(c) {
         (x.dup ? '<br><em>⚠ ' + esc(ymLabel(M)) + '에 비슷한 글이 이미 있어요: ' + esc(x.dup.text || '') + ' → 같은 건이면 옮기지 말고 ' + esc(ymLabel(ymAdd(M, 1))) + ' 쪽을 지워 주세요</em>' : '') + '</div>' +
         '<button class="ref" data-cs="moveym" data-id="' + esc(x.it.id) + '">' + esc(ymLabel(M)) + '로 옮기기</button></li>').join('') + '</ul></div>';
     h += shown.length ? '<ul class="cs-list">' + shown.map((r, i) => partHead(shown, i) + rowHtml(r)).join('') + '</ul>' : '<p class="note ds-empty">' + (rows.length ? '해당하는 건이 없어요.' : '이 달 특이사항이 아직 없어요. 생길 때마다 한 건씩 넣어 두면 월말에 그대로 문서가 돼요.') + '</p>';
+    h += '</div><div class="cs-w cs-c" data-keep="cs-c">';
     // 근속 도래
     const ten = tenureDue(tenPeople(st.staff, st.lp), M, st.tenDone);
     if (ten.length) {
@@ -334,7 +336,7 @@ export function setupClosing(c) {
     // 마감
     h += '<div class="cs-lock">' + (locked() ? '<p class="note" style="margin:0 0 8px">🔒 ' + esc(ymLabel(M)) + ' 마감됨 · 내용은 고정, 처리 상태(본사 전달 · 완료)만 바꿀 수 있어요. 새로 생긴 건은 다음 달로 넣어 주세요.</p><button class="ref" data-cs="unlockm">마감 풀기</button>'
       : '<button class="big-btn sec" data-cs="lockm">🔒 ' + esc(ymLabel(M)) + ' 마감하기</button><p class="note">마감하면 이 달 내용이 고정돼요. 매월 · 회차 건은 다음 달에도 나와요.</p>') + '</div>';
-    return h + '</div>';
+    return h + '</div></div>';
   }
   /** 파트가 바뀌는 줄 위에 '룸메이드 3건' 머리 */
   function partHead(list, i) {

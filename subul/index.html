@@ -32,8 +32,9 @@ button,input,select{font:inherit}
 .scroll{overflow-x:auto}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="../ui/wide3.css?v=1">
 </head>
-<body>
+<body class="w3 w-subul">
 
 <style>
 .top{position:sticky;top:0;z-index:30;background:#0F2A5C;color:#fff;padding:10px max(3vw,14px);display:flex;align-items:center;gap:12px}
@@ -47,7 +48,7 @@ button,input,select{font:inherit}
 body.subhist #undo,body.subhist #roll{opacity:.35;pointer-events:none}
 body.docmode #place,body.docmode .bar,body.docmode #tabs,body.docmode #attDocs{display:none!important}   /* 12/16: 하우스키퍼도 서류 버튼 · 사진 · 색칠 · 합치기 · 이월 도구는 같게 */
 </style>
-<header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
+<header class="top"><a class="back" href="../" aria-label="허브로" data-w="처음으로">‹</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
 
 <style>
@@ -1761,7 +1762,7 @@ function docSwitch(k) {
 function startDoc() {
   if (started) return; started = true;
   document.body.classList.add('docmode');
-  $('#logout').hidden = true; $('.top a.back').href = '../#hk'; $('.top a.back').setAttribute('aria-label', '하우스키퍼 화면으로');   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
+  $('#logout').hidden = true; $('.top a.back').href = '../#hk'; $('.top a.back').setAttribute('aria-label', '하우스키퍼 화면으로'); $('.top a.back').dataset.w = '하우스키퍼';   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
   $('.ttl p').textContent = '여기서 적은 내용은 객실/사우나 수불서에 바로 같이 들어가요';
   const d = new Date(); $('#month').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
   $('#roomBox').hidden = false;

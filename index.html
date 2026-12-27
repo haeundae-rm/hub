@@ -765,6 +765,82 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
   body.s-stock .hm-tile:first-child .hm-ic,body.s-apps .go:first-child .ic{background:rgba(255,255,255,.12)}
   body.s-stock .hm-tile:first-child svg,body.s-apps .go:first-child .ic svg{color:#F0D9A0}
 }
+/* 12/27 3차: 인사 · 결산 안쪽 */
+.cs-w{display:contents}   /* 휴대폰에서는 없는 것과 같음 */
+@media screen and (min-width:1000px){
+  body.s-people{--a:#0F766E;--a1:#E6F4F1;--a2:#CFEAE4}
+  /* 인사: 왼쪽 입퇴사 큰 칸 · 오른쪽 면담 · 명단 · 비밀번호 */
+  body.s-people .sg:has(>.hr-now){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(max-content,1fr) minmax(max-content,1fr) auto;align-content:stretch}
+  body.s-people .hr-now{grid-column:1;grid-row:1/-1;height:0;min-height:100%;overflow:auto}
+  body.s-people .hr-now .kv div{padding:14px 16px;border-radius:16px}
+  body.s-people .hr-now .kv b{font-size:30px;font-weight:800;color:var(--a)}
+  body.s-people .hr-now .kv span{font-size:13.5px}
+  body.s-people .hrl li{padding:12px 2px;font-size:15.5px}
+  body.s-people .sg>.lk{padding:22px}body.s-people .sg>.lk h2 svg.li{left:22px;top:22px}
+  body.s-people .sg>.card:last-child:not(.lk){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+  body.s-people .sg>.card:last-child:not(.lk) h2{margin:0;font-size:16px}
+  body.s-people .sg>.card:last-child:not(.lk) .note{grid-column:1;margin:0!important}
+  body.s-people .sg>.card:last-child:not(.lk) .big-btn{grid-column:2;grid-row:1/3;width:auto;min-height:44px;padding:0 18px;font-size:14.5px}
+  body.s-people .sg>.card:only-child{display:block;width:560px;margin:6vh auto 0}
+  /* 결산 안쪽: 카드 하나가 화면을 채움 */
+  body.sw .sg>.cs,body.sw .sg>.sa-card,body.sw .sg>.ha-card{width:auto!important;max-width:none;margin:0!important;left:auto!important;transform:none!important}
+  /* 특이사항: 왼쪽 달 · 숫자 · 입퇴사 · 마감, 오른쪽 목록 (두 칸 다 안에서 내려 봄) */
+  body.s-close-notes .sg>.cs{display:grid;grid-template-columns:372px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 24px;height:max(460px,var(--sh,560px));padding:18px 0 0 20px;overflow:hidden}
+  body.s-close-notes .cs-w{display:block;min-width:0;min-height:0}
+  body.s-close-notes .cs-a{grid-column:1;grid-row:1}
+  body.s-close-notes .cs-c{grid-column:1;grid-row:2;overflow:auto;margin:14px -8px 0 0;padding:0 8px 18px 0;border-top:1px solid var(--line)}
+  body.s-close-notes .cs-b{grid-column:2;grid-row:1/-1;overflow:auto;padding:16px 20px 20px 22px;margin-top:-18px;border-left:1px solid var(--line);background:#FAFBFD}
+  body.s-close-notes .cs-a:only-child{grid-column:1/-1}
+  body.s-close-notes .cs-a h2{margin-bottom:8px}
+  body.s-close-notes .cl-ym b{font-size:19px}
+  body.s-close-notes .cs-kpi div{padding:7px 6px}body.s-close-notes .cs-kpi b{font-size:21px;font-weight:800}
+  body.s-close-notes .cs-kpi div.wide{background:linear-gradient(135deg,#0B1F3A,#1D3A6E);color:#fff}
+  body.s-close-notes .cs-kpi div.wide>span{color:#C3CEE0}body.s-close-notes .cs-kpi div.wide>span b{color:#FCA5A5!important}
+  body.s-close-notes .cl-acts .big-btn{min-height:44px;font-size:14.5px}
+  body.s-close-notes .cs-b{display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 10px}
+  body.s-close-notes .cs-b>*{flex:1 0 100%;min-width:0}
+  body.s-close-notes .cs-b>.cs-head{margin:0 0 10px}
+  body.s-close-notes .cs-b>.cs-qbtn{flex:1 1 0;width:auto;min-height:44px;margin:0}
+  body.s-close-notes .cs-b>.big-btn{flex:0 0 auto;width:auto;min-height:44px;padding:0 24px;font-size:14.5px;margin:0}
+  body.s-close-notes .cs-b>.cs-qbox{order:1}body.s-close-notes .cs-b>.cs-stray{order:2}
+  body.s-close-notes .cs-b>.cs-list,body.s-close-notes .cs-b>.ds-empty{order:3}
+  body.s-close-notes .cs-b>.cs-list{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;align-items:stretch;margin:12px 0 0}
+  body.s-close-notes .cs-part{grid-column:1/-1;margin-top:10px}body.s-close-notes .cs-part:first-child{margin-top:0}
+  body.s-close-notes .cs-b>.cs-form{max-width:760px;margin:0 auto}
+  /* 정비보조 근태: 머리 부분을 한 줄로 모으고 표를 크게 */
+  body.s-close-sup .sa-card{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:14px 18px}
+  body.s-close-sup .sa-card>*{grid-column:1/-1;min-width:0}
+  body.s-close-sup .sa-card>h2{grid-column:1;grid-row:1;margin:0;white-space:nowrap}
+  body.s-close-sup .sa-card>.cl-ym{grid-column:2;grid-row:1;margin:0}
+  body.s-close-sup .sa-card>.big-btn{grid-column:3;grid-row:1;justify-self:end;width:auto;min-height:42px;padding:0 18px;margin:0!important;font-size:14px;background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+  body.s-close-sup .sa-intro{grid-row:9;margin:8px 0 0!important}
+  body.s-close-sup .sa-kpis{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+  body.s-close-sup .sa-kpi{padding:7px 14px;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center}
+  body.s-close-sup .sa-kpi b{grid-row:2;font-size:21px}body.s-close-sup .sa-kpi small{grid-column:1/-1}body.s-close-sup .sa-kpi span{grid-row:2;text-align:right}
+  body.s-close-sup .sa-wrap{max-height:max(280px,calc(var(--sh,600px) - 284px))}
+  body.s-close-sup .sa-leg{margin-top:6px}
+  body.s-close-sup .sa-card>.sa-acts{grid-column:4;grid-row:1;margin:0}body.s-close-sup .sa-acts .big-btn{min-height:42px;padding:0 20px;font-size:14px}
+  body.s-close-sup table.sa-t tfoot tr:first-child td{bottom:39px}body.s-close-sup table.sa-t tfoot tr:last-child td{height:39px}   /* 아래 합계 두 줄이 겹치지 않게 */
+  /* 사우나 · 미화 근태: 두 칸을 크게 */
+  body.s-close-hand .ha-card{padding:24px;min-height:min(520px,var(--sh,0px));display:flex;flex-direction:column}
+  body.s-close-hand .ha-two{gap:16px;flex:1}
+  body.s-close-hand .ha-two button{min-height:170px;padding:26px;border-radius:20px;justify-content:center;gap:8px;background:linear-gradient(150deg,#fff,var(--a1))}
+  body.s-close-hand .ha-two b{font-size:22px}body.s-close-hand .ha-two small{font-size:15px}
+  body.s-close-hand .ha-card>.linkbtn{align-self:flex-start;width:auto;min-height:46px;padding:0 22px;margin-top:16px!important}
+}
+@media screen and (min-width:1000px) and (max-width:1199px){
+  body.s-close-notes .sg>.cs{grid-template-columns:318px minmax(0,1fr);gap:0 18px}
+  body.s-close-sup .sa-kpi span{grid-row:3;grid-column:1/-1;text-align:left}
+  body.s-people .sg:has(>.hr-now){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  body.s-people .sg>.lk{padding:16px}body.s-people .sg>.lk h2 svg.li{left:16px;top:16px}
+  body.s-people .sg>.lk>.note{margin-top:8px!important;font-size:13.5px;line-height:1.5}
+  body.s-people .sg>.card:last-child:not(.lk){padding:12px 16px}
+  body.s-people .sg>.card:last-child:not(.lk) .note{font-size:12.5px;line-height:1.4}
+}
+@media screen and (min-width:1600px){
+  body.s-close-notes .sg>.cs{grid-template-columns:420px minmax(0,1fr)}
+  body.s-people .sg>.lk h2{min-height:46px}
+}
 </style>
 </head>
 <body class="lite boot">
@@ -772,11 +848,11 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.27-10"></script>
-<script src="autoreload.js?v=2026.12.27-10"></script>
+<script src="ui/dlg.js?v=2026.12.27-11"></script>
+<script src="autoreload.js?v=2026.12.27-11"></script>
 <script type="module" src="ui/icons.js?v=3"></script>
 <script type="module">import { mountHeroFx } from './ui/herofx.js?v=3'; import { mountWeather } from './ui/weather.js?v=2'; mountHeroFx(); mountWeather(document.getElementById('wx'));</script>
-<script type="module" src="hub.js?v=2026.12.27-10"></script>
+<script type="module" src="hub.js?v=2026.12.27-11"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

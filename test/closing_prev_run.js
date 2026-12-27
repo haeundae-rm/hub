@@ -51,7 +51,7 @@ async function open(browser, vp) {
   return p;
 }
 const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n), fullPage: true }) : null;
-const names = p => p.evaluate(() => [...document.querySelectorAll('.cs > .cs-list .cs-it .cs-body b')].map(b => b.innerText));
+const names = p => p.evaluate(() => [...document.querySelectorAll('.cs-b > .cs-list .cs-it .cs-body b')].map(b => b.innerText));
 const ymTxt = p => p.innerText('.cl-ym');
 const overflow = p => p.evaluate(() => { const W = document.documentElement.clientWidth, bad = []; document.querySelectorAll('.cs-prev, .cs-stray, .cs-stray *').forEach(el => { const r = el.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1)) bad.push(el.className || el.tagName); }); return { bad, sw: document.documentElement.scrollWidth, W }; });
 (async () => {

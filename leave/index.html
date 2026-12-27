@@ -193,12 +193,14 @@ body{font-variant-numeric:tabular-nums}
 </style>
 <style id="pagecss"></style>
 <style id="lfcss"></style>
+<link rel="stylesheet" href="../ui/wide3.css?v=1">
+<script src="../ui/wide.js?v=2"></script>
 </head>
-<body>
+<body class="w3 w-leave">
 <header class="top" id="top" hidden>
   <div class="top-row"><h1>연차 관리<small id="gsub">룸메이드 · 한화리조트 해운대</small></h1>
     <span class="seg grpsw" id="grpsw"><button data-grp="" aria-pressed="true">룸메이드</button><button data-grp="hk" aria-pressed="false">하우스·미화·사우나</button></span>
-    <label class="asof">기준일 <input type="date" id="asof"></label><a class="back" href="../">← 허브</a></div>
+    <label class="asof">기준일 <input type="date" id="asof"></label><a class="back" href="../" data-w="처음으로">← 허브</a></div>
   <nav class="tabs" id="tabs">
     <button data-tab="sum" aria-pressed="true">현황</button><button data-tab="apps">신청서</button><button data-tab="month">월 사용 입력</button><button data-tab="people">명단</button><button data-tab="print">대장 출력</button><button data-tab="dev">휴대폰 승인</button><button data-tab="imp">옮기기</button>
   </nav>
@@ -244,7 +246,7 @@ function tenure(p){ if (!p.hire) return ''; var a = p.hire.split('-').map(Number
 // ---------- 로그인
 // 로그인: 허브와 같은 관리자 계정 (같은 주소라 허브에서 로그인했으면 바로 열림)
 function gate(err){
-  $('#top').hidden = true;
+  $('#top').hidden = true; $('#main').removeAttribute('data-pg');
   $('#main').innerHTML = '<div class="card login"><h2 style="margin:0">연차 관리 · 관리자 로그인</h2><p class="muted" style="margin:0">허브와 같은 계정이에요. 허브에서 로그인했으면 이 화면은 안 나와요.</p>'+
     '<div class="seg" id="who"><button data-who="0" aria-pressed="true">소장</button><button data-who="1" aria-pressed="false">부소장</button></div>'+
     '<input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호"><p class="err">'+esc(err || '')+'</p><button class="btn pri" id="go">들어가기</button>'+
@@ -273,6 +275,7 @@ function render(){
   $('#gsub').textContent = GL() + ' · 한화리조트 해운대';
   document.querySelectorAll('#tabs button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
   var tb = document.querySelector('#tabs [data-tab="apps"]'); if (tb) tb.innerHTML = '신청서' + (D && D.pending ? '<span class="cnt">'+D.pending+'</span>' : '');
+  $('#main').setAttribute('data-pg', D.empty ? '' : tab);   // PC 배치는 ui/wide3.css
   if (tab === 'imp') { $('#main').innerHTML = window.LVX.impHtml(); return; }
   if (D.empty) { $('#main').innerHTML = '<div class="card"><h2>아직 연차 명단이 없어요</h2><p class="muted">구글 시트의 연차 대장을 처음 한 번 옮겨 와야 해요. 위쪽 <b>옮기기</b> 탭을 눌러 주세요.</p><button class="btn pri" data-tab="imp">옮기기 열기</button></div>'; return; }
   if (tab === 'dev') { $('#main').innerHTML = window.LVX.devHtml(D); return; }

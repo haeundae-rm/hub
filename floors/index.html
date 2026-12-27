@@ -32,8 +32,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);min-height:36px;padding:0 12px;font-weight:500}
 .login{max-width:440px;margin:40px auto;padding:20px}.login h3{margin:0 0 12px}.login .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.login .seg button{flex:1}.login .seg button.on{background:var(--blue);color:#fff}
 .login input{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:10px;font-size:16px;background:var(--bg)}.login .err{color:var(--red);font-weight:700;margin:0 0 8px}
-</style></head><body>
-<header class="top"><a class="back" href="../" aria-label="허브로">‹</a><h1>층별 담당 현황<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
+</style><link rel="stylesheet" href="../ui/wide3.css?v=1">
+</head><body class="w3 w-floors">
+<header class="top"><a class="back" href="../" aria-label="허브로" data-w="처음으로">‹</a><h1>층별 담당 현황<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div id="loginBox" class="card login" hidden></div>
 <div class="wrap" id="appBox" hidden>
 <style>
