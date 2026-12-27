@@ -32,12 +32,8 @@ import { setupHand } from './handatt.js?v=2026.12.27-16';   // 🧖 사우나 ·
 import { supProgress } from './supcalc.js?v=2026.12.27-16';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
 import * as XW from './xlsxw.js?v=2026.12.27-16';
 import { setupMeal } from './meal.js?v=2026.12.27-16';
-<<<<<<< HEAD
 import { setupNav } from './mnav.js?v=2026.12.27-16';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
 import { setupFind, backLayer, pressAs } from './find.js?v=2026.12.27-16';   // 🔎 찾기 한 칸 (12/27)
-=======
-import { setupFind } from './find.js?v=2026.12.27-16';   // 🔎 찾기 한 칸 (12/27)
->>>>>>> origin/main
 import * as BD from './bday.js?v=2026.12.27-16';
 import { noDirty } from './dirtynone.js?v=2026.12.27-16';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
