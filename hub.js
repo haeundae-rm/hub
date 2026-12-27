@@ -20,23 +20,23 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.27-8';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.27-8';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.27-8';
-import { keepVcMax } from './vcmax.js?v=2026.12.27-8';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.27-8';
-import { setupClose } from './close.js?v=2026.12.27-8';
-import { setupSupAtt } from './supatt.js?v=2026.12.27-8';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.27-8';
-import { setupHand } from './handatt.js?v=2026.12.27-8';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.27-8';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.27-8';
-import { setupMeal } from './meal.js?v=2026.12.27-8';
-import * as BD from './bday.js?v=2026.12.27-8';
-import { noDirty } from './dirtynone.js?v=2026.12.27-8';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.27-9';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.27-9';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.27-9';
+import { keepVcMax } from './vcmax.js?v=2026.12.27-9';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.27-9';
+import { setupClose } from './close.js?v=2026.12.27-9';
+import { setupSupAtt } from './supatt.js?v=2026.12.27-9';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.27-9';
+import { setupHand } from './handatt.js?v=2026.12.27-9';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.27-9';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.27-9';
+import { setupMeal } from './meal.js?v=2026.12.27-9';
+import * as BD from './bday.js?v=2026.12.27-9';
+import { noDirty } from './dirtynone.js?v=2026.12.27-9';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.27-8';
+const VER = '2026.12.27-9';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -362,7 +362,7 @@ function supAuto() {
 const COLORS = { '하늘색': '#3BA7E0', '민트': '#1FB59A', '연두': '#7CB518', '주황': '#F08C00', '보라': '#8E5CD9', '분홍': '#E0559A' };
 function dirtyHtml(v) {
   const sp = v.sup && !v.sup.__err ? v.sup : null, plan = sp && Array.isArray(sp.plan) ? sp.plan : [];
-  let h = '<div class="card"><h2>더티 · 정비보조</h2>';
+  let h = '<div class="card hero"><h2>더티 · 정비보조</h2>';
   if (v.rows && v.rows.__err) return h + '<p class="err">정비 지원 기록을 못 읽었어요: ' + esc(v.rows.__err) + '</p></div>';
   const rows = (Array.isArray(v.rows) ? v.rows : []).map(x => x.data || {}).sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
   const att = {};
@@ -645,40 +645,40 @@ function fieldHtml() {
 }
 // 🗂 문서 양식 (12/26 소장님): 자주 출력하는 서류 모음 — hub/forms/. 첫 화면은 한 묶음 5칸을 지키려고 여기에 둠. 하우스키퍼도 열람
 function formsCardHtml() {
-  return '<div class="card"><h2>🗂 문서 양식 <small>눌러서 바로 출력</small></h2>' +
+  return '<div class="card lk"><h2>🗂 문서 양식 <small>눌러서 바로 출력</small></h2>' +
     '<p class="note" style="margin:0 0 12px">경위서 · 시말서, 사우나 · 미화 · 외주 일용직 출근부, 사우나 체크리스트, 앵글 라벨을 골라 바로 인쇄해요.</p>' +
     '<a class="big-btn" href="./forms/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">문서 양식 열기</a></div>';
 }
 // ✍️ 서명 받기 (12/13 소장님): 교육 참석 · 공지 확인 · 서약 동의 서명을 근로자 휴대폰으로 받아 보관 — hub/sign/ (sign_req · 규칙 v47, 소장 · 부소장만)
 function signCardHtml() {
-  return '<div class="card"><h2>✍️ 서명 받기 <small>교육 · 공지 · 서약</small></h2>' +
+  return '<div class="card lk"><h2>✍️ 서명 받기 <small>교육 · 공지 · 서약</small></h2>' +
     '<p class="note" style="margin:0 0 12px">링크 · QR을 보내면 근로자가 휴대폰에서 이름을 고르고 손가락으로 서명해요. 룸메이드는 정비 레포트에 알림이 떠요. 누가 아직인지 보고, 서명부를 인쇄 · PDF로 보관해요.</p>' +
     '<a class="big-btn" href="./sign/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">서명 받기 열기</a></div>';
 }
 // 📝 유니에스 일일업무보고 (12/4 소장님): 오후 4시 이후 보고 한 장 — 정비보고서 화면을 ?view=unies 로 (jbr/unies.js). 노트북도 이 창 그대로 (정비보고서 따로 창을 덮지 않게)
 function uniesCardHtml() {
-  return '<div class="card"><h2>📝 유니에스 일일업무보고 <small>오후 4시 이후</small></h2>' +
+  return '<div class="card lk"><h2>📝 유니에스 일일업무보고 <small>오후 4시 이후</small></h2>' +
     '<p class="note" style="margin:0 0 12px">정비수 · 룸메이드 출근 · 인당은 정비보고서에서, 하우스키퍼 출근은 근무 스케줄에서 저절로 채워져요. ✏ 수정으로 고친 값은 그대로 남아요.</p>' +
     '<a class="big-btn" href="./jbr/?view=unies" style="display:flex;align-items:center;justify-content:center;text-decoration:none">보고서 열기</a></div>';
 }
 // 🕘 룸메이드 출퇴근 이력 (12/9 소장님): 정비 레포트 [출근하기] · [퇴근] 기록을 따로 확인 (근태현황 구조는 그대로) — hub/clock/
 function clockCardHtml() {
-  return '<div class="card"><h2>🕘 룸메이드 출퇴근 이력 <small>정비 레포트 출근 · 퇴근</small></h2>' +
+  return '<div class="card lk"><h2>🕘 룸메이드 출퇴근 이력 <small>정비 레포트 출근 · 퇴근</small></h2>' +
     '<p class="note" style="margin:0 0 12px">날짜별 · 사람별 출근 · 퇴근 시각과 고친 기록을 보고, 엑셀 · PDF로 받아요. 켜기 · 시작 날짜도 여기서 정해요.</p>' +
     '<a class="big-btn" href="./clock/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">출퇴근 이력 보기</a></div>';
 }
 // 📊 주간회의 보고 (12/6 소장님): 목요일 작성 · 금요일 TV 발표 — 정비보고서 화면을 ?view=week 로 (jbr/week.js). 숫자 자동 · 업무 이월 · PDF
 function weekCardHtml() {
-  return '<div class="card"><h2>📊 주간회의 보고 <small>목요일 작성 · 금요일 발표</small></h2>' +
+  return '<div class="card lk"><h2>📊 주간회의 보고 <small>목요일 작성 · 금요일 발표</small></h2>' +
     '<p class="note" style="margin:0 0 12px">정비 실적 · 인당 · 총원 · 정비보조 · 진도율은 저절로 채워지고(직접 고칠 수도 있어요), 업무는 지난주 「차주」가 금주로 넘어와요. 발표 화면과 PDF로 내보내요.</p>' +
     '<a class="big-btn" href="./jbr/?view=week" style="display:flex;align-items:center;justify-content:center;text-decoration:none">주간회의 준비 열기</a></div>';
 }
 function fieldRmHtml() {
   const e = view.st && Array.isArray(view.st.errs) ? view.st.errs.length : 0;
-  return '<div class="card"><h2>📱 현장 관리 <small>정비 레포트 관리자와 같은 화면</small></h2>' +
+  return '<div class="card lk"><h2>📱 정비 레포트 관리 <small>정비 레포트 관리자와 같은 화면</small></h2>' +
     '<ul class="st" style="margin:0 0 12px">' + [['📢', '공지 확인', '공지별로 누가 아직 확인 안 했는지'], ['👫', '2인 1조', '부부 메이드 짝 정하기'], ['📲', '휴대폰 등록', '메이드 휴대폰 등록 보기 · 잘못 등록한 것 해제'],
       ['📵', '휴대폰 오류', e ? '오늘 ' + e + '건 있어요' : '오늘 없음']].map(x => '<li class="' + (x[1] === '휴대폰 오류' && e ? 'wait' : '') + '"><span style="font-size:17px">' + x[0] + '</span><div><b>' + x[1] + '</b><span>' + esc(x[2]) + '</span></div></li>').join('') + '</ul>' +
-    '<button class="big-btn" data-rm="set">현장 관리 열기</button>' +
+    '<button class="big-btn" data-rm="set">정비 레포트 관리 열기</button>' +
     '<p class="note">연차 · 휴대폰 승인은 📋 연차 관리에서 해요.</p></div>';
 }
 function openRm(tab) {
@@ -750,11 +750,11 @@ function assignCardHtml() {
 }
 // 🔍 객실 인스펙션 (2026-11-15 ① 새 구조) — 따로 쪽(insp/): 찍고 → 사진마다 지적 → 카톡 한 장 이미지. 점검자 공용 계정도 들어옴
 function inspCardHtml() {
-  return '<div class="card"><h2>🔍 객실 인스펙션</h2><p class="note" style="margin:0 0 12px">사진을 찍고 사진마다 지적 한 줄 → 수정완료/재정비 → 카톡에 사진+글 한 장 이미지로 공유. 메이드별 지적이 쌓여요. 파트장·하우스맨은 점검자 공용 비밀번호로 같은 주소에 들어와요.</p>' +
+  return '<div class="card lk"><h2>🔍 객실 인스펙션</h2><p class="note" style="margin:0 0 12px">사진을 찍고 사진마다 지적 한 줄 → 수정완료/재정비 → 카톡에 사진+글 한 장 이미지로 공유. 메이드별 지적이 쌓여요. 파트장·하우스맨은 점검자 공용 비밀번호로 같은 주소에 들어와요.</p>' +
     '<a class="big-btn linkbtn" href="./insp/">인스펙션 열기</a>' + (admin && !admin.hk ? '<button class="big-btn sec" style="margin-top:8px" data-pinchg="insp">🔒 인스펙션 비밀번호 바꾸기</button>' : '') + '</div>';
 }
 function vocCardHtml() {
-  return '<div class="card"><h2>📣 고객만족도 VOC</h2><p class="note" style="margin:0 0 12px">카톡으로 받은 고객만족도 공유 글을 붙여넣으면 건별로 나누고 마지막 정비자를 찾아요. 「룸메이드별 약점」에서 사람마다 되풀이되는 정비 문제를 봐요. 정비 레포트 VOC 메뉴와 같은 자료예요.</p>' +
+  return '<div class="card lk"><h2>📣 고객만족도 VOC</h2><p class="note" style="margin:0 0 12px">카톡으로 받은 고객만족도 공유 글을 붙여넣으면 건별로 나누고 마지막 정비자를 찾아요. 「룸메이드별 약점」에서 사람마다 되풀이되는 정비 문제를 봐요. 정비 레포트 VOC 메뉴와 같은 자료예요.</p>' +
     '<button class="big-btn" data-voc="1">VOC 열기</button></div>';
 }
 function statusHtml() {
@@ -772,7 +772,7 @@ function progHtml() {
   const v = view.st;
   if (!v) return '';
   const p = progress(v);
-  let h = '<div class="card"><h2>오늘 정비 진행 <small>' + (p.last ? '마지막 완료 ' + hm(p.last) : '') + '</small></h2>';
+  let h = '<div class="card hero"><h2>오늘 정비 진행 <small>' + (p.last ? '마지막 완료 ' + hm(p.last) : '') + '</small></h2>';
   if (p.err) h += '<p class="err">완료 기록을 못 읽었어요: ' + esc(p.err) + '</p>';
   if (!p.total) return h + '<p class="note" style="margin:0">오늘 정비보고서가 올라오면 진행률이 나와요. 지금까지 완료 ' + p.doneU + '실.</p></div>';
   return h + '<div class="prog"><div class="big">' + p.pct + '%<small>' + p.doneU + ' / ' + p.total + '실</small></div><div class="bar"><i style="width:' + p.pct + '%"></i></div></div>' +
@@ -782,7 +782,7 @@ function progHtml() {
 function exHtml() {
   const v = view.st;
   if (!ex.at || ex.d !== ymd()) return '<div class="card"><h2>더티 · 정비보조</h2><p class="note" style="margin:0">읽는 중…</p></div>';
-  return dirtyHtml(Object.assign({}, v || {}, { rows: ex.rows, rm: ex.rm, sa: ex.sa })) + dreqHtml(ex.req, ex.rows) + actsHtml({ acts: ex.acts });
+  return '<div>' + dirtyHtml(Object.assign({}, v || {}, { rows: ex.rows, rm: ex.rm, sa: ex.sa })) + '</div><div>' + dreqHtml(ex.req, ex.rows) + actsHtml({ acts: ex.acts }) + '</div>';
 }
 // ---------- 🧾 입퇴사 진행 (2026-11-18, 입퇴사 서류 부분 연결)
 // 입퇴사 앱(HrStaff.gs)이 1시간마다 staff/{id} 로 보내는 기본 정보만 씀. 서류·주민번호·사진은 입퇴사 앱에만 있음
@@ -1363,6 +1363,21 @@ function packTl() {
     const c = ev.closest('.fl-c'); if (c) c.style.paddingBottom = (26 + ends.length * 22) + 'px';
   });
 }
+// 12/27 소장님: 안쪽 화면도 노트북 · PC 에서는 좌우를 넓게, 되도록 한 화면에 (휴대폰 · 1000px 아래는 예전 한 줄 그대로)
+//   노트북 1000~1599px / 큰 모니터 1600px~ 배치는 index.html 끝 body.sw. 인사 · 결산 안쪽(비밀번호 화면)은 다음 차례라 아직 예전 폭
+function fitSec(m, ti) {
+  const b = document.body, sg = m && m.querySelector('.sg'), sec = route.sec;
+  const on = !!(sg && admin && window.innerWidth >= 1000 && sec !== 'people' && !(sec === 'close' && route.tab));
+  Array.from(b.classList).forEach(c => { if (/^s-/.test(c)) b.classList.remove(c); });
+  b.classList.toggle('sw', on);
+  if (!on) return;
+  b.classList.add('s-' + sec); if (route.tab) b.classList.add('s-' + sec + '-' + route.tab);
+  const z = Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));   // 첫 화면과 같은 비율로 큰 모니터는 살짝 키움
+  m.style.zoom = z === 1 ? '' : String(z);
+  if (ti) ti.style.maxWidth = Math.round((window.innerWidth >= 1600 ? 1768 : 1568) * z) + 'px';
+  const foot = m.querySelector('.foot'), top = sg.getBoundingClientRect().top + window.scrollY;
+  m.style.setProperty('--sh', Math.max(0, Math.floor((window.innerHeight - top - (foot ? foot.getBoundingClientRect().height : 0) - 14 * z) / z)) + 'px');
+}
 function fitHome() {
   packTl();
   const m = $('#main'), b = document.body; if (!m) return;
@@ -1370,7 +1385,8 @@ function fitHome() {
   b.classList.toggle('hw', on);
   b.classList.toggle('home', !!(admin && !route.sec && document.querySelector('.hb7')));
   const ti = document.querySelector('.top-in');
-  if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; return; }
+  if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; fitSec(m, ti); return; }
+  fitSec(null);
   const top = document.querySelector('.top'), th = top ? top.offsetHeight : 0, room = window.innerHeight - th - 52;
   // 12/6 소장님: 화면 확대(Ctrl +)를 쓰거나 노트북처럼 낮은 화면이면 아래 「오늘 일정 · 층별 진행」이 잘림 → 높이가 모자라면 내용을 조금 줄여(최소 0.72배) 한 화면에 맞춤
   const z = room < 720 ? Math.max(0.72, room / 720) : Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));
@@ -1407,11 +1423,12 @@ function secHtml() {
   let h = '<div class="hm-sec">' + (CI ? '<button class="hm-back" data-cback="1" aria-label="결산 목록으로">‹</button><b><span class="hm-ic">' + CI.ic + '</span>' + esc(CI.t) + '</b>' : '<button class="hm-back" data-home="1" aria-label="첫 화면으로">‹</button><b><span class="hm-ic">' + S0.ic + '</span>' + esc(S0.t) + '</b>') +
     (sec === 'work' || sec === 'people' ? '<button class="ref" data-ref="1">' + (view.busy || ex.busy ? '읽는 중…' : '↻ 새로 고침') + '</button>' : '') + '</div>';
   if (S0.tabs) h += '<div class="hm-tabs" role="tablist">' + S0.tabs.map(t => '<button role="tab" data-tab="' + t[0] + '" aria-pressed="' + (route.tab === t[0]) + '">' + esc(t[1]) + (t[0] === 'up' && up && !up.sent ? ' •' : '') + '</button>').join('') + '</div>';
+  h += '<div class="sg' + (isHk() ? ' hk' : '') + '">';   // 12/27 노트북 · PC 배치 틀 (휴대폰에선 아무 모양 없음)
   if (sec === 'work') {
-    if (route.tab === 'up') h += upHtml() + rsCardHtml() + srvCardHtml();
+    if (route.tab === 'up') h += '<div>' + upHtml() + '</div><div>' + rsCardHtml() + srvCardHtml() + '</div>';
     else if (route.tab === 'dirty') h += exHtml();
     else if (route.tab === 'asg') h += assignCardHtml();
-    else h += statusHtml() + (view.st ? issueHtml(view.st) : '') + progHtml() + rmCardHtml();
+    else h += '<div class="sg-st">' + statusHtml() + (view.st ? issueHtml(view.st) : '') + '</div><div>' + progHtml() + rmCardHtml() + '</div>';
   } else if (sec === 'quality') h += inspCardHtml() + vocCardHtml();
   else if (sec === 'people' && !PIN.passed()) h += '<div class="card"><h2>🔒 비밀번호가 필요해요</h2><p class="note" style="margin:0 0 12px">직원 명단 · 입퇴사 정보가 있는 화면이에요.</p><button class="big-btn" data-unlock="people">비밀번호 넣고 보기</button></div>';
   else if (sec === 'people') h += (view.st ? hrHtml(view.st) : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') + talkCardHtml() + staffHtml() +
@@ -1433,15 +1450,21 @@ function secHtml() {
       : [['mihwa', '🧹', '미화 스케줄', '한 달 근무표 · 반장 편성 · 완료본 누구나'], ['sauna', '🧖', '사우나 스케줄', '빈칸에 근무자가 직접 · 누구나 편성'], ['cashier', '💳', '사우나 캐셔 휴무', '두 분 월간 휴무 신청 · 부소장 · 소장 중 한 분 확정'], ['check', '📋', '사우나 체크리스트', '여 · 남 온도 · 남녀 점검표 · 언제든 출력'], ['settle', '📊', '사우나 결산', '재고 입력 · 출고 자동 계산 · 사우나 근무자 작성'], ['buy', '✏️', '사우나 구매신청서', '구매수량 · 긴급 · 입고 완료 · 사우나 근무자 작성'], ['crew', '📲', '근무자 앱 (계정 없이)', '공통 4자리로 들어가는 미화 · 사우나 앱 · 주소 /hub/cs/']]).map(x =>
       '<a class="hm-tile" href="' + (x[0] === 'crew' ? './cs/' : x[0] === 'settle' || x[0] === 'buy' ? '../inventory/?go=' + x[0] /* 12/14 재고조사 앱에서 옮김 */ : x[0] === 'check' ? './misched/checklist.html' : './misched/' + (x[0] === 'cashier' ? 'cashier.html' : '?p=' + x[0]))   /* 12/10 소장님: 🖨 사우나 체크리스트 2종 출력 */ + '"><span class="hm-ic">' + x[1] + '</span><span class="hm-tx"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></a>').join('') + '</div>' + (isHk() ? '' :
       '<div class="card"><p class="note" style="margin:0">근무자는 계정 없이 「📲 근무자 앱」에서 공통 4자리로 들어가요 (4자리는 스케줄 화면 「🔑 근무자 공통 4자리」에서 소장 · 부소장이 정함). 미화 편성은 반장 4자리, 사우나는 누구나.</p></div>');
-  return h;
+  return h + '</div>';
 }
+const KEEP = ['#ntcard', '#ntcard .nt-list'];
+let drawnAt = '';
 function draw() {
   head();
   if (user === null) { $('#main').innerHTML = ''; fitHome(); return; }   // 12/20 여는 중: 빈 바탕 + 밝은 머리띠 (예전 「여는 중…」 칸 없앰)
   if (!admin) { $('#main').innerHTML = loginHtml(); fitHome(); reveal(); return; }
+  // 12/27 노트북 · PC: 칸 안에서 내려 보던 자리(공지 목록 등)를 다시 그려도 그대로
+  const at = route.sec + '/' + route.tab, keep = drawnAt === at ? KEEP.map(q => { const e = document.querySelector(q); return e ? e.scrollTop : 0; }) : [];
+  drawnAt = at;
   $("#main").innerHTML = (route.sec ? lineIcons(secHtml()) : homeHtml()) +
     '<div class="foot">객실 통합 관리 시스템 ' + VER + ' · <button data-logout="1">로그아웃</button></div>';
   fitHome();
+  keep.forEach((y, i) => { const e = y && document.querySelector(KEEP[i]); if (e) e.scrollTop = y; });
   if (route.sec || view.st) reveal();   // 첫 화면은 오늘 숫자를 다 읽은 뒤 한 번에 보임
 }
 // 12/20 소장님: 첫 화면이 60% 먼저 보이고 0.3초 뒤 다 보이는 게 불편 → 다 그린 뒤(글꼴 포함) 한 번에 나타냄. 늦어도 3초면 그냥 보임

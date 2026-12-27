@@ -70,7 +70,7 @@ export function setupNotice(c) {
     if (st.msg) h += '<p class="okbox">' + esc(st.msg) + '</p>';
     if (st.form) return h + formHtml() + '</div>';
     return h + listHtml() + '<button class="big-btn" style="margin-top:12px" data-nt="new">＋ 새 공지 올리기</button>' +
-      '<p class="note">올리면 1분 안에 메이드 휴대폰에 나와요. 누가 확인했는지는 아래 \'현장 관리 열기\' → 공지 확인에서 봐요. 기존 앱(공지목록)에서 올린 공지는 여기서 보기만 해요.</p></div>';
+      '<p class="note">올리면 1분 안에 메이드 휴대폰에 나와요. 누가 확인했는지는 「정비 레포트 관리」 → 공지 확인에서 봐요. 기존 앱(공지목록)에서 올린 공지는 여기서 보기만 해요.</p></div>';
   }
   function readForm() {
     const f = st.form; if (!f) return;
