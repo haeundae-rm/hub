@@ -65,6 +65,8 @@ rules_version = '2';
 //   v60 2026-12-26: 📝 근로자 면담 기록 talks/{id} · talks/{id}/fix/{id} · talk_sig/{uid} 추가 (맨 아래 블록) — 소장 · 부소장 · 봇만 읽음 (하우스키퍼 공용 계정 · 근로자 못 봄).
 //                   서명(또는 서명 거부 기록) 뒤에는 관리자도 내용을 고치거나 지울 수 없음 — 정정은 fix 에 덧붙이기만. 그 밖은 앞 버전과 한 글자도 같음
 //   v61 2026-12-26: 🗂 문서 양식 파일 form_docs/{id} · 조각 form_docs/{id}/p/{0~15} · 출근부에 찍을 명단 · 앵글 라벨 내용 form_set/{양식} 추가 (맨 아래 블록) — 보기는 관리자(하우스키퍼 공용 계정 포함), 넣기 · 지우기는 소장 · 부소장 · 봇만. 그 밖은 v60 과 한 글자도 같음
+//   v62 2026-12-27: 🧹 「청소중」 메이드 위치 maidpos/now 추가 (맨 아래 블록) — 판독 PC(또는 관리자)만 씀, 읽기는 로그인한 앱(정비보조 앱이 「○○호에 있을 것 같아요」를 보여 줌). 호실 · 시각만(이름 없음),
+//                   문서 하나를 계속 덮어써 지난 날은 안 남음. 그 밖은 v61 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -979,6 +981,18 @@ service cloud.firestore {
       allow create, update: if isBoss() && request.resource.data.keys().hasOnly(['names', 'rows', 'at', 'by'])
         && ((id.matches('^att_[a-z_]{2,20}$') && request.resource.data.names is list && request.resource.data.names.size() <= 60)
           || (id in ['label_store', 'label_big'] && request.resource.data.rows is list && request.resource.data.rows.size() <= 200));
+      allow delete: if isBoss();
+    }
+    // ---------- 🧹 「청소중」 메이드 위치 (v62, 2026-12-27, 판독 PC 0.7.0 → 정비보조 앱 · 정비보고서)
+    //   maidpos/now = { day: 'YYYY-MM-DD', at: PC 시각 ms, ver, rooms: { 호실: { at, hm, on, pre, off } } } — 하비스 인디게이터 칸의 흰 빗자루가 켜진 방. 오늘 것 하나만 덮어씀
+    match /maidpos/{id} {
+      allow read: if signedIn();
+      allow create, update: if (isExitPc() || isAdmin()) && id == 'now'
+        && request.resource.data.keys().hasOnly(['day', 'at', 'ver', 'rooms']) && request.resource.data.keys().hasAll(['day', 'at', 'rooms'])
+        && request.resource.data.day is string && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.at is int
+        && (!('ver' in request.resource.data) || (request.resource.data.ver is string && request.resource.data.ver.size() <= 20))
+        && request.resource.data.rooms is map && request.resource.data.rooms.size() <= 600;
       allow delete: if isBoss();
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
