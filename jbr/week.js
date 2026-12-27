@@ -227,12 +227,14 @@ async function loadActs() {
     const t0 = Date.parse(addD(f, -7) + 'T00:00:00+09:00'), t1 = Date.parse(f + 'T00:00:00+09:00');
     const out = await Promise.all(L.filter(a => String(a.id).indexOf('CHECK-') !== 0).map(async a => {
       const x = a.data || {}, marks = await S.getQuery('acts/' + a.id + '/marks', []).catch(() => []);
-      const off = new Set(ex ? ex.parse(x.exclText || '').map(String) : []);
-      const tg = rooms.filter(r => !off.has(String(r)));
+      // 12/27 대상 칸은 활동판과 같게: 객실 활동 = 객실만(4층 엘베홀 410 은 일부러 넣은 활동만), 복도 구역 활동 = 층마다 8호 앞 · 엘베홀 · 12호 앞
+      const co = !!ex && x.kind === '복도', off = new Set(ex ? ex.parse(x.exclText || '', x.kind).map(String) : []), xtra = ex ? ex.extra.map(String) : [];
+      const all = co ? ex.corr.map(String) : rooms.map(String).filter(r => !xtra.includes(r)).concat(xtra.filter(r => !off.has(r)));
+      const tg = all.filter(r => !off.has(r)), has = new Set(tg);
       const M = {}; let wk = 0;
-      marks.forEach(m => { const d = m.data || {}; if (d.s !== '완료' && d.s !== '이상') return; const at = tsOf(d.at); if (at >= t1) return; M[m.id] = d.s; if (at >= t0) wk++; });
+      marks.forEach(m => { const d = m.data || {}; if (d.s !== '완료' && d.s !== '이상') return; const at = tsOf(d.at); if (at >= t1 || !has.has(String(m.id))) return; M[m.id] = d.s; if (at >= t0) wk++; });
       const proc = tg.filter(r => M[r]).length;
-      return { id: a.id, name: x.name || a.id, due: x.due || '', from: x.from || x.start || '', proc, target: tg.length, wk, M, rooms: tg, off: [...off] };
+      return { id: a.id, name: x.name || a.id, due: x.due || '', from: x.from || x.start || '', proc, target: tg.length, wk, M, rooms: tg, off: [...off], all, u: co ? '곳' : '실', co, hall: !co && xtra.some(r => has.has(r)), lb: r => ex && (co || xtra.includes(r)) ? ex.label(r, x.kind) : r };
     }));
     if (f === F) { ACTS = out; redraw(); loadBoards(f); }   // 12/11 다시 읽으면 도면 그림도 새로 받음 (12/24 앞 그림은 새 그림이 올 때까지 둠)
   } catch (e) { if (f === F) { ACTS = { err: (e && (e.code || e.message)) || String(e) }; redraw(); } }
@@ -472,7 +474,7 @@ function prep() {
   else if (ACTS.err) h += '<p class="wk-note err">활동판을 못 읽었어요: ' + esc(ACTS.err) + '</p>';
   else if (!ACTS.length) h += '<p class="wk-note">진행 중인 활동이 없어요.</p>';
   else h += '<div class="wk-acts">' + ACTS.map(a => { const on = !(doc.actOff || []).includes(a.id), bd = !(doc.boardOff || []).includes(a.id), p = a.target ? a.proc / a.target * 100 : 0;
-    return '<div class="wk-act"><label><input type="checkbox" data-w="actOn" data-a="' + esc(a.id) + '"' + (on ? ' checked' : '') + '> <b>' + esc(a.name) + '</b></label><span class="pc">' + f1(p) + '%</span><span class="mu">' + a.proc + ' / ' + a.target + '실 · 이번 주 +' + a.wk + '</span>' +
+    return '<div class="wk-act"><label><input type="checkbox" data-w="actOn" data-a="' + esc(a.id) + '"' + (on ? ' checked' : '') + '> <b>' + esc(a.name) + '</b>' + (a.co ? ' <span class="mu">복도 구역</span>' : a.hall ? ' <span class="mu">4층 엘베홀 포함</span>' : '') + '</label><span class="pc">' + f1(p) + '%</span><span class="mu">' + a.proc + ' / ' + a.target + a.u + ' · 이번 주 +' + a.wk + '</span>' +
       '<label class="mu"><input type="checkbox" data-w="board" data-a="' + esc(a.id) + '"' + (bd ? ' checked' : '') + (on ? '' : ' disabled') + '> 층별 도면 한 장</label></div>'; }).join('') + '</div>';
   h += '</section>';
   // ④ Shift Log · 스마트오더
@@ -551,7 +553,7 @@ function sumFacts() {
   return { per: wkLabel(addD(F, -7)) + ' (' + md(addD(F, -7)) + ' ~ ' + md(addD(F, -1)) + ')', nums,
     parts: PARTS.map(([k, , nm]) => [nm, (doc.cur[k] || []).filter(x => x.st !== 'drop').map(x => Object.assign(pick(x), { st: x.st || '' }))]),
     next: PARTS.map(([k, , nm]) => [nm, (doc.next[k] || []).map(pick)]),
-    acts: (ACTS && !ACTS.err ? ACTS : []).filter(a => !(doc.actOff || []).includes(a.id)).map(a => a.name + ' ' + f1(a.target ? a.proc / a.target * 100 : 0) + '% (' + a.proc + ' / ' + a.target + '실, 이번 주 +' + a.wk + '실)'),
+    acts: (ACTS && !ACTS.err ? ACTS : []).filter(a => !(doc.actOff || []).includes(a.id)).map(a => a.name + ' ' + f1(a.target ? a.proc / a.target * 100 : 0) + '% (' + a.proc + ' / ' + a.target + a.u + ', 이번 주 +' + a.wk + a.u + ')'),
     sl: doc.sl ? 'Shift Log ' + top(doc.sl) : '', so: doc.so ? '스마트오더 ' + top(doc.so) : '', note: doc.note || '' };
 }
 function sumFallback() {   // AI 가 안 될 때: 앱 규칙 후보로
@@ -575,7 +577,7 @@ function lastTot(W) { const L = W.R.filter(r => r.tot != null); return L.length 
 function cands() {
   const L = [];
   PARTS.forEach(([k]) => (doc.cur[k] || []).forEach(x => { if (x.st === 'done') L.push({ k: 'good', t: x.t.replace(/\s*\(.*?\)\s*$/, '') + ' 완료', s: x.memo || (x.sub || [])[0] || '' }); }));
-  (ACTS && !ACTS.err ? ACTS : []).forEach(a => { if (a.target) L.push({ k: a.proc >= a.target ? 'good' : 'risk', t: a.name + ' ' + f1(a.proc / a.target * 100) + '%', s: a.proc + ' / ' + a.target + '실' + (a.wk ? ', 이번 주 +' + a.wk + '실' : '') }); });
+  (ACTS && !ACTS.err ? ACTS : []).forEach(a => { if (a.target) L.push({ k: a.proc >= a.target ? 'good' : 'risk', t: a.name + ' ' + f1(a.proc / a.target * 100) + '%', s: a.proc + ' / ' + a.target + a.u + (a.wk ? ', 이번 주 +' + a.wk + a.u : '') }); });
   PARTS.forEach(([k]) => (doc.next[k] || []).forEach(x => { if (!x.fix) L.push({ k: 'next', t: x.t, s: (x.sub || []).slice(0, 2).join(', ') }); }));
   return L.slice(0, 24);
 }
@@ -740,16 +742,15 @@ function actSlides() {
   const sum = { h: head('객실 청결 활동 · ' + md(addD(F, -1)) + '(목) 기준', '진행 중 활동 진도율') + '<div class="acts">' +
     '<div class="ar hd"><span>활동</span><span>진도</span><span class="r">진도율</span><span class="r">처리 / 대상 · 이번 주</span></div>' +
     on.map(a => { const p = a.target ? a.proc / a.target * 100 : 0, dn = a.target && a.proc >= a.target;
-      return '<div class="ar"><span><b>' + esc(a.name) + '</b><em class="pl ' + (dn ? 'ok' : 'gd') + '">' + (dn ? '완료' : '진행 중') + '</em></span><span><i class="bar"><i style="width:' + Math.min(100, p) + '%' + (dn ? ';background:#1E7A55' : '') + '"></i></i></span><span class="r pc">' + f1(p) + '%</span><span class="r mu">' + a.proc + ' / ' + a.target + '실' + (a.wk ? '<br><b class="up">+' + a.wk + '실</b>' : '') + '</span></div>'; }).join('') + '</div>' };
-  const P = window.JBR.data(), all = (P && P.rooms) || [];
+      return '<div class="ar"><span><b>' + esc(a.name) + '</b><em class="pl ' + (dn ? 'ok' : 'gd') + '">' + (dn ? '완료' : '진행 중') + '</em></span><span><i class="bar"><i style="width:' + Math.min(100, p) + '%' + (dn ? ';background:#1E7A55' : '') + '"></i></i></span><span class="r pc">' + f1(p) + '%</span><span class="r mu">' + a.proc + ' / ' + a.target + a.u + (a.wk ? '<br><b class="up">+' + a.wk + a.u + '</b>' : '') + '</span></div>'; }).join('') + '</div>' };
   const boards = on.filter(a => !(doc.boardOff || []).includes(a.id)).map(a => {
-    const fl = {}; all.forEach(r => { const f = Math.floor(+r / 100); (fl[f] = fl[f] || []).push(String(r)); });
+    const fl = {}; a.all.forEach(r => { const f = Math.floor(+r / 100); (fl[f] = fl[f] || []).push(String(r)); });
     const fs = Object.keys(fl).map(Number).sort((x, y) => y - x), off = new Set(a.off), p = a.target ? a.proc / a.target * 100 : 0;
     const maxN = Math.max(...fs.map(f => fl[f].length));
     return { h: head('객실 청결 활동 진도 현황', a.name) + '<div class="bd"><div class="bg" style="grid-template-columns:34px repeat(' + maxN + ',1fr) 44px">' +
       fs.map(f => { const L = fl[f].sort(), tg = L.filter(r => !off.has(r)), dn = tg.filter(r => a.M[r]).length;
-        return '<span class="fl">' + f + '층</span>' + L.map(r => '<span class="rc ' + (off.has(r) ? 'x' : a.M[r] === '이상' ? 'bad' : a.M[r] ? 'on' : '') + '">' + r + '</span>').join('') + (maxN > L.length ? '<span class="fill" style="grid-column:span ' + (maxN - L.length) + '"></span>' : '') + '<span class="fp">' + (tg.length ? Math.round(dn / tg.length * 100) + '%' : '') + '</span>'; }).join('') +
-      '</div><div class="bs"><div class="big">' + f1(p) + '<small>%</small></div><div class="mu">처리 ' + a.proc + ' / ' + a.target + '실</div>' + (a.wk ? '<div class="up">이번 주 +' + a.wk + '실</div>' : '') +
+        return '<span class="fl">' + f + '층</span>' + L.map(r => '<span class="rc ' + (off.has(r) ? 'x' : a.M[r] === '이상' ? 'bad' : a.M[r] ? 'on' : '') + '">' + esc(a.lb(r)) + '</span>').join('') + (maxN > L.length ? '<span class="fill" style="grid-column:span ' + (maxN - L.length) + '"></span>' : '') + '<span class="fp">' + (tg.length ? Math.round(dn / tg.length * 100) + '%' : '') + '</span>'; }).join('') +
+      '</div><div class="bs"><div class="big">' + f1(p) + '<small>%</small></div><div class="mu">처리 ' + a.proc + ' / ' + a.target + a.u + '</div>' + (a.wk ? '<div class="up">이번 주 +' + a.wk + a.u + '</div>' : '') +
       '<div class="lg"><i class="on"></i>완료 <i class="bad"></i>이상 있음 <i></i>미완료 <i class="x"></i>대상 제외</div><div class="mu sm">정비 지원 앱 객실 활동판 기록 기준</div></div></div>' };
   });
   return [sum].concat(boards);

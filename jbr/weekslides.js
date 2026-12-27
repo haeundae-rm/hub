@@ -158,16 +158,16 @@ export function deck(D) {
     const png = D.board && D.board(a.id);
     if (png === 'wait') { add('<div class="card bdw" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><b>' + esc(a.name) + '</b><span>정비 지원 앱 도면을 받는 중이에요…</span></div>'); return; }   // 12/24: 간단 도면을 먼저 보이지 않음
     if (png && /^(data|blob):/.test(png)) { add('<div class="pc2 bdimg" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><img src="' + png + '" alt=""></div>'); return; }   // 정비 지원 앱 출력 16:9 그림 그대로
-    const fl = {}; (D.rooms || []).forEach(r => { const f = Math.floor(+r / 100); (fl[f] = fl[f] || []).push(String(r)); });
+    const fl = {}; (a.all || D.rooms || []).forEach(r => { const f = Math.floor(+r / 100); (fl[f] = fl[f] || []).push(String(r)); });
     const fs = Object.keys(fl).map(Number).sort((x, y) => y - x), off = new Set(a.off), p = a.target ? a.proc / a.target * 100 : 0, maxN = Math.max(1, ...fs.map(f => fl[f].length));
     const nb = a.M ? Object.values(a.M).filter(s => s === '이상').length : 0;
     const rows = fs.map(f => { const L = fl[f].slice().sort(), tg = L.filter(r => !off.has(r)), dn = tg.filter(r => a.M[r]).length, q = tg.length ? Math.round(dn / tg.length * 100) : null;
-      return '<div class="fr"><b>' + f + '층</b><div class="rs" style="grid-template-columns:repeat(' + maxN + ',1fr)">' + L.map(r => '<span class="' + (off.has(r) ? 'x' : a.M[r] === '이상' ? 'bad' : a.M[r] ? 'on' : '') + '">' + r + '</span>').join('') + '</div><em class="' + (q === 100 ? 'ok' : '') + '">' + (q == null ? '' : q + '%') + '</em><i class="fb"><i style="width:' + (q || 0) + '%"></i></i></div>'; }).join('');
+      return '<div class="fr"><b>' + f + '층</b><div class="rs" style="grid-template-columns:repeat(' + maxN + ',1fr)">' + L.map(r => '<span class="' + (off.has(r) ? 'x' : a.M[r] === '이상' ? 'bad' : a.M[r] ? 'on' : '') + '">' + esc(a.lb ? a.lb(r) : r) + '</span>').join('') + '</div><em class="' + (q === 100 ? 'ok' : '') + '">' + (q == null ? '' : q + '%') + '</em><i class="fb"><i style="width:' + (q || 0) + '%"></i></i></div>'; }).join('');
     add('<div class="card bd" style="' + box(0.5, 0.3, 12.33, 6.75) + '"><div class="bh"><small>객실 청결 활동 진도 현황</small><b><i></i>' + esc(a.name) + '</b><span>' + (a.from ? '기간 ' + esc(a.from) + ' ~ ' : '') + '<br>' + md(addD(F, -1)) + '(목) 기준</span></div>' +
       '<div class="bb"><div class="bg" style="--n:' + fs.length + '">' + rows + '</div>' +
       '<div class="bs"><div class="pc">' + f1(p) + '<small>%</small></div><i class="pbar"><i style="width:' + Math.min(100, p) + '%"></i></i>' +
       '<div class="k4"><div><small>대상</small><b>' + a.target + '</b></div><div><small>처리</small><b class="ok">' + a.proc + '</b></div><div><small>이상</small><b class="bad">' + nb + '</b></div><div><small>남음</small><b>' + Math.max(0, a.target - a.proc) + '</b></div></div>' +
-      (a.wk ? '<div class="wk">이번 주 +' + a.wk + '실</div>' : '') +
+      (a.wk ? '<div class="wk">이번 주 +' + a.wk + (a.u || '실') + '</div>' : '') +
       '<div class="lg"><span><i class="on"></i>완료</span><span><i class="bad"></i>이상 있음</span><span><i></i>미완료</span><span><i class="x"></i>대상 제외</span></div><div class="src">정비 지원 앱 객실 활동판 기록 기준</div></div></div></div>');
   });
   // Shift Log · 스마트오더 — 카드 하나에 꽉 차게 (안쪽은 다른 프로젝트 보고서 모양 그대로, 크기만 맞춤)
