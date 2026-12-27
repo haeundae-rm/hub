@@ -90,6 +90,16 @@ const asp = p => p.innerText('#asp');
   console.log('⑥ 여러 방 한꺼번에 · 룸체 상대 방');
   await cell('407').click(); await cell('410').click({ modifiers: ['Control'] }); await p.click('[data-memo="시설"]'); await sleep(150); await p.click(JD); await sleep(300); await p.keyboard.press('Escape');
   await eq('407', '르씨엘|악취(담배)\n우선 14시까지\n시설(전등)\n고객 짐 있음', '407'); await eq('410', '르씨엘|시설(전등)\n801에서 옴', '410');
+  console.log('⑦ 휴대폰 보기 (#478)');
+  for (const w of [360, 390, 412]) { await p.setViewportSize({ width: w, height: 844 }); await sleep(400);
+    await cell('412').scrollIntoViewIfNeeded(); await cell('412').click(); await sleep(150); if (!(await p.locator('#ebar [data-memo="르씨엘"]:not([disabled])').count())) { await cell('412').click(); await sleep(150); }
+    await p.click('[data-memo="르씨엘"]'); await sleep(200); await p.fill('#fmemo', '린넨회수 완료'); await p.press('#fmemo', 'Enter'); await sleep(250);
+    await p.click('[data-memo="시설"]'); await sleep(200); await p.click(JD); await sleep(250); await p.screenshot({ path: OUT + '/m' + w + '_pop.png' }); await p.keyboard.press('Escape'); await sleep(150);
+    await eq('412', '르씨엘|시설(전등)\n린넨회수 완료', w + 'px 시설 들어감');
+    const cut = await cell('412').locator('.mm').evaluate(e => { const b = e.getBoundingClientRect(); return [...e.children].filter(s => s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().bottom > b.bottom + 1).length; });
+    ok(cut === 0 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + 'px 메모 세 줄 안 잘림 · 옆 넘침 없음');
+    await p.screenshot({ path: OUT + '/m' + w + '.png' });
+    await p.click('[data-memo="르씨엘"]'); await sleep(150); await p.click('[data-memo="시설"]'); await sleep(150); await p.click('#mpop [data-mpx="del"]'); await sleep(200); await p.fill('#fmemo', ''); await p.press('#fmemo', 'Enter'); await sleep(200); }
   ok(!p.errs.length, '오류 없음 ' + p.errs.join(' / '));
   console.log(pass + ' 통과 / ' + fail + ' 실패'); await b.close(); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
