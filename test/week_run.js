@@ -121,7 +121,7 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
 
   // ④ 진도율
   const act = await txt(p, '#wk .wk-acts');
-  ok(/비데 분리 세척/.test(act) && /240 \/ 476실/.test(act) && /이번 주 \+60/.test(act), '진도율 = 활동판 (240 / 476실 · 이번 주 +60) ' + act.slice(0, 80));
+  ok(/비데 분리 세척/.test(act) && /240 \/ 475실/.test(act) && /이번 주 \+60/.test(act), '진도율 = 활동판 (240 / 475실 · 410 엘베홀은 객실이 아니라 대상에서 빠짐 · 이번 주 +60) ' + act.slice(0, 80));
 
   // ⑤ 엑셀
   await p.evaluate(() => document.activeElement && document.activeElement.blur()); await sleep(1500);
@@ -173,7 +173,7 @@ const txt = async (p, s) => (await p.locator(s).first().innerText()).replace(/\s
       const D = window.__seed, R = (window.JBR.data() || {}).rooms || []; R.slice(240, 270).forEach(r => { D['acts/A1/marks/' + r] = { s: '완료', at: Date.parse('2026-12-09T10:00:00+09:00') }; }); });
     await p.click('[data-w="tab"][data-t="prep"]'); await sleep(200); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
     await p.evaluate(() => { Date.now = window.__actsT; }); await p.click('[data-w="tab"][data-t="prep"]'); await sleep(300); const t = await txt(p, '#wk .wk-acts');
-    ok(/270 \/ 476/.test(t), '보고서 보기로 다시 오면 활동판 새 체크 반영 (270 / 476실)'); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
+    ok(/270 \/ 475/.test(t), '보고서 보기로 다시 오면 활동판 새 체크 반영 (270 / 475실)'); await p.click('[data-w="tab"][data-t="view"]'); await sleep(800);
     // 12/11 도면 그림(정비 지원 앱 출력)이 옛 기록(240실)으로 그려지면 → 그림 대신 작성 창 숫자(270실) 도면
     await p.waitForFunction(() => { const d = document.querySelector('#wk .wk-deck'); return d && [...d.querySelectorAll('.sl')].some(x => /비데 분리 세척/.test(x.innerText) && x.querySelector('.card.bd')); }, null, { timeout: 20000 }).catch(() => {});
     const bd = await p.evaluate(() => { const L = [...document.querySelectorAll('#wk .wk-deck .sl')].filter(x => x.querySelector('.bd')); return L.map(x => ({ img: !!x.querySelector('.bdimg img'), t: x.innerText })); });

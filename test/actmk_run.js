@@ -67,7 +67,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     ok(p.errs.length === 0, '화면 오류 없음 ' + p.errs.join(' / '));
     await p.screenshot({ path: OUT + '/am_2.png', clip: { x: 0, y: 0, width: 1440, height: 520 } });
     await ctx.close(); }
-  { const { ctx, p } = await open(390, true);
+  { const { ctx, p } = await open(390, true); await p.click('[data-mv="m"]'); await sleep(200);
     await p.click('.cards .amb'); await sleep(300);
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '휴대폰 폭: 가로 넘침 없음');
     await p.locator('.amp').screenshot({ path: OUT + '/am_m.png' }); await ctx.close(); }

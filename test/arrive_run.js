@@ -145,7 +145,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
         ok(fq ? new RegExp('FAQ ' + fq.need + ' ?실').test(c3) && (fq.s ? new RegExp('더 배정 ' + fq.s).test(c3) : !/더 배정/.test(c3)) : !c3, '넣기 전 이미 완료된 FAQ 10실은 배정에 안 셈 (' + (c3 || 'FAQ 여유') + ')'); }
     }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
-  { const { ctx, p } = await open(390, 844, true); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
+  { const { ctx, p } = await open(390, 844, true); await p.click('[data-mv="m"]'); await sleep(200); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
     for (const v of ROW.flat()) { await p.keyboard.type(String(v)); await p.keyboard.press('Tab'); }
     const ap = await p.locator('.apop').boundingBox(); ok(ap.x >= 0 && ap.x + ap.width <= 391, '휴대폰 3칸 상자가 화면 안');
     await p.screenshot({ path: OUT + '/7_전산3칸_휴대폰.png', clip: { x: 0, y: Math.max(0, ap.y - 20), width: 390, height: ap.height + 40 } });
@@ -156,7 +156,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const bx = await p.locator('.arrb').boundingBox(); ok(bx && bx.x >= 0 && bx.x + bx.width <= W + 1, W + 'px 띠가 화면 안');
     await p.screenshot({ path: OUT + '/3_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(1000, bx.y + bx.height + 260) } });
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
-  { const { ctx, p } = await open(390, 844, true); await enter(p); await p.locator('.arrb').scrollIntoViewIfNeeded();
+  { const { ctx, p } = await open(390, 844, true); await p.click('[data-mv="m"]'); await sleep(200); await enter(p); await p.locator('.arrb').scrollIntoViewIfNeeded();
     const bx = await p.locator('.arrb').boundingBox(); await p.screenshot({ path: OUT + '/4_휴대폰.png', clip: { x: 0, y: Math.max(0, bx.y - 200), width: 390, height: bx.height + 330 } });
     await p.click('.arrb [data-arr]'); await sleep(200); const ap = await p.locator('.apop').boundingBox();
     await p.screenshot({ path: OUT + '/5_휴대폰_입력.png', clip: { x: 0, y: Math.max(0, ap.y - 60), width: 390, height: ap.height + 80 } });
