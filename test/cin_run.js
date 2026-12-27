@@ -32,7 +32,8 @@ const VAR = { A: '.card.in{box-shadow:none}', B: '.x{}', C: '.card.in{box-shadow
       return route.fulfill({ status: 200, contentType: ct + '; charset=utf-8', body: fs.readFileSync(file) });
     });
     const p = await ctx.newPage(); p.on('pageerror', e => { fail++; console.log('  ❌ ERR', String(e)); }); p.on('dialog', x => x.accept());
-    await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.cards .card.cfl', { timeout: 8000 }); await sleep(300);
+    await p.goto(BASE + 'hub/jbr/'); await p.waitForSelector('.cards .card.cfl', { state: 'attached', timeout: 8000 }); if (w <= 760) await p.click('[data-mv="m"]');   // 휴대폰은 「메이드 · 현황」 쪽에 카드가 있음 (12/27)
+    await p.waitForSelector('.cards .card.cfl', { timeout: 8000 }); await sleep(300);
     const st = () => p.$$eval('.cards .card.cfl', L => L.map(e => e.dataset.n + (e.classList.contains('in') ? '●' : e.querySelector('.cin') ? '○' : '-')).join(' '));
     const s0 = await st();
     ok(s0 === '가람● 나래● 다솜○ 마루○ 바다● 사랑○ 아라○ 자람○ 하늘○ 별빛-', w + 'px 처음: ' + s0 + ' (마루 = 껐던 기록, 바다 = 엑셀 IN, 별빛 휴무 = 점 없음)');

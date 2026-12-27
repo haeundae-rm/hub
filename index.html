@@ -869,7 +869,8 @@ a.fd-r,button.fd-r{cursor:pointer}.fd-r i{flex:none;width:66px;font-style:normal
   .mn-bg{display:flex}body.mnav .top .line .fd-top{display:none}body.mnav .top .line .fd-top+.ml-top{margin-left:auto}
   body.mnav .mn{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;border-top:1px solid #DDE4EF;box-shadow:0 -6px 20px rgba(15,42,92,.08);padding-bottom:env(safe-area-inset-bottom)}
   body.mnav main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body.mnav .vp-toast{bottom:calc(80px + env(safe-area-inset-bottom))}
-  body.mnav:has(#main input:focus,#main textarea:focus) .mn{display:none}
+  body.mnav .mn{transition:visibility 0s .5s}   /* 12/27: 글 쓰다 화면 맨 아래 단추를 누르면, 누르는 순간 메뉴 줄이 돌아와 그 누름을 가로챘음 → 0.5초 뒤에 돌아옴 */
+  body.mnav:has(#main input:focus,#main textarea:focus) .mn{visibility:hidden;transition:none}
 }
 @media print{body .mn{display:none!important}}
 .mn>*{flex:1;min-width:0;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:none;padding:0;color:#5B6B85;font-family:inherit;font-size:12px;font-weight:600;text-decoration:none;position:relative;white-space:nowrap;cursor:pointer}
@@ -889,12 +890,12 @@ a.fd-r,button.fd-r{cursor:pointer}.fd-r i{flex:none;width:66px;font-style:normal
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.27-24"></script>
-<script src="autoreload.js?v=2026.12.27-24"></script>
+<script src="ui/dlg.js?v=2026.12.27-25"></script>
+<script src="autoreload.js?v=2026.12.27-25"></script>
 <script type="module" src="ui/icons.js?v=3"></script>
 <script type="module">import { mountHeroFx } from './ui/herofx.js?v=3'; import { mountWeather } from './ui/weather.js?v=2'; mountHeroFx(); mountWeather(document.getElementById('wx'));</script>
 <script type="module">import { mountSnowPile } from './ui/snowpile.js?v=2'; mountSnowPile();</script>
-<script type="module" src="hub.js?v=2026.12.27-24"></script>
+<script type="module" src="hub.js?v=2026.12.27-25"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
