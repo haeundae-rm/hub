@@ -20,24 +20,24 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.27-4';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.27-4';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.27-4';
-import { keepVcMax } from './vcmax.js?v=2026.12.27-4';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.27-4';
-import { setupClose } from './close.js?v=2026.12.27-4';
-import { setupSupAtt } from './supatt.js?v=2026.12.27-4';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.27-4';
-import { setupHand } from './handatt.js?v=2026.12.27-4';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.27-4';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.27-4';
-import { setupMeal } from './meal.js?v=2026.12.27-4';
-import * as BD from './bday.js?v=2026.12.27-4';
-import * as QO from './quitoff.js?v=2026.12.27-4';   // 🔌 퇴사하면 휴대폰 연결 끊기 (12/27)
-import { noDirty } from './dirtynone.js?v=2026.12.27-4';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.27-6';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.27-6';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.27-6';
+import { keepVcMax } from './vcmax.js?v=2026.12.27-6';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.27-6';
+import { setupClose } from './close.js?v=2026.12.27-6';
+import { setupSupAtt } from './supatt.js?v=2026.12.27-6';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.27-6';
+import { setupHand } from './handatt.js?v=2026.12.27-6';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.27-6';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.27-6';
+import { setupMeal } from './meal.js?v=2026.12.27-6';
+import * as BD from './bday.js?v=2026.12.27-6';
+import * as QO from './quitoff.js?v=2026.12.27-6';   // 🔌 퇴사하면 휴대폰 연결 끊기 (12/27)
+import { noDirty } from './dirtynone.js?v=2026.12.27-6';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.27-4';
+const VER = '2026.12.27-6';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -190,7 +190,7 @@ async function load(force) {
   view.st = { d, tm, nd, up, upPl, rl, srl, cmp, sup, satt, day, recs, errs, base, jd, hr, lvq, ng, kc, ks, auto, rs, bd, ls, lt, hs, fb, fl, srv, scmp, pr, la, xw, vm, hk1 };
   if (xw && !xw.__err) keepVcMax(S, xw, admin && admin.label).then(ch => { if (ch && view.st && view.st.d === d) view.st.vm = { vc: xw.vc, at: Number(xw.at), from: (view.st.vm && view.st.vm.from) || Number(xw.at) }; });
   recsListen(d);
-  view.busy = false; view.at = Date.now(); draw();
+  view.busy = false; view.at = view.lvAt = Date.now(); draw();
   if (!isHk() && hr && !hr.__err) quitRun(false);
 }
 // 🔌 퇴사하면 휴대폰 연결 끊기 (12/27 소장님): 소장 · 부소장이 허브를 열 때 — 첫 화면을 먼저 보여 주고 뒤에서 (quitoff.js)
@@ -234,8 +234,23 @@ function bad(x) { return !x || x.__err; }
 function sheetOnly(m) { return /드라이브에는 저장/.test(String(m || '')) && /배정 탭/.test(String(m || '')); }
 // 휴대폰 배정이 올린 배정표만큼 들어갔는지 (실 수 · 메이드 수)
 function phonesOk(v) { const u = v.up, p = v.upPl; return !!(u && p && !u.__err && u.date === v.d && sheetOnly(u.msg) && Number(u.rooms) > 0 && p.rooms >= Number(u.rooms) && (!Number(u.maids) || p.n >= Number(u.maids))); }
+// 12/27 소장님 「한참 띄워 두면 가끔 겹쳐 보임」: 서버 · 중계 소식은 읽은 순간의 사본인데 나이를 지금 시각으로 재서, 5~10분 지나면 멀쩡해도 「9분째 멈췄어요」 헛경고가 뜸
+//   → 나이는 그 소식을 읽은 시각(asOf)으로 재고, 첫 화면이 켜져 있으면 소식 4건만 5분마다 다시 읽음(liveCheck) — 진짜 멈춤은 그때 뜸
+const asOf = () => view.lvAt || view.at || Date.now();
+let lvBusy = false;
+async function liveCheck() {
+  const v0 = view.st;
+  if (!v0 || view.busy || lvBusy || route.sec || navigator.onLine === false || document.querySelector('.vp') || Date.now() - asOf() < 5 * 60000) return;
+  lvBusy = true;
+  try {
+    const t = Date.now(), [rl, srl, rs, srv] = await Promise.all(['meta/relay', 'sup_meta/relay', 'meta/rsync', 'meta/rsync_srv'].map(k => safe(S.get(k))));
+    if (view.st !== v0 || [rl, srl, rs, srv].some(x => x && x.__err)) return;   // 그사이 전체를 새로 읽었거나 못 읽었으면 그대로 둠
+    Object.assign(v0, { rl, srl, rs, srv }); view.lvAt = t;
+    if (!route.sec && !document.querySelector('.vp')) draw();
+  } finally { lvBusy = false; }
+}
 function statusItems(v) {
-  const L = [], now = Date.now(), H = Number(seoul().toISOString().slice(11, 13));
+  const L = [], now = asOf(), H = Number(seoul().toISOString().slice(11, 13));
   const add = (lv, title, sub) => L.push({ lv, title, sub });
   // 정비보고서 올림
   const u = v.up;
@@ -277,7 +292,7 @@ function statusItems(v) {
     const old = now - Number(r.at) > 12 * 60000;
     if (!r.ok && nm === '정비 레포트 시트 중계' && sheetOnly(r.err) && phonesOk(v)) return;   // 12/15 위 「배정 탭만 늦어요」 안내와 같은 일 → 두 번 띄우지 않음
     if (!r.ok) add('bad', nm + ' 오류', String(r.err || '').slice(0, 120));
-    else if (old) add('bad', nm + ' 멈춤', '마지막 ' + ago(r.at) + ' — 시트에 기록이 안 옮겨지고 있어요');
+    else if (old) add('bad', nm + ' 멈춤', '마지막 ' + hm(r.at) + ' — 시트에 기록이 안 옮겨지고 있어요');
     else add('ok', nm + ' 정상', ago(r.at));
   });
   // 대조
@@ -956,8 +971,8 @@ function rsItems(v, now, H) {
   return [it('ok', '정비보고서 연결됨', hm(r.at) + ' 확인' + (r.fileAt ? ' · 엑셀 저장 ' + hm(r.fileAt) : '') + (r.mode === 'auto' ? ' · 자동 반영' : ' · 확인 후 반영') + (r.diff ? ' · 엑셀과 다름 ' + r.diff : ''))];
 }
 function rsCardHtml() {
-  if (srvLive(view.st || {}, Date.now())) return '';   // 12/4 소장님 「연결 창 안 켜도 되면 삭제」 — 서버가 멈췄거나 꺼졌을 때만 비상용으로 보임
-  const v = view.st || {}, r = v.rs && !v.rs.__err ? v.rs : null, x = v.d ? rsItems(v, Date.now(), Number(seoul().toISOString().slice(11, 13)))[0] : null;
+  if (srvLive(view.st || {}, asOf())) return '';   // 12/4 소장님 「연결 창 안 켜도 되면 삭제」 — 서버가 멈췄거나 꺼졌을 때만 비상용으로 보임
+  const v = view.st || {}, r = v.rs && !v.rs.__err ? v.rs : null, x = v.d ? rsItems(v, asOf(), Number(seoul().toISOString().slice(11, 13)))[0] : null;
   return '<div class="card"><h2>📄 정비보고서 연결 <small>엑셀 → 앱 자동 반영</small></h2>' +
     (x ? '<p class="' + (x.lv === 'bad' ? 'err' : x.lv === 'wait' ? 'waitbox' : 'okbox') + '">' + (x.lv === 'ok' ? '✅ ' : x.lv === 'bad' ? '❗ ' : '⏳ ') + esc(x.title) + '<br><small>' + esc(x.sub) + '</small></p>'
       : '<p class="note" style="margin:0 0 10px">' + (r && r.on ? '오늘은 아직 연결 소식이 없어요.' : '아직 연결 안 됨.') + ' 오더테이커 PC(크롬)에서 연결 창을 열고 정비보고서 폴더를 한 번 골라 두면, 엑셀에서 바꾼 방(추가·빠짐·재실·시간)이 메이드 화면과 정비보조 더티에 들어가요.</p>') +
@@ -979,7 +994,7 @@ function srvItems(v, now) {
 function srvCardHtml() {
   const v = view.st || {}, r = v.srv && !v.srv.__err ? v.srv : null;
   const mode = r && r.mode === 'live' ? 'live' : r && r.mode === 'off' ? 'off' : 'shadow', boss = admin && admin.label === '소장';
-  const x = r ? srvItems(v, Date.now())[0] : null;
+  const x = r ? srvItems(v, asOf())[0] : null;
   let h = '<div class="card"><h2>☁ 서버 연동 <small>정비보고서 → 메이드 휴대폰 (PC 창 없이)</small></h2>';
   if (!r) return h + '<p class="note" style="margin:0">서버 소식이 아직 없어요 (배포 전이거나 읽기 권한 없음).</p></div>';
   h += '<p class="' + (!x ? 'note' : x.lv === 'bad' ? 'err' : x.lv === 'wait' ? 'waitbox' : 'okbox') + '">' + (x ? (x.lv === 'ok' ? '✅ ' : x.lv === 'bad' ? '❗ ' : '⏳ ') + esc(x.title) + '<br><small>' + esc(x.sub) + '</small>' : '지금 모드: ' + esc(SRV_MODE[mode])) + '</p>';
@@ -1378,6 +1393,26 @@ function fitHome() {
   if (ti) ti.style.maxWidth = Math.round(1568 * z) + 'px';   // 제목 띠도 아래 내용과 같은 폭
   const avail = window.innerHeight - th - 52 * z;
   if (avail / z >= 700) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 아주 낮은 화면(0.72배로도 모자람)은 아래로 내려 봄
+  // 12/27: 아래 「층별 진행 · 메뉴」 칸이 눌려 글자가 겹치지 않게 — 메뉴 글자가 다 들어갈 높이를 지키고, 모자라면 화면이 조금 아래로 길어짐
+  const flow = document.querySelector('.hb7 .hb-s');
+  if (flow && avail / z >= 700) {
+    const menu = Math.max(0, ...Array.from(document.querySelectorAll('.hb7 .hb-list'), l => Array.from(l.querySelectorAll('.hb-row')).reduce((t, x) => t + Math.max(x.querySelector('.hb-tx').offsetHeight, x.querySelector('.hb-ic').offsetHeight) + 2, 14)));
+    const need = 196 + 32 + flow.offsetHeight + Math.max(230, menu + 28);
+    if (need > avail / z) m.style.setProperty('--hbh', Math.ceil(need) + 'px');
+  }
+  fitTodo();
+}
+// 12/27: 「지금 확인할 것」이 길면 최근 소식을 접어 자리를 내주고, 그래도 넘치면 그 칸 안에서만 내려 봄 (아래 칸은 안 밀림)
+let todoTop = 0;
+function fitTodo() {
+  const l = document.querySelector('.hb7 .hb-l'), ul = l && l.querySelector('.hm-todo ul'); if (!ul) return;
+  const over = () => ul.scrollHeight > ul.clientHeight + 1;
+  l.classList.remove('nonews', 'more');
+  if (over()) l.classList.add('nonews');
+  if (!over()) return;
+  l.classList.add('more'); ul.scrollTop = todoTop;
+  const end = () => l.classList.toggle('end', ul.scrollTop + ul.clientHeight >= ul.scrollHeight - 2);
+  end(); ul.onscroll = () => { todoTop = ul.scrollTop; end(); };
 }
 window.addEventListener('resize', () => fitHome());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => packTl());   // 글꼴이 늦게 오면 꼬리표 폭이 바뀜
@@ -1580,7 +1615,7 @@ S.onUser(u => {
   if (admin) setTimeout(embedOpen, 0);
   setTimeout(xwListen, 0);   // 🟢 12/17 퇴실 감지 경고 실시간
 });
-setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload('auto'); else { head(); xwRedraw(); } } }, 60000);
+setInterval(() => { if (admin && document.visibilityState === 'visible') { if (stale()) reload('auto'); else { head(); xwRedraw(); liveCheck(); } } }, 60000);
 // 12/24 소장님: 첫 화면을 켜 두면 배정 · 습득물 · 승인 대기가 옛것으로 남고 자정이 지나도 어제 숫자 → 날이 바뀌면 바로, 아니면 10분마다(밤 10시~아침 6시 30분마다) 저절로 새로 읽음
 //   첫 화면만 (안쪽 화면은 쓰던 글이 지워질 수 있어 안 함) · 창이 떠 있거나 인터넷이 끊겼으면 다음에
 function stale() {
