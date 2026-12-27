@@ -9,7 +9,7 @@ import { CATS, DONE, KEEP, ACTS, actList, actToggle, hasDone, isDone, isValuable
 import * as LA from './lostai.js?v=2026.12.04-1';
 import { readBook, parseLedger } from './lostxl.js?v=2026.12.05-7';
 
-const VER = '2026.12.27-10';
+const VER = '2026.12.27-13';
 const START_YM = '2026-11';   // 월 단추는 이 달부터 (앱 대장 시작 · 11월은 엑셀에서 옮김)
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -388,6 +388,9 @@ document.addEventListener('change', e => {
 const h0 = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash); if (h0 && h0[1] <= ymd()) date = h0[1];
 if (/^#todo$/.test(location.hash)) tab = 'todo';
 if (/^#find$/.test(location.hash)) tab = 'find';
+// 🔎 허브 찾기 → 그 호실 습득물 (12/27) #find/1205
+const hashFind = () => { const m = /^#find\/(\d{3,4})$/.exec(location.hash); if (!m) return false; tab = 'find'; setPer('1y'); F.q = m[1]; return true; };
+hashFind(); window.addEventListener('hashchange', () => { if (!ed && !imp && hashFind()) { if (role) load(); else draw(); } });
 S.onUser(u => {
   user = u || false; role = roleOf(u);
   if (u && !u.anon && !role) login.err = '지금 로그인된 계정은 습득물 대장을 볼 수 없어요. 아래에서 다시 들어가 주세요.';

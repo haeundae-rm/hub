@@ -32,6 +32,7 @@ import { setupHand } from './handatt.js?v=2026.12.27-13';   // 🧖 사우나 ·
 import { supProgress } from './supcalc.js?v=2026.12.27-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
 import * as XW from './xlsxw.js?v=2026.12.27-13';
 import { setupMeal } from './meal.js?v=2026.12.27-13';
+import { setupFind } from './find.js?v=2026.12.27-13';   // 🔎 찾기 한 칸 (12/27)
 import * as BD from './bday.js?v=2026.12.27-13';
 import { noDirty } from './dirtynone.js?v=2026.12.27-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
@@ -86,7 +87,7 @@ function head() {
   $('#cald').textContent = Number(d.slice(8));
   $('#today').textContent = '한화리조트 해운대' + (admin ? ' · ' + admin.label : '');
   const v = admin && view.st, ring = $('#ring'), line = $('#hline');
-  const mb = admin ? meal().btnHtml() : '';   // 🍚 오늘 식단 버튼 (11/21: 첫 화면 카드 대신 띠에)
+  const mb = admin ? finder().btnHtml() + meal().btnHtml() : '';   // 🍚 오늘 식단 버튼 (11/21: 첫 화면 카드 대신 띠에)
   if (!v) { ring.hidden = true; line.innerHTML = mb; return; }
   const p = progress(v), L = statusItems(v), nb = L.filter(x => x.lv === 'bad').length, nw = L.filter(x => x.lv === 'wait').length;
   ring.hidden = false;
@@ -1078,7 +1079,9 @@ function badgeOf(t, v) {
   }
   return '';
 }
-let ML = null;
+let ML = null, FD = null;
+// 🔎 찾기 (12/27 소장님): 호실 · 이름 · 메뉴. 직원 명단은 인사 4자리를 넣은 동안만 찾음
+function finder() { if (!FD) FD = setupFind({ S, esc, ymd, addDays, md, hm, view: () => view.st, admin: () => admin, isHk, staffOk: () => PIN.passed(), inspOk: () => PIN.passed('insp') }); return FD; }
 function meal() { if (!ML) ML = setupMeal({ S, esc, ymd, addDays, md, draw: () => draw(), go: s => goSec(s, ''), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); return ML; }
 // ---------- 첫 화면 (12/6 소장님 디자인 결정: B 오늘판 + 목록 · 화면 맞춤 · 숫자 5개 · 선 아이콘)
 // 넓은 화면(1100px~): 왼쪽 오늘 숫자 · 지금 확인할 것 · 최근 소식 / 가운데 메뉴 세 묶음 / 아래 오늘 일정 · 층별 진행 — 모니터 높이에 맞춰 꽉 채움
