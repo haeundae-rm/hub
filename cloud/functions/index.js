@@ -203,7 +203,7 @@ const X = require('./exitsrv');
 const exRefs = day => ({ jbr: db().doc('jbr/' + day), xw: db().doc('exitw/' + day), late: db().doc('meta/late_' + day), xwn: db().doc('meta/xwn_' + day), xy: db().doc('exitw/' + X.prevDay(day)) });
 const dat = s => (s && s.exists ? s.data() : null);
 function exPlan(now, jd, xw, late, xwn, xy, seen, tick) {
-  const base = { now, r: jd.r, xw: (xw && xw.rooms) || {}, late: (late && late.rooms) || {}, seen };
+  const base = { now, r: jd.r, xw: (xw && xw.rooms) || {}, late: (late && late.rooms) || {}, seen, asg: jd.asg };
   const s = X.step(base);
   // 이월은 오늘 감지 문서가 아직 없어도(첫 감지 전) 어제 것으로
   const c = tick ? X.carry({ now, r: jd.r, xt: base.xw, xy: (xy && xy.rooms) || {}, cur: (xwn && xwn.rooms) || {} }) : {};
@@ -219,7 +219,7 @@ async function exitRun(tick) {
   if (!j || j.src !== 'app' || !j.r) { await beat('nodoc'); return 0; }
   if (mode === 'shadow') {
     const wait = await db().runTransaction(async tx => {
-      const r = X.shadow({ now, day, r: j.r, xw: (w && w.rooms) || {}, late: (l && l.rooms) || {}, st: dat(await tx.get(sref)) });
+      const r = X.shadow({ now, day, r: j.r, xw: (w && w.rooms) || {}, late: (l && l.rooms) || {}, st: dat(await tx.get(sref)), asg: j.asg });
       if (r.changed) tx.set(sref, Object.assign({}, r.next, { at: F.serverTimestamp() }));
       return r.wait;
     });
@@ -227,7 +227,7 @@ async function exitRun(tick) {
   }
   const seen0 = st && st.day === day ? st.seen : {}, pre = exPlan(now, j, w, l, n, y, seen0, tick);
   let wait = pre.s.wait;
-  const newSeen = Object.keys(pre.s.seen).some(k => !seen0 || !seen0[k] || seen0[k].at !== pre.s.seen[k].at);
+  const newSeen = Object.keys(pre.s.seen).some(k => !seen0 || !seen0[k] || seen0[k].at !== pre.s.seen[k].at || seen0[k].nm !== pre.s.seen[k].nm);
   if (newSeen || X.hasWork(pre.s, pre.c)) {
     // 저장 직전에 지금 값을 다시 읽어 그 값으로 다시 계산 → 사람이 그새 고친 방은 그대로 둠 (읽기 · 쓰기가 한 묶음)
     const done = await db().runTransaction(async tx => {
