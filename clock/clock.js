@@ -8,7 +8,7 @@ import * as S from '../../rm/app/store.js';
 import * as C from '../../rm/app/clock.js?v=2026.12.09-8';
 import * as XW from '../xlsxw.js?v=2026.12.09-5';
 
-const VER = '2026.12.09-12';
+const VER = '2026.12.27-10';
 const ROLES = [
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { k: 'boss', label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' },
@@ -114,15 +114,17 @@ function rowHtml(d, n, s, showDate) {
   return '<tr class="row' + (has ? '' : ' none') + '" data-open="' + esc(d + '|' + n) + '">' + (showDate ? '<td>' + esc(md(d)) + '</td>' : '') + (mode !== 'who' ? '<td><b>' + esc(n) + '</b></td>' : '') +
     '<td class="t">' + esc(has ? s.in || '—' : '기록 없음') + '</td><td class="t">' + esc(has ? s.out || '—' : '') + '</td><td class="mut">' + esc(has ? C.durText(C.workMin(s)) : '') + '</td><td>' + flagHtml(f) + '</td></tr>';
 }
+// PC: 표를 여러 줄로 나눠 놓을 때 줄마다 붙는 머리글 (휴대폰은 숨김 — ui/wide.css)
+const colHead = first => '<div class="tbh" aria-hidden="true">' + ('<div><span>' + first + '</span><span>출근</span><span>퇴근</span><span>근무</span><span>표시</span></div>').repeat(4) + '</div>';
 function dayHtml() {
   const by = st.by[day] || {}, names = Object.keys(by), list = names.slice(); (st.maids[day] || []).forEach(n => { if (list.indexOf(n) < 0) list.push(n); });
   list.sort((a, b) => (by[a] && by[a].in || '99') < (by[b] && by[b].in || '99') ? -1 : (by[a] && by[a].in || '99') > (by[b] && by[b].in || '99') ? 1 : a.localeCompare(b, 'ko'));
   const ins = names.filter(n => by[n].in), outs = names.filter(n => by[n].out), noOut = ins.filter(n => !by[n].out), chk = names.filter(n => flagsOf(day, by[n], n).indexOf('본인 나중 입력') >= 0);
   const opts = st.ds.slice().reverse().map(d => '<option value="' + d + '"' + (d === day ? ' selected' : '') + '>' + md(d) + (d === ymd() ? ' 오늘' : '') + '</option>').join('');
-  return '<div class="card"><h2>날짜별 <small>줄을 누르면 그날 기록 전부</small></h2><div class="inl" style="margin-bottom:10px"><select class="t" id="pick-day">' + opts + '</select></div>' +
+  return '<div class="card c-day wmain"><h2>날짜별 <small>줄을 누르면 그날 기록 전부</small></h2><div class="inl" style="margin-bottom:10px"><select class="t" id="pick-day">' + opts + '</select></div>' +
     '<div class="sum4" style="margin-bottom:10px"><div class="ok"><b>' + ins.length + '</b><span>출근</span></div><div><b>' + outs.length + '</b><span>퇴근</span></div>' +
     '<div class="' + (noOut.length && day < ymd() ? 'bad' : '') + '"><b>' + noOut.length + '</b><span>' + (day < ymd() ? '퇴근 없음' : '아직 근무 중') + '</span></div><div class="' + (chk.length ? 'w' : '') + '"><b>' + chk.length + '</b><span>확인 필요</span></div></div>' +
-    (list.length ? '<div class="tbw"><table class="tb"><thead><tr><th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' + list.map(n => rowHtml(day, n, by[n], false)).join('') + '</tbody></table></div>'
+    (list.length ? '<div class="tbw" data-keep="tb">' + colHead('이름') + '<table class="tb"><thead><tr><th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' + list.map(n => rowHtml(day, n, by[n], false)).join('') + '</tbody></table></div>'
       : '<p class="note ds-empty" style="margin:0">이날 기록이 없어요.</p>') +
     '<p class="note">「기록 없음」 = 그날 출근 카드(정비보고서) · 배정 명단에는 있는데 출근을 안 누른 분이에요 (휴무 · 노쇼 포함). 출퇴근 시각은 확인용이에요 — 급여는 룸메이드 근태현황으로 해요.</p></div>';
 }
@@ -130,14 +132,14 @@ function whoHtml() {
   if (!st.names.length) return '<div class="card"><p class="note ds-empty" style="margin:0">' + esc(ymK(ym)) + ' 기록이 없어요.</p></div>';
   const ds = st.ds.filter(d => st.by[d][who]), n = ds.length, noOut = ds.filter(d => flagsOf(d, st.by[d][who], who).indexOf('퇴근 없음') >= 0).length;
   const avg = k => { const v = ds.map(d => C.mins(st.by[d][who][k])).filter(x => !isNaN(x)); if (!v.length) return '—'; const a = Math.round(v.reduce((s, x) => s + x, 0) / v.length); return ('0' + Math.floor(a / 60)).slice(-2) + ':' + ('0' + a % 60).slice(-2); };
-  return '<div class="card"><h2>사람별 <small>' + esc(ymK(ym)) + '</small></h2><div class="inl" style="margin-bottom:10px"><select class="t" id="pick-who">' + st.names.map(x => '<option' + (x === who ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
+  return '<div class="card c-who wmain"><h2>사람별 <small>' + esc(ymK(ym)) + '</small></h2><div class="inl" style="margin-bottom:10px"><select class="t" id="pick-who">' + st.names.map(x => '<option' + (x === who ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
     '<div class="sum4" style="margin-bottom:10px"><div class="ok"><b>' + n + '</b><span>출근한 날</span></div><div><b>' + avg('in') + '</b><span>평균 출근</span></div><div><b>' + avg('out') + '</b><span>평균 퇴근</span></div><div class="' + (noOut ? 'bad' : '') + '"><b>' + noOut + '</b><span>퇴근 없음</span></div></div>' +
-    '<div class="tbw"><table class="tb"><thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' + ds.map(d => rowHtml(d, who, st.by[d][who], true)).join('') + '</tbody></table></div></div>';
+    '<div class="tbw" data-keep="tb">' + colHead('날짜') + '<table class="tb"><thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' + ds.map(d => rowHtml(d, who, st.by[d][who], true)).join('') + '</tbody></table></div></div>';
 }
 function allRows() { const out = []; st.ds.forEach(d => Object.keys(st.by[d]).sort((a, b) => a.localeCompare(b, 'ko')).forEach(n => out.push([d, n, st.by[d][n]]))); return out; }
 function allHtml() {
   const L = allRows();
-  return '<div class="card"><h2>한 달 전체 <small>' + esc(ymK(ym)) + ' · ' + L.length + '줄</small></h2>' + (L.length ? '<div class="tbw"><table class="tb"><thead><tr><th>날짜</th><th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' +
+  return '<div class="card c-all wmain"><h2>한 달 전체 <small>' + esc(ymK(ym)) + ' · ' + L.length + '줄</small></h2>' + (L.length ? '<div class="tbw" data-keep="tb"><table class="tb"><thead><tr><th>날짜</th><th>이름</th><th>출근</th><th>퇴근</th><th>근무</th><th>표시</th></tr></thead><tbody>' +
     L.map(([d, n, s]) => rowHtml(d, n, s, true)).join('') + '</tbody></table></div>' : '<p class="note ds-empty" style="margin:0">기록이 없어요.</p>') + '</div>';
 }
 function mainHtml() {
@@ -145,8 +147,8 @@ function mainHtml() {
   let h = '<div class="card cfgline ' + (c.on ? 'on' : c.wait ? 'wait' : 'off') + '"><div><b>🕘 출퇴근 ' + esc(c.t) + '</b><small>' + esc(c.s) + '</small></div>' +
     (role.k === 'boss' && st.cfg.from && st.cfg.on !== false ? '<button class="off" data-quickoff="1">바로 끄기</button>' : '') + '</div>';
   h += mode === 'day' ? dayHtml() : mode === 'who' ? whoHtml() : allHtml();
-  h += '<div class="card" style="text-align:center"><button class="chip" data-xlsx="1">⬇ 엑셀 (' + esc(ymK(ym)) + ')</button> <button class="chip" data-print="1">🖨 인쇄 · PDF (지금 보는 표)</button></div>';
-  if (role.k === 'boss') h += cfgEdit ? cfgHtml() : '<div class="card"><h2>설정 <small>소장 · 부소장</small></h2><p class="note" style="margin:0 0 10px">켜기 · 시작 날짜 · 출근 전 레포트 잠금 · 승인 휴대폰만 · 정해진 퇴근 시각</p><button class="big sec" data-cfg="1">설정 열기</button></div>';
+  h += '<div class="card w-foot" style="text-align:center"><button class="chip" data-xlsx="1">⬇ 엑셀 (' + esc(ymK(ym)) + ')</button> <button class="chip" data-print="1">🖨 인쇄 · PDF (지금 보는 표)</button></div>';
+  if (role.k === 'boss') h += cfgEdit ? cfgHtml() : '<div class="card w-set"><h2>설정 <small>소장 · 부소장</small></h2><p class="note" style="margin:0 0 10px">켜기 · 시작 날짜 · 출근 전 레포트 잠금 · 승인 휴대폰만 · 정해진 퇴근 시각</p><button class="big sec" data-cfg="1">설정 열기</button></div>';
   h += '<div class="card" style="text-align:center"><button class="chip" data-logout="1">로그아웃</button></div>';
   return h;
 }
@@ -205,12 +207,14 @@ function xlsx() {
 function draw() {
   $('#who').textContent = role ? role.label + ' · ' + VER : VER;
   if (user === null) return;
+  document.body.classList.toggle('in', !!role);
   if (!role) { $('#main').innerHTML = loginHtml(); $('#print').innerHTML = ''; $('#sheet').innerHTML = ''; return; }
   const y = window.scrollY;
+  const wk = window.WideKeep && window.WideKeep();   // 다시 그려도 칸 안 스크롤 자리 그대로 (ui/wide.js)
   $('#main').innerHTML = monthBar() + (st ? mainHtml() : '<div class="card"><p class="note" style="margin:0">' + esc(busy ? '읽는 중…' : msg) + '</p></div>') + (msg && st ? '<div class="card"><p class="err" style="margin:0">' + esc(msg) + '</p></div>' : '');
   $('#sheet').innerHTML = open && st ? openHtml() : '';
   $('#print').innerHTML = printHtml();
-  window.scrollTo(0, y);
+  window.scrollTo(0, y); if (wk) wk();
 }
 
 // ---------- 누르기

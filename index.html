@@ -752,6 +752,19 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
   body.s-work-now .sg{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
 }
 @media screen and (prefers-reduced-motion:reduce){body.sw .lk,body.sw .hm-tile,body.sw .go{transition:none}}
+@media screen and (min-width:1000px){   /* 12/27 2차: 메뉴가 두세 개뿐인 화면(품질 · 재고 · 현장 앱)은 칸을 크게 · 폭 가득, 자주 쓰는 첫 칸은 남색 */
+  body.s-stock .hm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.s-stock .hm-tile,body.s-quality .sg .lk{min-height:max(200px,42vh)}
+  body.s-stock .hm-tile{padding:26px}body.s-stock .hm-tile b{font-size:22px}body.s-stock .hm-tile small{font-size:15px}
+  body.s-quality .lk h2{font-size:21px}body.s-quality .lk .note{font-size:15px;line-height:1.65}
+  body.s-apps .go{min-height:max(130px,34vh);align-content:center}
+  body.s-apps .go b{font-size:20px}body.s-apps .go>span:not(.ic){font-size:14.5px}
+  body.s-stock .hm-tile:first-child,body.s-apps .go:first-child{background:linear-gradient(135deg,#0B1F3A 0%,#16305A 55%,#1D3A6E 100%);border-color:transparent}
+  body.s-stock .hm-tile:first-child b,body.s-apps .go:first-child b{color:#fff}
+  body.s-stock .hm-tile:first-child small,body.s-apps .go:first-child>span:not(.ic){color:#C9D6EA}
+  body.s-stock .hm-tile:first-child .hm-ic,body.s-apps .go:first-child .ic{background:rgba(255,255,255,.12)}
+  body.s-stock .hm-tile:first-child svg,body.s-apps .go:first-child .ic svg{color:#F0D9A0}
+}
 </style>
 </head>
 <body class="lite boot">
@@ -759,11 +772,11 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.27-9"></script>
-<script src="autoreload.js?v=2026.12.27-9"></script>
+<script src="ui/dlg.js?v=2026.12.27-10"></script>
+<script src="autoreload.js?v=2026.12.27-10"></script>
 <script type="module" src="ui/icons.js?v=3"></script>
 <script type="module">import { mountHeroFx } from './ui/herofx.js?v=3'; import { mountWeather } from './ui/weather.js?v=2'; mountHeroFx(); mountWeather(document.getElementById('wx'));</script>
-<script type="module" src="hub.js?v=2026.12.27-9"></script>
+<script type="module" src="hub.js?v=2026.12.27-10"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

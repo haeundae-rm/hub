@@ -1,0 +1,206 @@
+/* 12/27 따로 열리는 화면의 PC 배치 (소장님: 좌우 여백 줄이기 · 한 화면 · 노트북과 PC 화면 따로)
+   노트북 1000~1599 / 큰 모니터 1600~ . 전부 @media screen 1000px 이상 안에만 — 휴대폰 · 인쇄는 그대로 */
+.ng,.l-todo{display:contents}   /* 묶음 칸: 휴대폰에서는 없는 것과 같음 */
+.tbh{display:none}
+@media screen and (max-width:999.98px){.rws>.row:first-child{border-top:1px solid var(--line)}}
+
+@media screen and (min-width:1000px){
+/* ---- 공통: 폭 전부 · 왼쪽 조작 칸 + 오른쪽 큰 칸(.wmain, 넘치면 칸 안에서 스크롤) */
+body.in main{--g:12px;zoom:var(--wz,1);max-width:none;margin:0;padding:var(--g) 18px;min-height:var(--wh,calc(100dvh - 62px))}
+body:not(.in) main{max-width:460px;padding-top:48px}
+body.in main>.card,body.in .ng>.card{margin:0}
+.in .card h2{letter-spacing:-.2px}
+.in .wmain{display:flex;flex-direction:column;min-width:0;position:sticky;top:calc(62px / var(--wz,1) + var(--g));height:calc(var(--wh,calc(100dvh - 62px)) - var(--g)*2)}
+.in .wmain [data-keep]{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#C5CEDB transparent}
+.p-keys.in main,.p-clock.in main,.p-lost.in main[data-tab=day],.p-lost.in main[data-tab=find],.p-sign.in main[data-v=list],.p-sign.in main[data-v=one]{
+  display:grid;grid-template-columns:336px minmax(0,1fr);grid-template-rows:repeat(8,auto) 1fr;column-gap:var(--g);row-gap:0;align-items:start}
+.p-keys.in main>.card,.p-clock.in main>.card,.p-lost.in main>.card,.p-sign.in main>.card{grid-column:1;margin-bottom:var(--g)}
+.in main>.card.wmain{grid-column:2;grid-row:1/-1;margin-bottom:0}
+/* 숫자 칸: 첫 화면처럼 또렷하게 */
+.in .sum4 div{background:#F6F8FC;border:1px solid #E6EBF3;border-radius:14px;padding:10px 6px}
+.in .sum4 b{font-size:25px;font-weight:800;letter-spacing:-.5px;line-height:1.2}
+.in .datebar .d b{white-space:nowrap}.p-night.in .datebar .d b{white-space:normal}
+.in .scrim{align-items:center}.in .panel{border-radius:20px;padding:20px}   /* 창은 화면 아래가 아니라 가운데 */
+.in .cfgline{border-radius:20px;padding:12px 14px}.in .cfgline b{font-size:15px}.in .cfgline .off{min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap}
+
+/* 왼쪽 칸 아래쪽: 설정 · 인쇄는 한 줄로 */
+.in .w-set{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.in .w-set h2{flex:1;margin:0}.in .w-set h2 small{margin:0}
+.in .w-set .note{display:none}
+.in .w-set .big{width:auto;min-height:38px;padding:0 16px;font-size:14px;border-radius:99px}
+.in .w-foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}
+.in .w-foot .chip{flex:1 1 auto;font-size:13px;padding:0 10px;min-height:40px;white-space:nowrap}
+
+/* ---- 플로어 키: 층 28칸을 4열 7줄로 */
+.p-keys.in .sum4{grid-template-columns:1fr 1fr}.p-keys.in .sum4 div{padding:5px 4px}.p-keys.in .sum4 b{font-size:22px}
+.p-keys.in .k-sum>h2{display:none}
+.p-keys.in .k-hist .ds-empty{padding:10px}
+.p-keys.in .k-led{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;column-gap:12px}
+.p-keys.in .k-led h2{margin:0 0 10px}
+.p-keys.in .k-led h2 small{margin-left:6px}
+.p-keys.in .k-all{grid-column:2;grid-row:1;margin:-4px 0 8px!important}
+.p-keys.in .k-all .big{min-height:36px;border-radius:999px;font-size:13px;padding:0 14px;white-space:nowrap;flex:none!important;width:auto}
+.p-keys.in .led{grid-column:1/-1;grid-row:2;border:0;border-radius:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:6px}
+.p-keys.in .k-led>.note{grid-column:1/-1;margin:8px 0 0}
+.p-keys.in .lh{display:none}
+.p-keys.in .lr{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(35px,1fr) minmax(35px,1fr) auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.p-keys.in .lf{grid-row:1/3;padding:2px 3px;align-items:center;justify-content:center;text-align:center;gap:1px}
+.p-keys.in .lf b{font-size:16px;line-height:1.15;color:var(--brand)}
+.p-keys.in .lc:not(:has(.tag)) .who{grid-row:1/3}
+.p-keys.in .lf small{overflow-wrap:anywhere;line-height:1.15}
+.p-keys.in .lf .fx{min-height:22px;margin-top:1px;padding:0 7px;border-radius:99px}
+.p-keys.in .lc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:1px 4px;padding:2px 6px 2px 22px;position:relative;border-left:1px solid var(--line)}
+.p-keys.in .lc+.lc{border-top:1px solid var(--line)}
+.p-keys.in .lc:before{content:"A";position:absolute;left:7px;top:50%;transform:translateY(-50%);font-weight:900;font-size:13px;color:var(--brand)}
+.p-keys.in .lc+.lc:before{content:"B"}
+.p-keys.in .lc .who{grid-column:1;min-width:0;line-height:1.2}
+.p-keys.in .lc .tag{grid-column:1;grid-row:2;justify-self:start;font-size:0;line-height:15px;padding:0 6px;white-space:nowrap}
+.p-keys.in .lc .tag:after{content:attr(data-s);font-size:11px}
+.p-keys.in .ck{margin:0;grid-column:2;grid-row:1/3;grid-template-columns:repeat(2,36px);gap:3px}
+.p-keys.in .lc .who{word-break:keep-all}
+.p-keys.in .k-led h2{white-space:nowrap}
+.p-keys.in .ck button{min-height:28px;padding:0;font-size:12px}
+.p-keys.in .ln{padding:2px 8px;border-top:1px solid var(--line)}
+.p-keys.in .alert{padding:8px 10px;margin-top:8px}
+.p-keys.in .hist div{padding:4px 0}
+.p-keys.in .hist{max-height:150px;overflow:auto;scrollbar-width:thin}
+
+/* ---- 출퇴근 이력: 사람 줄을 여러 열로 */
+.p-clock.in .sum4{gap:8px}
+.p-clock.in .tbw{border:0;border-radius:0;--c:3}
+.p-clock.in .c-day,.p-clock.in .c-who{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:12px}
+.p-clock.in :is(.c-day,.c-who) .sum4 div{display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 6px}
+.p-clock.in :is(.c-day,.c-who)>h2{margin-bottom:8px}
+.p-clock.in .c-day>*,.p-clock.in .c-who>*{grid-column:1/-1}
+.p-clock.in .c-day>.inl,.p-clock.in .c-who>.inl{grid-column:1;margin:0 0 10px!important}
+.p-clock.in .c-day>.sum4,.p-clock.in .c-who>.sum4{grid-column:2;grid-row:2}
+.p-clock.in .inl select.t{width:100%;height:100%;font-size:16px;font-weight:800}
+.p-clock.in :is(.c-day,.c-who) .tbh{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:0 14px;position:sticky;top:0;z-index:1;background:#fff;padding-bottom:2px}
+.p-clock.in .tbh>div,.p-clock.in :is(.c-day,.c-who) .tb tr.row{display:grid;grid-template-columns:minmax(56px,1fr) 44px 44px 66px minmax(88px,1.35fr);align-items:center;column-gap:4px}
+.p-clock.in .tbh>div{background:var(--navy);color:#fff;font-weight:800;font-size:13px;border-radius:10px;padding:7px 8px}
+.p-clock.in .tbh>div:nth-child(n+4){display:none}
+.p-clock.in :is(.c-day,.c-who) .tb thead{display:none}
+.p-clock.in :is(.c-day,.c-who) .tb,.p-clock.in :is(.c-day,.c-who) .tb tbody{display:block}
+.p-clock.in :is(.c-day,.c-who) .tb tbody{columns:var(--c);column-gap:14px}
+.p-clock.in :is(.c-day,.c-who) .tb tr.row{break-inside:avoid;border-bottom:1px solid var(--line);padding:0 8px;min-height:34px}
+.p-clock.in :is(.c-day,.c-who) .tb td{border:0;padding:3px 0;min-width:0}
+.p-clock.in .flg .tag{padding:2px 7px;white-space:nowrap}
+.p-clock.in main{grid-template-columns:304px minmax(0,1fr)}
+.p-clock.in .c-all .tb th{position:sticky;top:0;z-index:1}
+.p-clock.in .c-all .tb td{padding:9px 12px}.p-clock.in .c-all .tb th{padding:9px 12px}
+
+/* ---- 습득물 */
+.p-lost.in main{display:flex}
+.p-lost.in main>.tabs{align-self:start}
+.p-lost.in main[data-tab=day]>.tabs,.p-lost.in main[data-tab=find]>.tabs{grid-column:1/-1;margin-bottom:var(--g)}
+.p-lost.in .tabs{width:100%}
+.p-lost.in main>.card.wmain,.p-lost.in #fres{grid-row:2/-1;height:calc(var(--wh,calc(100dvh - 62px)) - var(--g)*3 - 50px);top:calc(62px / var(--wz,1) + var(--g))}
+.p-lost.in .rws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+.p-lost.in .rws>.row{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+.p-lost.in .rws>.row:hover{border-color:#C9D2DE;background:#FAFBFD}
+.p-lost.in .rws>.chip{grid-column:1/-1}
+.p-lost.in .mons{flex-wrap:wrap}.p-lost.in .cal button{min-height:36px}.p-lost.in .tools .big{min-height:42px}
+.p-lost.in .l-tools .g3{grid-template-columns:1fr 1fr}
+.p-lost.in .l-tools .g3>:first-child{grid-column:1/-1}
+.p-lost.in #fres{grid-column:2;position:sticky;overflow:auto;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+.p-lost.in #fres>.card{flex:none}
+.p-lost.in .fbox{flex-wrap:wrap}.p-lost.in .fbox input{flex-basis:100%}.p-lost.in .fbox .add{flex:1}
+.p-lost.in .fper{flex-wrap:wrap}
+.p-lost.in .l-val .rws{grid-template-columns:repeat(3,minmax(0,1fr))}
+.p-lost.in .l-todo{display:block;columns:3;column-gap:var(--g)}
+.p-lost.in .l-todo>.card{break-inside:avoid;margin:0 0 var(--g)}
+.p-lost.in .l-todo .rws{grid-template-columns:minmax(0,1fr);max-height:calc(var(--wh,700px)*.52);overflow:auto;scrollbar-width:thin}
+.p-lost.in .l-todo .card h2{flex-wrap:wrap}.p-lost.in .l-todo .card h2 small{flex-basis:100%;margin:0}
+
+/* ---- 서명 받기 */
+.p-sign.in .rql{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.p-sign.in main[data-v=one]{grid-template-columns:minmax(0,440px) minmax(0,1fr)}
+.p-sign.in main[data-v=one] .g4{grid-template-columns:1fr 1fr}
+.p-sign.in main[data-v=one] .g4>span{display:none}
+.p-sign.in main[data-v=one] .share{grid-template-columns:minmax(0,1fr) 130px}
+.p-sign.in main[data-v=one] .g2{grid-template-columns:1fr}
+.p-sign.in main[data-v=one] .big{min-height:42px;font-size:15px}.p-sign.in .chip{white-space:nowrap}
+.p-sign.in .ls th{position:sticky;top:0;background:#fff;z-index:1}
+.p-sign.in main[data-v=form]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:var(--g);align-items:start;align-content:start}
+.p-sign.in main[data-v=form]>.card{grid-column:auto;margin:0}
+
+/* ---- 야간 업무 보고서: 왼쪽 결재 · 요약 / 가운데 재고 · 린넨 / 오른쪽 나머지 */
+.p-night.in main{padding-bottom:84px}
+.p-night.in main.nform{display:grid;grid-template-columns:286px minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:var(--g);align-items:start}
+.p-night.in .nform .nb,.p-night.in .nform .nc{grid-row:1/3}
+.p-night.in .nform .nd{grid-column:1;grid-row:2}
+.p-night.in .nform .list{max-height:236px;overflow:auto;scrollbar-width:thin}
+.p-night.in .nform textarea.t{min-height:44px;height:44px}
+.p-night.in .nform .ng{display:flex;flex-direction:column;gap:var(--g);min-width:0}
+.p-night.in .sum{grid-template-columns:1fr 1fr}
+.p-night.in .nform .card{padding:14px}
+.p-night.in .nform .stk{grid-template-columns:minmax(0,172px) 70px 44px minmax(0,1.2fr) minmax(0,1fr);gap:3px 8px;grid-auto-flow:row dense}
+.p-night.in .nform .stk .pl{display:contents}
+.p-night.in .nform .stk .pl input{font-size:14px;min-height:38px}
+.p-night.in .nform .stk input.n{min-height:38px}
+.p-night.in .nform .stk .pv{margin:-3px 0 0;text-align:left;padding-left:180px}
+.p-night.in .nform .stk hr{margin:0}
+.p-night.in .nform .nb>.card:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.p-night.in .nform .nb>.card:last-child>h2{grid-column:1/-1}
+.p-night.in .nform .ln{margin:0}
+.p-night.in .nform .steps button{padding:0;letter-spacing:-.3px}
+.p-night.in .bar .in{max-width:none;padding:0 8px}
+.p-night.in .n-cfg{max-width:860px;width:100%;margin:0 auto!important}
+.p-night.in main.wide{display:grid;grid-template-columns:336px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:var(--g);align-items:start}
+.p-night.in main.wide>.card{grid-column:1;position:sticky;top:calc(62px / var(--wz,1) + var(--g))}
+.p-night.in main.wide>.apv{top:calc(62px / var(--wz,1) + var(--g)*2 + 76px)}
+.p-night.in main.wide>.card:last-child{position:static}
+.p-night.in main.wide .apv .big{width:100%}
+.p-night.in main.wide .sheet-wrap{grid-column:2;grid-row:1/-1}
+
+/* ---- 퇴실 감지: 옛 남색 띠 → 다른 화면과 같은 밝은 띠 */
+.p-exitw .top{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#0F172A;border-bottom:1px solid #E2E8F0;min-height:62px;padding:10px 14px}
+.p-exitw .top h1{font-weight:900}
+.p-exitw .top a{background:#fff;color:#1D3A6E;border:1px solid #D5DDE8;border-radius:99px;font-size:22px;line-height:30px;min-height:36px;padding:0 12px 2px 8px;display:inline-flex;align-items:center;gap:2px}
+.p-exitw .top a:after{content:"처음으로";font-size:14px;font-weight:700}
+.p-exitw .top button{background:#fff;color:#334155;border-color:#D5DDE8;border-radius:99px;font-weight:700}
+.p-exitw{background:radial-gradient(1200px 600px at -10% -10%,#DCE6F6 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#F4E9D3 0,transparent 55%),#EEF1F6 fixed}
+.p-exitw .card{background:#fff;border-color:rgba(226,232,240,.9);border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.p-exitw:not(.in) .wrap{max-width:460px;padding-top:48px}
+.p-exitw.in .wrap{--g:12px;zoom:var(--wz,1);max-width:none;padding:var(--g) 18px}
+.p-exitw.in #appBox{display:grid!important;grid-template-columns:380px minmax(0,1fr);grid-template-rows:repeat(3,auto) 1fr;gap:0 var(--g)!important;align-items:start}
+.p-exitw.in #appBox>.card{grid-column:1;margin-bottom:var(--g)}
+.p-exitw.in td{padding:5px 8px}.p-exitw.in #codeBox p{margin:4px 0 8px}
+.p-exitw.in #appBox>.wmain{grid-column:2;grid-row:1/-1;margin:0}
+.p-exitw.in .x-day th{position:sticky;top:0;background:#fff;z-index:1;border-top:0;box-shadow:0 1px 0 var(--line)}
+}
+
+/* 작은 노트북 */
+@media screen and (min-width:1000px) and (max-width:1349px){
+.p-keys.in main,.p-clock.in main,.p-lost.in main[data-tab=day],.p-lost.in main[data-tab=find],.p-sign.in main[data-v=list]{grid-template-columns:290px minmax(0,1fr)}
+.p-keys.in .led{grid-template-columns:repeat(3,minmax(0,1fr))}
+.p-clock.in .tbw{--c:2}.p-clock.in .tbh>div:nth-child(n+3){display:none}
+.p-sign.in main[data-v=one]{grid-template-columns:380px minmax(0,1fr)}
+.p-night.in main.nform{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.p-night.in .nform .na{grid-column:1/-1;grid-row:1;display:block;columns:3;column-gap:var(--g)}
+.p-night.in .nform .na>*{break-inside:avoid;margin-bottom:var(--g)}
+.p-night.in .nform .nb,.p-night.in .nform .nc{grid-row:2}.p-night.in .nform .nd{grid-column:1/-1;grid-row:3;flex-direction:row}.p-night.in .nform .nd>.card{flex:1}
+.p-exitw.in #appBox{grid-template-columns:320px minmax(0,1fr)}
+}
+/* 가장 좁은 노트북 (글자는 그대로, 칸 수만 줄임) */
+@media screen and (min-width:1000px) and (max-width:1199px){
+.in .datebar{gap:4px}
+.p-keys.in .k-led h2 small{display:none}
+.p-clock.in .c-day,.p-clock.in .c-who{grid-template-columns:172px minmax(0,1fr)}
+.p-clock.in :is(.c-day,.c-who) .sum4 div{gap:4px}.p-clock.in :is(.c-day,.c-who) .sum4 b{font-size:20px}.p-clock.in .sum4 span{white-space:nowrap}
+.p-clock.in .inl select.t{min-width:0}
+.p-clock.in .tbh>div,.p-clock.in :is(.c-day,.c-who) .tb tr.row{grid-template-columns:minmax(46px,1fr) 42px 42px 60px 90px;column-gap:3px;padding-left:4px;padding-right:2px}
+.p-clock.in .flg .tag{padding:2px 5px}
+.p-sign.in main[data-v=one] .share{grid-template-columns:minmax(0,1fr) 116px}
+.p-sign.in main[data-v=one] .big{font-size:14px;padding:0 6px}
+.p-sign.in .url input{min-width:0}
+}
+@media screen and (min-width:1000px) and (max-width:1079px){.p-keys.in .led{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 큰 모니터 */
+@media screen and (min-width:1600px){
+.p-night.in .nform .nc{display:block;columns:2;column-gap:var(--g)}
+.p-night.in .nform .nc>.card{break-inside:avoid;margin-bottom:var(--g)}
+.p-night.in main.nform{grid-template-columns:290px minmax(0,1fr) minmax(0,1.5fr)}
+.p-lost.in .rws{grid-template-columns:repeat(3,minmax(0,1fr))}
+.p-lost.in .l-todo .rws{grid-template-columns:minmax(0,1fr)}
+}
