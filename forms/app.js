@@ -49,7 +49,7 @@ const statement = (t, w) => `<div class="pg v gw"><div class="hd"><div><div clas
   '<div class="ps">※ 본 문서는 사실에 근거하여 작성되어야 하며, 허위 작성 시 별도의 책임이 따를 수 있습니다.</div></div>';
 // 룸메이드 린넨 재고조사표 (12/26 소장님): A4 를 4등분해 잘라 쓰는 쪽지. 룸메이드가 자기 카트의 린넨을 세어 적고 카트 위에 올려 둠 → 이름 칸을 크게
 const LINEN = ['시트', '스프레드', '이불피', '요피', '베개피', '수건', '발매트'];
-const linen = () => '<div class="pg v ln">' + `<section><div class="eb">Linen Inventory</div><h3>룸메이드 린넨 재고조사표</h3><div class="who"><div class="w"><span>작성자</span></div><div><span>날짜</span><p>월</p><p>일</p></div></div><table><colgroup><col style="width:28mm"><col><col style="width:21mm"></colgroup><thead><tr><th>품목</th><th>수량</th><th>비고</th></tr></thead><tbody>${LINEN.map(x => `<tr><th>${x}</th><td></td><td></td></tr>`).join('')}</tbody></table></section>`.repeat(4) + '</div>';
+const linen = () => '<div class="pg v ln">' + `<section><div class="eb">Linen Inventory</div><h3>룸메이드 린넨 재고조사표</h3><div class="who"><div class="f"><p>층</p></div><div class="w"><span>작성자</span></div><div><span>날짜</span><p>월</p><p>일</p></div></div><table><colgroup><col style="width:28mm"><col><col style="width:21mm"></colgroup><thead><tr><th>품목</th><th>수량</th><th>비고</th></tr></thead><tbody>${LINEN.map(x => `<tr><th>${x}</th><td></td><td></td></tr>`).join('')}</tbody></table></section>`.repeat(4) + '</div>';
 const PAPER = { gyeongwi: () => statement('경위서', '경위서'), simal: () => statement('시말서', '시말서'), linen };   // 12/26 소장님: 시말서는 제목만 바꿈 (제출 문구의 서류 이름도 같이)
 const WD = '일월화수목금토', D31 = Array.from({ length: 31 }, (_, i) => i + 1);
 function attPaper(f, names) {
