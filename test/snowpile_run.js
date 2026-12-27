@@ -17,8 +17,8 @@ function seed(many) {
 }
 (async () => {
   const b = await chromium.launch();
-  const open = async (w, h, many, qs = '') => {
-    const c = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: h } });
+  const open = async (w, h, many, qs = '', touch = false) => {
+    const c = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     await c.addInitScript(s => { window.__seed = s; window.__live = 1; window.__hubFast = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'unieshaeundae+admin@gmail.com' })); }, seed(many));
     await c.route('**/*', route => {
       const u = route.request().url(); if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
@@ -60,6 +60,17 @@ function seed(many) {
     }
     ok(!p.errs.length, '오류 없음 ' + p.errs.join()); await p.context().close();
   }
+  { console.log('③ 휴대폰 손가락'); const p = await open(390, 844, false, '', true), cdp = await p.context().newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const b = await box(p, '.hb7-hero'), a = await st(p), y = b.y + b.h * .6;
+    await T('touchStart', b.x + 40, y); await p.clock.runFor(16); ok((await st(p)).snow[0] === a.snow[0], '숫자 자리를 짚기만 하면 그대로');
+    for (let i = 1; i <= 12; i++) { await T('touchMove', b.x + 40 + i * 23, y); await p.clock.runFor(30); } await T('touchEnd'); await p.clock.runFor(60);
+    let c = await st(p); ok(c.snow[0] < a.snow[0] * .5 && c.balls > 5, '칸 가운데를 옆으로 한 번 쓸면 그 위 눈이 절반 넘게 떨어짐 ' + a.snow[0] + ' → ' + c.snow[0]); await p.screenshot({ path: OUT + '/390_swipe.png' });
+    ok(await p.evaluate(() => !location.hash), '쓸어도 화면이 열리지 않음');
+    await p.clock.runFor(75000); await p.waitForTimeout(100); const a2 = await st(p);
+    await T('touchStart', 200, 600); for (let i = 1; i <= 15; i++) { await T('touchMove', 200, 600 - i * 18); await p.clock.runFor(30); await p.waitForTimeout(20); } await T('touchEnd'); await p.waitForTimeout(150); await p.clock.runFor(60);
+    c = await st(p); const top = await p.evaluate(() => scrollY); ok(top > 150, '화면 내리기 그대로 됨 ' + top); ok(c.snow[3] < a2.snow[3] * .85, '화면을 내리면 눈이 떨어짐 ' + a2.snow + ' → ' + c.snow);
+    await p.evaluate(() => scrollTo(0, 0)); await p.clock.runFor(200); await p.touchscreen.tap(b.x + 100, b.y + 40); await p.clock.runFor(500); ok(/work/.test(await p.evaluate(() => location.hash)), '톡 누르면 화면이 열림');
+    ok(!p.errs.length, '오류 없음 ' + p.errs.join()); await p.context().close(); }
   { const p = await open(1440, 900, false, '?pile=off'); ok((await st(p)).n === 0 && !(await p.evaluate(() => document.querySelector('.snowp canvas'))?.length), '끄면 눈 없음'); await p.context().close(); }
   await b.close(); console.log('\n통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })();
