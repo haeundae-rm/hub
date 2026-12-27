@@ -567,6 +567,35 @@ header .tag{background:#EEF2F7;color:#334155}
 .cards .card.in{border-color:#BFE3CC}
 .gridbox{border-color:rgba(226,232,240,.95);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
 .ebar{background:rgba(238,241,246,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* 📱 휴대폰 보기 (12/27) — 760px 아래에서만 */
+.mtop,.mfl,.mclr{display:none}
+@media screen and (max-width:760px){
+  body{overflow-x:clip}header{position:static}main{padding:8px 8px 40px}
+  body.gm .wrap{display:flex;flex-direction:column;align-items:stretch;gap:8px}body.gm .side{order:-1}
+  body.gm:not(.mvm) .left>*{display:none}
+  body.gm:not(.mvm) .left>:is(.mtop,.cpbar,.sndb.wait,.gridbox,.check:not(.svb),.ctip){display:block}
+  body.gm:not(.mvm) .left>.sndb.wait{display:flex}body.gm.mvm .left>:is(.gridbox,.mfl){display:none}
+  .mvm .mtop p{display:none}.mtop{display:block;margin-bottom:8px}.mtop p{margin:7px 4px 0;font-size:13px;color:#5b6474}.mtop p b{color:var(--ink);font-weight:800;font-size:14px}
+  .mseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#E3E9F2;border-radius:14px;padding:4px}
+  .mseg button{min-height:44px;border:0;border-radius:11px;background:none;color:#5B6B85;font:inherit;font-size:14.5px;font-weight:700}.mseg button[aria-selected=true]{background:#fff;color:#0F2A5C;box-shadow:0 1px 4px rgba(15,30,60,.14)}
+  .mfx{margin-top:7px;min-height:36px;border:1px solid #C9D3E0;border-radius:99px;background:#fff;color:#0F2A5C;font:inherit;font-size:13px;font-weight:700;padding:0 14px}.mfx i{font-style:normal;color:#64748B;margin-left:4px}
+  body.gm:not(.mvm) .left>.mfl{display:flex;position:sticky;top:0;z-index:7;gap:4px;overflow-x:auto;scrollbar-width:none;background:#EEF1F6;margin:0 -8px 4px;padding:5px 8px}.mfl::-webkit-scrollbar{display:none}
+  .mfl button{flex:none;width:44px;height:42px;border:1px solid #DCE3EC;border-radius:11px;background:#fff;color:#334155;font:700 14px Inter,'Noto Sans KR',sans-serif;padding:0;position:relative}
+  .mfl i{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:2px;background:#E2E8F0}.mfl .p0 i{background:#E8730C}.mfl .p1 i{background:#F0B429}.mfl .p2 i{background:#7CC48F}.mfl .p3 i{background:#1E9E57}
+  .mfl .on{background:#0F2A5C;border-color:#0F2A5C;color:#fff}
+  .gridbox{padding:4px;overflow:visible}.g{min-width:0;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:3px}.g .c.e{display:none}
+  .g button.fl{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:8px;min-height:32px;padding:4px 6px 0;font-size:15px;scroll-margin-top:60px}.g button.fl .fb{flex:1;width:auto;height:5px}
+  .c .nm{letter-spacing:-.4px}
+  body.gm:not(.mvm) .left>.ebar:not(:has(.plate.empty)){display:flex;position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;margin:0;border:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(15,30,60,.2);max-height:62vh;overflow-y:auto}
+  body.gm:not(.mvm):not(:has(.plate.empty)) main{padding-bottom:300px}
+  .ebar .plate{flex:1 1 auto!important}.mclr{display:block;flex:none;width:44px;height:44px;border:0;background:#EEF1F6;border-radius:12px;font-size:16px;color:#475569}
+  .ebar .btns button{min-height:40px}.ebar .eb1 .btns,.ebar .eb2 .btns{flex-wrap:wrap}.ebar .eb1>.btns:nth-of-type(2){width:100%}
+  .ebar .eb1>.btns:first-of-type,.ebar .plate+.mclr+.btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  .ebar .eb2>.btns:not(.pl){flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.ebar .eb2>.btns:not(.pl) button{flex:none}
+  body.gm:not(.mvm) .ebar .drw{display:none!important}
+  body.gm.mvm .ebar{position:static;background:none;border:0}body.gm.mvm .ebar :is(.eb1>:not(.drw),.eb2>:not(.pl)){display:none!important}
+  .toast{bottom:auto;top:12px;z-index:90}
+}
 </style>
 </head>
 <body>
@@ -1420,9 +1449,10 @@ function drawGrid() {
   const bkOn = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {};   // 🚧 그날 기간 작업 방
   const rcOn = (window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {};   // 📌 그날 정기 표기 방
   const ag = P.days[day] && P.days[day].asg, adr = ag && !ag.sentAt && ag.put ? ag.put : null;
-  let g = '<div class="g">';
+  let g = '<div class="g">', mf = '';
   for (let f = 31; f >= 4; f--) {
     const fs = floorStat(f, d, bkOn), pct = fs.todo ? Math.round(fs.done / fs.todo * 100) : 0;
+    mf += '<button class="' + flCls(fs) + '" data-mf="' + f + '" aria-label="' + f + '층">' + f + '<i></i></button>';
     g += '<button class="fl ' + flCls(fs) + (flp === f ? ' on' : '') + '" data-flp="' + f + '" title="' + f + '층' + (fs.todo ? ' 정비 ' + fs.done + '/' + fs.todo + '실 완료 (' + pct + '%)' : '') + ' — 누르면 공실 · 미완료">' + f + 'F' + (fs.todo ? '<span class="fb"><i style="width:' + Math.max(pct, 4) + '%"></i></span>' : '') + '</button>';
     for (let s = 1; s <= 17; s++) {
       const room = String(f * 100 + s), i = P.rooms.indexOf(room);
@@ -1457,16 +1487,51 @@ function drawGrid() {
   { const st = STYLES.find(x => x[0] === doneStyle) || STYLES[0];
     if (false) h += '<div class="dstyle">완료 표시: <b style="color:var(--ink)">' + esc(st[1]) + '</b><button data-gal="1"' + (gal ? ' class="on"' : '') + '>' + (gal ? '모아 보기 닫기' : '시안 ' + STYLES.length + '개 한눈에 보기') + '</button></div>';
     if (gal) h += galHtml(); }
-  h = '<div class="wrap' + (drawer ? '' : ' one') + '"><div class="left" id="left">' + cpHtml() + h + (cpOn() ? '' : '<div class="ebar" id="ebar">' + barHtml(d) + '</div>') + '<div class="gridbox ' + (STYLES.find(x => x[0] === doneStyle) || STYLES[0])[2] + (focus ? ' focusing' : '') + (cpOn() ? ' cpm' : '') + '" id="gridbox">' + g + '</div></div>' + (drawer ? '<div class="side">' + sideHtml(d, c) + '</div>' : '') + '</div>';
+  h = '<div class="wrap' + (drawer ? '' : ' one') + '"><div class="left" id="left">' + mTop(c, pg) + cpHtml() + h + '<div class="mfl" id="mfl">' + mf + '</div>' + (cpOn() ? '' : '<div class="ebar" id="ebar">' + barHtml(d) + '</div>') + '<div class="gridbox ' + (STYLES.find(x => x[0] === doneStyle) || STYLES[0])[2] + (focus ? ' focusing' : '') + (cpOn() ? ' cpm' : '') + '" id="gridbox">' + g + '</div></div>' + (drawer ? '<div class="side">' + sideHtml(d, c) + '</div>' : '') + '</div>';
   $('#main').innerHTML = h; flPopDraw();
   if (flGo && P && P.days[day]) { const f = flGo; flGo = 0; setTimeout(() => flOpen(f), 0); }   // 12/6 허브 첫 화면 층 칩 → 그 층
   if (arrDraft && arrFoc) { const f = arrFoc === '#' ? $('#arrpaste') : document.querySelector('[data-arrt="' + arrFoc + '"]'); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} } }
 }
+// 📱 휴대폰 보기 (12/27 소장님): 좁은 화면(760px 아래)에서만 — 객실 판이 먼저, 한 층을 다섯 칸씩 줄바꿈해 네 글자 이름이 다 보임. 노트북 화면은 그대로
+//   위 [객실 판 | 메이드 · 현황] 으로 나눠 보고, 층 숫자 줄을 누르면 그 층으로. 방을 고르면 입력 단추가 아래에서 올라옴
+const MQ = matchMedia('(max-width:760px)'), mob = () => MQ.matches;
+let mv = 'g', mvAt = { g: 0, m: 0 };
+function mTop(c, pg) {
+  return '<div class="mtop"><div class="mseg" role="tablist"><button role="tab" data-mv="g" aria-selected="' + (mv === 'g') + '">객실 판</button><button role="tab" data-mv="m" aria-selected="' + (mv === 'm') + '">메이드 · 현황</button></div>' +
+    '<p>정비 <b>' + c.fam + '</b> · 완료 <b>' + (pg == null ? '—' : pg + '%') + '</b> · 인원 <b>' + c.ppl + '</b> · 미정비 <b>' + c.mij + '</b></p>' + (focus ? '<button class="mfx" data-mfx="1">' + esc(focus) + ' 님 방만 진하게 <i>✕</i></button>' : '') + '</div>';
+}
+function mSet(v) { if (mv === v) return; mvAt[mv] = scrollY; mv = v; draw(); scrollTo(0, mvAt[v]); mSync(); }
+function mGo(f) {   // 그 층으로 (층 줄 바로 아래에)
+  if (mv !== 'g') { mv = 'g'; draw(); }
+  const b = document.querySelector('button.fl[data-flp="' + f + '"]'), s = $('#mfl'); if (b && s) scrollTo(0, b.getBoundingClientRect().top + scrollY - s.offsetHeight - 4); mSync();
+}
+function mSync() {   // 지금 보는 층을 층 줄에 표시
+  const s = $('#mfl'); if (!mob() || !s || !s.offsetHeight) return;
+  const y = s.getBoundingClientRect().bottom + 12, L = [...document.querySelectorAll('.g button.fl')]; let on = L[0]; for (const b of L) { if (b.getBoundingClientRect().top <= y) on = b; else break; }
+  if (on && innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && scrollY > 0 && !sel.size) on = L.filter(b => b.getBoundingClientRect().top < innerHeight - 60).pop() || on;
+  s.querySelectorAll('button').forEach(b => { const o = on && b.dataset.mf === on.dataset.flp; b.classList.toggle('on', !!o); if (o) s.scrollLeft = b.offsetLeft - s.offsetLeft - s.clientWidth / 2 + b.offsetWidth / 2; });
+}
+function mShow() {   // 고른 방이 아래 입력 단추에 가리면 그만큼 올림
+  if (!mob() || sel.size !== 1) return; const c = document.querySelector('.c.cur'), b = $('#ebar'); if (!c || !b || !b.offsetHeight) return;
+  const d = c.getBoundingClientRect().bottom + 8 - b.getBoundingClientRect().top; if (d > 0) scrollBy(0, d);
+}
+let mRaf = 0;
+addEventListener('scroll', () => { if (!mRaf && mob() && tab === 'grid') mRaf = requestAnimationFrame(() => { mRaf = 0; mSync(); }); }, { passive: true });
+document.addEventListener('click', e => {
+  if (!mob() || tab !== 'grid') return; const t = e.target.closest('[data-mv],[data-mf],[data-mfx],[data-mclr]'); if (!t) return;
+  if (t.dataset.mv) mSet(t.dataset.mv); else if (t.dataset.mf) mGo(+t.dataset.mf);
+  else if (t.dataset.mfx) { focus = ''; draw(); } else { sel.clear(); cur = -1; selG = false; draw(); }
+});
+document.addEventListener('mousedown', e => {   // 고른 방을 한 번 더 누르면 풀림 (휴대폰만)
+  const c = mob() && tab === 'grid' && !cpOn() && e.target.closest('.c[data-i]'); if (!c || sel.size !== 1 || !sel.has(+c.dataset.i)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); sel.clear(); cur = -1; selG = false; draw();
+}, true);
+MQ.addEventListener('change', () => { if (tab === 'grid') draw(); });
 function barHtml(d) {
   const n = sel.size, one = n === 1 ? d.rooms[[...sel][0]] : null, room1 = n === 1 ? P.rooms[[...sel][0]] : '';
   const dis = n ? '' : ' disabled', anyName = [...sel].some(i => d.rooms[i] && d.rooms[i].nm);
   const pc = one ? (/^[1-4]$/.test(one.st) ? ' s' + one.st : one.yl ? ' yl' : '') : '';
-  let h = '<div class="eb1"><span class="plate' + (n ? pc : ' empty') + '">' + (n === 1 ? '<b class="num">' + room1 + '</b><small>' + room1.slice(0, -2) + 'F</small><i' + (one && one.nm ? '>' + esc(one.nm) : ' class="none">배정 없음') + '</i>' : n ? '<b class="num">' + n + '실</b><i>' + esc(compress([...sel].map(i => P.rooms[i])).slice(0, 18)) + '</i>' : '<b class="num">—</b><i class="none">방을 누르세요</i>') + '</span>';
+  let h = '<div class="eb1"><span class="plate' + (n ? pc : ' empty') + '">' + (n === 1 ? '<b class="num">' + room1 + '</b><small>' + room1.slice(0, -2) + 'F</small><i' + (one && one.nm ? '>' + esc(one.nm) : ' class="none">배정 없음') + '</i>' : n ? '<b class="num">' + n + '실</b><i>' + esc(compress([...sel].map(i => P.rooms[i])).slice(0, 18)) + '</i>' : '<b class="num">—</b><i class="none">방을 누르세요</i>') + '</span><button class="mclr" data-mclr="1" aria-label="고른 방 풀기">✕</button>';
   h += '<span class="btns">' + [['1', '1 퇴실', 'b1'], ['2', '2 재실', 'b2'], ['3', '3 이월', 'b3'], ['4', '4 예정', 'b4']].map(b => '<button class="' + b[2] + (one && one.st === b[0] ? ' on' : '') + '" data-st="' + b[0] + '"' + dis + '>' + b[1] + '</button>').join('') +
     '<button data-yl="1" class="b5' + (one && one.yl ? ' on' : '') + '"' + dis + '>5 연박</button>' +   // 11/26 단축번호 1~6 순서대로
     [['간단', '6 간단', '']].map(b => '<button class="' + b[2] + (one && one.st === b[0] ? ' on' : '') + '" data-st="' + b[0] + '"' + dis + '>' + b[1] + '</button>').join('') +
@@ -1890,10 +1955,10 @@ function assignTyped(raw) {   // Enter: 맨 앞 후보로 배정. 2901 은 쉼�
   const keep = keepsPrev(), kept = [];
   apply(idx, (x, i) => { const old = x.nm; x.nm = out.join(', '); if (!x.st) x.st = '1'; if (keep) { const k = prevMemo(x, old, P.rooms[i] === '2901'); if (k) kept.push(k); } });
   cmdVal = ''; toast(idx.map(i => P.rooms[i]).slice(0, 4).join(', ') + (idx.length > 4 ? ' 외' : '') + ' → ' + out.join(', ') + (kept.length ? ' · 기존 정비자 ' + [...new Set(kept)].slice(0, 3).join(', ') + ' 메모에 남김' : '') + (off.length ? ' · ⚠ 오늘 휴무로 되어 있는 분' : ''));
-  if (idx.length === 1) move(1, 0, true);
+  if (mob()) { const e = $("#cmd"); if (e) e.blur(); draw(); } else if (idx.length === 1) move(1, 0, true);   /* 휴대폰: 다음 방으로 저절로 안 넘어감 (엉뚱한 방을 고치지 않게) */
   focusCmd();
 }
-function focusCmd() { setTimeout(() => { const c = $('#cmd'); if (c && !c.disabled) c.focus(); }, 0); }
+function focusCmd() { if (mob()) { mShow(); return; }   /* 휴대폰: 방을 누를 때마다 자판이 올라오지 않게 */ setTimeout(() => { const c = $('#cmd'); if (c && !c.disabled) c.focus(); }, 0); }
 // 시안 모아 보기: 같은 방 7개를 시안마다 한 줄씩 (완료 · 미완료 섞어서)
 function galHtml() {
   const nm = rosterOf(day), N = k => nm[k % nm.length];
@@ -2012,6 +2077,7 @@ let flGo = +(new URLSearchParams(location.search).get('fl') || 0) || 0;
 function flOpen(f) {
   if (tab !== 'grid') { flGo = f; tab = 'grid'; draw(); return; }
   const b = document.querySelector('button.fl[data-flp="' + f + '"]'); if (!b) return;
+  if (mob()) { mGo(f); return; }   // 휴대폰: 그 층으로만
   b.scrollIntoView({ block: 'center' }); flp = f; document.querySelectorAll('button.fl.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); flPopDraw();
 }
 addEventListener('message', e => { if (e.origin === location.origin && e.data && +e.data.jbrFl) { if (P && P.days[day]) flOpen(+e.data.jbrFl); else flGo = +e.data.jbrFl; } });
@@ -2315,10 +2381,10 @@ function draw() {
   if (WKV) { if (window.WEEK) window.WEEK.redraw(); return; }   // 📊 주간회의 보고 (12/6): 격자는 안 그림
   const L = $('#left'), top = L ? L.scrollTop : 0, ae = document.activeElement, aid = ae && ae.id, ss = ae && ae.selectionStart;
   const keepV = aid === 'fmemo' ? ae.value : null;   // 실시간 갱신 중에도 쓰던 메모가 안 지워지게
-  document.body.classList.toggle('gm', tab === 'grid');
+  document.body.classList.toggle('gm', tab === 'grid'); document.body.classList.toggle('mvm', mv === 'm');
   drawHead(); arrTop(); impTop(); document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
   if (tab === 'grid') drawGrid(); else if (tab === 'prio') drawPrio(); else drawClose();
-  const L2 = $('#left'); if (L2) L2.scrollTop = top;
+  const L2 = $('#left'); if (L2) L2.scrollTop = top; if (tab === 'grid') mSync();
   if (aid && /^(gname|gtime|grooms|pname|ptime|quick|cmd|fmemo)$/.test(aid)) { const el = document.getElementById(aid); if (el) { if (keepV != null && aid === 'fmemo') { el.value = keepV; el.rows = Math.min(3, Math.max(1, keepV.split('\n').length)); } el.focus(); try { el.setSelectionRange(ss, ss); } catch (e) {} } }
 }
 // ⬇ 내보내기 ▾ (12/6): 인쇄 · PDF · 엑셀 · 월 전체 엑셀을 한 단추 안에 — 고르면 닫힘 · 바깥 누르면 닫힘
@@ -2382,7 +2448,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.awcarry) { const m = monOf(day), pm = prevM(m), P0 = awList(pm), L = awList(m), C = P0.filter(a => a.st === '이월' && !a.moved);
     awSave(m, C.map(a => Object.assign({}, a, { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), st: '당월 지급 대상', from: a.from || pm })).concat(L));
     awSave(pm, P0.map(a => (a.st === '이월' && !a.moved ? Object.assign({}, a, { moved: m }) : a))); toast('지난달 이월 ' + C.length + '명을 맨 위로 가져왔어요'); return; }
-  if (t.dataset.drawer != null) { drawer = drawer === t.dataset.drawer ? '' : t.dataset.drawer; gEdit = null; draw(); return; }
+  if (t.dataset.drawer != null) { drawer = drawer === t.dataset.drawer ? '' : t.dataset.drawer; gEdit = null; draw(); if (mob() && drawer) scrollTo(0, 0); return; }
   if (t.dataset.gk != null) { const g = R().groups[+t.dataset.gk]; gEdit = { k: +t.dataset.gk, name: g.name, time: g.time, txt: compress(g.rooms) }; sel = new Set(g.rooms.map(r => P.rooms.indexOf(r)).filter(i => i >= 0)); selG = true; draw(); return; }
   if (t.dataset.gnew) { gEdit = { k: -1, name: '', time: '', txt: sel.size ? compress([...sel].map(i => P.rooms[i])) : '' }; draw(); return; }
   if (t.dataset.gsel) { gEdit.name = $('#gname').value; gEdit.time = $('#gtime').value; const cur0 = parseRooms($('#grooms').value).map(i => P.rooms[i]); gEdit.txt = compress(cur0.concat([...sel].map(i => P.rooms[i]))); draw(); return; }
@@ -2420,7 +2486,7 @@ document.addEventListener('click', async e => {
     const k = R().cards[+t.dataset.cin]; if (!k) return;
     if (!live(day)) { toast('앱이 원본인 날만 표시할 수 있어요'); return; }
     k.in = !k.in; k.it = k.in ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16) : ''; window.JBR.sv.cin(day, k.n, k.in); draw(); return; }
-  if (t.dataset.card != null) { const k = R().cards[+t.dataset.card]; focus = focus === k.n ? '' : k.n; draw(); return; }
+  if (t.dataset.card != null) { const k = R().cards[+t.dataset.card]; focus = focus === k.n ? '' : k.n; if (mob() && focus) { mSet('g'); draw(); return; } draw(); return; }
   const idx = [...sel];
   if (t.dataset.ask) { closeAsk(t.dataset.ask === 'yes'); return; }
   if (t.dataset.st != null) { setSt(idx, t.dataset.st); return; }
@@ -2592,7 +2658,7 @@ document.addEventListener('keydown', e => {
   if (e.target.id === 'cmd') {
     if (e.isComposing || e.key === 'Process' || e.keyCode === 229) { if (e.key === 'Enter') pendEnter = true; return; }   // 한글 조합 중 — Enter 는 조합이 끝난 뒤 처리
     const v = e.target.value, idx = [...sel];
-    if (e.key === 'Enter') { e.preventDefault(); if (v.trim()) assignTyped(v); else move(1, 0); focusCmd(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (v.trim()) assignTyped(v); else if (!mob()) move(1, 0); focusCmd(); return; }
     if (e.key === 'Escape') { e.target.value = cmdVal = ''; const sg = $('#sug'); if (sg) sg.innerHTML = sugHtml(''); return; }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !v) { e.preventDefault(); doUndo(); focusCmd(); return; }
     if (v) return;                                                   // 이름 치는 중엔 글자 그대로
@@ -3031,7 +3097,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.27-16'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.27-17'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3133,13 +3199,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-16'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-17'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.27-16"></script>
+<script src="kplt.js?v=2026.12.27-17"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.27-16"></script>
+<script type="module" src="jbr.js?v=2026.12.27-17"></script>
 </body>
 </html>
