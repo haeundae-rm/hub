@@ -5,6 +5,7 @@
 'use strict';
 
 const HOLD = 20e3;            // 녹색이 20초 넘게 이어진 방만 메이드 알림 (XWN_HOLD)
+const NM_HOLD = 150e3;       // 감지 뒤 정해지거나 바뀐 담당은 2분 반 뒤 알림 (배정이 메이드 앱에 들어간 뒤)
 const UC_WIN = 10 * 60e3;     // 자동 정비완료 뒤 10분 안에 다시 녹색이면 완료 풂
 const LATE_CMP = 3 * 60e3;    // 서버가 정한 뒤 3분이 지나도 창 표시가 없으면 「창이 안 함」
 const STAGES = ['ap', 'rap', 'cap', 'ucp', 'an'];
@@ -24,7 +25,8 @@ const clOn = e => !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
  * seen = {호실: {at, t}} 서버가 그 감지를 처음 본 시각 (판독 PC 시계가 앞서도 일찍 안 나가게)
  * → { ch, mark, nt, late, seen, wait(ms, 20초를 기다리는 방이 있으면) }
  */
-function step({ now, r, xw, late, seen }) {
+function step({ now, r, xw, late, seen, asg }) {
+  const draft = !!(asg && asg.put && !asg.sentAt);   // 초안(「📱 보내기」 전)이면 메이드 알림은 기다림
   const ch = {}, mark = {}, nt = {}, lt = {}, sn = {}; let wait = 0;
   Object.keys(xw || {}).forEach(k => {
     const e = xw[k]; if (!e) return;
@@ -50,14 +52,16 @@ function step({ now, r, xw, late, seen }) {
       else m.ucp = !x ? 'none' : cap !== '1' ? 'nocap' : !x.done ? 'notdone' : 'late';
     }
     if (e.hm && e.at) {
-      const s = seen && seen[k] && seen[k].at === e.at ? seen[k] : { at: e.at, t: now }; sn[k] = s;
+      const s = seen && seen[k] && seen[k].at === e.at ? Object.assign({}, seen[k]) : { at: e.at, t: now, nm: (x && x.nm) || '', n: 0 }; sn[k] = s;
+      const nm = (x && x.nm) || ''; if (s.nm == null) { s.nm = nm; s.n = 0; } if (s.nm !== nm) { s.nm = nm; s.n = now; }
+      const nmOk = !draft && (!nm || now - s.n >= NM_HOLD);
       const left = Math.max(e.at + HOLD - now, s.t + HOLD - now), held = left <= 0, l = (late || {})[k];
       const okRoom = x && x.nm && !x.done && !cl, first = e.from === '처음';
       if (!rv && e.anAt !== e.at) {
-        if (held) { if (okRoom) nt[k] = { hm: e.hm, at: e.at, first, carry: false };
+        if (held && nmOk) { if (okRoom) nt[k] = { hm: e.hm, at: e.at, first, carry: false };
           m.anAt = e.at; m.an = okRoom ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl'; }
-        else wait = Math.max(wait, left);
-      } else if (!rv && e.an === 'nomaid' && okRoom) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창에 없던 것: 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
+        else if (!held) wait = Math.max(wait, left);
+      } else if (!rv && e.an === 'nomaid' && okRoom && nmOk) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창도 같음(12/27): 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
       else if (rv && e.an === '1' && e.anAt === e.at && e.rvn !== e.rv.at) { nt[k] = null; m.rvn = e.rv.at; }
       if (l && !l.out && !first && !rv && !cl && x && x.st === '1' && !x.done && e.at > (l.set || 0) && l.xa !== e.at) {
         if (held) lt[k] = Object.assign({}, l, { out: true, outAt: e.at, outHm: e.hm, outBy: '하비스 자동', auto: true, xa: e.at }); else wait = Math.max(wait, left);
@@ -68,12 +72,13 @@ function step({ now, r, xw, late, seen }) {
   return { ch, mark, nt, late: lt, seen: sn, wait };
 }
 
-// ⏩ 미정비 이월 (xwCarry 와 같음): 「3 이월」 + 배정 + 미완료 방 → 메이드 카드만 (소리 없음)
+// ⏩ 미정비 이월 (xwCarry 와 같음): 「3 이월」(또는 어제 퇴실한 채 그대로인 4 · 1) + 배정 + 미완료 방 → 메이드 카드만 (소리 없음)
 function carry({ now, r, xt, xy, cur }) {
   const put = {};
   Object.keys(r || {}).forEach(k => {
     const x = obj(r[k]), c = (cur || {})[k], t = (xt || {})[k], y = (xy || {})[k]; if (!x || (c && c.hm)) return;
-    const src = t && (t.hm || t.rv) ? t : y, want = x.st === '3' && !x.yl && !!x.nm && !(src && rvOn(src));
+    const src = t && (t.hm || t.rv) ? t : y, left = !!(y && y.hm && !rvOn(y) && !(clOn(y) && !(y.uc && y.uc.at > y.cl.at)) && !(t && (t.hm || t.rv || t.cl))),
+      want = !x.yl && !!x.nm && ((x.st === '3' && !(src && rvOn(src))) || ((x.st === '4' || x.st === '1') && left));
     if (want && !x.done && !(c && c.carry)) put[k] = { carry: true, first: true, at: now };
     else if (!want && c && c.carry) put[k] = null;
   });
@@ -84,7 +89,7 @@ const hasWork = (s, c) => any(s.ch) || any(s.mark) || any(s.nt) || any(s.late) |
 
 // ---- 계산만 하는 단계: 창이 이미 고친 방은 창이 고치기 전 값으로 돌려 놓고 서버 혼자 정해 봄 → 창 결과와 비교
 const keyOf = (s, e) => (s === 'rap' ? (e.rv && e.rv.at) : s === 'cap' ? (e.cl && e.cl.at) : s === 'ucp' ? (e.uc && e.uc.at) : e.at) || 0;
-function shadow({ now, day, r, xw, late, st }) {
+function shadow({ now, day, r, xw, late, st, asg }) {
   const old = st && st.day === day ? st : { day, dec: {}, seen: {}, days: (st && st.days) || {} };
   const dec = JSON.parse(JSON.stringify(old.dec || {})), R2 = Object.assign({}, r), X2 = {}, L2 = {};
   Object.keys(xw || {}).forEach(k => {
@@ -108,7 +113,7 @@ function shadow({ now, day, r, xw, late, st }) {
     X2[k] = o;
     const l = (late || {})[k]; if (l) L2[k] = l.xa === e.at && l.auto && !d.lt ? Object.assign({}, l, { out: false, auto: false, xa: 0 }) : d.lt ? Object.assign({}, l, { xa: e.at, auto: false }) : l;
   });
-  const s = step({ now, r: R2, xw: X2, late: L2, seen: old.seen });
+  const s = step({ now, r: R2, xw: X2, late: L2, seen: old.seen, asg });
   Object.keys(s.mark).forEach(k => STAGES.forEach(q => { const m = s.mark[k]; if (!m[q]) return; const v = { v: m[q], k: keyOf(q, xw[k]), t: now }; if (m.pst && q === 'ap') v.pst = m.pst; if (q === 'an' && m.an2) v.more = 1; dec[k][q] = v; }));
   Object.keys(s.late).forEach(k => { if (s.late[k].out) dec[k].lt = { v: '1', k: xw[k].at || 0, t: now }; });
   // 비교

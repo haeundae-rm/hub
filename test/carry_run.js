@@ -12,9 +12,11 @@ const r = {}; ROOMS.forEach(k => { r[k] = ['', '', '', '', 0, 0]; });
 // 1201 이월 · 1202 이월+오늘 실제 퇴실 · 1203 이월인데 어제 다시 재실 · 1204 이월 배정 없음 · 1205 이월 완료 · 1206 퇴실(1) · 1207 이월+오늘 퇴실→다시 재실
 const put = (k, st, nm, done) => { r[k] = [st, nm, '', '', done || 0, 0]; };
 put('1201', '3', '가람'); put('1202', '3', '가람'); put('1203', '3', '가람'); put('1204', '3', ''); put('1205', '3', '가람', 1); put('1206', '1', '가람'); put('1207', '3', '가람');
+// 12/27: 1208 어제 퇴실인데 4 그대로 · 1209 어제 퇴실인데 1 · 1210 어제 퇴실 뒤 공실(정비 끝)이라 4 여도 아님 · 1211 4 인데 어제 소식 없음
+put('1208', '4', '가람'); put('1209', '1', '가람'); put('1210', '4', '가람'); put('1211', '4', '가람');
 const seed = { 'meta/rsync': { on: true, at: now },
   ['jbr/' + TODAY]: { date: TODAY, src: 'app', file: '', rooms: ROOMS, r, xl: {}, cards: [{ n: '가람', u: '9', in: false }], groups: [], roster: ['가람'], at: now },
-  ['exitw/' + YD]: { date: YD, rooms: { 1201: { hm: '11:00', at: now - 9e7, from: '재실' }, 1203: { hm: '11:00', at: now - 9e7, from: '재실', rv: { hm: '20:00', at: now - 6e7, to: '재실' } } } },
+  ['exitw/' + YD]: { date: YD, rooms: { 1208: { hm: '20:00', at: now - 7e7, from: '재실' }, 1209: { hm: '20:00', at: now - 7e7, from: '재실' }, 1210: { hm: '11:00', at: now - 9e7, from: '재실', cl: { hm: '15:00', at: now - 8e7 } }, 1201: { hm: '11:00', at: now - 9e7, from: '재실' }, 1203: { hm: '11:00', at: now - 9e7, from: '재실', rv: { hm: '20:00', at: now - 6e7, to: '재실' } } } },
   ['exitw/' + TODAY]: { date: TODAY, rooms: { 1202: { hm: '09:12', at: now - 6e5, from: '재실' }, 1207: { hm: '09:00', at: now - 9e5, from: '재실', rv: { hm: '09:01', at: now - 8e5, to: '재실' } } } } };
 async function page(b, url, sd, vp, wrap) {
   const ctx = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: vp, deviceScaleFactor: 2, serviceWorkers: 'block' });
@@ -41,6 +43,7 @@ async function page(b, url, sd, vp, wrap) {
   ok(x[1201] && x[1201].carry === true && !x[1201].hm && x[1201].first === true, '1201 이월 + 배정 → carry (hm 없음 = 푸시 안 감)');
   ok(!x[1203], '1203 어제 퇴실 뒤 다시 재실 → 표시 안 함'); ok(!x[1207], '1207 오늘 다시 재실 → 표시 안 함');
   ok(!x[1204], '1204 배정 없음 → 안 함'); ok(!x[1205], '1205 완료 → 안 함'); ok(!(x[1206] && x[1206].carry), '1206 「1 퇴실」 → 이월 표시 아님');
+  ok(x[1208] && x[1208].carry && x[1209] && x[1209].carry && !x[1208].hm, '1208(4) · 1209(1) 어제 퇴실한 채 → 이월로'); ok(!x[1210] && !x[1211], '1210 정비 끝난 방 · 1211 그냥 퇴실 예정 → 안 함');
   await sleep(20000); x = await X();
   ok(x[1202] && x[1202].hm === '09:12' && !x[1202].carry, '1202 이월이어도 오늘 진짜 퇴실 → 시각 카드가 먼저');
   const at0 = x[1201].at; await sleep(4000); ok((await X())[1201].at === at0, '같은 방 다시 안 씀 (쓰기 반복 없음)');
@@ -50,12 +53,13 @@ async function page(b, url, sd, vp, wrap) {
   ok(!p.errs.length, '정비보고서 오류 없음 ' + p.errs.join(' '));
   console.log('② 메이드 레포트 카드 (rm 체험 저장소에 ①의 결과를 넣음)');
   const demo = fs.readFileSync(path.join(ROOT.rm, 'demo/store.js'), 'utf8'), fk = path.join(OUT, 'demo_store.js');
-  fs.writeFileSync(fk, demo.replace(/  return s;\n\}/, "  s['days/' + DAY + '/plans/체험 메이드'] = { rooms: [1201, 1202, 1203, 1206].map(room) };\n  s['meta/xwn_' + DAY] = " + JSON.stringify({ date: TODAY, rooms: phone }) + ';\n  return s;\n}'));
+  fs.writeFileSync(fk, demo.replace(/  return s;\n\}/, "  s['days/' + DAY + '/plans/체험 메이드'] = { rooms: [1201, 1202, 1203, 1206, 1208].map(room) };\n  s['meta/xwn_' + DAY] = " + JSON.stringify({ date: TODAY, rooms: phone }) + ';\n  return s;\n}'));
   const m = await page(b, 'rm/app/', {}, { width: 390, height: 844 }, fk);
   await m.waitForSelector('[data-room]', { timeout: 15000 }); await sleep(1500);
   const card = k => m.evaluate(k => { const c = document.querySelector('.room[data-room="' + k + '"]'); return c ? { t: c.innerText, cls: c.className } : null; }, k);
   const c1 = await card('1201'), c2 = await card('1202'), c3 = await card('1203');
-  ok(c1 && /전날 퇴실 · 미정비 이월/.test(c1.t), '1201 카드 「전날 퇴실 · 미정비 이월」'); ok(c2 && /09:12 퇴실/.test(c2.t) && !/이월/.test(c2.t), '1202 카드 「09:12 퇴실」');
+  ok(c1 && /전날 퇴실\s*미정비 이월/.test(c1.t), '1201 카드 「전날 퇴실 · 미정비 이월」'); ok(c2 && /09:12 퇴실/.test(c2.t) && !/이월/.test(c2.t), '1202 카드 「09:12 퇴실」');
+  ok(/전날 퇴실/.test((await card('1208') || {}).t), '1208 카드도 「전날 퇴실」');
   ok(c3 && !/퇴실/.test(c3.t), '1203 카드 표시 없음');
   const band = await m.evaluate(() => (document.querySelector('.xwnb') || {}).innerText || ''); ok(!/1201/.test(band), '1201 은 위 초록 띠(소리 알림)에 없음 「' + band.replace(/\n/g, ' ').slice(0, 40) + '」');
   const keys = await m.evaluate(() => Object.keys(localStorage).filter(k => /rm_xw_.*_1201_/.test(k))); ok(!keys.length, '1201 소리 · 휴대폰 알림 안 울림');

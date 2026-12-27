@@ -1561,7 +1561,8 @@ const XW_SEEN = new Set();
 // 🔔 메이드 알림 · 레포트 퇴실 카드 (12/20 소장님): 녹색 20초 넘게 이어진 방만 (예전 2분). 정비보고서 「1」은 바로 (다음 바퀴에 고쳐지니)
 //   폰 알림은 못 거둬들이니 따로 늦게. 20초는 이 정비보고서 창이 처음 본 때부터도 셈 (판독 PC 시계가 앞서 있어도 일찍 안 나감)
 const XWN_HOLD = 20e3;
-const XWN_SEEN = {};
+const XWN_SEEN = {};   // 감지(호실@at) → { t 처음 본 시각, nm 담당, n 담당이 바뀐 시각 }
+const NM_HOLD = 150e3;   // 12/27: 감지 뒤에 정해지거나 바뀐 담당은 2분 반 뒤에 알림 — 배정이 메이드 앱에 들어가기(1~2분) 전에 보내면 서버가 받을 사람을 못 찾아 사라짐
 const UC_WIN = 10 * 60e3;   // 12/20: 자동 정비완료 뒤 10분 안에 다시 녹색이면 완료 풂   // 감지(호실@at) → 이 창이 처음 본 시각
 // ☁ 12/24 소장님 「퇴실 알림을 서버로」: 서버(cloud exitWatch · exitTick)가 「실제 처리」면 이 창은 쉼 — 한쪽만 일함. 서버 소식이 3분 넘게 없거나 꺼지면 예전처럼 이 창이 맡음
 //   ⚠ 아래 규칙(xwAuto · xwCarry)을 고칠 땐 cloud/functions/exitsrv.js 도 같이
@@ -1585,6 +1586,7 @@ function xwAuto() {
   XWT = null;
   if (!P || !window.JBR || !window.JBR.xw || !window.JBR.sv || !live(TODAY)) return;
   const m = window.JBR.xw(TODAY) || {}, d = dayData(TODAY); if (!d) return;
+  const ag = (P.days && P.days[TODAY] || {}).asg, draft = !!(ag && ag.put && !ag.sentAt);
   const ch = {}, hit = [], fin = [], back = [], undone = [], mark = {};
   const nt = {}, ntRooms = [], noMaid = [], ltOut = [], ltBack = [], LTM = (window.JBR.late && window.JBR.late(TODAY)) || {};
   Object.keys(m).forEach(r => {
@@ -1625,18 +1627,25 @@ function xwAuto() {
     // 🔔 메이드 알림 (12/17 10:47 소장님 결정 → 12/20 20초로): 녹색이 20초 넘게 이어진 방만 (잠깐 녹색은 안 보냄) → meta/xwn_{오늘} → 그 방 배정 메이드 휴대폰
     //   배정 없음 · 이미 완료 · 이미 공실(정비 끝)이면 안 보냄 (an 에 이유). 보낸 뒤 다시 재실 · 외출이면 메이드 화면에서 지움. 처리 표시 anAt = 그 감지 시각
     const rvA = !!(e.rv && e.rv.at && e.rv.at > (e.at || 0)), anAt = (mark[r] && mark[r].anAt) || e.anAt, an = (mark[r] && mark[r].an) || e.an;
-    const k4 = r + '@' + e.at; if (e.hm && e.at && !XWN_SEEN[k4]) XWN_SEEN[k4] = Date.now();
-    if (e.hm && e.at && !rvA && anAt !== e.at && Date.now() - e.at >= XWN_HOLD && Date.now() - XWN_SEEN[k4] >= XWN_HOLD) {
+    const k4 = r + '@' + e.at; const sn = e.hm && e.at ? (XWN_SEEN[k4] = XWN_SEEN[k4] || { t: Date.now(), nm: (x && x.nm) || '', n: 0 }) : { t: 0, nm: '', n: 0 };
+    if (e.hm && e.at && sn.nm !== ((x && x.nm) || '')) { sn.nm = (x && x.nm) || ''; sn.n = Date.now(); }
+    // 📝 초안(자동 배정만 넣고 「📱 보내기」 전)이면 기다림 · 담당이 막 바뀐 방도 NM_HOLD 만큼 기다림
+    const nmOk = !draft && (!sn.nm || Date.now() - sn.n >= NM_HOLD);
+    if (e.hm && e.at && !rvA && anAt !== e.at && nmOk && Date.now() - e.at >= XWN_HOLD && Date.now() - sn.t >= XWN_HOLD) {
       const ok = x && x.nm && !x.done && !(e.cl && e.cl.at > e.at);
       if (ok) { nt[r] = { hm: e.hm, at: e.at, first: e.from === '처음', carry: false }; if (e.from !== '처음' && !LTM[r]) ntRooms.push(r); }
       else if (x && !x.nm && !x.done && e.from !== '처음') noMaid.push(r);
       mark[r] = Object.assign(mark[r] || {}, { anAt: e.at, an: ok ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl' });
+    } else if (e.hm && e.at && !rvA && anAt === e.at && an === 'nomaid' && nmOk && x && x.nm && !x.done && !(e.cl && e.cl.at > e.at)) {
+      // 12/27 소장님 1613호 · 1603호: 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (서버 exitsrv.js 와 같은 규칙. 30분 지난 소식은 소리 없이 카드만)
+      nt[r] = { hm: e.hm, at: e.at, first: e.from === '처음', carry: false }; if (e.from !== '처음' && !LTM[r]) ntRooms.push(r);
+      mark[r] = Object.assign(mark[r] || {}, { anAt: e.at, an: '1', an2: 1 });
     } else if (rvA && an === '1' && anAt === e.at && e.rvn !== e.rv.at) { nt[r] = null; mark[r] = Object.assign(mark[r] || {}, { rvn: e.rv.at }); }
     // 🟣 늦은퇴실 방 (12/24 소장님 「늦은 퇴실도 자동으로 알림하자」): 하비스 퇴실 알림은 늦은퇴실 방을 빼므로, 녹색 20초 넘으면 「🔔 퇴실했어요」를 대신 누름 → 담당 메이드 휴대폰 「정비 가능해요」
     //   지정한 뒤(set)의 새 퇴실만 · 「1 퇴실」인 방만(사람이 되돌린 방은 손대지 않음) · 감시 켤 때 이미 녹색(처음)인 방은 안 함. xa = 이미 처리한 감지 시각 (되돌린 뒤 다시 안 누르게)
     const lt = LTM[r], clL = !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
     if (lt && !lt.out && e.hm && e.at && e.from !== '처음' && !rvA && !clL && x && x.st === '1' && !x.done && e.at > (lt.set || 0) && lt.xa !== e.at &&
-      Date.now() - e.at >= XWN_HOLD && Date.now() - XWN_SEEN[k4] >= XWN_HOLD) ltOut.push([r, e, x.nm]);
+      Date.now() - e.at >= XWN_HOLD && Date.now() - sn.t >= XWN_HOLD) ltOut.push([r, e, x.nm]);
     else if (lt && lt.out && lt.auto && lt.outAt === e.at && rvA && !clL && !(x && x.done)) ltBack.push(r);   // 다시 재실 · 외출 → 「퇴실」 표시 되돌림
   });
   ltOut.forEach(([r, e]) => window.JBR.late.out(TODAY, r, true, { at: e.at, hm: e.hm }));
@@ -1652,7 +1661,7 @@ function xwAuto() {
   } else if (ntMsg) toast(ntMsg);
 }
 // ⏩ 미정비 이월 (12/24 소장님): 전날 퇴실한 채 넘어온 방은 오늘 녹색으로 「바뀌는 순간」이 없어 메이드 폰에 퇴실이 안 떴음
-//   「3 이월」 + 배정 + 미완료 방 → meta/xwn_{오늘}.rooms.{호실} = { carry } → 메이드 카드 「전날 퇴실 · 미정비 이월」 (소리 · 알림 없음)
+//   「3 이월」(또는 어제 퇴실한 채 그대로인 4 · 1) + 배정 + 미완료 방 → meta/xwn_{오늘}.rooms.{호실} = { carry } → 메이드 카드 「전날 퇴실 · 미정비 이월」 (소리 · 알림 없음)
 //   하비스가 퇴실 뒤 다시 재실 · 외출로 본 방(어제 · 오늘 rv)은 뺌. 이월이 아니게 되거나 배정이 빠지면 지움. 오늘 진짜 퇴실 감지(hm)가 있으면 그쪽이 먼저
 function xwCarry() {
   if (xwSrv()) return;
@@ -1665,7 +1674,9 @@ function xwCarry() {
   P.rooms.forEach((r, i) => {
     const x = d.rooms[i], c = cur[r]; if (!x) return;
     const occ = xt[r] && (xt[r].hm || xt[r].rv) ? back(xt[r]) : back(xy[r]);   // 오늘 소식이 있으면 오늘 것, 없으면 어제 것
-    const want = x.st === '3' && !x.yl && !!x.nm && !occ;
+    // 12/27 소장님: 새 날짜는 전 객실 「4」로 시작 → 3 으로 안 바꾼 방(4 · 1)도, 어제 퇴실한 뒤 재실도 공실도 안 된 방(아직 녹색)이고 오늘 새 소식이 없으면 이월로
+    const ey = xy[r], left = !!(ey && ey.hm && !back(ey) && !(ey.cl && ey.cl.at > (ey.at || 0) && !(ey.uc && ey.uc.at > ey.cl.at)) && !(xt[r] && (xt[r].hm || xt[r].rv || xt[r].cl)));
+    const want = !x.yl && !!x.nm && ((x.st === '3' && !occ) || ((x.st === '4' || x.st === '1') && left));
     if (c && c.hm) return;
     if (want && !x.done && !(c && c.carry)) put[r] = { carry: true, first: true, at: Date.now() };
     else if (!want && c && c.carry) put[r] = null;
@@ -3019,7 +3030,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.27-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.27-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3121,13 +3132,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.27-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.27-2"></script>
+<script src="kplt.js?v=2026.12.27-3"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.27-2"></script>
+<script type="module" src="jbr.js?v=2026.12.27-3"></script>
 </body>
 </html>
