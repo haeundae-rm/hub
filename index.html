@@ -606,6 +606,153 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
 .hb-pf .vr b{font-size:22px;color:#0F766E}.hb-pf .vr b.w{color:#B7791F}.hb-pf .vr b.off{font:600 13px var(--f-body);color:#94A3B8}
 @media (max-width:639px){.hb-pf h2 small{display:block;margin-top:4px;font-size:11px;line-height:1.5}}
 @media (max-width:1180px){.hb-pf .fl-w{flex-wrap:wrap}.hb-pf .fl-c{flex-basis:100%}.hb-pf .fl-s{flex:1;width:auto!important;min-width:200px}.hb-pf .fl-s.s1{border-left:0;padding-left:0}}
+/* ---------- 안쪽 화면 노트북 · PC 배치 (12/27 소장님: 좌우 여백 줄이고 한 화면에 · 휴대폰과 분리 · 더 세련되게)
+   body.sw = 1000px 이상에서만 hub.js fitSec 이 붙임 → 휴대폰 화면은 이 아래 규칙을 하나도 안 탐
+   노트북 1000~1599px, 큰 모니터 1600px~ (맨 아래 따로) · 글자 크기는 줄이지 않음 */
+@media screen and (min-width:1000px){
+  body.sw .top{padding:12px 16px 6px}
+  body.sw .top-in{display:flex;align-items:center;gap:18px;max-width:1568px}
+  body.sw .top-row{flex:none}
+  body.sw .top .ring{display:none}
+  body.sw .top .line{margin-top:0;flex:1;justify-content:flex-end}
+  body.sw main{max-width:1600px;padding:6px 16px 4px}
+  body.sw .hm-sec{position:static;margin:0;padding:6px 0 12px;background:none;box-shadow:none;clip-path:none;-webkit-backdrop-filter:none;backdrop-filter:none}   /* 거의 한 화면이라 띠를 붙잡아 둘 필요 없음 */
+  body.sw .hm-sec b{font-size:22px;letter-spacing:-.5px}
+  body.sw .hm-tabs{position:relative;z-index:6;margin:-58px 0 14px 214px}
+  body.sw .foot{margin-top:10px;padding:0}
+  body.sw .sg{display:grid;gap:14px 16px;min-height:var(--sh,0);align-content:start}
+  body.sw .sg>div:not([class]),body.sw .sg-st{display:flex;flex-direction:column;gap:14px;min-width:0}
+  body.sw .sg .card{margin:0;padding:18px 20px;min-width:0}
+  body.sw .sg .hm-grid{margin:0;gap:14px}
+  /* 색: 첫 화면 세 묶음과 같은 색 (오늘 운영 남색 · 사람과 근무 청록 · 관리와 결산 황금) */
+  body.sw{--a:#1D3A6E;--a1:#EAF0FA;--a2:#D9E4F6}
+  body.s-cs{--a:#0F766E;--a1:#E6F4F1;--a2:#CFEAE4}
+  body.s-quality,body.s-stock,body.s-field,body.s-close,body.s-apps{--a:#8A5F12;--a1:#FAF3E3;--a2:#F2E4C3}
+  /* 누르는 칸 공통: 아이콘 네모 + 제목 + 설명, 칸 전체를 누름 */
+  body.sw .lk,body.sw .hm-tile,body.sw .go{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+  body.sw .lk:hover,body.sw .hm-tile:hover,body.sw .go:hover{transform:translateY(-2px);border-color:var(--a2);box-shadow:0 2px 4px rgba(15,23,42,.04),0 16px 32px -8px rgba(15,23,42,.16)}
+  body.sw .lk{position:relative}
+  body.sw .lk h2{display:block;min-height:46px;margin:0 30px 0 0;padding-left:60px;font-size:18px;font-weight:800;letter-spacing:-.4px;line-height:1.3}
+  body.sw .lk h2>.li-s{margin-left:-4px}
+  body.sw .lk h2 small{display:block;margin-top:3px;font-size:13px;letter-spacing:0;color:#64748B}
+  body.sw .lk h2:not(:has(small)){display:flex;align-items:center;justify-content:flex-start}
+  body.sw .lk h2 svg.li{position:absolute;left:20px;top:18px;width:46px;height:46px;padding:11px;border-radius:14px;color:var(--a);background:linear-gradient(145deg,var(--a1),var(--a2))}
+  body.sw .lk>.note{margin:12px 0 0!important;font-size:14px;line-height:1.55;word-break:keep-all}
+  body.sw .lk>.big-btn:not(.sec){position:static;display:block!important;width:auto;min-height:0;height:0;padding:0;margin:0;background:none;font-size:0;overflow:visible}
+  body.sw .lk>.big-btn:not(.sec):before{content:"›";position:absolute;right:20px;top:24px;font:400 26px/1 var(--f-body);color:#94A3B8;transition:transform .16s ease,color .16s ease}
+  body.sw .lk:hover>.big-btn:not(.sec):before{color:var(--a);transform:translateX(3px)}
+  body.sw .lk>.big-btn:not(.sec):after{content:"";position:absolute;inset:0;border-radius:20px}
+  body.sw .lk>.big-btn:not(.sec):focus{outline:none}
+  body.sw .lk>.big-btn:not(.sec):focus-visible:after{box-shadow:0 0 0 3px #2F6FD0}
+  body.sw .lk>.big-btn.sec{position:relative;z-index:1;width:auto;min-height:44px;padding:0 18px;margin-top:16px!important;font-size:14.5px}
+  /* 칸 고르기 (하우스키퍼 · 미화/사우나 · 재고 · 결산 목록 · 현장 앱) */
+  body.sw .hm-tile{border:1px solid rgba(226,232,240,.9);border-radius:20px;padding:20px;gap:14px;justify-content:space-between;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+  body.sw .hm-tile .hm-tx b{font-size:18px;font-weight:800}
+  body.sw .hm-tile .hm-tx small{font-size:13.5px;line-height:1.5}
+  body.sw .hm-tile .hm-ic.ln,body.sw .go .ic.ln{width:46px;height:46px;border-radius:14px;color:var(--a);background:linear-gradient(145deg,var(--a1),var(--a2))}
+  body.sw .go{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:14px;row-gap:0;background:#fff;border:1px solid #E6EBF2;padding:14px 16px;min-height:88px}
+  body.sw .go .ic{grid-row:1/5;grid-column:1;align-self:center;margin:0}
+  body.sw .go .ic:not(.ln){width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:19px;background:linear-gradient(145deg,var(--a1),var(--a2))}
+  body.sw .go b{grid-row:2;grid-column:2;font-size:16px;font-weight:800;letter-spacing:-.3px}
+  body.sw .go span:not(.ic){grid-row:3;grid-column:2;margin-top:3px;font-size:13px;line-height:1.45;word-break:keep-all}
+  /* 남색 주인공 칸 (오늘 정비 진행 · 더티) — 첫 화면 TODAY 판과 같은 모양 */
+  body.sw .sg .hero{position:relative;overflow:hidden;border:0;color:#fff;padding:22px 24px;background:linear-gradient(135deg,#0B1F3A 0%,#16305A 55%,#1D3A6E 100%);box-shadow:0 18px 40px -14px rgba(11,31,58,.5)}
+  body.sw .hero:before{content:"";position:absolute;right:-90px;top:-140px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(232,199,122,.2),transparent 65%);pointer-events:none}
+  body.sw .hero h2{color:#E8C77A;font-size:15px}
+  body.sw .hero h2 small,body.sw .hero .note,body.sw .hero .big small{color:#C3CEE0}
+  body.sw .hero .big{font-size:44px;line-height:1.1;color:#fff}
+  body.sw .hero .big small{font-size:16px}
+  body.sw .hero .bar{background:rgba(255,255,255,.16)}
+  body.sw .hero .bar i{background:linear-gradient(90deg,#C8A96A,#F0D693)!important}
+  body.sw .hero .kv div{background:rgba(255,255,255,.09);padding:12px 14px}
+  body.sw .hero .kv b{font-size:24px;color:#fff}
+  body.sw .hero .kv span{color:#C3CEE0}
+  body.sw .hero .big-btn{background:#fff;color:#0B1F3A}
+  body.sw .hero .big-btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.34)}
+  /* 현장 관리: 왼쪽 여섯 칸 + 오른쪽 공지 (공지가 많으면 그 칸 안에서만 내려 봄) */
+  body.s-field .sg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(350px,.95fr);grid-template-rows:repeat(3,auto);align-content:stretch}
+  body.s-field .sg.hk{grid-template-rows:repeat(2,minmax(max-content,1fr))}
+  body.s-field #ntcard{grid-column:3;grid-row:1/-1;display:flex;flex-direction:column;height:0;min-height:100%;overflow:auto}
+  body.s-field #ntcard .nt-list{flex:1 1 0;min-height:150px;overflow:auto;margin-right:-8px;padding-right:8px}
+  body.s-field #ntcard>*{flex-shrink:0}
+  body.s-field .nt-list li b{word-break:keep-all}
+  body.s-field .lk .st{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 0!important}
+  body.s-field .lk .st li{display:block;border:0;padding:6px 12px;border-radius:99px;background:#F1F5F9}
+  body.s-field .lk .st li>span,body.s-field .lk .st li div span{display:none}
+  body.s-field .lk .st b{font-size:13.5px;font-weight:700}
+  body.s-field .lk .st li.wait{background:#FDF3DC}
+  body.s-field .lk .st li.wait div{display:flex;align-items:baseline;gap:5px}body.s-field .lk .st li.wait div span{display:block;color:#8A5A00}
+  body.s-field .lk .big-btn+.note{margin-top:10px!important}
+  /* 오늘 정비 */
+  body.s-work .sg{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}
+  body.s-work-now .sg-st{display:contents}
+  body.s-work-now .sg-st>.card{grid-column:2;grid-row:1/span 2}
+  body.s-work-now .sg-st>.card+.card{grid-column:1;grid-row:2}   /* 이상 보고는 왼쪽 아래 */
+  body.s-work-now .sg{grid-template-rows:auto 1fr}
+  body.s-work-now .st li{padding:7px 0}
+  body.s-work-now .sg-st>.card:first-child h2 .ref{display:none}   /* 제목 줄에 같은 단추가 있음 */
+  /* 품질 · 식단 · 현장 앱 */
+  body.s-quality .sg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.s-quality .sg .lk{min-height:200px;padding:24px}
+  body.s-quality .lk h2 svg.li{left:24px;top:24px}
+  body.s-meal .sg{grid-template-columns:300px minmax(0,1fr);align-items:start}
+  body.s-meal .sg>.ml-info,body.s-meal .sg>.card:only-child{grid-column:1/-1}
+  body.s-meal .sg>.card:has(.ml-scroll){display:flex;flex-wrap:wrap;gap:0 10px}
+  body.s-meal .sg>.card:has(.ml-scroll)>*{flex:1 0 100%;min-width:0}
+  body.s-meal .sg>.card:has(.ml-scroll)>.big-btn.sec{flex:0 0 auto;width:auto;min-height:44px;padding:0 20px;margin-top:10px!important}
+  body.s-meal .sg>.card:has(.ml-scroll)>.note{order:2}
+  body.s-meal .ml-range{margin:-43px 0 23px 136px}
+  body.s-meal .ml-tb th,body.s-meal .ml-tb td{padding:4px 6px}
+  body.s-close .hm-grid+.card{background:none;border:0;box-shadow:none;padding:0}
+  body.s-close .hm-grid+.card .big-btn{width:auto;min-height:44px;padding:0 20px;font-size:14.5px}
+  body.s-apps .go-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  /* 하우스키퍼: 두 묶음이 화면 높이를 나눠 가짐 */
+  body.s-hk .sg{align-content:stretch;grid-template-rows:minmax(max-content,1.75fr) minmax(max-content,1fr)}
+  body.s-hk .sg .card{display:flex;flex-direction:column}
+  body.s-hk .go-grid{flex:1;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+  body.s-cs .hm-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(max-content,190px)}
+  body.s-stock .hm-tile,body.s-close .hm-tile{min-height:180px}
+  body.s-close .sg>.card:only-child{width:560px;margin:6vh auto 0}   /* 비밀번호 넣기 */
+}
+@media screen and (min-width:1000px) and (max-width:1349px){   /* 작은 노트북 */
+  body.sw .sg{gap:12px}
+  body.s-field .sg .lk{padding:14px 16px}
+  body.s-field .lk h2 svg.li{left:16px;top:14px}
+  body.s-field .lk h2{margin-right:18px;padding-left:58px;font-size:17px}
+  body.s-field .lk>.big-btn:not(.sec):before{right:14px!important;top:20px!important}
+  body.s-field .lk>.note{margin-top:8px!important;font-size:13.5px;line-height:1.5}
+  body.s-field .sg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(310px,.86fr)}
+  body.s-hk .go-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.s-hk .sg .card:last-of-type .go-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.s-meal .sg{grid-template-columns:228px minmax(0,1fr)}body.s-meal .sg .card{padding:14px 16px}
+  body.s-hk .sg .card{padding:14px 16px}body.s-hk .sg .card h2{margin-bottom:10px}body.s-hk .go-grid{gap:10px}
+  body.s-hk .go{padding:9px 12px;column-gap:10px;min-height:68px}
+  body.s-cs .hm-grid{grid-auto-rows:minmax(max-content,176px)}
+}
+@media screen and (min-width:1600px){   /* 큰 PC 모니터: 칸을 한 줄에 더 많이 · 아이콘과 제목 크게 · 여는 글자는 칸 아래에 */
+  body.sw main{max-width:1800px}
+  body.s-field .lk h2,body.s-quality .lk h2{min-height:56px;padding-left:72px;font-size:20px}
+  body.s-field .lk h2 svg.li,body.s-quality .lk h2 svg.li{width:56px;height:56px;padding:14px;border-radius:17px}
+  body.sw .lk{display:flex;flex-direction:column}
+  body.s-cs .hm-grid{grid-auto-rows:minmax(max-content,240px)}
+  body.s-stock .hm-tile,body.s-close .hm-tile{min-height:220px}
+  body.s-quality .sg .lk{min-height:260px}
+  body.s-apps .go{min-height:120px}
+  body.sw .lk>.big-btn:not(.sec){order:2;align-self:flex-start;height:auto;margin-top:auto!important;padding-top:16px;font-size:15px;font-weight:700;color:var(--a)}
+  body.sw .lk>.big-btn:not(.sec):before{content:"";position:absolute;inset:0;right:0!important;top:0!important}
+  body.sw .lk>.big-btn:not(.sec):after{content:"  ›";white-space:pre;position:static}
+  body.sw .lk>.big-btn.sec{position:absolute;right:24px;bottom:16px;margin:0!important}
+  body.s-field .sg,body.s-field .sg.hk{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(380px,1.1fr);grid-template-rows:repeat(2,minmax(max-content,1fr))}
+  body.s-field #ntcard{grid-column:4}
+  body.sw .sg .lk{padding:24px}
+  body.sw .lk h2 svg.li{left:24px;top:24px}
+  body.sw .lk>.note{font-size:15px}
+  body.s-hk .sg{grid-template-rows:none;grid-template-columns:1.6fr 1fr}
+  body.s-hk .go-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(88px,150px)}
+  body.s-hk .sg .card:last-of-type .go-grid{grid-template-columns:1fr}
+  body.s-work-now .sg{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+}
+@media screen and (prefers-reduced-motion:reduce){body.sw .lk,body.sw .hm-tile,body.sw .go{transition:none}}
 </style>
 </head>
 <body class="lite boot">
@@ -613,11 +760,11 @@ body.home .top{padding-bottom:4px}@media (display-mode:standalone){body.home .to
 <script>/* 12/20 여는 순간에도 달력 날짜가 바로 보이게 (서울 시각) */(function(){var t=new Date(Date.now()+9*36e5);document.getElementById('calm').textContent=(t.getUTCMonth()+1)+'월 · '+'일월화수목금토'[t.getUTCDay()];document.getElementById('cald').textContent=t.getUTCDate();if(!location.hash&&innerWidth>=1100)document.body.classList.add('hw','home');})();</script>
 <main id="main"></main>
 <noscript><div class="card">이 화면은 자바스크립트가 켜져 있어야 해요.</div></noscript>
-<script src="ui/dlg.js?v=2026.12.27-7"></script>
-<script src="autoreload.js?v=2026.12.27-7"></script>
+<script src="ui/dlg.js?v=2026.12.27-8"></script>
+<script src="autoreload.js?v=2026.12.27-8"></script>
 <script type="module" src="ui/icons.js?v=3"></script>
 <script type="module">import { mountHeroFx } from './ui/herofx.js?v=3'; import { mountWeather } from './ui/weather.js?v=2'; mountHeroFx(); mountWeather(document.getElementById('wx'));</script>
-<script type="module" src="hub.js?v=2026.12.27-7"></script>
+<script type="module" src="hub.js?v=2026.12.27-8"></script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
