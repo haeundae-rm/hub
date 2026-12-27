@@ -147,6 +147,7 @@ button.go{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-hig
 .cf-f{font-weight:800;font-variant-numeric:tabular-nums}.cf-w{display:inline-block;font-size:11px;color:var(--wait);font-weight:700}
 .cf-q{display:grid;grid-template-columns:1fr 80px 40px;gap:6px;align-items:center;margin:0 0 6px}.cf-q .vp-x{width:40px;height:40px}
 /* VOC 화면 (2026-11-13, 정비 레포트 voc.js 를 허브에서 그대로 씀) — 정비 레포트 style.css 에서 VOC 부분만 옮김 */
+html:has(>body.sb-lock>.vp){overflow:hidden}   /* 12/27 큰 창이 열려 있는 동안 뒤에 깔린 허브 스크롤바 숨김 */
 .vp{position:fixed;inset:0;z-index:55;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .vp-in{max-width:760px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 120px}
 .vp-head{display:flex;align-items:center;justify-content:space-between;padding:6px 0 10px}.vp-head h2{margin:0;font-size:20px}
