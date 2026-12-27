@@ -4,7 +4,7 @@
 // 로그인: 소장 · 부소장 (허브 · 재고조사와 같은 계정 — 이 기기에서 한 번 들어가면 계속 열림)
 // 하우스키퍼 공용 계정 (11/25): HK 전파 (전체)만 봄. 원본(rmsched/…)은 못 읽고, 소장 · 부소장이 저장할 때 같이 쓰는 rmsched_hk/{날짜}(그날 HK 전파 내용만)를 읽음
 import * as DB from '../../rm/app/store.js';
-import { setupPub } from './pub.js?v=2026.12.26-9';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
+import { setupPub } from './pub.js?v=2026.12.27-1';   // 📢 휴무 게시 · 미확인자 (12/25, 메이드 앱 「내 휴무」)
 import { openBlockPick } from './blockpick.js?v=2026.12.13-1';   // 🗺 작업객실 도면 (11/25)
 import { prune as bkPrune, newId as bkNewId, FLOORS as BK_FLOORS, ROOMS as BK_ROOMS, parseMsg as bkParse, sameWork as bkSame, addBlock as bkAdd, dedupe as bkDedupe, aliasOf as bkAlias } from '../blocks.js?v=2026.12.13-1';
 {
@@ -43,7 +43,7 @@ const Store = {
 const PHQ = window.matchMedia('(max-width:760px)');
 const phPref = () => { try { return localStorage.getItem('rmsched_phview') || ''; } catch (e) { return ''; } };
 const isPh = () => PHQ.matches && phPref() !== 'full';
-const S = { cfg: null, weeks: [], w: null, tab: 'week', di: 0, brush: 'edit', ordMode: false, undo: [], showChk: false, blocks: null, by: '', snaps: [], si: 0 };
+const S = { cfg: null, weeks: [], w: null, holX: {}, tab: 'week', di: 0, brush: 'edit', ordMode: false, undo: [], showChk: false, blocks: null, by: '', snaps: [], si: 0 };
 
 // ---------- 🗺 작업객실 ↔ 자동 배정 🚧 장기 미정비 블럭 (11/25 소장님: 두 곳에 같이 쓰이게)
 //   작업객실 줄에서 도면으로 고르면 meta/blocks 에 블럭으로 저장 → 그 기간 자동 배정에서 빠짐 · 이 표의 날짜별 객실 수는 블럭에서 자동 계산
@@ -292,7 +292,7 @@ async function openWeek(mon) {
   watchWeek(); P.watch();
   await syncPrevWeek();
   await loadBlocks(); syncWork();
-  await loadHol(Number(mon.slice(0, 4)));
+  await loadHol(Number(mon.slice(0, 4))); await loadHolNext(mon);
   pushHk(clone(S.w));
   watchAct();
   const t = today(), tm = addDays(t, 1); S.di = (tm >= mon && tm <= addDays(mon, 6)) ? C.dowIdx(tm) : (t >= mon && t <= addDays(mon, 6)) ? C.dowIdx(t) : 0;   // 11/25: 처음엔 내일(인계 대상) 칸
@@ -550,7 +550,8 @@ function weekHtml() {
   if (S.ordMode) h += `<div class="ban w">카톡에 올라온 순서대로 이름을 누르세요 (9시 이전 신청은 이름 정보에서 '9시 이전 신청'을 체크하면 늘 맨 뒤 번호로). 번호가 있는 이름을 다시 누르면 번호가 빠져요. <button id="ordClear" style="margin-left:8px;min-height:30px;padding:2px 10px">신청순 모두 지우기</button></div>`;
   h += '</div>';   // 12/10 위쪽 고정 묶음 끝
   h += `<div class="scroll noin wide ${S.ordMode ? 'ordmode' : ''}" id="gridScroll"><table class="g wkt" style="width:${pxw(P ? COLP.grid : COLW.grid)}">${P ? COLP.gridG + '<thead><tr><th>신청</th><th class="nm">성명</th>' : COLG.grid + '<thead><tr><th>순번</th><th>그룹</th><th>신청순</th><th class="nm">직원성명</th>'}`;
-  DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = S.hol && S.hol.days.find(x => x.date === ds), g = C.dayGap(w, i); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''} ${g.k === 'bad' ? 'short' : ''}" title="${[hd ? hd.name : '', g.k === 'bad' ? g.need + '명 필요 · ' + g.t + ' (' + g.n + '실을 더 정비해야 함, 1명 9실 기준)' : ''].filter(Boolean).map(esc).join(' · ')}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}${g.k === 'bad' ? `<small class="gapd">● ${esc(g.t)}</small>` : ''}</th>`; });   // 12/21 부족한 요일 표시
+  const hols = weekHols(w);
+  DAYS.forEach((d, i) => { const ds = addDays(w.mon, i), hd = hols.find(x => x.date === ds), g = C.dayGap(w, i); h += `<th class="${i === 5 ? 'sat' : i === 6 || hd ? 'sun' : ''} ${ds === t ? 'today' : ''} ${g.k === 'bad' ? 'short' : ''}" title="${[hd ? hd.name : '', g.k === 'bad' ? g.need + '명 필요 · ' + g.t + ' (' + g.n + '실을 더 정비해야 함, 1명 9실 기준)' : ''].filter(Boolean).map(esc).join(' · ')}">${d}<br>${md(ds)}${hd ? '<br><small>' + esc(hd.name) + '</small>' : ''}${g.k === 'bad' ? `<small class="gapd">● ${esc(g.t)}</small>` : ''}</th>`; });   // 12/21 부족한 요일 표시
   const cut = C.monthCut(w.mon), nm = Number(addDays(w.mon, 6).slice(5, 7));   // 12/5: 달이 바뀌는 주 — 이번주 · 합계 모두 1일부터 새로
   h += P ? `<th>지난<br>누적</th>${cut > 0 ? `<th class="mcut">이번<br><small>${md(addDays(w.mon, cut))}~</small></th><th class="mcut">합계<br><small>${nm}월</small></th>` : '<th>이번<br>주</th><th>합계</th>'}</tr></thead><tbody>`
     : `<th>지난주<br>누적</th>${cut > 0 ? `<th class="mcut">이번주<br><small>${md(addDays(w.mon, cut))}부터</small></th><th class="mcut">합계<br><small>${nm}월분</small></th>` : '<th>이번주</th><th>합계</th>'}<th>특이사항 메모</th></tr></thead><tbody>`;
@@ -760,7 +761,7 @@ function hkText() {
 }
 
 // =============== 공지용 ===============
-const ntMsgAuto = () => C.noticeMsg(S.w, S.hol ? S.hol.days.filter(d => d.date >= S.w.mon && d.date <= addDays(S.w.mon, 6)) : []);
+const ntMsgAuto = () => C.noticeMsg(S.w, weekHols(S.w));
 function noticeHtml() {
   const w = S.w;
   let h = `<div class="tools"><button class="pri" data-copyimg="ntPaper">이미지 복사</button><button id="copyNt">카톡용 글 복사</button><span class="lbl">메이드님들 카톡방에 올리는 주간 휴무 공지</span></div>`;
@@ -1368,7 +1369,23 @@ function holSyncRoster() {
   });
   if (add.length) { S.holMsg = (S.holMsg ? S.holMsg + ' ' : '') + '새 룸메이드 ' + add.join(', ') + ' 님을 국공휴 표에 추가했어요 (지난 공휴일은 미입사로 — 다르면 칸을 눌러 고쳐 주세요).'; saveH(); }
 }
+// 12/27: 해를 넘기는 주(12/28~1/3)는 월요일 해의 표에 1/1 이 없어 신정이 안 보였음 → 다음 해 표도 읽어 날짜마다 그 해 표로 찾음
+//   다음 해 표가 아직 없으면 기본 공휴일로 보여 주기만 하고 만들지는 않음 (표는 새해 주차를 열 때 loadHol 이 만듦)
+async function loadHolNext(mon) {
+  const y = Number(addDays(mon, 6).slice(0, 4)); if (y === Number(mon.slice(0, 4)) || S.holX[y]) return;
+  try { const H = await Store.getHol(y); if (H && Array.isArray(H.days)) S.holX[y] = H; } catch (e) {}
+}
+function weekHols(w) {   // 그 주 공휴일 [{ date, name }]
+  const out = [];
+  DAYS.forEach((_, i) => {
+    const ds = addDays(w.mon, i), y = Number(ds.slice(0, 4)), H = S.hol && S.hol.year === y ? S.hol : S.holX[y];
+    const d = H ? H.days.find(x => x.date === ds) : (C.HOL_BASE[y] || {})[ds.slice(5)] && { date: ds, name: C.HOL_BASE[y][ds.slice(5)] };
+    if (d) out.push(d);
+  });
+  return out;
+}
 async function holWeeks() {   // 공휴일이 든 주의 주간 스케줄만 읽어 둠
+  if (S.hol) S.holX[S.hol.year] = S.hol;
   S.hwk = S.hwk || {};
   const mons = [...new Set((S.hol ? S.hol.days : []).map(d => C.mondayOf(d.date)))].filter(m => S.weeks.includes(m));
   for (const m of mons) { if (S.w && S.w.mon === m) continue; if (!S.hwk[m]) { try { S.hwk[m] = await Store.getWeek(m); } catch (e) {} } }
@@ -1416,12 +1433,12 @@ function weekTop() {
   const jb = Cd.reduce((a, x) => a + x.jb, 0), pp = Cd.map(x => x.ppl), per = Cd.map(x => x.per).filter(v => v != null);
   const rg = (a, f) => !a.length ? '-' : Math.min(...a) === Math.max(...a) ? f(Math.min(...a)) : f(Math.min(...a)) + '~' + f(Math.max(...a));
   const ordN = w.rows.filter(r => r.name && isNum(r.ord)).length, bad = G.map((g, d) => g.k === 'bad' ? DAYS[d] + ' ' + g.ppl + '명' : '').filter(Boolean);
-  const hol = S.hol ? S.hol.days.filter(x => x.date >= w.mon && x.date <= addDays(w.mon, 6)) : [];
+  const hol = weekHols(w);
   let h = `<section class="wcard" aria-label="이번 주 한눈에"><div class="wc-l"><div class="wc-k">THIS WEEK · 이번 주 한눈에</div><div class="wc-top"><div class="wc-big">${jb.toLocaleString()}<small> 실 정비</small></div>
     <div class="wc-m"><div><b>${rg(pp, v => v)}</b><span>명 출근</span></div><div><b>${rg(per, f1)}</b><span>인당</span></div><div><b>${ordN}명</b><span>신청순</span></div></div></div>
     ${bad.length ? `<div class="wc-bad">⚠ 인원 부족: ${bad.map(esc).join(' · ')}</div>` : ''}</div>
     <div class="wc-d">${DAYS.map((d, i) => { const ds = addDays(w.mon, i), hd = hol.find(x => x.date === ds); return `<div class="${G[i].k === 'bad' ? 'bad' : ''}" title="${G[i].k === 'bad' ? G[i].need + '명 필요 — 미정비로 남길 수 있는 것보다 ' + G[i].n + '실이 더 많아요 (1명 9실 기준, 올림)' : ''}"><span>${d} ${md(ds)}${hd ? ' · ' + esc(hd.name) : ''}</span><b>${Cd[i].ppl}<small>명</small></b><em>${G[i].t || (isPh() ? '입력 전' : '예약 입력 전')}</em>${G[i].k === 'bad' ? `<i>${G[i].need}명 필요 (${G[i].n}실)</i>` : ''}</div>`; }).join('')}</div></section>`;
-  if (hol.length) {
+  if (hol.length && S.hol) {
     const R = C.holCalc(S.hol, C.holAuto(S.hol, holWeekMap())).filter(x => x.rate != null && w.rows.some(r => r.name === x.r.name)).sort((a, b) => b.rate - a.rate).slice(0, 8);
     h += `<div class="holrow"><button class="holchip" id="holChip" aria-expanded="${S.holOpen ? 'true' : 'false'}">🇰🇷 ${hol.map(d => md(d.date) + '(' + DAYS[C.dowIdx(d.date)] + ') ' + esc(d.name)).join(', ')} · 국공휴 출근율 높은 분 ${R.length}명 ${S.holOpen ? '▴' : '▾'}</button>${S.holOpen ? `<span class="holnm">${R.map(x => esc(x.r.name) + ' ' + x.rate.toFixed(0) + '%').join(', ')}</span>` : ''}</div>`;
   }
@@ -1429,7 +1446,7 @@ function weekTop() {
 }
 function weekHolNote() {
   if (!S.hol || !S.w) return '';
-  const ds = S.hol.days.filter(d => d.date >= S.w.mon && d.date <= addDays(S.w.mon, 6));
+  const ds = weekHols(S.w);
   if (!ds.length) return '';
   const R = C.holCalc(S.hol, C.holAuto(S.hol, holWeekMap())).filter(x => x.rate != null && S.w.rows.some(r => r.name === x.r.name)).sort((a, b) => b.rate - a.rate).slice(0, 8);
   return `<div class="ban w" style="background:#9B2C2C">🇰🇷 이번 주 국공휴: ${ds.map(d => md(d.date) + '(' + DAYS[C.dowIdx(d.date)] + ') ' + esc(d.name)).join(', ')}
@@ -1643,7 +1660,7 @@ $('jsonIn').addEventListener('change', async e => {
     if (!await ask(`백업(${B.at})의 기본값과 주차 ${Object.keys(B.weeks).length}개${B.hol ? ', 국공휴 출근 현황' : ''}를 불러올까요? 같은 주차는 덮어써요.`, '불러오기')) return;
     S.cfg = B.cfg; await Store.setCfg(S.cfg);
     for (const m of Object.keys(B.weeks)) { await Store.setWeek(B.weeks[m]); if (!S.weeks.includes(m)) S.weeks.push(m); }
-    if (B.hol && B.hol.year) { await Store.setHol(B.hol); S.hol = null; }
+    if (B.hol && B.hol.year) { await Store.setHol(B.hol); S.hol = null; S.holX = {}; }
     S.weeks.sort(); await openWeek(S.weeks[S.weeks.length - 1]); toast('불러왔어요');
   } catch (err) { toast('불러오지 못했어요: ' + (err.message || err)); }
 });
@@ -1675,7 +1692,7 @@ async function doLogin() {
 //   rmsched/version.json 이 바뀌면 허브와 같은 autoreload.js 로 조용히 새로고침: 화면을 안 보거나 30초 넘게 안 만졌을 때만,
 //   저장 대기 · 창 열림 · 글자 쓰는 중 · 신청순 매기는 중 · 휴무 반영 대기 중이면 기다림. 보던 주차 · 탭 · 위치는 그대로
 //   ★ rmsched 를 고칠 때마다 VER · version.json · index.html 의 app.js?v= 를 같은 값으로 올릴 것
-const VER = '2026.12.26-9', KEEP = 'rmsched_keep';
+const VER = '2026.12.27-1', KEEP = 'rmsched_keep';
 function keepSave() { try { if (S.w) sessionStorage.setItem(KEEP, JSON.stringify({ t: Date.now(), mon: S.w.mon, tab: S.tab, di: S.di, y: window.scrollY })); } catch (e) {} }
 async function keepBack() {
   let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) {}
