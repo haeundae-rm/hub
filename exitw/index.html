@@ -31,13 +31,16 @@ input{font:inherit;width:100%;min-height:44px;border:1.5px solid var(--line);bor
 .err{color:var(--red);font-size:14px}
 .note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--sub)}
 [hidden]{display:none!important}
-</style></head><body>
+</style>
+<link rel="stylesheet" href="../ui/wide.css?v=1">
+<script src="../ui/wide.js?v=1"></script>
+</head><body class="p-exitw">
 <div class="top"><a href="../" aria-label="허브로">‹</a><h1>🟢 퇴실 감지</h1><button id="logout" hidden>로그아웃</button></div>
 <div class="wrap">
   <div class="card" id="loginBox" hidden></div>
   <div id="appBox" hidden style="display:flex;flex-direction:column;gap:16px">
-    <div class="card"><h2>인디게이터 화면 연결</h2><div id="hb"></div></div>
-    <div class="card"><h2 id="todayH">오늘 감지한 퇴실</h2><div id="today"></div>
+    <div class="card x-hb"><h2>인디게이터 화면 연결</h2><div id="hb"></div></div>
+    <div class="card x-day wmain"><h2 id="todayH">오늘 감지한 퇴실</h2><div id="today" data-keep="day"></div>
       <p class="note">회사 PC 프로그램이 하비스 롱 인디게이터에서 <b>주황(재실) · 살색(외출) → 녹색(퇴실)</b>으로 바뀐 방을 두 번 연속 확인했을 때만 적어요. 정비보고서가 열려 있으면 그 방이 「4 예정」이나 「2 재실」이면 바로 「1 퇴실」로 바꿔요(변경 기록에 남아 ⏪로 되돌릴 수 있음). 그 밖의 방은 정비보고서 방 칸 오른쪽 위 녹색 모서리로만 알려요.</p></div>
     <div class="card" id="srvBox" hidden><h2>서버에서 처리</h2><div id="srv"></div></div>
     <div class="card" id="codeBox" hidden><h2>PC 연결 번호 (소장 · 부소장)</h2><div id="code"></div></div>
@@ -59,7 +62,7 @@ const login = { who: 0, err: '', busy: false };
 const roleOf = u => (!u || u.anon) ? null : ROLES.find(r => r.uid === u.uid || r.email === u.email) || null;
 let HB = null, DAY = null, CODE = undefined, role = null, showCode = false;
 function drawLogin() {
-  $('appBox').hidden = true; $('loginBox').hidden = false; $('logout').hidden = true;
+  document.body.classList.remove('in'); $('appBox').hidden = true; $('loginBox').hidden = false; $('logout').hidden = true;
   $('loginBox').innerHTML = '<h2>로그인</h2><div class="seg">' + ROLES.map((r, i) => '<button class="b' + (login.who === i ? ' on' : '') + '" data-who="' + i + '">' + r.label + '</button>').join('') + '</div>' +
     '<input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">' + (login.err ? '<p class="err">' + esc(login.err) + '</p>' : '') +
     '<button class="b pri" id="doLogin" style="width:100%"' + (login.busy ? ' disabled' : '') + '>' + (login.busy ? '확인 중…' : '들어가기') + '</button><p class="sub">허브와 같은 비밀번호예요.</p>';
@@ -134,7 +137,7 @@ $('srvBox').addEventListener('click', async e => {
 });
 let subs = [];
 function openApp(r) {
-  role = r; $('loginBox').hidden = true; $('appBox').hidden = false; $('logout').hidden = false;
+  role = r; document.body.classList.add('in'); $('loginBox').hidden = true; $('appBox').hidden = false; $('logout').hidden = false;
   drawHb(); drawDay(); drawCode();
   if (subs.length) return;
   subs.push(DB.listenDoc('meta/exit_srv', x => { SRV = x || null; drawSrv(); }, () => {}));

@@ -6,7 +6,7 @@
 import * as S from '../../rm/app/store.js';
 import * as C from './core.js?v=2026.12.13-6';
 
-const VER = '2026.12.13-6';
+const VER = '2026.12.27-10';
 const ROLES = [
   { label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
   { label: '부소장', email: 'unieshaeundae+sub@gmail.com', uid: 'Fz4T5ZzIxShOdVkNpF9gzMmOLED2' }
@@ -74,9 +74,9 @@ function listHtml() {
   return '<div class="card"><h2>✍️ 서명 받기 <small>교육 · 공지 · 서약</small></h2>' +
     '<p class="note" style="margin:0 0 12px">근로자는 링크 · QR을 눌러 이름을 고르고 손가락으로 서명해요. 룸메이드는 정비 레포트를 켜면 서명 알림이 떠요. 받은 서명은 서명부로 인쇄하거나 PDF로 저장해요.</p>' +
     '<a class="big" href="#new">＋ 새 서명 받기</a></div>' +
-    '<div class="card"><h2>서명 목록 <small><button class="chip" data-ref="1">↻ 새로 고침</button></small></h2>' +
+    '<div class="card s-list wmain"><h2>서명 목록 <small><button class="chip" data-ref="1">↻ 새로 고침</button></small></h2>' +
     (busy && !list ? '<p class="note">읽는 중…</p>' : !L.length ? '<p class="ds-empty">아직 만든 서명 요청이 없어요. 위 「＋ 새 서명 받기」로 시작하세요.</p>' :
-      '<div style="display:flex;flex-direction:column;gap:8px">' + L.map(r => {
+      '<div class="rql" data-keep="rql" style="display:flex;flex-direction:column;gap:8px">' + L.map(r => {
         const N = (r.names || []).length, n = r.n == null ? '?' : r.n, s = C.reqState(r, today), pct = N && r.n != null ? Math.round(r.n / N * 100) : 0;
         return '<a class="rq" href="#r/' + esc(r.id) + '"><div><span class="k">' + esc((C.KINDS[r.kind] || C.KINDS.notice).t) + '</span><b>' + esc(r.title) + '</b></div>' +
           '<div class="n"><b>' + n + ' / ' + N + '</b>서명 · ' + pct + '%<div class="prog"><i style="width:' + pct + '%"></i></div></div>' +
@@ -127,12 +127,12 @@ function oneHtml() {
     '<div class="g2" style="margin-top:8px"><button class="big" data-share="1">카톡 · 문자로 보내기</button><a class="big sec" href="go.html?id=' + esc(cur.id) + '&t=1">이 기기에서 돌려가며 받기</a></div>' +
     '<p class="note">「돌려가며 받기」 = 태블릿 · 휴대폰 한 대로 한 분씩 이름 누르고 서명 (서명하면 다음 분 화면으로 돌아가요).' + (r.popup && names.some(n => pm[n] === '룸메이드') && r.open !== false ? '<br>룸메이드는 정비 레포트를 켜면 서명 알림이 떠요 (마감 ' + C.md(r.due) + '까지).' : '') + '</p></div>' +
     '<div class="qr" data-qr="1">' + qrSvg(url) + '<small>눌러서 크게</small></div></div></div>' +
-    '<div class="card"><div class="sum4"><div><b>' + names.length + '</b><span>대상</span></div><div class="ok"><b>' + done.length + '</b><span>서명함</span></div><div class="w"><b>' + un.length + '</b><span>아직</span></div></div>' +
+    '<div class="card s-one wmain"><div class="sum4"><div><b>' + names.length + '</b><span>대상</span></div><div class="ok"><b>' + done.length + '</b><span>서명함</span></div><div class="w"><b>' + un.length + '</b><span>아직</span></div></div>' +
     '<div class="bar" style="margin:12px 0 8px">' + [['un', '아직 ' + un.length], ['done', '서명함 ' + done.length], ['all', '전체 ' + names.length]].map(x => '<button class="chip" data-filt="' + x[0] + '" aria-pressed="' + (filt === x[0]) + '">' + x[1] + '</button>').join('') + '<span class="sp"></span><button class="chip" data-ref="1">↻ 새로 고침</button></div>' +
-    (rows.length ? '<table class="ls"><thead><tr><th>이름</th><th>파트</th><th>서명</th><th>서명 시각</th><th>방법</th><th></th></tr></thead><tbody>' + rows.map(n => {
+    (rows.length ? '<div class="lsw" data-keep="ls"><table class="ls"><thead><tr><th>이름</th><th>파트</th><th>서명</th><th>서명 시각</th><th>방법</th><th></th></tr></thead><tbody>' + rows.map(n => {
       const b = by[n];
       return '<tr class="' + (b ? '' : 'un') + '"><td class="nm">' + esc(n) + '</td><td>' + esc(pm[n] || '') + '</td><td>' + (b ? C.sigSvg(b.sig, 38) : '<span class="no">—</span>') + '</td><td>' + (b ? esc(C.stamp(b.at)) : '') + '</td><td>' + (b ? esc(HOW[b.how] || b.how || '') : '') + '</td><td>' + (b ? '<button data-delsig="' + esc(n) + '">지우기</button>' : '') + '</td></tr>';
-    }).join('') + '</tbody></table>' : '<p class="ds-empty">' + (filt === 'un' ? '모두 서명했어요 🎉' : '아직 서명한 분이 없어요.') + '</p>') + '</div>';
+    }).join('') + '</tbody></table></div>' : '<p class="ds-empty">' + (filt === 'un' ? '모두 서명했어요 🎉' : '아직 서명한 분이 없어요.') + '</p>') + '</div>';
 }
 // ---------- 인쇄: 서명부 (전원 · 빈칸은 손 서명용) / 서약서 1인 1장
 function printHtml() {
@@ -162,13 +162,16 @@ function sheetHtml() {
 function draw() {
   $('#who').textContent = (role ? role.label + ' · ' : '') + VER;
   if (user === null) return;
+  document.body.classList.toggle('in', !!role);
+  $('#main').setAttribute('data-v', route.v === 'one' && !cur ? 'wait' : route.v);
   if (!role) { $('#main').innerHTML = loginHtml(); $('#print').innerHTML = ''; $('#sheet').innerHTML = ''; return; }
   const y = window.scrollY;
+  const wk = window.WideKeep && window.WideKeep();   // 다시 그려도 칸 안 스크롤 자리 그대로 (ui/wide.js)
   $('#main').innerHTML = (route.v === 'list' ? listHtml() : route.v === 'form' ? (form ? formHtml() : '<div class="card"><p class="note" style="margin:0">읽는 중…</p></div>') : oneHtml()) +
     (msg && route.v !== 'one' ? '<div class="card"><p class="err" style="margin:0">' + esc(msg) + '</p></div>' : msg && cur ? '<div class="card"><p class="err" style="margin:0">' + esc(msg) + '</p></div>' : '');
   $('#sheet').innerHTML = sheetHtml();
   $('#print').innerHTML = printHtml();
-  window.scrollTo(0, y);
+  window.scrollTo(0, y); if (wk) wk();
 }
 
 // ---------- 쓰기

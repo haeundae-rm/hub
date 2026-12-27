@@ -6,7 +6,7 @@
 // 규칙(v15): 하우스키퍼는 확인이 하나라도 붙기 전까지만 고침. 확인은 자기 이름 칸만. 파트장 계정은 읽기 + 파트장 확인만
 import * as S from '../../rm/app/store.js';
 
-const VER = '2026.12.11-4';
+const VER = '2026.12.27-10';
 // 하우스키퍼 공용 계정 UID — 계정을 만든 뒤 채움 (비어 있으면 이메일로 알아봄)
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const ROLES = [
@@ -226,6 +226,7 @@ function formHtml() {
   // ① 요약
   h += '<div class="card"><h2>① 야간 현황 요약 <small>자동</small></h2><div class="sum"><div class="bad"><b>' + s.c.부족 + '</b><span>재고 부족</span></div><div><b>' + s.c.보통 + '</b><span>보통</span></div><div><b>' + s.c.여유 + '</b><span>여유</span></div><div><b>' + s.ln + '/8</b><span>린넨 수거</span></div></div>' +
     '<div class="order' + (s.need.length ? ' bad' : '') + '">' + (s.need.length ? '발주 필요: ' + esc(s.need.join(', ')) : '이상 없음 · 발주 필요 품목 없어요') + '</div></div>';
+  h += '</div><div class="ng nb">';   // PC 에서 세로 칸 나누기 (휴대폰은 display:contents 라 그대로 — ui/wide.css)
   // ② 재고
   h += '<div class="card"><h2>② 소모품 재고 <small>수량만 넣으면 상태 자동</small></h2><div class="stk">' + f.items.map((it, i) => {
     const o = f.stock[it.name] || {}, st = status(it, num(o.qty));
@@ -243,6 +244,7 @@ function formHtml() {
       '<div class="steps">' + STEPS.map((x, j) => '<button data-step="' + k + ':' + j + '" aria-pressed="' + !!L.s[j] + '"' + (ro ? ' disabled' : '') + '>' + x + '</button>').join('') + '</div>' +
       inp('linen.' + k + '.memo', L.memo, { ph: '비고' }) + '</div>';
   }).join('') + '</div>';
+  h += '</div><div class="ng nc">';
   // ④ 린넨 부족 · 캐처스
   h += '<div class="card"><h2>④ 린넨 부족 · 캐처스 입고</h2><div class="rows">' + f.short.map((r, i) =>
     '<div class="r">' + (ro ? '' : '<button class="x" data-del="short:' + i + '" aria-label="지우기">✕</button>') + '<div class="g3"><label class="f"><span>부족 품목</span>' + inp('short.' + i + '.item', r.item) + '</label><label class="f"><span>수량</span>' + inp('short.' + i + '.qty', r.qty) + '</label><label class="f"><span>캐처스 추가 입고</span>' + inp('short.' + i + '.catchers', r.catchers) + '</label></div>' +
@@ -263,16 +265,17 @@ function formHtml() {
     (n.c && n.c < date ? '<small class="cf">↪ ' + md(n.c) + ' 밤부터 이어짐</small>' : '') + '</div>').join('') +
     (!ro && f.notes.some(n => n.c && n.c < date) ? '<p class="note">지난 보고서에서 끝나지 않은 줄을 이어받았어요. 끝난 일은 상태를 「조치완료」로 바꾸면 다음 날엔 안 넘어가고, 필요 없는 줄은 ✕ 로 지우세요.</p>' : '') +
     (ro ? '' : '<button class="add" data-add="notes">＋ 한 줄 추가</button>') + '<p class="note">※ 관리자분들께 상세 보고 후 퇴근 바랍니다.</p></div>';
+  h += '</div><div class="ng nd">';
   // 소장 · 부소장: 시험으로 쓴 보고서 등 지우기
   if (doc && role.k === 'boss') h += '<div class="card"><button class="big sec" data-delrep="1" style="color:var(--warn)">이 날 보고서 지우기</button><p class="note">시험으로 쓴 것처럼 필요 없는 보고서를 지워요. 지우면 되돌릴 수 없어요.</p></div>';
   // 지난 보고서
-  h += '<div class="card"><h2>지난 보고서</h2><div class="list">' + (recent.length ? recent.slice(0, 14).map(r =>
+  h += '<div class="card"><h2>지난 보고서</h2><div class="list" data-keep="past">' + (recent.length ? recent.slice(0, 14).map(r =>
     '<a href="#' + r.date + '"><span>' + md(r.date) + ' 밤 · ' + esc(r.main || '') + '</span>' + stateChip(r) + '</a>').join('') : '<p class="note" style="margin:0">아직 없어요.</p>') + '</div></div>';
   return h;
 }
 function cfgHtml() {
   const lk = i => i < cfgLock;   // 하우스키퍼: 있던 품목은 보기만
-  return '<div class="card"><h2>' + (cfgLock ? '재고 품목 추가' : '품목 · 재고 기준 고치기') + '</h2><p class="note" style="margin:0 0 8px">' +
+  return '<div class="card n-cfg"><h2>' + (cfgLock ? '재고 품목 추가' : '품목 · 재고 기준 고치기') + '</h2><p class="note" style="margin:0 0 8px">' +
     (cfgLock ? '「＋ 품목 추가」로 새 품목을 넣고 저장하세요. 있던 품목의 이름 · 기준을 바꾸거나 지우는 건 소장 · 부소장만 할 수 있어요. ' : '') +
     '부족 ≤ 이 수량이면 「부족」, 여유 ≥ 이 수량이면 「여유」. 바꾸면 <b>다음 보고서부터</b> 적용돼요.</p>' +
     '<div class="cfg"><b class="note">품목</b><b class="note">단위</b><b class="note">부족 ≤</b><b class="note">여유 ≥</b><span></span></div>' +
@@ -393,17 +396,19 @@ window.addEventListener('resize', fit);
 function draw() {
   $('#who').textContent = role ? role.label + ' · ' + VER : VER;
   if (user === null) return;
+  document.body.classList.toggle('in', !!role);
   if (!role) { $('#main').innerHTML = loginHtml(); $('#print').innerHTML = ''; old(); return; }
-  if (editCfg) { $('#main').innerHTML = cfgHtml(); old(); return; }
-  const y = window.scrollY;
+  if (editCfg) { $('#main').classList.remove('nform'); $('#main').innerHTML = cfgHtml(); old(); return; }
+  const y = window.scrollY, wk = window.WideKeep && window.WideKeep();   // 칸 안 스크롤 자리 그대로 (ui/wide.js)
   const sh = form && doc && view === 'sheet';
   $('#main').classList.toggle('wide', !!sh);
-  $('#main').innerHTML = dateBar() + (sh ? sheetHtml() : form ? formHtml() : '<div class="card"><p class="note" style="margin:0">' + esc(busy ? '읽는 중…' : msg) + '</p></div>') +
-    '<div class="card" style="text-align:center"><button class="chip" data-logout="1" style="padding:0 16px">로그아웃</button></div>';
+  $('#main').classList.toggle('nform', !!(form && !sh));
+  $('#main').innerHTML = (form && !sh ? '<div class="ng na">' : '') + dateBar() + (sh ? sheetHtml() : form ? formHtml() : '<div class="card"><p class="note" style="margin:0">' + esc(busy ? '읽는 중…' : msg) + '</p></div>') +
+    '<div class="card" style="text-align:center"><button class="chip" data-logout="1" style="padding:0 16px">로그아웃</button></div>' + (form && !sh ? '</div>' : '');
   old(); document.body.insertAdjacentHTML('beforeend', barHtml());
   $('#print').innerHTML = printHtml();
   fit();
-  window.scrollTo(0, y);
+  window.scrollTo(0, y); if (wk) wk();
 }
 function old() { const b = document.querySelector('.bar'); if (b) b.remove(); }
 

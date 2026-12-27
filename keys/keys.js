@@ -7,7 +7,7 @@ import * as S from '../../rm/app/store.js';
 import * as K from '../../rm/app/keys.js?v=2026.11.20-3';
 import * as KS from './skip.js?v=2026.12.06-1';
 
-const VER = '2026.12.06-1';
+const VER = '2026.12.27-10';
 const ROLES = [
   { k: 'hk', label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
   { k: 'boss', label: '소장', email: 'unieshaeundae+admin@gmail.com', uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2' },
@@ -125,11 +125,12 @@ function cfgState(c) {
   return { on: true, t: '켜짐 · ' + md(c.from) + '부터', s: '메이드는 층마다 키를 알려야 그 층 객실을 완료할 수 있어요.' };
 }
 function dateBar() {
-  return '<div class="card"><div class="datebar"><button class="ds-nav" data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + (date === ymd() ? ' 오늘' : '') + '</b><small>' + (st ? '읽은 시각 ' + hm(st.at) : '') + '</small></div>' +
+  return '<div class="card k-date"><div class="datebar"><button class="ds-nav" data-day="-1" aria-label="전날">‹</button><div class="d"><b>' + md(date) + (date === ymd() ? ' 오늘' : '') + '</b><small>' + (st ? '읽은 시각 ' + hm(st.at) : '') + '</small></div>' +
     '<button class="ds-nav" data-day="1" aria-label="다음 날"' + (date >= ymd() ? ' disabled' : '') + '>›</button><button class="ref" data-ref="1">' + (busy ? '…' : '↻') + '</button></div></div>';
 }
 const nm = list => list.map(d => esc(d.maid) + ' <small>' + hm(tOf(d)) + (d.by === '관리자' ? ' · ' + esc(d.who || '관리자') : '') + (d.ret ? ' · <b class="rt">반납 표시 ' + hm(d.ret) + '</b>' : '') + '</small>').join('<br>');
 const CELL = { ret: ['rt', '메이드 반납 표시 · 대조 전'], in: ['ok', '반납 확인'], late: ['bad', '미반납'], nosign: ['bad', '서명 없이 없음'], out: ['wait', '가져감 · 대조 전'], '': ['', ''] };
+const SHORT = { ret: '반납 표시', in: '반납', late: '미반납', nosign: '서명 없음', out: '대조 전' };   // PC 좁은 칸에 쓰는 짧은 말 (ui/wide.css)
 function mainHtml() {
   const s = st.sum, c = cfgState(st.cfg), today = date === ymd();
   let h = '';
@@ -138,7 +139,7 @@ function mainHtml() {
     (role.k === 'boss' && st.cfg.from && st.cfg.on !== false ? '<button class="off" data-quickoff="1">바로 끄기</button>' : '') + '</div>';
   // 요약
   const un = s.unanswered, late = s.late.concat(s.nosign);
-  h += '<div class="card"><h2>한눈에</h2><div class="sum4"><div class="' + (un.length ? 'bad' : '') + '"><b>' + un.length + '</b><span>키 서명 누락</span></div>' +
+  h += '<div class="card k-sum"><h2>한눈에</h2><div class="sum4"><div class="' + (un.length ? 'bad' : '') + '"><b>' + un.length + '</b><span>키 서명 누락</span></div>' +
     '<div class="' + (late.length ? 'bad' : '') + '"><b>' + late.length + '</b><span>미반납 · 서명 없이 없음</span></div>' +
     '<div><b>' + s.checked + '/' + s.cells + '</b><span>오후 대조</span></div><div><b>' + s.changed.length + '</b><span>바꾼 기록</span></div></div>' +
     (un.length ? '<div class="alert bad"><b>키 서명 누락 (그 층 객실을 시작했는데 키 답이 없음)</b>' + un.map(u => esc(u.name) + ' (' + u.floors.map(f => f + '층').join('·') + ')').join(', ') + '<small>대신 처리했거나 시간 정해짐 등으로 키 질문 없이 지나간 경우예요. 키를 가져갔는지 확인하고 [고치기]로 남겨 주세요.</small></div>' : '') +
@@ -147,28 +148,28 @@ function mainHtml() {
     '</div>';
   // 대장
   const ed = !!role;
-  h += '<div class="card"><h2>키 대장 · 오후 대조 <small>칸의 [있음] [없음] = 실물 확인</small></h2>' +
-    '<div class="led"><div class="lh"><span>층</span><span>A키</span><span>B키</span></div>' + s.ledger.map(r => {
+  h += '<div class="card k-led wmain"><h2>키 대장 · 오후 대조 <small>칸의 [있음] [없음] = 실물 확인</small></h2>' +
+    '<div class="led" data-keep="led"><div class="lh"><span>층</span><span>A키</span><span>B키</span></div>' + s.ledger.map(r => {
       const cell = k => { const x = r[k], cs = CELL[x.st]; const v = x.chk && x.chk.st;
         return '<div class="lc ' + cs[0] + '"><div class="who">' + (x.takers.length ? nm(x.takers) : '<span class="none">—</span>') + '</div>' +
-          (cs[1] ? '<i class="tag ' + cs[0] + '">' + cs[1] + (x.chk && x.chk.st ? ' · ' + hm(tOf(x.chk)) : '') + '</i>' : '') +
+          (cs[1] ? '<i class="tag ' + cs[0] + '" data-s="' + SHORT[x.st] + (v && x.st !== 'nosign' ? ' ' + hm(tOf(x.chk)) : '') + '">' + cs[1] + (x.chk && x.chk.st ? ' · ' + hm(tOf(x.chk)) : '') + '</i>' : '') +
           (ed ? '<div class="ck"><button data-ck="' + r.floor + ':' + k + ':in" aria-pressed="' + (v === 'in') + '">있음</button><button class="no" data-ck="' + r.floor + ':' + k + ':out" aria-pressed="' + (v === 'out') + '">없음</button></div>' : '') + '</div>'; };
       const mine = Object.keys(st.mf).filter(n => st.mf[n].indexOf(r.floor) >= 0);
       return '<div class="lr"><div class="lf"><b>' + r.floor + '층</b>' + (mine.length ? '<small>' + mine.map(esc).join('<br>') + '</small>' : '') + (ed ? '<button class="fx" data-fix="' + r.floor + '">고치기</button>' : '') + '</div>' + cell('A') + cell('B') +
         (r.none.length ? '<div class="ln">안 가져감 · ' + r.none.map(d => esc(d.maid) + (d.reason ? ' (' + esc(d.reason) + ')' : '')).join(', ') + '</div>' : '') + '</div>';
     }).join('') + '</div>' +
-    (ed && today ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="big sec" data-allin="1" style="flex:2">대조 안 한 칸 모두 「있음」</button><button class="big sec" data-ckreset="1" style="flex:1">대조 전체 초기화</button></div>' : '') +
+    (ed && today ? '<div class="k-all" style="display:flex;gap:8px;margin-top:10px"><button class="big sec" data-allin="1" style="flex:2">대조 안 한 칸 모두 「있음」</button><button class="big sec" data-ckreset="1" style="flex:1">대조 전체 초기화</button></div>' : '') +
     '<p class="note">대조는 하루 몇 번 해도 돼요. 마지막으로 누른 값이 남고, 누가 언제 눌렀는지 기록돼요. 같은 버튼을 다시 누르면 비워져요.</p></div>';
   // 바꾼 기록
   const hist = {}; (st.keys || []).map(x => Object.assign({ id: x.id }, x.data)).sort((a, b) => (tOf(a) || 0) - (tOf(b) || 0)).forEach(d => { const k = d.maid + '|' + d.floor; (hist[k] = hist[k] || []).push(d); });
   const ch = Object.keys(hist).filter(k => hist[k].length > 1 || hist[k].some(d => d.by === '관리자'));
-  h += '<div class="card"><h2>바꾼 기록 <small>지우기 없음 · 처음 기록도 남음</small></h2>' + (ch.length ? '<div class="hist">' + ch.map(k => {
+  h += '<div class="card k-hist"><h2>바꾼 기록 <small>지우기 없음 · 처음 기록도 남음</small></h2>' + (ch.length ? '<div class="hist" data-keep="hist">' + ch.map(k => {
     const L = hist[k], f = L[0];
     return '<div><b>' + f.floor + '층 ' + esc(f.maid) + '</b>' + L.map(d => '<span>' + hm(tOf(d)) + ' ' + esc(K.KEY_LABEL[d.key] || d.key) + (d.reason ? ' (' + esc(d.reason) + ')' : '') + (d.by === '관리자' ? ' · ' + esc(d.who || '관리자') + ' 고침' : '') + '</span>').join(' → ') + '</div>';
   }).join('') + '</div>' : '<p class="note ds-empty" style="margin:0">바꾼 기록이 없어요.</p>') + '</div>';
   // 설정 (소장 · 부소장)
-  if (role.k === 'boss') h += cfgEdit ? cfgHtml() : '<div class="card"><h2>설정 <small>소장 · 부소장</small></h2><p class="note" style="margin:0 0 10px">시작 날짜 · 켜기/끄기 · 마지막 객실 완료 때 나오는 안내 문구</p><button class="big sec" data-cfg="1">설정 열기</button></div>';
-  h += '<div class="card" style="text-align:center"><button class="chip" data-print="1">🖨 A4 인쇄 (종이 대장 모양)</button> <button class="chip" data-logout="1">로그아웃</button></div>';
+  if (role.k === 'boss') h += cfgEdit ? cfgHtml() : '<div class="card w-set"><h2>설정 <small>소장 · 부소장</small></h2><p class="note" style="margin:0 0 10px">시작 날짜 · 켜기/끄기 · 마지막 객실 완료 때 나오는 안내 문구</p><button class="big sec" data-cfg="1">설정 열기</button></div>';
+  h += '<div class="card w-foot" style="text-align:center"><button class="chip" data-print="1">🖨 A4 인쇄 (종이 대장 모양)</button> <button class="chip" data-logout="1">로그아웃</button></div>';
   return h;
 }
 function cfgHtml() {
@@ -215,12 +216,14 @@ function printHtml() {
 function draw() {
   $('#who').textContent = role ? role.label + ' · ' + VER : VER;
   if (user === null) return;
+  document.body.classList.toggle('in', !!role);
   if (!role) { $('#main').innerHTML = loginHtml(); $('#print').innerHTML = ''; $('#sheet').innerHTML = ''; return; }
   const y = window.scrollY;
+  const wk = window.WideKeep && window.WideKeep();   // 다시 그려도 칸 안 스크롤 자리 그대로 (ui/wide.js)
   $('#main').innerHTML = dateBar() + (st ? mainHtml() : '<div class="card"><p class="note" style="margin:0">' + esc(busy ? '읽는 중…' : msg) + '</p></div>') + (msg && st ? '<div class="card"><p class="err" style="margin:0">' + esc(msg) + '</p></div>' : '');
   $('#sheet').innerHTML = fix ? fixHtml() : '';
   $('#print').innerHTML = printHtml();
-  window.scrollTo(0, y);
+  window.scrollTo(0, y); if (wk) wk();
 }
 
 // ---------- 누르기
