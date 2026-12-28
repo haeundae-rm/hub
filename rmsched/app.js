@@ -598,7 +598,7 @@ function helperHtml() {
       ${x.d.map((v, d) => `<td data-hp="${i}" data-d="${d}" style="cursor:pointer;min-width:58px;white-space:nowrap;${v ? 'background:#C6E7B4;color:#2E6B1E;font-weight:700' : x.can && x.can.includes(DAYS[d]) ? 'background:#FCE4E4' : ''}">${v ? '출근' : ''}</td>`).join('')}
       <td class="calc">${x.d.filter(Boolean).length}</td><td><button class="dan" data-hpdel="${i}" style="min-height:32px;padding:2px 8px" aria-label="${esc(x.name)} 빼기">✕</button></td></tr>`).join('')}
     <tr><td class="rh">출근 인원수</td><td></td>${DAYS.map((_, d) => `<td class="calc">${w.helpers.filter(x => x.d[d]).length}</td>`).join('')}<td class="calc">${w.helpers.reduce((a, x) => a + x.d.filter(Boolean).length, 0)}</td><td></td></tr>
-    </table></div><div class="tools" style="margin:8px 0 0"><button id="hpAdd">＋ 정비보조 추가</button><button id="hpAll">가능요일 모두 출근</button><button id="hpClr" class="dan">출근 모두 지우기</button><span class="lbl">분홍 칸 = 가능요일 (엑셀과 같음) · 이름 · 가능요일은 새로 만드는 주차에도 이어져요</span></div></div>`;
+    </table></div><div class="tools" style="margin:8px 0 0"><button id="hpAdd">＋ 정비보조 추가</button><button id="hpAll">가능요일 모두 출근</button><button id="hpClr" class="dan">출근 모두 지우기</button><span class="lbl">분홍 칸 = 가능요일 (엑셀과 같음) · 새 주차를 만들면 이름은 이어지고 가능요일은 비워져요</span></div></div>`;
 }
 
 // =============== 일일 스케줄 ===============
@@ -1346,7 +1346,7 @@ function newWeekDlg() {
     const upHtml = p => p.ups.length ? `<b>8유닛 미만 → 1유닛 올림 (${p.ups.length}명):</b><br>` + p.ups.map(x => `${esc(x.name)} <span class="lbl">${esc(pat(x.was))}</span> → <b>${esc(pat(x.now))}</b>${x.done ? ' <b style="color:#1F5FD0">8유닛 도달</b>' : ''}`).join('<br>') : '8유닛 미만인 분이 없어요';
     const m = dlg(`<h3>새 주차 만들기</h3><p><b>${esc(C.weekTitle(nw))}</b> · ${md(nw.mon)} ~ ${md(addDays(nw.mon, 6))} (${esc(C.weekTitle(base))} 다음 주)</p>
       <ul style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>명단 · 유닛은 지난 주차 그대로 가져와요 (6유닛 이하인 날만 <b>독립</b> · 7유닛 이상은 독립 해제)</li><li>기본휴무(고정 그룹 등)는 다시 채워요</li><li>신청순 · 신청휴무 · 사유 · 휴 · 캔슬을 지워요</li><li>${nw.mon.slice(8) === '01' ? '월요일이 1일이라 누적을 0부터 새로 세요' : `지난주 누적 = ${esc(C.weekTitle(base))} 합계`}</li>
-      <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 출근을 비워요 (다음 월 예약 · 체크아웃은 월요일로)</li>
+      <li>예약 · 체크아웃 · 유숙 · 이월 · 정비보조 가능요일 · 출근을 비워요 (정비보조 이름은 그대로) (다음 월 예약 · 체크아웃은 월요일로)</li>
       <li><div style="font-size:13px;line-height:1.7">${upHtml(pre)}</div></li>
       ${pre.removed.length ? `<li><b>퇴사 처리로 빠지는 분:</b> ${pre.removed.map(esc).join(', ')}</li>` : ''}
       <li><div style="font-size:13px;line-height:1.7">${pre.memoCut.length ? `<b>날짜가 지나 지우는 메모 (${pre.memoCut.length}명):</b> <span class="lbl">지난 주차 메모는 그대로 남아요</span><br>` + pre.memoCut.map(x => `${esc(x.name)} <s class="lbl">${esc(x.cut.join(' / '))}</s>${x.left ? ' → 남는 메모: ' + esc(x.left) : ' → 메모 비움'}`).join('<br>') : '날짜가 지난 메모가 없어요'}</div></li></ul>
@@ -1461,7 +1461,7 @@ async function doLogin() {
 //   rmsched/version.json 이 바뀌면 허브와 같은 autoreload.js 로 조용히 새로고침: 화면을 안 보거나 30초 넘게 안 만졌을 때만,
 //   저장 대기 · 창 열림 · 글자 쓰는 중 · 신청순 매기는 중 · 휴무 반영 대기 중이면 기다림. 보던 주차 · 탭 · 위치는 그대로
 //   ★ rmsched 를 고칠 때마다 VER · version.json · index.html 의 app.js?v= 를 같은 값으로 올릴 것
-const VER = '2026.12.28-2', KEEP = 'rmsched_keep';
+const VER = '2026.12.28-3', KEEP = 'rmsched_keep';
 function keepSave() { try { if (S.w) sessionStorage.setItem(KEEP, JSON.stringify({ t: Date.now(), mon: S.w.mon, tab: S.tab, di: S.di, y: window.scrollY })); } catch (e) {} }
 async function keepBack() {
   let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); } catch (e) {}
