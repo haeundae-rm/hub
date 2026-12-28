@@ -177,15 +177,19 @@
   }
   function renderSheet(bk, sheetName, opt) {
     const s = bk.sh[sheetName]; bk.reset();
+    // 12/28: opt.panel = { a: 왼쪽 위 칸, c2, r2, html } — 화면에만 얹는 칸 (교체 이력). 틀의 칸이 아니라서 엑셀 받기 · 올리기에는 없음
+    const P = opt && opt.panel, pr = P ? rangeOf(P.a + ':' + addr(P.c2, P.r2)) : null, inP = (c, r) => pr && c >= pr[0] && c <= pr[2] && r >= pr[1] && r <= pr[3], cols = P ? Math.max(s.cols, P.c2) : s.cols;
     const mm = mergeMap(s, bk); const W = c => Math.round(((s.w[c] || 8.43) * 7 + 5) * (opt && opt.zoom || 1.15));
     let h = `<table class="att" data-sheet="${esc(s.name)}"><colgroup>`;
-    for (let c = 1; c <= s.cols; c++) h += `<col${s.scr && s.scr.includes(c) ? ' class="scr"' : ''} style="width:${W(c)}px">`;
+    for (let c = 1; c <= cols; c++) h += `<col${s.scr && s.scr.includes(c) ? ' class="scr"' : ''} style="width:${W(c)}px">`;
     h += '</colgroup>';
     for (let r = 1; r <= s.rows; r++) {
       const ht = s.h[r] ? Math.round(s.h[r] * 1.33 * 1.1) : 22;
       h += `<tr style="height:${ht}px">`;
-      for (let c = 1; c <= s.cols; c++) {
-        const a = addr(c, r); if (mm.hid.has(a)) continue;
+      for (let c = 1; c <= cols; c++) {
+        const a = addr(c, r);
+        if (inP(c, r)) { if (a === P.a) h += `<td class="rlogtd" colspan="${pr[2] - pr[0] + 1}" rowspan="${pr[3] - pr[1] + 1}">${P.html}</td>`; continue; }
+        if (mm.hid.has(a)) continue;
         const cell = s.cells[a]; const sp = mm.top[a];
         const span = sp ? `${sp[0] > 1 ? ` colspan="${sp[0]}"` : ''}${sp[1] > 1 ? ` rowspan="${sp[1]}"` : ''}` : '';
         if (!cell) { h += `<td${span}></td>`; continue; }

@@ -284,6 +284,23 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 table.sumt{border-collapse:collapse;font-size:14px;background:#fff}
 /* 12/16 화면에서만 쓰는 열 (구매신청서 입고 확인) — 인쇄 때 숨김 */
 table.att td.scr{cursor:pointer}
+/* 12/28 🔁 교체 이력 (냉장고 · TV) — 화면에만, 엑셀 · 인쇄에는 안 나감 */
+table.att td.rlogtd{position:relative;padding:0;cursor:default!important}
+.rlog{position:absolute;inset:0;display:flex;flex-direction:column;border:1.5px solid var(--ink);background:#fff;color:#111;font-size:10.5px;text-align:left}
+.rlog>div:first-child{display:flex;align-items:center;gap:6px;background:#D9D9D9;border-bottom:1px solid #000;padding:3px 6px;font-weight:800;font-size:11.5px}
+.rlog>div:first-child span{font-weight:500;font-size:9.5px;color:#444}
+.rlog button{margin-left:auto;border:1px solid var(--acc);border-radius:5px;background:#fff;color:var(--acc);font-weight:800;font-size:10.5px;padding:3px 8px;cursor:pointer;white-space:nowrap}
+.rlog .rls{flex:1;min-height:0;overflow:auto}
+.rlog table{width:100%;border-collapse:collapse}
+.rlog th{position:sticky;top:0;background:#eaf2fd;font-weight:800}
+.rlog th,.rlog td{border:0;border-bottom:1px solid #cfd8e6;padding:3px 4px;text-align:center;white-space:nowrap;height:auto}
+.rlog td:last-child{white-space:normal;text-align:left;word-break:break-all}
+.rlog tr[data-rl]{cursor:pointer}.rlog tr[data-rl]:hover td{background:#f3f8ff}
+.rlog i{font-style:normal;padding:1px 4px;border-radius:3px}
+.rlog p{margin:14px 8px;text-align:center;color:#555}
+.rlf label{display:block;margin:8px 0;font-weight:700}.rlf input{display:block;width:100%;min-height:42px;font-size:16px;padding:0 10px;margin-top:3px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.rlf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media print{table.att td.rlogtd .rlog{display:none}}
 @media print{table.att td.scr,table.att col.scr{display:none;visibility:collapse}}
 /* 12/16 📅 월별 고르기 줄 (이월이 있는 서류 · 수불서 본문) */
 .mchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
@@ -343,7 +360,7 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="core.js?v=2026.12.11-3"></script>
-<script src="att.js?v=2026.12.16-3"></script>
+<script src="att.js?v=2026.12.28-1"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -829,18 +846,19 @@ async function attLoad(id, fresh) {
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
-  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {}; bk.hist = (saved && Array.isArray(saved.h)) ? saved.h : [];
+  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {}; bk.hist = (saved && Array.isArray(saved.h)) ? saved.h : []; bk.log = (saved && Array.isArray(saved.l)) ? saved.l : [];
   if (att.pend && att.bk[id]) return att.bk[id];
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
-const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}, bk.hist && bk.hist.length ? { h: bk.hist } : {}));   // g = 칸 합치기 · 나누기 (12/11) · h = 월 마감 이월 때 남긴 지난달 자료 (12/16)
+const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}, bk.hist && bk.hist.length ? { h: bk.hist } : {}, bk.log && bk.log.length ? { l: bk.log } : {}));   // g = 칸 합치기 · 나누기 (12/11) · h = 월 마감 이월 때 남긴 지난달 자료 (12/16)
 // 📅 이전 월 보기 중이면 그 달 자료(읽기만), 아니면 지금 자료
 const attBk = () => (att.view && att.view.id === att.id ? att.view.bk : att.bk[att.id]);
-function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {}, h: bk.hist || [] })); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
+function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {}, h: bk.hist || [], l: bk.log || [] })); bk.pre = rlSnap(bk); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
 function attDirty() {
   const id = att.id;
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
+  rlAuto(att.bk[id]);
   $('#attSave').textContent = '저장 중…'; $('#attSaveNow').classList.add('need'); clearTimeout(att.timer); att.pend = true; att.pendId = id;
   att.timer = setTimeout(() => attWrite(id), 1000);
 }
@@ -879,6 +897,55 @@ async function attOpen(id) {
   $('#attPaint').hidden = !PAINT_DOCS.includes(id); if (!PAINT_DOCS.includes(id)) paintOff('att');
   attRender();
 }
+/* ---------- 🔁 교체 이력 (12/28 부소장): 냉장고 · TV 에서 호실 기종을 바꾸거나 '교체완료'를 켜면 날짜 · 시간 · 호실 · 이전 → 교체 후 · 기록자가 저절로 남음
+   저장 json 의 l = [{ s 시트, d 날짜, t 시간, r 호실, o 이전, n 교체 후, by 기록자, m 비고, k 시각 }] — 화면에만 보이고 엑셀 · 인쇄에는 안 나감
+   같은 호실을 10분 안에 같은 사람이 다시 고르면(잘못 누른 것) 새 줄 대신 그 줄을 고침, 원래 기종으로 돌아가면 줄을 지움 */
+const RL_POS = { 'TV 현황': { a: 'W24', c2: 30, r2: 57 }, '냉장고 현황': { a: 'W10', c2: 30, r2: 31 } }, RL_FIX = 10 * 60000;
+const rlNow = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' });
+function rlSnap(bk) {
+  if (bk.tpl.id !== 'tvfr') return null;
+  const o = {};
+  for (const s of bk.tpl.sheets) for (const [a, c] of Object.entries(s.cells)) if (c.o === 'm') o[s.name + '|' + a] = [bk.raw(s.name, a) || '', !!(c.mk && AT.isMarked(bk, s.name, a, c))];
+  return o;
+}
+function rlAuto(bk) {
+  const pre = bk.pre; bk.pre = null; if (!pre) return;
+  const now = rlSnap(bk), k = Date.now(), [d, t] = rlNow().split(' '); bk.log = bk.log || [];
+  for (const key of Object.keys(now)) {
+    const [o, om] = pre[key], [n, nm] = now[key]; if (o === n && !(nm && !om)) continue;
+    const [s, a] = key.split('|'), [c, r] = AT.split(a), room = String(bk.raw(s, AT.addr(c, r - 1)) ?? '').replace(/\s*\(.*$/, '');
+    const i = bk.log.findLastIndex(x => x.s === s && x.r === room), x = bk.log[i];
+    if (x && x.k && k - x.k < RL_FIX && x.by === who && x.n === o) { x.n = n; if (x.o === n && !nm) bk.log.splice(i, 1); continue; }
+    bk.log.push({ s, d, t: t.slice(0, 5), r: room, o, n, by: who, m: '', k });
+  }
+}
+function rlPanel(sheet) {
+  if (att.id !== 'tvfr' || !RL_POS[sheet]) return null;
+  const bk = att.bk.tvfr, cm = bk.sh[sheet].cmap || {}, ro = !!att.view;
+  const chip = v => { const c = cm[v]; return v ? `<i style="background:${c ? c.f : '#eee'};color:${c && c.fc ? c.fc : '#111'}">${esc(v)}</i>` : '-'; };
+  const L = (bk.log || []).map((x, i) => [x, i]).filter(([x]) => x.s === sheet).sort(([p, i], [q, j]) => (q.d + q.t).localeCompare(p.d + p.t) || j - i);
+  return Object.assign({ html: `<div class="rlog"><div>교체 이력 ${L.length}건<span>파일에는 안 나와요</span>${ro ? '' : '<button data-rladd>＋ 직접 추가</button>'}</div><div class="rls">`
+    + (L.length ? '<table><tr><th>날짜</th><th>시간</th><th>호실</th><th>이전</th><th>교체 후</th><th>기록자</th><th>비고</th></tr>' + L.map(([x, i]) => `<tr data-rl="${i}"${ro ? '' : ' title="눌러서 고치기 · 비고 적기"'}><td>${esc(x.d)}</td><td>${esc(x.t)}</td><td><b>${esc(x.r)}</b></td><td>${chip(x.o)}</td><td>${chip(x.n)}</td><td>${esc(x.by)}</td><td>${esc(x.m)}</td></tr>`).join('') + '</table>'
+      : '<p>아직 이력이 없어요.<br>호실의 기종을 바꾸면 여기에 저절로 남아요.</p>') + '</div></div>' }, RL_POS[sheet]);
+}
+function rlEdit(i) {
+  const bk = att.bk.tvfr, sheet = att.sheet.tvfr, add = i === null, [d, t] = rlNow().split(' ');
+  const x = add ? { s: sheet, d, t: t.slice(0, 5), r: '', o: '', n: '', by: who, m: '' } : bk.log[i]; if (!x) return;
+  const f = (id, lab, v, more) => `<label>${lab}<input id="rl_${id}" value="${esc(v)}" ${more || ''}></label>`;
+  dialog(add ? '교체 이력 직접 추가' : '교체 이력 고치기', `<div class="rlf"><div class="two">${f('d', '날짜', x.d, 'type="date"')}${f('t', '시간', x.t, 'type="time"')}</div>${f('r', '호실', x.r, 'inputmode="numeric"')}
+    <div class="two">${f('o', '이전', x.o, 'list="rl_l"')}${f('n', '교체 후', x.n, 'list="rl_l"')}</div>${f('m', '비고 (고장 내용 · 모델명 등)', x.m)}<datalist id="rl_l">${(bk.sh[sheet].opts.m || []).map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+    <p class="muted">이력만 바뀌고 왼쪽 표의 호실 기종은 그대로예요.</p></div>`,
+    [['취소', '']].concat(add ? [] : [['지우기', '', () => { attPush(bk); bk.log.splice(i, 1); attDirty(); attRender(); }]], [['저장', 'pri', () => {
+      const g = id => $('#rl_' + id).value.trim(); if (!g('d') || !g('r')) { toast('날짜와 호실을 적어 주세요'); return false; }
+      attPush(bk); const y = Object.assign({}, x, { d: g('d'), t: g('t'), r: g('r').replace(/호$/, ''), o: g('o'), n: g('n'), m: g('m') });
+      if (add) bk.log.push(y); else bk.log[i] = y; attDirty(); attRender();
+    }]]));
+}
+$('#attWrap').addEventListener('click', e => {
+  if (att.id !== 'tvfr' || att.view || !e.target.closest('.rlog')) return;
+  if (e.target.closest('[data-rladd]')) { rlEdit(null); return; }
+  const tr = e.target.closest('tr[data-rl]'); if (tr) rlEdit(+tr.dataset.rl);
+});
 function attRender() {
   const bk = attBk(); const t = bk.tpl; const cur = att.sheet[att.id];
   attHistBar();
@@ -892,7 +959,7 @@ function attRender() {
   $('#attFlags').hidden = !fl.length; $('#attFlags').innerHTML = fl.map(f => '⚠ ' + esc(f.msg)).join('<br>');
   const wrap = $('#attWrap'), sl = wrap.scrollLeft;
   if (cur === '__sum') { if (!sum) { att.sheet[att.id] = t.sheets[0].name; attRender(); return; } wrap.innerHTML = attSumHtml(); const tb = wrap.querySelector('table'); tb.style.margin = '0 auto'; tb.style.zoom = att.zoom; return; }
-  wrap.innerHTML = AT.renderSheet(bk, cur, { zoom: 1 });
+  wrap.innerHTML = AT.renderSheet(bk, cur, { zoom: 1, panel: rlPanel(cur) });
   // 표를 가운데 두고 화면 폭에 맞춰 키움 (넓은 화면은 최대 1.8배, 좁은 화면은 원래 크기로 가로 밀기) × －/＋
   const tb = wrap.querySelector('table'); tb.style.margin = '0 auto';
   const fit = Math.min(1.8, Math.max(1, (wrap.clientWidth - 24) / tb.offsetWidth));
@@ -1278,7 +1345,7 @@ $('#attMgBar').addEventListener('click', async e => {
 });
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
-  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.pre = null; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
 };
 $('#attDl').onclick = async () => {
   const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';
