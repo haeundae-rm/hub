@@ -5,7 +5,6 @@
   const STATUSES = ['신청', '사유', '휴', '독립', '교육', '캔슬'];
   const OFF = ['휴', '신청', '사유'];          // 출근일수에서 빠지는 상태
   const WORK = ['', '독립', '캔슬'];           // 정비수 · 출근인원에 드는 상태 (교육 제외)
-  const GROUPS = ['A', 'B', 'C', '고정', ''];
   const isNum = v => typeof v === 'number' && isFinite(v);
   const num = v => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
   const rid = () => 'r' + Math.random().toString(36).slice(2, 9);
@@ -18,13 +17,15 @@
   const mondayOf = s => addDays(s, -dowIdx(s));
   const md = s => Number(s.slice(5, 7)) + '/' + Number(s.slice(8));
   const weekNoOf = mon => Math.ceil(Number(mon.slice(8)) / 7);   // 11/23(월) → 4주차 (엑셀과 같음)
-  const serialToYmd = n => ymd(new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 864e5));
   const weekTitle = w => `'${w.mon.slice(2, 4)}년 ${Number(w.mon.slice(5, 7))}월 ${w.no}주차`;
+
+  // 12/28 부소장님: 월 만근 = 그 달 날수 − 토 · 일 (공휴일 안 뺌, 메이드 앱 · pub.js 와 같은 기준) — 달마다 자동
+  function manOf(ym) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() % 6) c++; return c; }
 
   function emptyWeek(mon, cfg) {
     cfg = cfg || {};
     return {
-      mon, no: weekNoOf(mon), fullDays: cfg.fullDays || 21, rooms: cfg.rooms || 417,
+      mon, no: weekNoOf(mon), fullDays: manOf(mon.slice(0, 7)), rooms: cfg.rooms || 417,
       rows: [], work: [],
       sum: { res: Array(8).fill(null), co: Array(8).fill(null), inroom: Array(8).fill(null), stay: Array(8).fill(null),
              carry: Array(8).fill(null), spare: Array(8).fill(null), prevSunRes: null, coAdd: Array(8).fill(null) },
@@ -61,9 +62,9 @@
     const b = monthCut(w.mon);
     for (let d = 0; d < 7; d++) if (worked(w, r, d)) { all++; if (d < b) before++; }
     const prev = isNum(r.prev) ? r.prev : 0;
-    if (b < 0) { const total = prev + all; return { cnt: all, all, total, over: total > w.fullDays }; }
+    if (b < 0) { const total = prev + all; return { cnt: all, all, total, over: total > manOf(w.mon.slice(0, 7)) }; }
     const prevEnd = prev + before, cnt = all - before;   // 지난달 최종 · 이번 달(1일부터) 출근일수 = 합계
-    return { cnt, all, before, total: cnt, prevEnd, cut: b, pm: Number(w.mon.slice(5, 7)), over: cnt > w.fullDays || prevEnd > w.fullDays };
+    return { cnt, all, before, total: cnt, prevEnd, cut: b, pm: Number(w.mon.slice(5, 7)), over: cnt > manOf(addDays(w.mon, 6).slice(0, 7)) || prevEnd > manOf(w.mon.slice(0, 7)) };
   }
   // 12/5: 지난 주차(7일 전) 합계로 이번 주 '지난주 누적'을 다시 맞춤 — 월요일이 1일이면 0. 이름이 같은 줄만, 바뀐 줄 수를 돌려줌
   function syncPrev(w, P) {
@@ -100,12 +101,10 @@
     w.rows.forEach(r => { if (r.name && WORK.includes(r.st[d] || '') && isNum(r.u[d])) { jb += r.u[d]; ppl++; } });
     const S = w.sum, res = S.res[d], co = coEff(w, d), spare = S.spare[d];
     const avail = isNum(res) ? w.rooms - res - (isNum(spare) ? spare : 0) : null;
-    const prevRes = d === 0 ? S.prevSunRes : S.res[d - 1];
     return {
       jb, ppl, avail,
       coRe: isNum(co) ? co - jb : null,
       per: ppl ? jb / ppl : null,
-      ob: isNum(prevRes) && isNum(S.stay[d]) ? prevRes - S.stay[d] : null,   // 오버부킹 정비수 = 전일 예약 − 당일 유숙
       work: w.work.reduce((a, x) => a + (isNum(x.d[d]) ? x.d[d] : 0), 0),
       helpers: w.helpers.filter(h => h.d[d]).length
     };
@@ -158,7 +157,7 @@
   //  · 예약 · 체크아웃 · 유숙 · 재실 · 이월 · 정비보조 출근 · 작업객실은 비움 (다음 월 예약 · 체크아웃은 이번 주 월요일로)
   function newWeekFrom(prev, cfg, opt = {}) {
     cfg = cfg || {};
-    const mon = addDays(prev.mon, 7), w = emptyWeek(mon, { fullDays: prev.fullDays, rooms: prev.rooms, helpers: cfg.helpers && cfg.helpers.length ? cfg.helpers : prev.helpers });
+    const mon = addDays(prev.mon, 7), w = emptyWeek(mon, { rooms: prev.rooms, helpers: cfg.helpers && cfg.helpers.length ? cfg.helpers : prev.helpers });
     const roster = {}; (cfg.roster || []).forEach(b => { roster[b.name] = b; });
     const removed = [], ups = [], memoCut = [];   // 12/19 memoCut: 날짜가 지나 지운 메모 조각
     prev.rows.forEach(r => {
@@ -191,54 +190,6 @@
     for (let d = 1; d < 8; d++) w.sum.spare[d] = S.spare[d];
     w.sum.prevSunRes = S.res[6];
     return { week: w, removed, ups, memoCut, monthChange: mon.slice(0, 7) !== prev.mon.slice(0, 7) || addDays(mon, 6).slice(0, 7) !== mon.slice(0, 7) };
-  }
-
-  // ---------- 엑셀 가져오기 (지금 쓰는 '룸메이드 스케줄표' 파일 그대로)
-  function importXlsx(XLSX, buf) {
-    const wb = XLSX.read(buf, { type: 'array', cellFormula: true });
-    const ws = wb.Sheets['주간 스케줄'];
-    if (!ws) throw new Error("'주간 스케줄' 시트를 찾지 못했어요");
-    const c = a => ws[a] ? ws[a].v : null;
-    const s = a => { const v = c(a); return v == null ? '' : String(v).trim(); };
-    const n = a => { const v = c(a); return typeof v === 'number' ? v : num(typeof v === 'string' ? v.trim() : v); };
-    const dv = a => { const v = c(a); return typeof v === 'number' ? serialToYmd(v) : (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : ''); };
-    const mon0 = dv('C4'); if (!mon0) throw new Error('기준일(C4)을 읽지 못했어요');
-    const mon = mondayOf(mon0);
-    const w = emptyWeek(mon, { fullDays: n('I4') || 21, rooms: n('M4') || 417 });
-    const f = ws.C2 && (ws.C2.f || ''), m1 = /&\s*(\d+)\s*&\s*"주차/.exec(f) || /(\d+)\s*주차/.exec(s('C2'));
-    if (m1) w.no = Number(m1[1]);
-    const SC = ['G', 'I', 'K', 'M', 'O', 'Q', 'S'], UC = ['H', 'J', 'L', 'N', 'P', 'R', 'T'];
-    for (let r = 9; r <= 59; r++) {
-      const name = s('E' + r); if (!name) continue;
-      w.rows.push(newRow({ name, group: s('A' + r), joined: dv('B' + r), ord: n('D' + r),
-        st: SC.map(x => { const v = s(x + r); return STATUSES.includes(v) ? v : ''; }), u: UC.map(x => n(x + r)), prev: n('X' + r), memo: s('AA' + r) }));
-    }
-    // 작업객실 미판매 현황 (63~67행) — 항목 이름은 B, 판매 재개는 X
-    for (let r = 63; r <= 67; r++) { const name = s('B' + r); if (name) w.work.push({ name, d: SC.map(x => n(x + r)), resume: s('X' + r) }); }
-    // 일별 요약 72~77행 (V열 = 다음 월)
-    const SV = SC.concat('V');
-    [['res', 72], ['co', 73], ['inroom', 74], ['stay', 75], ['carry', 76], ['spare', 77]].forEach(([k, r]) => { w.sum[k] = SV.map(x => { const v = n(x + r); return k === 'carry' && v == null && s(x + r) ? s(x + r) : v; }); });   // 미정비 이월은 글자도
-    // 정비보조 출근 86~98행
-    w.helpers = [];
-    for (let r = 86; r <= 98; r++) { const name = s('B' + r); if (name) w.helpers.push({ name, can: s('D' + r) === 'x' ? '' : s('D' + r), d: SC.map(x => s(x + r) === '출근') }); }
-    // 일일 스케줄 시트: 그 날 유닛 수정 · 더티 · 재입실 · 인계사항
-    const ds = wb.Sheets['일일 스케줄'], info = { day: null };
-    if (ds) {
-      const g = a => ds[a] ? ds[a].v : null;
-      const dd = typeof g('D4') === 'number' ? serialToYmd(g('D4')) : '';
-      if (dd && dd >= mon && dd <= addDays(mon, 6)) {
-        const D = { edit: {}, dirty: {}, stayTot: num(g('I19')), sale: num(g('J19')), look: num(g('K19')), note: g('I22') == null ? '' : String(g('I22')) };
-        const byName = {}; w.rows.forEach(x => { byName[x.name] = x.id; });
-        for (let r = 7; r <= 56; r++) {
-          const nm = g('C' + r); if (!nm || !byName[nm]) continue;
-          const e = num(g('G' + r)), di = num(g('H' + r));
-          if (e != null) D.edit[byName[nm]] = e; if (di != null) D.dirty[byName[nm]] = di;
-        }
-        w.daily[dd] = D; info.day = dd;
-      }
-    }
-    info.rows = w.rows.length; info.helpers = w.helpers.length; info.work = w.work.length;
-    return { week: w, info };
   }
 
   // ---------- 엑셀 내보내기 (값만 — 주간 스케줄 · 일일 · HK 전파 · 공지용)
@@ -590,6 +541,6 @@
     const ppl = Math.ceil(short / PER_ONE);
     return short > 0 ? { k: 'bad', t: ppl + '명 부족', n: short, ppl, need: x.ppl + ppl } : { k: 'ok', t: '미정비 ' + x.coRe + '실', n: 0 };
   }
-  const API = { ordCompact, memoParts, dayGap, noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, GROUPS, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, planned, worked, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, newWeekFrom, importXlsx, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
+  const API = { ordCompact, memoParts, dayGap, noticeMsg, coEff, confirmWeek, unconfirmWeek, isDraft, memoDates, memoPrune, DAYS, STATUSES, OFF, WORK, isNum, num, rid, addDays, dowIdx, mondayOf, md, weekNoOf, weekTitle, emptyWeek, newRow, rowCalc, syncPrev, monthCut, planned, worked, actDiff, actFromReport, dayCalc, issues, dayData, dailyView, manOf, newWeekFrom, exportXlsx, noticeText, noticeDays, offPrompt, findRow, applyOff, ordAdd, nextOrd, HOL_ST, holName, importHolXlsx, holAuto, holCalc, HOL_BASE, holNewYear };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.RMCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);
