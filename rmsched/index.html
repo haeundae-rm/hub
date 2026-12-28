@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png?v=2">
 <link rel="apple-touch-icon" href="../icon-180.png?v=2">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
 /* 룸메이드 주간 스케줄 (2026-11-25) — claude.ai 시제품에서 옮김 (hub/rmsched/, 소장 · 부소장 전용, Firestore rmsched/*)
    VOICE: 사무실 관리자의 주간 근무표 — 차분하고 정확하게, 엑셀과 같은 셈
@@ -324,6 +324,9 @@ body.ph .wcard{padding:8px;gap:6px}body.ph .wc-l{flex-basis:100%}body.ph .wc-big
 .mp-top{position:sticky;top:0;z-index:3;background:#1D3A6E;color:#fff;display:flex;align-items:center;gap:8px;padding:11px 14px}.mp-top b{flex:1;font-size:18px}.mp-top button{background:none;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:99px;min-height:36px;padding:4px 14px;font-weight:700}.mp-top.s{height:42px;padding:0 10px}.mp-top.s button{min-height:30px;padding:2px 12px;font-size:13px}.mp-top.s b{font-size:17px}
 .mp-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}.mp-wk{display:grid;gap:8px}.mp-wk button{font-weight:800;border-radius:12px;padding:8px}.mp-wk small{display:block;font-weight:500;font-size:13px}.mp-wk .on{background:#10233F;color:#fff;border-color:#10233F}
 .mp-card{background:#fff;border:1px solid #E0E5EC;border-radius:16px;padding:16px}.mp-t{display:flex;align-items:center;justify-content:space-between;color:#4B5563;font-weight:700}.mp-t button{border:1.5px solid #1F5FD0;background:#EEF4FF;color:#1F5FD0;border-radius:99px;min-height:34px;padding:4px 12px;font-size:14px;font-weight:800}
+.mp-ch{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:18px;margin:0 0 12px;background:#FBEAF0;color:#72243E;font:400 16px/1 'Gowun Dodum','Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden}.mp-ch.b{background:#E6F1FB;color:#0C447C}.mp-ch svg{flex:none}
+.mp-ch.go svg{animation:mpBloom .9s ease-out backwards}.mp-ch.go span{animation:mpFade 1s .3s ease-out backwards}@keyframes mpBloom{0%{transform:scale(0) rotate(-70deg)}}@keyframes mpFade{0%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mp-ch.go svg,.mp-ch.go span{animation:none}}
 .mp-big{font-size:27px;font-weight:800;color:#1D3A6E;margin:4px 0}.mp-man{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 8px;color:#4B5563;font-size:14px;font-weight:600}.mp-man b{color:#10233F}.mp-d{display:flex;align-items:center;padding:9px 14px;border-radius:12px;margin-top:6px;background:#F4F6F9;font-size:18px;font-weight:700}.mp-d span{flex:1}.mp-d em{font-style:normal;color:#4B5563}.mp-d.o{background:#FFD8B8;color:#8A3A06}.mp-d.o em{background:#C2410C;color:#fff;border-radius:99px;padding:1px 16px;font-weight:800}.mp-d.p{background:#DBEAFE;color:#1E40AF}.mp-d.p em{background:#1F5FD0;color:#fff;border-radius:99px;padding:1px 14px;font-weight:800}.mp-all td.st-추가출근{background:#1F5FD0;color:#fff}.mp-at{display:block;margin-top:10px;color:#4B5563}
 .mp-none{text-align:center;padding:60px 14px}.mp-none b{display:block;font-size:20px}.mp-none small{color:#4B5563;font-size:15px}
 .mp-all{background:#fff;padding:0 4px 6px}.mp-ti{height:24px;padding:0 6px;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}.mp-ti b{font-size:13.5px;color:#10233F}.mp-ti span{font-size:10.5px;color:#5d6b80}
@@ -356,7 +359,7 @@ body.ph .wcard{padding:8px;gap:6px}body.ph .wc-l{flex-basis:100%}body.ph .wc-big
 <input type="file" id="holFile" accept=".xlsx,.xlsm,.xls" hidden>
 <script src="../ui/dlg.js?v=1"></script>
 <script src="../autoreload.js?v=1"></script>
-<script src="core.js?v=2026.12.28-3"></script>
-<script type="module" src="app.js?v=2026.12.28-3"></script>
+<script src="core.js?v=2026.12.28-4"></script>
+<script type="module" src="app.js?v=2026.12.28-4"></script>
 </body>
 </html>

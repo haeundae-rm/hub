@@ -149,8 +149,10 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const wks = mon === t || mon === addDays(t, 7) ? [[t, '이번 주'], [addDays(t, 7), '다음 주']] : [[mon, '보고 있는 주차']];
     const pubs = {};
     for (const [m] of wks) { try { pubs[m] = m === mon ? S.pub : m < FROM ? null : await DB.get(path(m)); } catch (e) { pubs[m] = null; } }
+    // 응원 한마디용 지난주 일요일 (월요일만). 못 읽으면 없는 것으로
+    if (today() === t && t in pubs) { const m = addDays(t, -7); try { pubs[m] = m < FROM ? null : await DB.get(path(m)); } catch (e) { pubs[m] = null; } }
     V = { wks, pubs, mon, page: 'home', big: false, who: S.pub.rows[0] && S.pub.rows[0].n };
-    let el = $('mpv'); if (!el) { el = document.createElement('div'); el.id = 'mpv'; document.body.appendChild(el); el.addEventListener('click', onClick); el.addEventListener('change', e => { if (e.target.id === 'mpvWho') { V.who = e.target.value; V.page = 'home'; V.big = false; e.target.blur(); drawView(); } }); }
+    let el = $('mpv'); if (!el) { el = document.createElement('div'); el.id = 'mpv'; document.body.appendChild(el); el.addEventListener('click', onClick); el.addEventListener('change', e => { if (e.target.id === 'mpvWho') { V.who = e.target.value; V.bloom = null; V.page = 'home'; V.big = false; e.target.blur(); drawView(); } }); }
     const ts = $('toast'); if (ts) ts.classList.remove('on');
     document.body.style.overflow = 'hidden'; drawView();
   }
@@ -162,11 +164,35 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   const manTxt = mon => { const t = today(), m0 = C.mondayOf(t), n = workTo(V.pubs[m0], mine(m0), t);
     return [...new Set([mon.slice(0, 7), addDays(mon, 6).slice(0, 7)])].map(v => `<span>${+v.slice(5)}월 만근 <b>${manOf(v)}일</b></span>` + (n != null && v === t.slice(0, 7) ? `<span>오늘까지 출근 <b>${n}일</b></span>` : '')).join(''); };
   const mine = m => { const p = V.pubs[m]; return p && Array.isArray(p.rows) ? p.rows.find(x => x.n === V.who) : null; };
+  // 🌸 응원 한마디 (12/28 부소장님) — 메이드 앱 rm/app/myoff.js 의 cheer 와 같게 (문구 · 순서 · BLUE 명단). '만근' · 출근일수는 일부러 안 씀
+  //   미리보기는 꽃 피는 모습을 볼 수 있게 화면을 열거나 이름을 바꿀 때마다 핌 (메이드 앱은 하루 한 번)
+  const BLUE = ['성락욱', '전영신', '김태성'];
+  const CHEER = ['오늘도 참 고마워요', '오늘도 좋은 하루 되세요', '당신 덕분에 방이 빛나요', '천천히, 다치지 않게 하세요', '오늘도 함께해서 든든해요'];
+  const stOn = ds => { const m = C.mondayOf(ds), x = mine(m); return x ? x.st[Math.round((Date.parse(ds) - Date.parse(m)) / 864e5)] || '' : ''; };
+  function cheerTxt() {
+    const t = today(), s = stOn(t), nx = stOn(addDays(t, 1));
+    if (s === '사유') return '편안한 하루 보내세요';
+    if (t.slice(5) === '12-31') return '올 한 해 정말 고마웠어요';
+    if (t.slice(5) === '01-01') return '새해 복 많이 받으세요';
+    if (s === PLUS) return '나와 주셔서 정말 고마워요';
+    if (OFFS.includes(s)) return '오늘은 나를 위한 하루';
+    if (OFFS.includes(nx) && nx !== '사유') return '내일은 쉬는 날이에요';
+    if (OFFS.includes(stOn(addDays(t, -1)))) return '다시 만나 반가워요';
+    return CHEER[Math.round(Date.parse(t) / 864e5) % CHEER.length];
+  }
+  const svg = p => '<svg width="20" height="20" viewBox="-20 -20 40 40" aria-hidden="true">' + p + '</svg>';
+  const FLOWER = svg([0, 72, 144, 216, 288].map(a => '<ellipse cy="-10" rx="7" ry="9" fill="#ED93B1" transform="rotate(' + a + ')"/>').join('') + '<circle r="4.5" fill="#FAC775"/>');
+  const CLOVER = svg([45, 135, 225, 315].map(a => '<path d="M0 0C-13 -7 -10 -19 -4 -18C-1.5 -18 0 -16 0 -14C0 -16 1.5 -18 4 -18C10 -19 13 -7 0 0Z" fill="#378ADD" transform="rotate(' + a + ') translate(0 -1.5) scale(.8 .95)"/>').join(''));
+  function cheer() {
+    if (V.mon !== C.mondayOf(today())) return '';   // 이번 주에서만
+    const blue = BLUE.includes(clean(V.who)), go = V.bloom !== V.who; V.bloom = V.who;
+    return `<div class="mp-ch${blue ? ' b' : ''}${go ? ' go' : ''}">${blue ? CLOVER : FLOWER}<span>${cheerTxt()}</span></div>`;
+  }
   function onClick(e) {
     const b = e.target.closest('[data-mp]'); if (!b || !V) return; const k = b.dataset.mp;
     if (k === 'x') return closeView();
     if (k === 'my') V.page = 'my';
-    else if (k === 'home') V.page = 'home';
+    else if (k === 'home') { V.page = 'home'; V.bloom = null; }
     else if (k === 'wk') V.mon = b.dataset.m;
     else if (k === 'all') { V.page = 'all'; V.big = false; }
     else if (k === 'big') V.big = !V.big;
@@ -185,7 +211,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     else if (!x) h = '<div class="mp-card mp-none"><b>이 주 명단에 이름이 없어요</b><small>객실팀 사무실에 문의해 주세요.</small></div>';
     else {
       const off = x.st.map((s, d) => (OFFS.includes(s) ? DAYS[d] + '요일' : '')).filter(Boolean), sm = off.length > 3;
-      h = `<div class="mp-card"><div class="mp-t"><span>${lab} 내 휴무</span><button data-mp="all">전체 휴무 보기</button></div><div class="mp-big">${off.length === 7 ? '일주일 모두 휴무' : off.length ? (sm ? off.map(s => s[0]).join(' · ') : off.join(' · ')) : '휴무 없음'}</div><div class="mp-man">${manTxt(V.mon)}</div>
+      h = `<div class="mp-card">${cheer()}<div class="mp-t"><span>${lab} 내 휴무</span><button data-mp="all">전체 휴무 보기</button></div><div class="mp-big">${off.length === 7 ? '일주일 모두 휴무' : off.length ? (sm ? off.map(s => s[0]).join(' · ') : off.join(' · ')) : '휴무 없음'}</div><div class="mp-man">${manTxt(V.mon)}</div>
         ${x.st.map((s, d) => { const o = OFFS.includes(s); return `<div class="mp-d${o ? ' o' : s === PLUS ? ' p' : ''}"><span>${DAYS[d]}요일 ${md(addDays(V.mon, d))}</span><em>${o ? '휴무' : s === '교육' ? '교육' : s === PLUS ? '추가 출근' : '출근'}</em></div>`; }).join('')}<small class="mp-at">${hm(p.at)} 게시</small></div>`;
     }
     return `<div class="mp-top"><b>${esc(V.who)} 님 휴무</b><button data-mp="home">← 오늘 정비</button></div><div class="mp-body">${tabs}${h}</div>`;
