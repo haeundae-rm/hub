@@ -29,7 +29,7 @@
       rows: [], work: [],
       sum: { res: Array(8).fill(null), co: Array(8).fill(null), inroom: Array(8).fill(null), stay: Array(8).fill(null),
              carry: Array(8).fill(null), spare: Array(8).fill(null), prevSunRes: null, coAdd: Array(8).fill(null) },
-      helpers: (cfg.helpers || []).map(h => ({ name: h.name, can: h.can || '', d: Array(7).fill(false) })),
+      helpers: (cfg.helpers || []).filter(h => h.name).map(h => ({ name: h.name, can: '', d: Array(7).fill(false) })),   // 12/28 부소장님: 새 주차는 정비보조 이름만 이어받고 가능요일은 비움 (주마다 새로 적음)
       daily: {}
     };
   }
@@ -157,7 +157,7 @@
   //  · 예약 · 체크아웃 · 유숙 · 재실 · 이월 · 정비보조 출근 · 작업객실은 비움 (다음 월 예약 · 체크아웃은 이번 주 월요일로)
   function newWeekFrom(prev, cfg, opt = {}) {
     cfg = cfg || {};
-    const mon = addDays(prev.mon, 7), w = emptyWeek(mon, { rooms: prev.rooms, helpers: cfg.helpers && cfg.helpers.length ? cfg.helpers : prev.helpers });
+    const mon = addDays(prev.mon, 7), w = emptyWeek(mon, { rooms: prev.rooms, helpers: prev.helpers && prev.helpers.some(h => h.name) ? prev.helpers : cfg.helpers });
     const roster = {}; (cfg.roster || []).forEach(b => { roster[b.name] = b; });
     const removed = [], ups = [], memoCut = [];   // 12/19 memoCut: 날짜가 지나 지운 메모 조각
     prev.rows.forEach(r => {
