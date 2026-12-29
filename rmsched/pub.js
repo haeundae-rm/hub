@@ -167,7 +167,13 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
   // 🌸 응원 한마디 (12/28 부소장님) — 메이드 앱 rm/app/myoff.js 의 cheer 와 같게 (문구 · 순서 · BLUE 명단). '만근' · 출근일수는 일부러 안 씀
   //   미리보기는 꽃 피는 모습을 볼 수 있게 화면을 열거나 이름을 바꿀 때마다 핌 (메이드 앱은 하루 한 번)
   const BLUE = ['성락욱', '전영신', '김태성'];
-  const CHEER = ['오늘도 참 고마워요', '오늘도 좋은 하루 되세요', '당신 덕분에 방이 빛나요', '천천히, 다치지 않게 하세요', '오늘도 함께해서 든든해요'];
+  // 평소 문구 30가지 (12/29 부소장님) — 하루 하나씩 차례로, 2026-12-28 이 첫째. rm app/myoff.js 와 hub rmsched/pub.js 를 늘 같게
+  const CHEER = ['오늘도 참 고마워요', '오늘도 좋은 하루 되세요', '당신 덕분에 방이 빛나요', '천천히, 다치지 않게 하세요', '오늘도 함께해서 든든해요',
+    '오늘도 웃을 일이 많기를 바라요', '늘 애써 주셔서 고마워요', '잠깐 쉬어 가도 괜찮아요', '당신의 손길이 참 따뜻해요', '건강이 언제나 제일 먼저예요',
+    '물 한 잔 마시고 천천히 해요', '정성스러운 손길, 늘 고마워요', '함께라서 오늘도 힘이 나요', '허리 한 번 쭉 펴고 가요', '당신은 우리 팀의 자랑이에요',
+    '오늘은 좋은 일이 생길 거예요', '수고한 나에게도 칭찬 한마디', '따뜻한 차 한 잔 어떠세요', '손님의 미소는 당신 덕분이에요', '오늘도 안전하게, 건강하게',
+    '있어 주셔서 참 든든해요', '혼자 말고 같이 해요, 우리', '작은 정성이 큰 기쁨이 돼요', '오늘 하루도 응원할게요', '어깨 힘 빼고, 천천히 가요',
+    '밥은 꼭 챙겨 드세요', '당신의 하루가 늘 빛나길 바라요', '서로 웃으며 인사해요', '오늘도 무사히, 함께 퇴근해요', '고마운 마음, 오늘도 전해요'];
   const stOn = ds => { const m = C.mondayOf(ds), x = mine(m); return x ? x.st[Math.round((Date.parse(ds) - Date.parse(m)) / 864e5)] || '' : ''; };
   function cheerTxt() {
     const t = today(), s = stOn(t), nx = stOn(addDays(t, 1));
@@ -178,7 +184,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     if (OFFS.includes(s)) return '오늘은 나를 위한 하루';
     if (OFFS.includes(nx) && nx !== '사유') return '내일은 쉬는 날이에요';
     if (OFFS.includes(stOn(addDays(t, -1)))) return '다시 만나 반가워요';
-    return CHEER[Math.round(Date.parse(t) / 864e5) % CHEER.length];
+    return CHEER[Math.max(0, Math.round((Date.parse(t) - Date.parse('2026-12-28')) / 864e5)) % CHEER.length];
   }
   const svg = p => '<svg width="20" height="20" viewBox="-20 -20 40 40" aria-hidden="true">' + p + '</svg>';
   const FLOWER = svg([0, 72, 144, 216, 288].map(a => '<ellipse cy="-10" rx="7" ry="9" fill="#ED93B1" transform="rotate(' + a + ')"/>').join('') + '<circle r="4.5" fill="#FAC775"/>');
