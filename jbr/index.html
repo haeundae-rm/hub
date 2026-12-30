@@ -1384,7 +1384,8 @@ function drawHead() {
   if (monOpen) { $('#days').innerHTML = tog + ms.map(k => '<button data-mon="' + k + '" class="mon' + (k === m ? ' on' : '') + (k === monOf(TODAY) ? ' now' : '') + '">' + mLab(k, yrs) + '</button>').join('') + '<span class="mhint">볼 달을 고르세요</span>'; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); return; }
   $('#days').innerHTML = tog + ds.map(x => '<button data-d="' + x + '" class="' + (x === day ? 'on ' : '') + (x === TODAY ? 'today ' : '') + (P.days[x] && P.days[x].virtual ? 'fut' : x > TODAY ? 'pre' : '') + '"' + (P.days[x] && P.days[x].virtual ? ' title="아직 초안 전 — 눌러서 미리 표기"' : '') + '>' + (+x.slice(8)) + '일</button>').join('');
   { const sv = window.JBR && window.JBR.sv, t1 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);   // 🌙 초안 만들기 (11/27)
-    if (sv && sv.newOk) [TODAY, t1].filter(x => monOf(x) === m || !P.days[x] || P.days[x].virtual).filter(x => sv.newOk(x)).forEach(x => { $('#days').innerHTML += '<button data-jnew="' + x + '" class="jnewb" title="' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안 만들기' + (dfOn(x) ? ' (하비스로 자동 채움)' : ' — 전 객실 4(퇴실 예정)로 시작') + (P.days[x] && !P.days[x].virtual ? ' (엑셀 사본 대신)' : '') + '">🌙 ' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안</button>'; }); }
+    if (sv && sv.newOk) [TODAY, t1].filter(x => monOf(x) === m || !P.days[x] || P.days[x].virtual).filter(x => sv.newOk(x)).forEach(x => { $('#days').innerHTML += '<button data-jnew="' + x + '" class="jnewb" title="' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안 만들기' + (dfOn(x) ? ' (하비스로 자동 채움)' : ' — 전 객실 4(퇴실 예정)로 시작') + (P.days[x] && !P.days[x].virtual ? ' (엑셀 사본 대신)' : '') + '">🌙 ' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안</button>'; });
+    if (sv && sv.needFill) [TODAY, t1].filter(x => sv.needFill(x)).forEach(x => { $('#days').innerHTML += '<button data-jfill="' + x + '" class="jnewb" title="' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안을 하비스로 채우기 (미리 적은 메모는 그대로)">🌙 ' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안</button>'; }); }   // 12/30: 메모를 미리 적은 날도 단추가 안 사라짐
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   
 }
@@ -2597,6 +2598,9 @@ document.addEventListener('click', async e => {
   if (t.dataset.stayfix) { stayApply([day]); return; }
   if (t.dataset.dfchk) { dfOpen = !dfOpen; draw(); return; }
   if (t.dataset.dffill) { window.JBR.sv.fill(day); draw(); return; }
+  if (t.dataset.jfill) { const x = t.dataset.jfill;
+    if (!(await UI.ask((+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안을 하비스로 채울까요?\n\n' + (x > TODAY ? '⚠ 지금은 아직 오늘 정비 중이에요. 0시가 지난 새벽에 채우는 게 정확해요. 지금 채우면 새벽에 한 번 더 눌러 주세요\n\n' : '') + '· 공실, 미정비 이월, 금일 퇴실, 퇴실 예정을 채워요\n· 미리 적어 둔 메모와 손으로 표시한 방은 그대로예요'))) return;
+    if (day !== x) { day = x; sel.clear(); cur = -1; } window.JBR.sv.fill(x); draw(); return; }
   if (t.dataset.jreset) { const nm = R().rooms.filter(x => x && x.nm).length;
     if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 초안을 처음으로 되돌릴까요?\n\n' + (dfOn(day) ? '· 지금 하비스 색과 전날 정비보고서로 다시 채워요' : '· 전 객실 4(퇴실 예정)로 다시 깔려요') + '\n· 지금 표시한 연박 · 공실 · 재실 · 메모 · 단체가 모두 지워져요' + (nm ? '\n· ⚠ 이름이 들어간 방 ' + nm + '실도 지워져요' : '') + '\n· 변경 기록에는 남아요'))) return;
     window.JBR.sv.newDay(day); sel.clear(); cur = -1; return; }
@@ -3144,7 +3148,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.30-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.30-8'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3246,13 +3250,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-7'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-8'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.30-7"></script>
+<script src="kplt.js?v=2026.12.30-8"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.30-7"></script>
+<script type="module" src="jbr.js?v=2026.12.30-8"></script>
 </body>
 </html>

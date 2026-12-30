@@ -11,13 +11,13 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.30-7';
-import { keepVcMax } from '../vcmax.js?v=2026.12.30-7';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2026.12.30-8';
+import { keepVcMax } from '../vcmax.js?v=2026.12.30-8';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import * as DF from './draftfill.js?v=2026.12.30-7';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-7';   // 🕘 출근 명단 (12/9)
+import * as DF from './draftfill.js?v=2026.12.30-8';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-8';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.30-7';
+const VER = '2026.12.30-8';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -344,6 +344,13 @@ const SV = {
     return { on: true, dr: d.dr || null, ch, f };
   },
   early: (ds, dr) => DF.early(dr, ds),
+  // 🌙 메모 · 시설을 미리 적어 초안이 이미 생긴 날도 「초안」 단추를 남김 (12/30 소장님: 「당직」을 미리 적었더니 단추가 사라짐)
+  //   아직 하비스로 채운 적 없거나, 0시 전에 채웠는데 이제 그날이 됐을 때. 누르면 fill (메모 · 손으로 표시한 방은 그대로)
+  needFill(ds) {
+    const d = docOf(ds); if (!role || ds !== SV.draftDay() || !d || d.src !== 'app' || d.asg || d.r0) return false;
+    if (d.dr && !(DF.early(d.dr, ds) && ds <= TODAY)) return false;
+    bdWatch(); return DF.boardOk(BD, Date.now());
+  },
   roomIx: (ds, r) => ((docOf(ds) || {}).rooms || []).map(String).indexOf(String(r)),
   fill(ds) {   // 지금 하비스에 맞추기: 사람이 손댄 방은 그대로, 상태 칸만 바꿈 (메모 유지). 변경 기록 → ⏪ 되돌리기 가능
     const q = SV.fillSt(ds), d = docOf(ds); if (!q || !q.on || !q.f || !d) { window.JBR.toast('하비스 판독 소식이 없어 못 맞췄어요'); return 0; }
