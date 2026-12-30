@@ -20,25 +20,25 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2026.12.30-5';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2026.12.30-5';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2026.12.30-5';
-import { keepVcMax } from './vcmax.js?v=2026.12.30-5';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2026.12.30-5';
-import { setupClose } from './close.js?v=2026.12.30-5';
-import { setupSupAtt } from './supatt.js?v=2026.12.30-5';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2026.12.30-5';
-import { setupHand } from './handatt.js?v=2026.12.30-5';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2026.12.30-5';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2026.12.30-5';
-import { setupMeal } from './meal.js?v=2026.12.30-5';
-import { setupNav } from './mnav.js?v=2026.12.30-5';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2026.12.30-5';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2026.12.30-5';
-import { noDirty } from './dirtynone.js?v=2026.12.30-5';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2026.12.30-6';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2026.12.30-6';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2026.12.30-6';
+import { keepVcMax } from './vcmax.js?v=2026.12.30-6';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2026.12.30-6';
+import { setupClose } from './close.js?v=2026.12.30-6';
+import { setupSupAtt } from './supatt.js?v=2026.12.30-6';   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2026.12.30-6';
+import { setupHand } from './handatt.js?v=2026.12.30-6';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2026.12.30-6';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2026.12.30-6';
+import { setupMeal } from './meal.js?v=2026.12.30-6';
+import { setupNav } from './mnav.js?v=2026.12.30-6';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2026.12.30-6';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2026.12.30-6';
+import { noDirty } from './dirtynone.js?v=2026.12.30-6';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2026.12.30-5';
+const VER = '2026.12.30-6';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1444,20 +1444,28 @@ function fitHome() {
   }
   fitTodo();
 }
-// 12/27: 「지금 확인할 것」이 길면 최근 소식을 접어 자리를 내주고, 그래도 넘치면 그 칸 안에서만 내려 봄 (아래 칸은 안 밀림)
+// 12/27: 「지금 확인할 것」이 길면 최근 소식이 자리를 내주고, 그래도 넘치면 그 칸 안에서만 내려 봄 (아래 칸은 안 밀림)
+// 12/30 소장님: 소식을 통째로 숨기지 말고 남는 자리에 온전히 들어가는 줄만(새 소식부터) 보이고, 한 줄도 안 들어가면 숨김
 let todoTop = 0;
 function fitTodo() {
-  const l = document.querySelector('.hb7 .hb-l'), ul = l && l.querySelector('.hm-todo ul'); if (!ul) return;
-  const over = () => ul.scrollHeight > ul.clientHeight + 1;
+  const l = document.querySelector('.hb7 .hb-l'); if (!l) return;
+  const ul = l.querySelector('.hm-todo ul'), nw = l.querySelector('.hb-n');
+  const over = () => !!ul && ul.scrollHeight > ul.clientHeight + 1;
   l.classList.remove('nonews', 'more');
-  if (over()) l.classList.add('nonews');
+  if (nw) {
+    const L = Array.from(nw.querySelectorAll('li')), cut = () => nw.scrollHeight > nw.clientHeight + 1;
+    nw.classList.remove('tight'); L.forEach(x => x.classList.remove('cut'));
+    if (cut()) nw.classList.add('tight');   // 다 안 들어가면 칸 위아래 여백을 조금 줄여 한 줄이라도 더
+    let n = L.length; while (n > 0 && cut()) L[--n].classList.add('cut');
+    if (over() || cut() || (L.length && !n)) l.classList.add('nonews');
+  }
   if (!over()) return;
   l.classList.add('more'); ul.scrollTop = todoTop;
   const end = () => l.classList.toggle('end', ul.scrollTop + ul.clientHeight >= ul.scrollHeight - 2);
   end(); ul.onscroll = () => { todoTop = ul.scrollTop; end(); };
 }
 window.addEventListener('resize', () => fitHome());
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => packTl());   // 글꼴이 늦게 오면 꼬리표 폭이 바뀜
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { packTl(); if (document.body.classList.contains('hw')) fitTodo(); });   // 글꼴이 늦게 오면 꼬리표 폭 · 소식 줄 높이가 바뀜
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
   const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
