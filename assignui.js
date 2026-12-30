@@ -427,6 +427,12 @@ function draftCounts() {
   return { ylm, yl: R.filter(x => yl(x) && !String(x.st || '').trim()).length - re, gong: R.filter(x => !yl(x) && !String(x.st || '').trim()).length, re, jae: R.filter(x => String(x.st).trim() === '2').length,
     tgt: R.filter(live).length, ppl: Object.keys(H0).length, units: Object.values(H0).reduce((a, b) => a + b, 0) };
 }
+// 🚧 일부러 미정비로 둔 방일 수 있는데 아직 「1」 「3」 그대로라 배정될 방 (12/30 소장님: 시설 작업, 악취 방이 배정되면 안 됨)
+function holdAsk() {
+  const d = A.jdoc; if (!d || !d.dr || A.asgd) return '';
+  const L = (d.dr.chk || []).filter(c => /일부러 미정비/.test(c.w)).map(c => String(c.r)).filter(k => { const x = (d.r || {})[k], st = x && String(x[0] || ''); return x && (st === '1' || st === '3') && !x[1] && !x[5]; });
+  return L.length ? '<p class="err" style="margin:0 0 8px">⚠ 시설 작업, 악취 등으로 일부러 미정비로 둔 방일 수 있어요: ' + L.slice(0, 20).join(', ') + (L.length > 20 ? ' 외' : '') + ' (' + L.length + '실). 맞으면 공실로 바꾼 뒤 배정해 주세요. 그대로 두면 메이드에게 배정돼요.</p>' : '';
+}
 // 🏨 확인 창: 그날 장기 투숙 방이 제 상태인지 (재실 청소 날 = 2, 아닌 날 = 연박) — 틀리면 빨갛게
 function recAsk() {
   const esc = H.esc, on = recOn(A.recur, A.date), ks = Object.keys(on); if (!ks.length) return '';
@@ -441,7 +447,7 @@ function askHtml() {
   return '<div class="card" id="asgask" style="border:2px solid var(--brand,#1E3A6E)"><h2>자동 배정을 시작할까요?</h2>' +
     '<p style="margin:0 0 8px">한화 전산과 맞춰 <b>연박 · 공실 · 재입</b>을 모두 표시하셨나요?<br>표시가 빠진 방은 정비할 방으로 잡혀 배정돼요.<br>초안이 다 됐다면 「자동 배정 시작」을 눌러 주세요.</p>' +
     '<p class="okbox" style="margin:0 0 8px">연박 <b>' + c.yl + '실</b> · 공실 <b>' + c.gong + '실</b> · 재입 <b>' + c.re + '실</b> · 재실 <b>' + c.jae + '실</b> → 정비할 방 <b>' + c.tgt + '실</b><br>출근 <b>' + c.ppl + '명</b> · 유닛 합 <b>' + c.units + '</b></p>' +
-    (!c.yl && !c.gong ? '<p class="err" style="margin:0 0 8px">연박 · 공실이 하나도 없어요 — 정말 표시를 마치셨나요?</p>' : A.jdoc && A.jdoc.dr && !A.asgd && !c.ylm ? '<p class="err" style="margin:0 0 8px">공실은 하비스로 채웠는데 연박 표시가 하나도 없어요. 연박은 전산을 보고 직접 표시해야 해요. 정말 없는 날인가요?</p>' : '') + (A.jdoc && A.jdoc.dr && !A.asgd && Number(A.jdoc.dr.at) < Date.parse(A.date + 'T00:00:00+09:00') ? '<p class="err" style="margin:0 0 8px">⚠ 0시 전에 미리 채운 초안이에요. 정비보고서 창에서 「지금 맞추기」를 먼저 누른 뒤, 여기서 「📋 정비보고서 앱에서 불러오기」를 다시 눌러 주세요.</p>' : '') + recAsk() +
+    (!c.yl && !c.gong ? '<p class="err" style="margin:0 0 8px">연박 · 공실이 하나도 없어요 — 정말 표시를 마치셨나요?</p>' : A.jdoc && A.jdoc.dr && !A.asgd && !c.ylm ? '<p class="err" style="margin:0 0 8px">공실은 하비스로 채웠는데 연박 표시가 하나도 없어요. 연박은 전산을 보고 직접 표시해야 해요. 정말 없는 날인가요?</p>' : '') + (A.jdoc && A.jdoc.dr && !A.asgd && Number(A.jdoc.dr.at) < Date.parse(A.date + 'T00:00:00+09:00') ? '<p class="err" style="margin:0 0 8px">⚠ 0시 전에 미리 채운 초안이에요. 정비보고서 창에서 「지금 맞추기」를 먼저 누른 뒤, 여기서 「📋 정비보고서 앱에서 불러오기」를 다시 눌러 주세요.</p>' : '') + holdAsk() + recAsk() +
     '<div class="btn2"><button class="big-btn sec" data-as="askno">아직이에요, 초안으로</button><button class="big-btn" data-as="askyes">자동 배정 시작</button></div></div>';
 }
 // 차이 정리 (11/26 결정): 정비 대상 유닛 vs 출근자 유닛 합 — 0 이면 자동 배정 켜짐. 사람이 −/+ 또는 미정비 남기기로 맞춤
@@ -975,6 +981,7 @@ function draw() {
     const bl = {}; A.data.rooms.filter(isTarget).forEach(x => { const b = blk(x.room); if (b) bl[b.name] = (bl[b.name] || 0) + 1; });
     const bn = Object.values(bl).reduce((a, b) => a + b, 0), pr = A.data.rooms.filter(x => isTarget(x) && A.bprio && A.bprio[String(x.room)]).length;
     if (bn) h += '<p class="note">🚧 장기 미정비 <b>' + bn + '실</b> 자동 제외 (' + esc(Object.keys(bl).map(k => k + ' ' + bl[k]).join(' · ')) + ')</p>';
+    h += holdAsk();
     if (pr) h += '<p class="note">🔔 보수 끝 우선정비 <b>' + pr + '실</b> (14시까지)</p>';
     if (A.src === 'app') h += '<button class="big-btn sec" style="margin-top:8px" data-as="carry">📦 미정비 남기기 (타입별 수량)' + (nc ? ' — ' + nc + '실 · ' + unitsOf(A.carry) + '유닛' : '') + '</button>';
     else if (!A.done) h += '<button class="big-btn sec" style="margin-top:8px" data-as="carry">📦 미정비 남기기 (타입별 수량)' + (nc ? ' — ' + nc + '실' : '') + '</button>';
