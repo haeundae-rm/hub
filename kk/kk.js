@@ -1,7 +1,8 @@
 // hub/kk/kk.js — 💬 카톡 신고 정리창 (2026-12-30, 소장님 「메이드는 카톡 그대로, 오더테이커만 편하게」)
 // 정비보고서 「카톡 신고」 단추 → 늘 맨 위에 뜨는 작은 창. 카톡에서 사진 · 글을 복사하고 창을 누르면 담김 → 사진은 쉬프트로그에 끌어다 놓고 문장은 복사
 // · 쉬프트로그는 사진 붙여넣기를 안 받고 파일만 받음. 크롬 화면의 사진(<img>)을 엣지로 끌면 파일로 들어감 (12/30 소장님 PC 확인)
-// · 사진 · 글은 이 PC(indexedDB kakao_tidy)에만. 서버 저장 · 규칙 변경 없음. 클립보드는 이 창을 누를 때만 봄
+// · 사진 · 글은 이 PC(indexedDB kakao_tidy)에만 보관. 문장을 다듬을 때만 글 한 건을 AI 로 보냄(kkai.js, 사진 X). 규칙 변경 없음. 클립보드는 이 창을 누를 때만 봄
+import { polish } from './kkai.js?v=2026.12.30-5';
 const CSS_TXT = `:root{--navy:#10233F;--brand:#1D3A6E;--ink:#111827;--mut:#4B5563;--line:#DCE2EA;--bg:#F4F6F9;--ok:#1E8E3E;--red:#B23A48;color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -44,7 +45,9 @@ textarea{width:100%;min-height:56px;border:1.5px solid var(--line);border-radius
 .empty{padding:18px 14px;background:#fff;border:1.5px dashed #C3CCD8;border-radius:14px}
 .empty h2{margin:0 0 8px;font-size:17px}.empty ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .big{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:16px}
-.ft{padding:7px 12px;font-size:12px;color:var(--mut);border-top:1px solid var(--line);background:#fff}
+.src{font-size:12.5px;color:var(--mut)}.src em{font-style:normal;font-weight:700;color:var(--brand);margin-left:6px;white-space:nowrap}
+.ft span{flex:1}.ft button{border:0;background:none;color:var(--brand);font-size:12px;font-weight:700;text-decoration:underline;padding:2px}
+.ft{display:flex;gap:8px;padding:7px 12px;font-size:12px;color:var(--mut);border-top:1px solid var(--line);background:#fff}
 `;
 let W = null, cards = [], cur = null, seq = 0, msg = null, last = '', ready = false, held = '', undo = null, reading = false, down = false, later = false;
 const app = document.createElement('div'); app.id = 'app';
@@ -78,6 +81,8 @@ function items(b) {
 function sentence(room, t) {
   let b = t; if (room) b = b.replace(new RegExp('(^|\\D)' + room + '\\s*호?(실)?(?!\\d)'), '$1 ');
   if (kindOf(b) === '비품') { const L = items(b); if (L.length) return (room ? room + '호 ' : '') + L.join(', ') + ' 요청 - 룸메이드'; }
+  b = b.replace(/없(어요|네요|습니다|어용|다고\s?합니다)/g, '없음').replace(/있(어요|네요|습니다)/g, '있음').replace(/떨어[져졌]\s?(있음|어요|습니다|네요|요)/g, '떨어짐').replace(/깨[져졌]\s?(있음|어요|습니다|네요|요)/g, '깨짐')
+    .replace(/고장\s?(났어요|났습니다|입니다|이에요|났네요|나있음)/g, '고장').replace(/막[혔혀]\s?(있음|어요|습니다|네요|요)/g, '막힘').replace(/안\s?(돼요|됩니다|되네요|되요)/g, '안 됨').replace(/심(해요|합니다|하네요)/g, '심함').replace(/부탁\s?(드려요|합니다|해요|드려용)/g, '부탁드립니다');
   b = b.replace(/\s+/g, ' ').replace(/^[\s,./:-]+|[\s,.~!ㅠㅜ]+$/g, '').trim();
   if (!b) return room ? room + '호 확인 부탁드립니다' : '확인 부탁드립니다';
   return (room ? room + '호 ' : '') + b + (/(부탁|주세요|바랍니다|해\s?주|드립니다|요청)/.test(b) ? '' : ' 확인 부탁드립니다');
@@ -86,7 +91,13 @@ export const tidy = t => split(t).map(x => sentence(x.room, x.text));   // 시�
 
 // ---------- 담기: 사진과 글이 다 찬 칸에는 저절로 더 안 담음 (다른 방 사진이 섞이지 않게)
 function make(o) { const c = Object.assign({ id: ++seq, room: '', text: '', out: '', pics: [], copied: false, more: false, at: Date.now() }, o); cards.unshift(c); return c; }
-function fill(c, room, text) { c.room = room; c.text = text; c.out = sentence(room, text); c.copied = false; }
+// 규칙 문장을 먼저 보여 주고, AI 문장이 오면 바꿈 (그새 손으로 고쳤거나 복사했으면 그대로 둠)
+let ST = null;
+function fill(c, room, text) {
+  c.room = room; c.text = text; const base = c.out = sentence(room, text); c.copied = false;
+  if (!room) return; c.ai = 'busy';
+  polish(ST, room, text).catch(e => { console.warn('카톡 신고 AI', e); return ''; }).then(s => { const t = app.querySelector('[data-out="' + c.id + '"]'); if (s && c.out === base && !c.copied && (!t || t.value === base)) { c.out = s; if (t) t.value = s; c.ai = 'ok'; } else c.ai = ''; draw(); });
+}
 function addText(t, force) {
   const L = split(t); if (!L.length) return;
   const o = find(cur), open = o && !o.text ? o : null;
@@ -157,10 +168,11 @@ function draw() {
     h += '<div class="card' + (on ? ' on' : '') + '" data-card="' + c.id + '"><div class="hd">' + (c.room ? '<b>' + c.room + '호</b>' : '<b class="no">호실 확인</b>') + (k ? '<i>' + k + '</i>' : '') + (on ? '<em>여기에 담는 중</em>' : '<s>' + hm(c.at) + '</s>') + '<button data-a="del" data-id="' + c.id + '">빼기</button></div>' +
       (c.pics.length ? '<div class="pics">' + c.pics.map((p, i) => '<div class="pic' + (p.d ? ' d' : '') + '"><img src="' + p.url + '" alt="신고 사진" draggable="true" data-id="' + c.id + '" data-i="' + i + '"><u>' + (p.d ? '끌었어요' : '잡고 끌기') + '</u><button data-a="rmp" data-id="' + c.id + '" data-i="' + i + '" aria-label="사진 빼기">✕</button></div>').join('') + '</div>' : '') +
       (on ? '' : '<button class="more" data-a="more" data-id="' + c.id + '">' + (c.pics.length ? '사진 한 장 더 담기' : '사진 담기') + '</button>') +
+      (c.text ? '<div class="src">카톡 글: ' + esc(c.text.replace(/\s+/g, ' ')) + (c.ai === 'busy' ? '<em>AI가 다듬는 중…</em>' : '') + '</div>' : '') +
       '<textarea data-out="' + c.id + '" aria-label="쉬프트로그에 넣을 문장" placeholder="글을 복사해 오거나 여기에 직접 적어 주세요">' + esc(c.out) + '</textarea>' +
       '<div class="bt"><button class="cp' + (c.copied ? ' d' : '') + '" data-a="copy" data-id="' + c.id + '">' + (c.copied ? '복사됨' : '문장 복사') + '</button><button class="dn" data-a="done" data-id="' + c.id + '">올렸음, 지우기</button></div></div>';
   });
-  h += '</div><div class="ft">사진과 글은 이 PC에만 있어요. 창을 지워도 안 올린 신고는 남아요.</div>';
+  h += '</div><div class="ft"><span>창을 지워도 안 올린 신고는 이 PC에 남아요.</span>' + (undo ? '<button data-a="undo">방금 지운 것 되돌리기</button>' : '') + '</div>';
   app.innerHTML = h; app.querySelector('.list').scrollTop = top;
 }
 async function copyOut(c) {
@@ -176,8 +188,9 @@ async function act(a, id, i) {
   if (a === 'copy') await copyOut(c);
   if (a === 'rmp') c.pics.splice(i, 1);
   if (a === 'more') { cur = c.id; c.more = true; say((c.room ? c.room + '호' : '이 칸') + '에 넣을 사진을 카톡에서 복사하고 이 창을 눌러 주세요.'); }
-  if (a === 'done' || a === 'del') { undo = { c, at: cards.indexOf(c) }; cards = cards.filter(x => x !== c); if (cur === c.id) cur = null; say((c.room ? c.room + '호 ' : '') + (a === 'done' ? '지웠어요.' : '뺐어요.'), 'ok', 'undo', '되돌리기'); }
+  if (a === 'done' || a === 'del') { undo = { c, at: cards.indexOf(c) }; cards = cards.filter(x => x !== c); if (cur === c.id) cur = null; msg = null; held = ''; }   // 처음 화면으로 (되돌리기는 맨 아래 작은 글씨)
   if (a === 'undo' && undo) { cards.splice(undo.at, 0, undo.c); undo = null; msg = null; }
+  else if (a !== 'done' && a !== 'del') undo = null;
   if (a === 'close') { W.close(); return; }
   draw();
 }
@@ -187,7 +200,7 @@ const dbP = new Promise((ok, no) => { const q = indexedDB.open('kakao_tidy', 1);
 dbP.catch(() => {});
 let loaded = false, saveT = 0;
 function save() { if (!loaded) return; clearTimeout(saveT); saveT = setTimeout(() => dbP.then(d => { d.transaction('k', 'readwrite').objectStore('k').put({ cards, seq }, 'all'); }).catch(e => console.warn('카톡 신고 보관', e)), 150); }
-async function load() { try { const d = await dbP, v = await new Promise((ok, no) => { const q = d.transaction('k').objectStore('k').get('all'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (v && Array.isArray(v.cards)) { cards = v.cards.concat(cards); seq = Math.max(seq, v.seq || 0); } } catch (e) {} loaded = true; draw(); }
+async function load() { try { const d = await dbP, v = await new Promise((ok, no) => { const q = d.transaction('k').objectStore('k').get('all'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); if (v && Array.isArray(v.cards)) { v.cards.forEach(c => { if (c.ai === 'busy') c.ai = ''; }); cards = v.cards.concat(cards); seq = Math.max(seq, v.seq || 0); } } catch (e) {} loaded = true; draw(); }
 
 // ---------- 정비보고서 단추: 누르면 띄우고, 다시 누르면 지움
 let btn = null, again = false; const WAS = 'kk_open';
@@ -222,8 +235,8 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if 
 app.addEventListener('input', e => { const c = find(e.target.dataset.out); if (!c) return; c.out = e.target.value; save(); const r = roomOf(c.out); if (c.copied || r !== c.room) { c.copied = false; if (r) c.room = r; const h = app.querySelector('[data-card="' + c.id + '"]'); const b = h.querySelector('.hd b'); if (c.room) { b.textContent = c.room + '호'; b.className = ''; } const k = h.querySelector('.cp'); k.textContent = '문장 복사'; k.classList.remove('d'); } if (!c.text) c.text = c.out; });
 app.addEventListener('dragend', e => { const im = e.target; if (im.tagName !== 'IMG') return; const c = find(im.dataset.id); if (c && e.dataTransfer.dropEffect !== 'none') { c.pics[+im.dataset.i].d = true; draw(); } });
 /** 정비보고서 머리줄 단추에 붙이기 */
-export function setupKK(b) {
-  btn = b; count(); load();
+export function setupKK(b, store) {
+  btn = b; ST = store; count(); load();
   b.addEventListener('click', () => { if (W) W.close(); else open(); });
   return { busy: () => cards.length > 0 && !!W };   // 담긴 신고가 있는 창이 떠 있으면 저절로 새로고침하지 않음
 }
