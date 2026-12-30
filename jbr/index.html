@@ -554,6 +554,7 @@ header .tag{background:#EEF2F7;color:#334155}
 .tabs button,.tabs .fs{background:#fff;color:#334155;border-color:#D5DDE8;box-shadow:0 1px 2px rgba(15,23,42,.05)}
 .tabs button:hover,.tabs .fs:hover{background:#F2F5FA}
 .tabs button.on{background:#E8EEF8;color:#1D3A6E;border-color:#B9C8E0;box-shadow:none}
+.tabs .kkb.ask{background:#FFF7E6;border-color:#E0B24A;color:#7A4B00}.kkb .kkn{display:inline-block;margin-left:5px;min-width:18px;padding:0 5px;border-radius:99px;background:#C62828;color:#fff;font-size:.85em;line-height:1.5;text-align:center}
 .tabs button.asgo,.tabs button.asgo:hover{background:linear-gradient(135deg,#16305A,#1D3A6E);color:#fff;border-color:#1D3A6E;box-shadow:0 6px 14px -6px rgba(11,31,58,.5)}
 .days button{background:#F1F4F8;color:#475569}
 .days button:hover:not(.on){background:#E6ECF3}
@@ -609,7 +610,7 @@ header .tag{background:#EEF2F7;color:#334155}
 <body>
 <header>
   <div class="hrow"><a class="tag hb" id="hubBtn" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
-    <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu">내보내기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
+    <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="kkb" id="kkBtn">카톡 신고</button><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu">내보내기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
   <div class="days" id="days"></div>
 </header>
 <main id="main"><p>불러오는 중…</p></main>
@@ -3121,7 +3122,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.30-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.30-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3223,13 +3224,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-4'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.30-2"></script>
+<script src="kplt.js?v=2026.12.30-4"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.30-2"></script>
+<script type="module" src="jbr.js?v=2026.12.30-4"></script>
 </body>
 </html>
