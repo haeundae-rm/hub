@@ -504,7 +504,7 @@ function fillPlan(ds, cur, dr, rooms) {
   bdWatch(); xwWatch(ds); if (!DF.boardOk(BD, Date.now())) return null;
   const y = docOf(addD(ds, -1)) || {}, bon = blockOn(ds), ron = recOn(ds), was = {}; if (dr && dr.v) rooms.forEach((k, i) => { was[k] = dr.v[i]; });
   const xt = XW[ds] || {};
-  return DF.fillAll({ rooms, s: BD.s, prev: y.r, prevGroups: y.groups, xt, keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
+  return DF.fillAll({ rooms, s: BD.s, prev: y.r, xt, keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
 }
 const drOf = f => ({ at: Date.now(), hb: Number(BD.at) || 0, v: f.v, n: f.n, chk: f.chk.slice(0, 80) });
 const XWN = {}, xwnSub = {};

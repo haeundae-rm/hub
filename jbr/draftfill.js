@@ -3,29 +3,28 @@
 //   색: exitw_board/now = { at, day, ver, n, s: { 호실: 'o' 재실 | 'x' 외출 | 'g' 퇴실 | 'w' 공실 | 'e' 비상 } } — 판독 PC 0.8.0 이 씀 (규칙 v65)
 export const FRESH = 8 * 60e3, MIN_ROOMS = 350;   // 소식이 8분 넘게 묵었거나 읽은 방이 350실 아래면 안 씀 (예전처럼 전 객실 4)
 export const boardOk = (b, now) => !!(b && b.s && Math.abs(now - Number(b.at || 0)) < FRESH && Object.keys(b.s).length >= MIN_ROOMS);
-// 되돌려진(다시 재실) 감지 · 감시를 켤 때 이미 녹색이던 방(처음)은 「그날 새로 퇴실」로 안 봄
-const newOut = e => !!(e && e.hm && e.from !== '처음' && !(e.rv && e.rv.at > (e.at || 0)));
-// 한 방: c 색 · y 전날 [상태, 정비자, 메모1, 메모2, 완료, 연박] · eT 그날 하비스 감지 · grp 전날 단체 방 → { v 상태('' = 공실), w 확인할 까닭 }
-export function fillRoom(c, y, eT, grp) {
-  // 12/30 소장님: 전날 정비완료(또는 공실) + 지금 공실 = 미판매 → 공실. 전날 정비가 안 끝난 방이 공실이면 서로 안 맞으니 공실로 두고 확인
+// 그날 하비스 퇴실 감지: seen = 다시 재실로 되돌려지지 않음 · fresh = 그중 0시 뒤에 새로 나간 것 (감시를 켤 때 이미 녹색이던 「처음」 빼고)
+const seen = e => !!(e && e.hm && !(e.rv && e.rv.at > (e.at || 0))), fresh = e => seen(e) && e.from !== '처음';
+// 한 방: c 색 · y 전날 [상태, 정비자, 메모1, 메모2, 완료, 연박] · eT 그날 하비스 감지 → { v 상태('' = 공실), w 확인할 까닭 }
+//   12/30 소장님 확인: 정비를 끝내면 하비스가 바로 흰색 · 단체 방도 손님이 있으면 주황 · 늦은 퇴실도 오후 3시까지(3시면 연박 아니면 퇴실로 확정)
+export function fillRoom(c, y, eT) {
+  // 전날 정비완료(또는 공실) + 지금 공실 = 미판매 → 공실. 전날 정비가 안 끝난 방이 공실이면 서로 안 맞으니 공실로 두고 확인
   if (c === 'w') return { v: '', w: y && !y[4] && (y[0] || y[5]) ? '공실인데 전날 정비완료가 아님' : '' };
   if (c === 'o' || c === 'x') return { v: '4' };
   if (c === 'e') return { v: '4', w: '비상 벨 표시' };
   if (c !== 'g') return { v: '4', w: '색을 못 읽음' };
-  const g = grp ? '단체 방' : '';
   if (!y) return { v: '1', w: '전날 보고서에 없음' };
-  const st = String(y[0] || ''), out = newOut(eT);
-  if (y[4]) return { v: '1', w: out ? '' : g || '전날 정비완료인데 아직 퇴실 색' };
-  // 12/30 소장님: 늦은 퇴실도 오후 3시까지 → 3시면 연박 아니면 퇴실로 확정. 그래서 1 · 3 · 4 인데 정비완료가 아니면 = 이월
-  if (st === '1' || st === '3' || st === '4') return { v: '3', w: g || (out ? '이월인데 0시 뒤 퇴실 감지' : '') };
-  return { v: '1', w: g };   // 전날 연박 · 재실(하루 더 묵음 확정) · 공실(팔림) 이던 방 = 그 뒤에 나감
+  const st = String(y[0] || '');
+  // 전날 연박 · 재실이던 방은 일단 4 (소장님). 그날 퇴실 감지가 오면 정비보고서가 스스로 1 로 바꾸므로(xwAuto) 여기서도 1
+  if (y[5] || st === '2') return seen(eT) ? { v: '1' } : { v: '4', w: '녹색인데 전날 연박, 재실' };
+  if (!y[4] && (st === '1' || st === '3' || st === '4')) return { v: '3', w: fresh(eT) ? '이월인데 0시 뒤 퇴실 감지' : '' };
+  return { v: '1' };   // 전날 정비완료 · 공실 → 팔린 뒤 나감
 }
 // 전체: rooms 순서대로 v 한 글자씩 ('4' '3' '1' '0' 공실 '-' 기간 작업 · 장기 투숙 'x' 사람이 표시함). keep(호실) → '-' | 'x' = 자동으로 안 채움
 export function fillAll(o) {
-  const g = new Set(); (o.prevGroups || []).forEach(x => String(x.rooms || '').split(',').forEach(r => r && g.add(r.trim())));
   const r = {}, chk = []; let v = '';
   o.rooms.forEach(k => { k = String(k); const kp = o.keep && o.keep(k); if (kp) { v += kp; return; }
-    const f = fillRoom(o.s[k], (o.prev || {})[k], (o.xt || {})[k], g.has(k)); r[k] = f.v; v += f.v || '0'; if (f.w) chk.push({ r: k, w: f.w }); });
+    const f = fillRoom(o.s[k], (o.prev || {})[k], (o.xt || {})[k]); r[k] = f.v; v += f.v || '0'; if (f.w) chk.push({ r: k, w: f.w }); });
   return { r, v, chk, n: count(v) };
 }
 export const count = v => { const n = { g: 0, c: 0, o: 0, e: 0 }; for (const c of v) if (c === '0') n.g++; else if (c === '3') n.c++; else if (c === '1') n.o++; else if (c === '4') n.e++; return n; };

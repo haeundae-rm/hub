@@ -17,8 +17,8 @@ const CASE = {   // 호실: [전날 6칸, 색, 오늘 감지, 바라는 상태, 
   2003: [['4', '', '', '', 0, 0], 'o', null, '4', 0], 2004: [['4', '나래', '', '', 1, 0], 'x', null, '4', 0], 2005: [['1', '나래', '', '', 1, 0], 'w', null, '', 0],
   2006: [['4', '', '', '', 0, 0], 'g', { hm: '04:40', at: NOW - 2e6, from: '재실' }, '3', 1], 2007: [['4', '', '', '', 0, 0], 'g', { hm: '00:02', at: NOW - 9e6, from: '처음' }, '3', 0],
   2008: [['', '', '', '', 0, 1], 'g', { hm: '04:50', at: NOW - 1e6, from: '외출' }, '1', 0], 2009: [['', '', '', '', 0, 0], 'g', null, '1', 0],
-  2015: [['', '', '', '', 0, 1], 'g', null, '1', 0], 2016: [['2', '라온', '', '', 0, 1], 'g', null, '1', 0], 1310: [['1', '마루', '', '', 1, 0], 'w', null, '', 0], 1311: [['', '', '', '', 0, 0], 'w', null, '', 0], 1312: [['1', '바다', '', '', 0, 0], 'w', null, '', 1], 2010: [['3', '', '', '', 0, 0], 'g', null, '3', 0], 2011: [['1', '다솜', '', '', 1, 0], 'g', null, '1', 1], 2012: [['4', '', '', '', 0, 0], 'e', null, '4', 1],
-  2013: [['4', '', '', '', 0, 0], undefined, null, '4', 1], 2014: [['4', '', '', '', 0, 0], 'g', null, '3', 1] };   // 2014 = 단체 방
+  2015: [['', '', '', '', 0, 1], 'g', null, '4', 1], 2016: [['2', '라온', '', '', 0, 1], 'g', { hm: '00:02', at: NOW - 9e6, from: '처음' }, '1', 0], 1310: [['1', '마루', '', '', 1, 0], 'w', null, '', 0], 1311: [['', '', '', '', 0, 0], 'w', null, '', 0], 1312: [['1', '바다', '', '', 0, 0], 'w', null, '', 1], 2010: [['3', '', '', '', 0, 0], 'g', null, '3', 0], 2011: [['1', '다솜', '', '', 1, 0], 'g', null, '1', 0], 2012: [['4', '', '', '', 0, 0], 'e', null, '4', 1],
+  2013: [['4', '', '', '', 0, 0], undefined, null, '4', 1], 2014: [['4', '', '', '', 0, 0], 'g', null, '3', 0], 2017: [['2', '라온', '', '', 1, 0], 'g', null, '4', 1] };   // 2014 = 단체 방 (따로 안 가림)
 function seed(o) {
   o = o || {}; const r = {}, s = {}, xt = {};
   ROOMS.forEach((k, i) => { const c = CASE[k]; if (c) { r[k] = c[0]; if (c[1]) s[k] = c[1]; if (c[2]) xt[k] = c[2]; return; }
@@ -55,7 +55,7 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
 (async () => {
   console.log('① 방별 규칙');
   const M = await import('../jbr/draftfill.js');
-  for (const k of Object.keys(CASE)) { const c = CASE[k], f = M.fillRoom(c[1], c[0], c[2], k === '2014'); ok(f.v === c[3] && !!f.w === !!c[4], k + ' 전날 [' + (c[0][0] || (c[0][5] ? '연박' : '공실')) + (c[0][4] ? ' 완료' : '') + '] + ' + (c[1] || '못 읽음') + (c[2] ? ' (' + c[2].from + ' ' + c[2].hm + ')' : '') + ' → ' + (f.v || '공실') + (f.w ? ' · 확인: ' + f.w : '')); }
+  for (const k of Object.keys(CASE)) { const c = CASE[k], f = M.fillRoom(c[1], c[0], c[2]); ok(f.v === c[3] && !!f.w === !!c[4], k + ' 전날 [' + (c[0][0] || (c[0][5] ? '연박' : '공실')) + (c[0][4] ? ' 완료' : '') + '] + ' + (c[1] || '못 읽음') + (c[2] ? ' (' + c[2].from + ' ' + c[2].hm + ')' : '') + ' → ' + (f.v || '공실') + (f.w ? ' · 확인: ' + f.w : '')); }
   ok(M.fillRoom('g', ['1', '', '', '', 0, 0], { hm: '05:00', at: 5, from: '재실', rv: { at: 9 } }).v === '3', '다시 재실로 되돌려진 감지는 새 퇴실로 안 봄');
   ok(!M.boardOk({ at: 0, s: {} }, 1) && !M.boardOk({ at: Date.now() - 9 * 60e3, s: Object.fromEntries(ROOMS.map(r => [r, 'o'])) }, Date.now()), '묵은 소식(9분) · 빈 소식은 안 씀');
   const b = await chromium.launch();
@@ -64,18 +64,18 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
     const p = await open(b, seed());
     const t = await make(p); o2(/하비스 색과 전날 정비보고서/.test(t + p.dlg.join()), '확인 창에 「하비스 색과 전날 정비보고서로」');
     let d = await doc(p, 'jbr/' + DS);
-    o2(!!d && Object.keys(CASE).every(k => d.r[k][0] === CASE[k][3]), '방마다 바라는 상태 (19가지 경우 모두)');
+    o2(!!d && Object.keys(CASE).every(k => d.r[k][0] === CASE[k][3]), '방마다 바라는 상태 (20가지 경우 모두)');
     o2(ROOMS.every(k => !d.r[k][1] && !d.r[k][4]), '정비자 · 완료는 비어 있음'); o2(ROOMS.filter(k => d.r[k][5]).join() === '1405', '연박은 자동으로 안 넣음 (장기 투숙 1405 만 예전대로)');
     o2(d.r['1501'][0] === '4' && /시설\(욕실 보수\)/.test(d.r['1501'][2]), '기간 작업 방은 예전대로 4 + 시설 메모');
     let bt = await band(p); o2(/하비스로 채움/.test(bt) && /연박과 재입만/.test(bt) && /확인할 방 6/.test(bt) && /지금 하비스와 같음/.test(bt), '띠: ' + bt.replace(/\n/g, ' '));
-    await p.click('[data-dfchk]'); await sleep(200); bt = await band(p); o2(/전날 정비완료인데[^\n]*2011/.test(bt) && /단체 방 2014/.test(bt), '확인할 방 펼침: ' + bt.split('\n').slice(-6).join(' | '));
-    await p.click('.dfb [data-impgo="' + ROOMS.indexOf('2011') + '"]'); await sleep(150); await p.keyboard.press('3'); await sleep(300); o2(/확인할 방 5/.test(await band(p)), '2011 을 3으로 고치면 확인 목록에서 빠짐');
+    await p.click('[data-dfchk]'); await sleep(200); bt = await band(p); o2(/녹색인데 전날 연박[^\n]*2015/.test(bt) && !/2011|2014/.test(bt), '확인할 방 펼침: ' + bt.split('\n').slice(-6).join(' | '));
+    await p.click('.dfb [data-impgo="' + ROOMS.indexOf('2015') + '"]'); await sleep(150); await p.keyboard.press('1'); await sleep(300); o2(/확인할 방 5/.test(await band(p)), '2015 를 1로 고치면 확인 목록에서 빠짐');
     await p.click(cell(2003)); await p.keyboard.press('5'); await sleep(300);
-    await board(p, { 2003: 'g', 2004: 'g', 2011: 'w', 2001: 'w', 1501: 'w', 1405: 'g' }); await sleep(300);
-    bt = await band(p); o2(/바뀐 2실 맞추기/.test(bt), '그 뒤 바뀐 방 2실만 (손댄 2003 연박 · 2011, 기간 작업, 장기 투숙 빼고)');
+    await board(p, { 2003: 'g', 2004: 'g', 2015: 'w', 2001: 'w', 1501: 'w', 1405: 'g' }); await sleep(300);
+    bt = await band(p); o2(/바뀐 2실 맞추기/.test(bt), '그 뒤 바뀐 방 2실만 (손댄 2003 연박 · 2015, 기간 작업, 장기 투숙 빼고)');
     await p.click('[data-dffill]'); await sleep(400); d = await doc(p, 'jbr/' + DS);
-    o2(d.r['2004'][0] === '1' && d.r['2001'][0] === '' && d.r['2003'][5] === 1 && d.r['2011'][0] === '3' && d.r['1501'][0] === '4' && d.r['1405'][5] === 1, '맞추기: 2004 → 1, 2001 → 공실, 손댄 방 그대로');
-    await p.click(cell(2011)); await p.keyboard.press('4'); await sleep(250); o2(/지금 하비스와 같음/.test(await band(p)), '한 번 손댄 방은 4로 돌려놔도 다시 안 건드림');
+    o2(d.r['2004'][0] === '1' && d.r['2001'][0] === '' && d.r['2003'][5] === 1 && d.r['2015'][0] === '1' && d.r['1501'][0] === '4' && d.r['1405'][5] === 1, '맞추기: 2004 → 1, 2001 → 공실, 손댄 방 그대로');
+    await p.click(cell(2015)); await p.keyboard.press('4'); await sleep(250); o2(/지금 하비스와 같음/.test(await band(p)), '한 번 손댄 방은 4로 돌려놔도 다시 안 건드림');
     const lg = await p.evaluate(ds => Object.keys(window.__seed).filter(k => k.startsWith('jbr/' + ds + '/log')).map(k => window.__seed[k]), DS);
     o2(lg.some(x => x.k === 'new' && x.dr) && lg.some(x => x.dr === 1 && x.n === 2 && x.ch['2004'].b[0] === '4'), '변경 기록에 전 · 후 (⏪ 되돌리기 가능)');
     await p.evaluate(ds => { window.__seed['jbr/' + ds].asg = { put: 1 }; window.__fsFire(); }, DS); await sleep(300); o2(!(await band(p)), '자동 배정을 넣은 뒤엔 띠 없음 · 안 건드림');
