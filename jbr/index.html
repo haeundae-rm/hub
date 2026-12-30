@@ -31,6 +31,7 @@ h1{font-size:19px;margin:0;font-weight:900;letter-spacing:-.3px}
 .days button.today{box-shadow:inset 0 0 0 2px var(--org)}.days button.fut{opacity:.45}.tabs button.asgo{background:#2C8A55;color:#fff;font-weight:800;margin-right:6px}.tabs button.asgo:hover{background:#34A065}
 .c.rc:not(.done){box-shadow:inset 0 0 0 2px #7FB0EA}.c.bk:not(.done){box-shadow:inset 0 0 0 2px #F2B36B}.days button.pre{box-shadow:inset 0 -2px 0 #9FC3EE}
 .rstb{display:inline-block;background:#fff;color:#7A2E0B;border:1.5px solid #F08A24;font-weight:900;border-radius:8px;padding:3px 10px;margin-right:8px;cursor:pointer}.rstb:hover{background:#FFF1DC}
+.dfb{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;margin:6px 0;padding:7px 12px;border-radius:10px;background:#EEF5FC;border:1px solid #C6DCF2;color:#1D3B5C;font-size:13px;font-weight:700}.dfb b{font-weight:900}.dfb .n{font-variant-numeric:tabular-nums}.dfb .todo{color:#8A5A00}.dfb button{border:1.5px solid #2F6FB3;background:#fff;color:#1E5FA8;font:inherit;font-weight:900;border-radius:8px;padding:3px 10px;cursor:pointer;white-space:nowrap}.dfb button.go{background:#1E5FA8;color:#fff}.dfb button:hover{filter:brightness(.96)}.dfb.off{background:#FFF6E6;border-color:#F2D29B;color:#7A4B00}.dfb .chk{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 16px;font-weight:700;line-height:1.9}.dfb .chk button{padding:0 7px;margin:0 3px 0 0;border-width:1px;font-weight:800}
 
 .sndb{display:flex;align-items:center;gap:12px;justify-content:space-between;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px}.sndb span{display:flex;flex-direction:column;gap:2px}.sndb small{font-size:12.5px;opacity:.85}
 .sndb.mini{padding:3px 6px 3px 12px;margin:4px 0;font-size:13px;gap:10px}.sndb.mini span{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 8px}.sndb.mini small{font-size:12px;opacity:.7}.sndb.mini button.sec{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;border-color:#B9DFC5;color:#3F7A52}
@@ -1383,7 +1384,7 @@ function drawHead() {
   if (monOpen) { $('#days').innerHTML = tog + ms.map(k => '<button data-mon="' + k + '" class="mon' + (k === m ? ' on' : '') + (k === monOf(TODAY) ? ' now' : '') + '">' + mLab(k, yrs) + '</button>').join('') + '<span class="mhint">볼 달을 고르세요</span>'; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); return; }
   $('#days').innerHTML = tog + ds.map(x => '<button data-d="' + x + '" class="' + (x === day ? 'on ' : '') + (x === TODAY ? 'today ' : '') + (P.days[x] && P.days[x].virtual ? 'fut' : x > TODAY ? 'pre' : '') + '"' + (P.days[x] && P.days[x].virtual ? ' title="아직 초안 전 — 눌러서 미리 표기"' : '') + '>' + (+x.slice(8)) + '일</button>').join('');
   { const sv = window.JBR && window.JBR.sv, t1 = new Date(Date.parse(TODAY + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);   // 🌙 초안 만들기 (11/27)
-    if (sv && sv.newOk) [TODAY, t1].filter(x => monOf(x) === m || !P.days[x] || P.days[x].virtual).filter(x => sv.newOk(x)).forEach(x => { $('#days').innerHTML += '<button data-jnew="' + x + '" class="jnewb" title="' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안 만들기 — 전 객실 4(퇴실 예정)로 시작' + (P.days[x] && !P.days[x].virtual ? ' (엑셀 사본 대신)' : '') + '">🌙 ' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안</button>'; }); }
+    if (sv && sv.newOk) [TODAY, t1].filter(x => monOf(x) === m || !P.days[x] || P.days[x].virtual).filter(x => sv.newOk(x)).forEach(x => { $('#days').innerHTML += '<button data-jnew="' + x + '" class="jnewb" title="' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안 만들기' + (dfOn(x) ? ' (하비스로 자동 채움)' : ' — 전 객실 4(퇴실 예정)로 시작') + (P.days[x] && !P.days[x].virtual ? ' (엑셀 사본 대신)' : '') + '">🌙 ' + (+x.slice(5, 7)) + '/' + (+x.slice(8)) + ' 초안</button>'; }); }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   
 }
@@ -1408,6 +1409,24 @@ function svBar() {
   if (live(day)) return '<div class="check svb" style="flex-wrap:wrap">' + (sv.canReset && sv.canReset(day) ? '<button class="rstb" data-jreset="1" title="전 객실 4(퇴실 예정)로 다시 — 지금 표시한 연박 · 공실 · 재실 · 메모가 지워져요">↺ 초안 처음으로</button>' : '') + '<b class="good">💾 저장 켜짐</b> — 고치는 즉시 저장소에 (방 하나씩) · <span id="svst">' + sv.status() + '</span> · <button data-jlog="1" ' + lb + '>📜 변경 기록</button>' +
     (sv.canBack && sv.canBack(day) ? ' · <button data-jback="1" ' + lb + ' style="border:0;background:none;color:#B23A48;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">⚠ 비상: 엑셀로 돌아가기</button>' : '') + ordPill() + '</div>';
   const op = ordPill(); return op ? '<div class="check svb">' + op + '</div>' : '';
+}
+// 🪄 초안 자동 채우기 띠 (12/30 소장님): 지금 초안 짜는 날만 · 자동 배정을 넣으면 사라짐. 채운 숫자 → 사람이 할 일(연박 · 재입) → 확인할 방 → 지금 하비스에 맞추기
+const dfOn = ds => { const sv = window.JBR && window.JBR.sv, q = sv && sv.fillSt ? sv.fillSt(ds) : null; return !!(q && q.on); };
+let dfOpen = false;
+function fillBar() {
+  const sv = window.JBR && window.JBR.sv, q = sv && sv.fillSt && live(day) ? sv.fillSt(day) : null; if (!q || q.fresh) return '';
+  const n = Object.keys(q.ch).length, dr = q.dr;
+  if (!dr && !q.on) return '<div class="dfb off">⚠ 하비스 판독 PC 소식이 없어 자동으로 못 채웠어요. 예전처럼 공실, 이월, 연박을 직접 표시하거나, 소식이 오면 여기에 단추가 나와요</div>';
+  if (!dr) return '<div class="dfb"><b>🪄 하비스로 초안을 채울 수 있어요</b><span>공실, 이월, 금일 퇴실이 저절로 들어가요. 손으로 표시한 방은 그대로예요</span><button class="go" data-dffill="1">하비스로 채우기 (' + n + '실)</button></div>';
+  const xs = R().rooms, G = {}; let m = 0;   // 확인할 방: 자동으로 넣은 값 그대로인 것만 (사람이 고치면 빠짐)
+  (dr.chk || []).forEach(c => { const i = P.rooms.indexOf(String(c.r)), x = xs[i], v = String((dr.v || '')[(sv.roomIx ? sv.roomIx(day, c.r) : i)] || ''); if (!x || x.yl || x.nm || String(x.st || '0') !== v) return; (G[c.w] = G[c.w] || []).push([i, c.r]); m++; });
+  const N = dr.n || {}, t = dr.at ? hmOf(dr.at) : '';
+  const old = !!(sv.early && sv.early(day, dr)), now0 = day <= TODAY;   // 0시 전에 만든 초안: 새벽엔 주황 띠로 맞추기 먼저, 낮 · 저녁엔 안내만
+  if (old && now0 && q.on) return '<div class="dfb off"><b>⚠ 어제 ' + t + '에 미리 만든 초안이에요</b><span>그때는 정비가 안 끝난 때라 이월이 틀릴 수 있어요. 지금 하비스와 마감된 전날 정비보고서로 맞춰 주세요. 손으로 표시한 방은 그대로예요</span><button class="go" data-dffill="1">🔄 지금 맞추기' + (n ? ' (' + n + '실 바뀜)' : '') + '</button></div>';
+  return (old ? '<div class="dfb off"><b>⚠ 0시 전에 만든 초안이에요</b><span>새벽에 「맞추기」를 한 번 더 눌러야 정확해요' + (now0 ? '. 지금은 하비스 판독 소식이 없으니 이월, 공실을 직접 확인해 주세요' : '') + '</span></div>' : '') + '<div class="dfb"><b>🪄 ' + t + ' 하비스로 채움</b><span class="n">공실 <b>' + N.g + '</b>, 이월 <b>' + N.c + '</b>, 금일 퇴실 <b>' + N.o + '</b>, 퇴실 예정 <b>' + N.e + '</b></span><span class="todo">✍ 이제 연박과 재입만 표시하면 돼요</span>' +
+    (m ? '<button data-dfchk="1" aria-expanded="' + dfOpen + '">확인할 방 ' + m + ' ' + (dfOpen ? '▴' : '▾') + '</button>' : '') +
+    (!q.on ? '<span style="color:#9A3412">⚠ 지금은 하비스 판독 소식이 없어요</span>' : n ? '<button class="go" data-dffill="1" title="손으로 표시한 방은 그대로 두고, 그 사이 하비스에서 바뀐 방만 고쳐요">🔄 그 뒤 바뀐 ' + n + '실 맞추기</button>' : '<span style="color:#1F7A3A">✓ 지금 하비스와 같음</span>') +
+    (m && dfOpen ? '<div class="chk">' + Object.keys(G).map(w => '<div>' + esc(w) + ' ' + G[w].map(([i, r]) => '<button data-impgo="' + i + '">' + r + '</button>').join('') + '</div>').join('') + '</div>' : '') + '</div>';
 }
 function drawGrid() {
   const d = R(), c = calc(day), gi = gIndex(d), pr = prioRooms();
@@ -1439,6 +1458,7 @@ function drawGrid() {
   else h += '<div class="check">' + (typos.length ? '<a data-typos="1">⚠ 명단에 없는 이름 ' + typos.length + '실 (' + esc([...new Set(typos.flatMap(([r, x]) => typoOf(r, x)))].join(', ')) + ') — 눌러서 고르기</a> · ' : '') + (d.edited ? '<span class="warn">연습 중 — 고친 내용은 저장되지 않아요</span> (🌙 초안으로 시작한 날 · 「💾 저장 켜기」를 누른 날만 저장) · <button data-reset="1" style="border:0;background:none;color:inherit;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;padding:0">엑셀 자료로 되돌리기</button>' :
     (okN === 6 ? '<span class="good">엑셀 계산값과 같음 ' + okN + '/6</span> (금일 정비수 · 로얄 · 인원 · 미정비 · 재실 · 간단)' : '<span class="warn">엑셀과 다른 칸 ' + (6 - okN) + '개</span> ' + same.filter(s => !s[3]).map(s => s[0] + ' 앱 ' + s[1] + ' / 엑셀 ' + s[2]).join(', '))) + '</div>';
   h += svBar();
+  h += fillBar();
   h += sendBar();
   { const rc = (window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {}, bad = []; if (!(P.days[day] && P.days[day].virtual)) Object.keys(rc).forEach(k => { const i = P.rooms.indexOf(k), x = d.rooms[i] || {}, want = window.JBR.stayBad(rc[k], x.st || '', !!x.yl);
       const stTxt = x.st === '1' ? '퇴실' : x.st === '2' ? '재실' : x.st === '3' ? '이월' : x.st === '4' ? '퇴실 예정' : x.yl ? '연박' : '공실';
@@ -2575,8 +2595,10 @@ document.addEventListener('click', async e => {
   if (t.dataset.blocks) { asgOpen('blocks'); return; }
   if (t.dataset.stay) { stayOpen(); return; }
   if (t.dataset.stayfix) { stayApply([day]); return; }
+  if (t.dataset.dfchk) { dfOpen = !dfOpen; draw(); return; }
+  if (t.dataset.dffill) { window.JBR.sv.fill(day); draw(); return; }
   if (t.dataset.jreset) { const nm = R().rooms.filter(x => x && x.nm).length;
-    if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 초안을 처음으로 되돌릴까요?\n\n· 전 객실 4(퇴실 예정)로 다시 깔려요\n· 지금 표시한 연박 · 공실 · 재실 · 메모 · 단체가 모두 지워져요' + (nm ? '\n· ⚠ 이름이 들어간 방 ' + nm + '실도 지워져요' : '') + '\n· 변경 기록에는 남아요'))) return;
+    if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 초안을 처음으로 되돌릴까요?\n\n' + (dfOn(day) ? '· 지금 하비스 색과 전날 정비보고서로 다시 채워요' : '· 전 객실 4(퇴실 예정)로 다시 깔려요') + '\n· 지금 표시한 연박 · 공실 · 재실 · 메모 · 단체가 모두 지워져요' + (nm ? '\n· ⚠ 이름이 들어간 방 ' + nm + '실도 지워져요' : '') + '\n· 변경 기록에는 남아요'))) return;
     window.JBR.sv.newDay(day); sel.clear(); cur = -1; return; }
   if (t.dataset.jsend) { if (window.JBR.sv && window.JBR.sv.pending && window.JBR.sv.pending()) { toast('저장 대기 중인 칸이 있어요 — 저장된 뒤 눌러 주세요'); return; } const g = (P.days[day] || {}).asg || {}; if (!(await UI.ask((+day.slice(5, 7)) + '/' + (+day.slice(8)) + ' 배정을 메이드 휴대폰에 ' + (g.sentAt ? '다시 ' : '') + '보낼까요?\n\n' + (g.sentAt ? '· 비상용이에요 — 고친 게 메이드 휴대폰에 몇 분이 지나도 안 보일 때만. 평소엔 서버가 1~2분 안에 저절로 넣어요\n' : '') + '· 지금 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; asgOpen('send'); return; }
   if (t.dataset.xld) { xlOut('day', t); return; }
@@ -2587,7 +2609,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.jlog) { window.JBR.sv.showLog(day); return; }
   if (t.dataset.jback) { if ((await UI.ask('⚠ 비상: ' + day + ' 을(를) 엑셀로 되돌릴까요?\n\n· 오더테이커 PC 「정비보고서 연결」이 그날 엑셀을 다시 읽어 메이드 휴대폰에 넘겨요 (예전 방식)\n· 엑셀 파일에 배정이 들어 있어야 해요 — 허브 자동 배정에서 「엑셀 파일로」 확정하거나 직접 입력\n· 앱에서 한 기록은 📜 변경 기록에 그대로 남아요'))) window.JBR.sv.back(day); return; }
   if (t.dataset.jnew) { const x = t.dataset.jnew, ex = P.days[x];
-    if ((await UI.ask(x + ' 초안을 만들까요?\n\n· 전 객실 4(금일 퇴실 예정)로 시작해요 — 전날 연박 · 미정비는 안 넘겨요\n· 연박 · 공실 · 재실을 표시한 뒤 위 「🧩 자동 배정」 → 「📋 정비보고서 앱에서 불러오기」' + (ex ? '\n· 이 날 엑셀 사본은 이 초안으로 바뀌어요 (이 날은 이제 엑셀이 안 덮어요)' : '') + (x < '2026-11-28' ? '\n· 11/28 전이라 연습이에요 — 메이드 휴대폰엔 안 가요' : '\n· 이 날은 앱이 원본이에요 — 확정하면 메이드 휴대폰에 들어가고, 근무 중 고친 것도 정비보고서 연결 PC를 통해 넘어가요')))) { window.JBR.sv.newDay(x); day = x; delete ED[x]; } return; }
+    if ((await UI.ask(x + ' 초안을 만들까요?\n\n' + (x > TODAY ? '⚠ 지금은 아직 오늘 정비 중이에요. 0시가 지난 새벽에 만드는 게 정확해요. 지금 만들면 새벽에 「맞추기」를 한 번 더 눌러 주세요\n\n' : '') + (dfOn(x) ? '· 🪄 하비스 색과 전날 정비보고서로 공실, 미정비 이월, 금일 퇴실, 퇴실 예정을 채워요\n· 연박과 재입만 표시한 뒤 위' : '· 전 객실 4(금일 퇴실 예정)로 시작해요. 하비스 판독 소식이 없어 자동 채우기는 못 해요\n· 연박 · 공실 · 이월을 표시한 뒤 위') + ' 「🧩 자동 배정」 → 「📋 정비보고서 앱에서 불러오기」' + (ex ? '\n· 이 날 엑셀 사본은 이 초안으로 바뀌어요 (이 날은 이제 엑셀이 안 덮어요)' : '') + (x < '2026-11-28' ? '\n· 11/28 전이라 연습이에요 — 메이드 휴대폰엔 안 가요' : '\n· 이 날은 앱이 원본이에요 — 확정하면 메이드 휴대폰에 들어가고, 근무 중 고친 것도 정비보고서 연결 PC를 통해 넘어가요')))) { window.JBR.sv.newDay(x); day = x; delete ED[x]; } return; }
   if (t.dataset.clearp) { if (PRIO[day] && PRIO[day].demo) { PRIO[day] = []; LATE[day] = {}; draw(); return; } if (!(await UI.ask('오늘 우선정비 지정을 모두 지울까요? (메이드 휴대폰에서도 사라져요)'))) return; prioList().splice(0); prioSave(); return; }
   if (t.dataset.delp != null) { prioList().splice(+t.dataset.delp, 1); prioSave(); return; }
   if (t.dataset.out) { const l = LATE[day][t.dataset.out]; l.out = !l.out; if (l.out) { const r = t.dataset.out, i = P.rooms.indexOf(r), x = R().rooms[i]; toast('🔔 ' + (x && x.nm ? x.nm + ' 님 휴대폰: ' : '') + r + '호 퇴실됐어요 — 바로 정비 시작'); } draw(); return; }
@@ -3122,7 +3144,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.30-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.30-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3224,13 +3246,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-5'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-7'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.30-5"></script>
+<script src="kplt.js?v=2026.12.30-7"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.30-5"></script>
+<script type="module" src="jbr.js?v=2026.12.30-7"></script>
 </body>
 </html>

@@ -70,6 +70,7 @@ rules_version = '2';
 //   v63 2026-12-30: 📭 알림을 못 받는 휴대폰 찾기 push_sent/{uid} · push_miss/{uid} 추가 (push_rm 블록 바로 아래) — push_sent 는 서버 함수만 씀(보낸 번호), 본인 · 관리자만 읽음.
 //                   push_miss 는 등록된 본인 이름으로만 씀(이어서 못 받은 수), 목록 · 지우기는 관리자. 그 밖은 v62 와 한 글자도 같음
 //   v64 2026-12-30: 📭 더티 요청 알림을 못 받는 정비보조 휴대폰 dreq_sent/{uid} · dreq_miss/{uid} 추가 (push_miss 블록 바로 아래, 같은 방식) — 그 밖은 v63 과 한 글자도 같음
+//   v65 2026-12-30: 🪄 초안 자동 채우기 exitw_board/now 추가 (maidpos 블록 바로 아래) — 판독 PC(또는 관리자)만 씀, 읽기는 관리자. 호실별 색 한 글자만(이름 없음), 문서 하나를 덮어씀. 그 밖은 v64 와 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -1021,6 +1022,19 @@ service cloud.firestore {
         && request.resource.data.at is int
         && (!('ver' in request.resource.data) || (request.resource.data.ver is string && request.resource.data.ver.size() <= 20))
         && request.resource.data.rooms is map && request.resource.data.rooms.size() <= 600;
+      allow delete: if isBoss();
+    }
+    // ---------- 🪄 하비스 방별 색 (v65, 2026-12-30 소장님 「초안 자동화」)
+    //   exitw_board/now = { at: PC 시각 ms, day, ver, n, s: { 호실: 'o' 재실 | 'x' 외출 | 'g' 퇴실 | 'w' 공실 | 'e' 비상 } } — 정비보고서 초안이 공실 · 이월 · 금일 퇴실을 채울 때 읽음
+    match /exitw_board/{id} {
+      allow read: if isAdmin();
+      allow create, update: if (isExitPc() || isAdmin()) && id == 'now'
+        && request.resource.data.keys().hasOnly(['at', 'day', 'ver', 'n', 's']) && request.resource.data.keys().hasAll(['at', 's'])
+        && request.resource.data.at is int
+        && (!('day' in request.resource.data) || (request.resource.data.day is string && request.resource.data.day.size() <= 10))
+        && (!('ver' in request.resource.data) || (request.resource.data.ver is string && request.resource.data.ver.size() <= 20))
+        && (!('n' in request.resource.data) || request.resource.data.n is int)
+        && request.resource.data.s is map && request.resource.data.s.size() <= 600;
       allow delete: if isBoss();
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)

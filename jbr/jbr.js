@@ -11,12 +11,13 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.30-5';
-import { keepVcMax } from '../vcmax.js?v=2026.12.30-5';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2026.12.30-7';
+import { keepVcMax } from '../vcmax.js?v=2026.12.30-7';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-5';   // 🕘 출근 명단 (12/9)
+import * as DF from './draftfill.js?v=2026.12.30-7';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-7';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.30-5';
+const VER = '2026.12.30-7';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -89,7 +90,7 @@ export function toP(list, sched) {
       r: rooms.map(r => { const x = d.r[r]; return x ? [x[0] || '', x[1] || '', x[2] || '', x[3] || '', x[4] ? '1' : '', x[5] ? 1 : 0] : null; }),
       cards: (d.cards || []).map(c => [c.n, c.u, c.in ? 1 : 0, undefined, c.h == null || c.h === '' ? (hkU(sched, d.date)[c.n] != null ? hkU(sched, d.date)[c.n] : null) : c.h]),   // [4] 인계 유닛: 자동 배정 넣기 때 저장한 값 → 없으면 그날 HK 전파(룸메이드 스케줄) 유닛 (11/28 박순자 9 사례 — 엑셀 카드 칸보다 HK 인계가 기준)
       groups: (d.groups || []).map(g => [g.name, g.time, String(g.rooms || '').split(',').filter(Boolean)]),
-      xl: d.xl || {}, at: d.at || 0, file: d.file || '', src: d.src || '', asg: d.asg || null,
+      xl: d.xl || {}, at: d.at || 0, file: d.file || '', src: d.src || '', asg: d.asg || null, dr: d.dr || null,
       cin: d.cin || {}   // 12/9 정비 들어감 표시 {이름: 'HH:MM' | ''} — 카드 배열과 따로 (배정 · 노쇼가 카드를 다시 써도 안 지워짐)
     };
     if (d.roster && d.roster.length) M.roster = d.roster;
@@ -154,7 +155,7 @@ function tag() {
 }
 
 function watch() {
-  unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; Object.keys(ltSub).forEach(k => delete ltSub[k]); Object.keys(prSub).forEach(k => delete prSub[k]);
+  unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; Object.keys(ltSub).forEach(k => delete ltSub[k]); Object.keys(prSub).forEach(k => delete prSub[k]); bdSub = false;
   const from = ym(TODAY, -1) + '-01';
   unsub.push(S.listenQuery('jbr', [['date', '>=', from]], (list, m) => { docs = list.map(x => x.data); meta.fromCache = !!(m && m.fromCache); push(); if (!repOnce && docOf(TODAY) && !meta.fromCache) { repOnce = true; repLater(TODAY, 3000); } }, e => { $('#main').innerHTML = '<p style="padding:20px">자료를 읽지 못했어요: ' + esc(e && e.message || e) + ' (인터넷 연결을 확인하고 새로고침해 주세요)</p>'; }));
   unsub.push(S.listenDoc('meta/rsync', x => { hb = x; tag(); }, () => {}));
@@ -332,6 +333,27 @@ const SV = {
   newOk: ds => { const d = docOf(ds); return ds === SV.draftDay() && (!d || d.src !== 'app'); },
   // ↺ 초안 처음으로 (11/28 소장님: 초안에서 눌러 보다가 처음으로 못 돌아감) — 앱 원본 · 오늘이나 앞날 · 자동 배정을 아직 안 넣은 날 (넣었으면 자동 배정 창 「확정 취소」 먼저)
   canReset: ds => { const d = docOf(ds); return !!d && d.src === 'app' && ds > TODAY && !d.asg && !d.r0; },   // 11/28 11:31 사고: 오늘(작업 중) 보고서를 되돌림 → 오늘은 아예 안 됨, 앞날만
+  // 🪄 이 날 초안을 하비스로 채울 수 있는지 (12/30): 지금 초안 짜는 날 · 앱 원본 · 자동 배정 넣기 전
+  //   → null(대상 아님) | { on: 하비스 소식이 살아 있음, dr: 지난번 채움, ch: 지금 맞추면 바뀔 방 {호실: 새 상태}, f }
+  fillSt(ds) {
+    if (!role || ds !== SV.draftDay()) return null; bdWatch(); xwWatch(ds); xwWatch(addD(ds, -1));
+    const d = docOf(ds); if (!d || d.src !== 'app') return { on: DF.boardOk(BD, Date.now()), dr: null, ch: {}, fresh: true };
+    if (d.asg || d.r0) return null;
+    const rooms = (d.rooms || Object.keys(d.r)).map(String), f = fillPlan(ds, d.r, d.dr, rooms); if (!f) return { on: false, dr: d.dr || null, ch: {} };
+    const ch = {}; Object.keys(f.r).forEach(k => { if (String(d.r[k][0] || '') !== f.r[k]) ch[k] = f.r[k]; });
+    return { on: true, dr: d.dr || null, ch, f };
+  },
+  early: (ds, dr) => DF.early(dr, ds),
+  roomIx: (ds, r) => ((docOf(ds) || {}).rooms || []).map(String).indexOf(String(r)),
+  fill(ds) {   // 지금 하비스에 맞추기: 사람이 손댄 방은 그대로, 상태 칸만 바꿈 (메모 유지). 변경 기록 → ⏪ 되돌리기 가능
+    const q = SV.fillSt(ds), d = docOf(ds); if (!q || !q.on || !q.f || !d) { window.JBR.toast('하비스 판독 소식이 없어 못 맞췄어요'); return 0; }
+    const r = {}, ch = {}; Object.keys(q.ch).forEach(k => { const b = clip(d.r[k]), a = b.slice(); a[0] = q.ch[k]; r[k] = a; ch[k] = { b, a }; });
+    const n = Object.keys(ch).length;
+    fillMark(ds, Object.keys(q.ch).filter(k => q.ch[k] === '1'));
+    save(ds, 'merge', { date: ds, r, dr: drOf(q.f), src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'room', n, ch, dr: 1 });
+    window.JBR.toast('🪄 하비스에 맞췄어요. ' + (n ? '방 ' + n + '실 바뀜' : '바뀐 방 없음') + ' (손으로 표시한 방은 그대로)');
+    return n;
+  },
   newDay(ds, pre, preG) {   // pre = 앞날 미리 표기로 만들 때 화면에서 고친 방들 {호실: [6칸]} (11/28)
     const base = docs.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).find(x => x.rooms && x.rooms.length);
     if (!base) { window.JBR.toast('호실 목록을 찾지 못했어요 — 엑셀 사본이 하루라도 있어야 해요'); return; }
@@ -340,9 +362,14 @@ const SV = {
     const bon = blockOn(ds); Object.keys(bon).forEach(k => { if (r[k]) r[k][2] = '시설(' + String(bon[k].name || '작업').slice(0, 20) + ')'; });
     const ron = recOn(ds); Object.keys(ron).forEach(k => { const x = ron[k], a = r[k]; if (!a) return; a[0] = x.clean ? '2' : ''; a[5] = 1; const mm = '🏨 ' + String(x.memo || '장기 투숙').slice(0, 30); if (!a[2]) a[2] = mm; else a[3] = mm; });   // 🏨 장기 투숙
     if (pre) Object.keys(pre).forEach(k => { if (r[k]) r[k] = clip(pre[k]); });
+    // 🪄 12/30 소장님: 지금 초안 짜는 날이면 하비스 색 × 전날 정비보고서로 채움 (소식이 없으면 예전처럼 전 객실 4). 미리 표기한 방은 그대로
+    const f = ds === SV.draftDay() ? fillPlan(ds, r, null, base.rooms.map(String)) : null;
+    if (f) Object.keys(f.r).forEach(k => { if (r[k]) r[k][0] = f.r[k]; });
     const d = { date: ds, src: 'app', file: '', rooms: base.rooms.slice(), r, xl: {}, cards: [], groups: preG || [], at: S.SERVER_TIME, by: by(), made: S.SERVER_TIME };
-    save(ds, 'set', d, { k: 'new', pre: pre ? Object.keys(pre).length : 0, blk: Object.keys(bon).length, rec: Object.keys(ron).length });
+    if (f) { d.dr = drOf(f); fillMark(ds, Object.keys(f.r).filter(k => f.r[k] === '1')); }
+    save(ds, 'set', d, { k: 'new', dr: f ? f.n : null, pre: pre ? Object.keys(pre).length : 0, blk: Object.keys(bon).length, rec: Object.keys(ron).length });
     if (pre) { window.JBR.toast('🗓 ' + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 만들고 미리 표기를 저장했어요' + (Object.keys(bon).length ? ' · 🚧 기간 작업 ' + Object.keys(bon).length + '실 시설 메모' : '')); return; }
+    if (f) { window.JBR.toast('🪄 ' + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 하비스로 채웠어요. 공실 ' + f.n.g + ', 이월 ' + f.n.c + ', 금일 퇴실 ' + f.n.o + ', 퇴실 예정 ' + f.n.e + '실. 이제 연박과 재입만 표시해 주세요'); return; }
     window.JBR.toast((docOf(ds) && docOf(ds).src === 'app' ? '↺ ' : '🌙 ') + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 ' + (docOf(ds) && docOf(ds).src === 'app' ? '처음으로 되돌렸어요' : '만들었어요') + ' — 전 객실 4(퇴실 예정). 연박 · 공실 · 재실을 표시한 뒤 위 「🧩 자동 배정」에서 「📋 정비보고서 앱에서 불러오기」');
   },
   rooms(ds, ch) {
@@ -416,7 +443,7 @@ const SV = {
       const fmt = c => Object.keys(c).sort().map(k => { const b = c[k].b || [], a = c[k].a || [];
         const d = FLD.map((f, i) => (String(b[i] || '') === String(a[i] || '') ? '' : i >= 4 ? f + (a[i] ? ' ✓' : ' 풀림') : f + ' 「' + esc(b[i] || '') + '」→「' + esc(a[i] || '') + '」')).filter(Boolean);
         return '<b>' + k + '</b> ' + d.join(', '); }).join('<br>');
-      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : '') + fmt(x.ch || {}) : x.k === 'cin' ? (x.on ? '● 정비 들어감 ' : '○ 들어감 표시 끔 ') + esc(x.who || '') : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? '🌙 초안 만듦 (전 객실 4)' : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'reassign' ? '🔁 자동 배정 다시 넣음 · 바뀐 방 ' + (x.n || 0) + '실' + (x.snap ? ' <small style="color:#6B7A90">(⏪ = 넣기 직전 격자 통째로)</small>' : '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
+      const what = x => x.k === 'room' ? (x.rw ? '<b>⏪ ' + hm(x.rw) + ' 전으로 되돌림</b><br>' : x.dr ? '<b>🪄 하비스에 맞춤</b><br>' : '') + fmt(x.ch || {}) : x.k === 'cin' ? (x.on ? '● 정비 들어감 ' : '○ 들어감 표시 끔 ') + esc(x.who || '') : x.k === 'groups' ? '단체 ' + (x.g || []).map(g => esc(g.name) + ' ' + String(g.rooms || '').split(',').filter(Boolean).length + '실').join(' · ') : x.k === 'new' ? (x.dr ? '🪄 초안 만듦 (하비스로 채움: 공실 ' + x.dr.g + ' · 이월 ' + x.dr.c + ' · 금일 퇴실 ' + x.dr.o + ' · 퇴실 예정 ' + x.dr.e + ')' : '🌙 초안 만듦 (전 객실 4)') : x.k === 'awards' ? '🏆 시상 명단 저장 (' + (x.n || 0) + '줄)' : x.k === 'deduct' ? '➖ VOC 차감 저장 (' + (x.n || 0) + '줄)' : x.k === 'kt' ? '📅 근태현황 ' + esc(x.what || '') : x.k === 'restore' ? '🛟 복구 (' + esc(x.file || '') + ' + 기록 ' + (x.n || 0) + '칸 · 정비자 ' + (x.named || 0) + '실)' : x.k === 'take' ? '📥 엑셀 → 앱 원본 (' + esc(x.file || '') + ' · ' + (x.n || 0) + '실)' : x.k === 'back' ? '⚠ 엑셀로 돌아감 (비상)' : x.k === 'unassign' ? '↩ 확정 취소 · ' + (x.n || 0) + '실 지움 · ' + esc(x.why || '') : x.k === 'noshow' ? '🚫 노쇼 ' + esc(x.who || '') + ' → ' + esc(x.got || '') : x.k === 'assign' ? '🧩 자동 배정 → 정비보고서에 넣음 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') + '<br>' + fmt(x.ch || {}) : x.k === 'reassign' ? '🔁 자동 배정 다시 넣음 · 바뀐 방 ' + (x.n || 0) + '실' + (x.snap ? ' <small style="color:#6B7A90">(⏪ = 넣기 직전 격자 통째로)</small>' : '') + '<br>' + fmt(x.ch || {}) : x.k === 'send' ? '📱 메이드 휴대폰 ' + (x.again ? '다시 ' : '') + '보냄 · ' + (x.n || 0) + '실 · 카드 ' + esc(x.cards || '') : x.k === 'on' ? '💾 실제 저장 켬' : x.k === 'off' ? '연습 끝냄 (켜기 전 자료로)' : esc(x.k);
       const rw = !!(docOf(ds) && docOf(ds).src === 'app' && role);   // 하우스키퍼도 (현장에서 바로 되돌리게 · 확인 창 있음)
       const t = x => { const d = seoul(Number(x.at || 0)); return hm(x.at) + ':' + ('0' + d.getUTCSeconds()).slice(-2); };
       box(L.length ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + L.slice(0, 300).map(x => '<tr style="border-top:1px solid #eee;text-align:left"><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + t(x) + '</td><td style="padding:5px 8px;white-space:nowrap;vertical-align:top;text-align:left">' + esc(x.by) + '</td><td style="padding:5px 8px;text-align:left">' + what(x) + '</td><td style="padding:5px 4px;vertical-align:top;white-space:nowrap">' + (((x.ch && Object.keys(x.ch).length) || x.snap) && rw ? '<button data-jrw="' + Number(x.at) + '" title="이 기록 바로 전 상태로 되돌리기">⏪ 이 전으로</button>' : '') + '</td></tr>').join('') + '</table>' + (L.length > 300 ? '<p class="hint">최근 300건만 보여요 (전체 ' + L.length + '건)</p>' : '') : '<p class="hint">아직 기록이 없어요</p>');
@@ -469,6 +496,26 @@ function exSrv() {
   if (EXS === undefined) return Date.now() - exT < 10e3;
   return !!(EXS && EXS.mode === 'live' && EXS.runMode === 'live' && Math.abs(Date.now() - Number(EXS.t || 0)) < 3 * 60e3);
 }
+// 🪄 초안 자동 채우기 (12/30 소장님): 판독 PC 가 보는 방별 색 exitw_board/now (이름 없음, 규칙 v65) — 초안 날짜를 볼 때만 들음
+let BD = null, bdSub = false, bdWas = '', bdRe = 0;
+const bdPaint = () => { const k = BD ? (DF.boardOk(BD, Date.now()) ? 1 : 0) + JSON.stringify(BD.s || {}) : ''; if (k === bdWas) return; bdWas = k; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); };
+function bdWatch() { if (bdSub || !role) return; bdSub = true; unsub.push(S.listenDoc('exitw_board/now', x => { BD = x || null; bdPaint(); }, () => { BD = null; })); }
+setInterval(() => { if (bdSub) bdPaint(); }, 30e3);
+// 지금 하비스 색으로 채우면 어떻게 되는지 (저장 안 함). cur = 지금 방 {호실:[6칸]} (없으면 새 초안), dr = 지난번 자동 채움
+function fillPlan(ds, cur, dr, rooms) {
+  bdWatch(); xwWatch(ds); if (!DF.boardOk(BD, Date.now())) return null;
+  const y = docOf(addD(ds, -1)) || {}, bon = blockOn(ds), ron = recOn(ds), was = {}; if (dr && dr.v) rooms.forEach((k, i) => { was[k] = dr.v[i]; });
+  const xt = XW[ds] || {};
+  return DF.fillAll({ rooms, s: BD.s, at: BD.at, prev: y.r, xt, keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
+}
+// ⚡ 오늘 초안에서 그날 하비스 감지가 있는 방을 「1」로 채웠으면 「자동으로 4 → 1」 표시(ap · pst)를 남김
+//   → 하비스가 다시 재실로 바뀌면 실시간 자동 반영(xwAuto · 서버 exitsrv)이 예전처럼 「4」로 되돌릴 수 있음. 초안보다 먼저 씀 (서버가 먼저 보고 「이미 1」로 적지 않게)
+function fillMark(ds, L) {
+  if (ds !== TODAY || !window.JBR.xwMark) return; const xt = XW[ds] || {}, m = {};
+  L.forEach(k => { if (DF.seen(xt[k]) && xt[k].ap !== '1') m[k] = { ap: '1', pst: '4' }; });
+  if (Object.keys(m).length) window.JBR.xwMark(ds, m);
+}
+const drOf = f => ({ at: Date.now(), hb: Number(BD.at) || 0, v: f.v, n: f.n, chk: f.chk.slice(0, 80) });
 const XWN = {}, xwnSub = {};
 function xwnWatch(ds) {
   if (xwnSub[ds] || !role) return; xwnSub[ds] = 1;

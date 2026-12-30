@@ -283,7 +283,7 @@ async function pickApp() {
 // ✔ 초안 체크리스트 띠 (11/26 채택): ① 연박 · 공실 → ② 출근자 → ③ 차이 정리 → ④ 자동 배정 → ⑤ 확정. 앞 단계가 안 되면 다음 단계 잠김
 function stepsHtml() {
   if (A.src !== 'app' || !A.data) return '';
-  const c = draftCounts(), s5 = !!A.asgd, s1 = s5 || c.yl + c.gong > 0, s2 = s5 || c.ppl > 0, s3 = s5 || (s1 && s2 && (gapOk() || A.force)), s4 = s5 || (s3 && !!A.res);
+  const c = draftCounts(), s5 = !!A.asgd, s1 = s5 || (A.jdoc && A.jdoc.dr ? c.ylm > 0 || A.force : c.yl + c.gong > 0), s2 = s5 || c.ppl > 0, s3 = s5 || (s1 && s2 && (gapOk() || A.force)), s4 = s5 || (s3 && !!A.res);
   const st = [['연박 · 공실 입력', s1], ['출근자 불러오기', s2], ['차이 정리', s3], ['자동 배정', s4 || s5], ['넣기', s5]];
   let cur = st.findIndex(x => !x[1]); if (cur < 0) cur = st.length;
   return '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px">' + st.map((x, i) => '<span style="flex:1;min-width:92px;text-align:center;padding:7px 4px;border-radius:8px;font-size:12.5px;font-weight:800;' +
@@ -423,7 +423,8 @@ function draftCounts() {
   const R = A.data.rooms, yl = x => !!x.yl || /FFFF00$/i.test(String(x.st_fill || ''));
   const re = R.filter(x => yl(x) && !String(x.st || '').trim() && x.m1 && !/[^가-힣,\s]/.test(String(x.m1))).length;   // 재입 = 정비자 이름이 한 칸 아래(메모1)로 내려간 연박
   const H0 = ho();
-  return { yl: R.filter(x => yl(x) && !String(x.st || '').trim()).length - re, gong: R.filter(x => !yl(x) && !String(x.st || '').trim()).length, re, jae: R.filter(x => String(x.st).trim() === '2').length,
+  const lr = recOn(A.recur, A.date), ylm = R.filter(x => yl(x) && !lr[x.room]).length;   // 🪄 12/30: 사람이 표시한 연박 (장기 투숙 뺌)
+  return { ylm, yl: R.filter(x => yl(x) && !String(x.st || '').trim()).length - re, gong: R.filter(x => !yl(x) && !String(x.st || '').trim()).length, re, jae: R.filter(x => String(x.st).trim() === '2').length,
     tgt: R.filter(live).length, ppl: Object.keys(H0).length, units: Object.values(H0).reduce((a, b) => a + b, 0) };
 }
 // 🏨 확인 창: 그날 장기 투숙 방이 제 상태인지 (재실 청소 날 = 2, 아닌 날 = 연박) — 틀리면 빨갛게
@@ -440,7 +441,7 @@ function askHtml() {
   return '<div class="card" id="asgask" style="border:2px solid var(--brand,#1E3A6E)"><h2>자동 배정을 시작할까요?</h2>' +
     '<p style="margin:0 0 8px">한화 전산과 맞춰 <b>연박 · 공실 · 재입</b>을 모두 표시하셨나요?<br>표시가 빠진 방은 정비할 방으로 잡혀 배정돼요.<br>초안이 다 됐다면 「자동 배정 시작」을 눌러 주세요.</p>' +
     '<p class="okbox" style="margin:0 0 8px">연박 <b>' + c.yl + '실</b> · 공실 <b>' + c.gong + '실</b> · 재입 <b>' + c.re + '실</b> · 재실 <b>' + c.jae + '실</b> → 정비할 방 <b>' + c.tgt + '실</b><br>출근 <b>' + c.ppl + '명</b> · 유닛 합 <b>' + c.units + '</b></p>' +
-    (!c.yl && !c.gong ? '<p class="err" style="margin:0 0 8px">연박 · 공실이 하나도 없어요 — 정말 표시를 마치셨나요?</p>' : '') + recAsk() +
+    (!c.yl && !c.gong ? '<p class="err" style="margin:0 0 8px">연박 · 공실이 하나도 없어요 — 정말 표시를 마치셨나요?</p>' : A.jdoc && A.jdoc.dr && !A.asgd && !c.ylm ? '<p class="err" style="margin:0 0 8px">공실은 하비스로 채웠는데 연박 표시가 하나도 없어요. 연박은 전산을 보고 직접 표시해야 해요. 정말 없는 날인가요?</p>' : '') + (A.jdoc && A.jdoc.dr && !A.asgd && Number(A.jdoc.dr.at) < Date.parse(A.date + 'T00:00:00+09:00') ? '<p class="err" style="margin:0 0 8px">⚠ 0시 전에 미리 채운 초안이에요. 정비보고서 창에서 「지금 맞추기」를 먼저 누른 뒤, 여기서 「📋 정비보고서 앱에서 불러오기」를 다시 눌러 주세요.</p>' : '') + recAsk() +
     '<div class="btn2"><button class="big-btn sec" data-as="askno">아직이에요, 초안으로</button><button class="big-btn" data-as="askyes">자동 배정 시작</button></div></div>';
 }
 // 차이 정리 (11/26 결정): 정비 대상 유닛 vs 출근자 유닛 합 — 0 이면 자동 배정 켜짐. 사람이 −/+ 또는 미정비 남기기로 맞춤
