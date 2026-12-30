@@ -343,11 +343,13 @@ const SV = {
     const ch = {}; Object.keys(f.r).forEach(k => { if (String(d.r[k][0] || '') !== f.r[k]) ch[k] = f.r[k]; });
     return { on: true, dr: d.dr || null, ch, f };
   },
+  early: (ds, dr) => DF.early(dr, ds),
   roomIx: (ds, r) => ((docOf(ds) || {}).rooms || []).map(String).indexOf(String(r)),
   fill(ds) {   // 지금 하비스에 맞추기: 사람이 손댄 방은 그대로, 상태 칸만 바꿈 (메모 유지). 변경 기록 → ⏪ 되돌리기 가능
     const q = SV.fillSt(ds), d = docOf(ds); if (!q || !q.on || !q.f || !d) { window.JBR.toast('하비스 판독 소식이 없어 못 맞췄어요'); return 0; }
     const r = {}, ch = {}; Object.keys(q.ch).forEach(k => { const b = clip(d.r[k]), a = b.slice(); a[0] = q.ch[k]; r[k] = a; ch[k] = { b, a }; });
     const n = Object.keys(ch).length;
+    fillMark(ds, Object.keys(q.ch).filter(k => q.ch[k] === '1'));
     save(ds, 'merge', { date: ds, r, dr: drOf(q.f), src: 'app', at: S.SERVER_TIME, by: by() }, { k: 'room', n, ch, dr: 1 });
     window.JBR.toast('🪄 하비스에 맞췄어요. ' + (n ? '방 ' + n + '실 바뀜' : '바뀐 방 없음') + ' (손으로 표시한 방은 그대로)');
     return n;
@@ -364,7 +366,7 @@ const SV = {
     const f = ds === SV.draftDay() ? fillPlan(ds, r, null, base.rooms.map(String)) : null;
     if (f) Object.keys(f.r).forEach(k => { if (r[k]) r[k][0] = f.r[k]; });
     const d = { date: ds, src: 'app', file: '', rooms: base.rooms.slice(), r, xl: {}, cards: [], groups: preG || [], at: S.SERVER_TIME, by: by(), made: S.SERVER_TIME };
-    if (f) d.dr = drOf(f);
+    if (f) { d.dr = drOf(f); fillMark(ds, Object.keys(f.r).filter(k => f.r[k] === '1')); }
     save(ds, 'set', d, { k: 'new', dr: f ? f.n : null, pre: pre ? Object.keys(pre).length : 0, blk: Object.keys(bon).length, rec: Object.keys(ron).length });
     if (pre) { window.JBR.toast('🗓 ' + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 만들고 미리 표기를 저장했어요' + (Object.keys(bon).length ? ' · 🚧 기간 작업 ' + Object.keys(bon).length + '실 시설 메모' : '')); return; }
     if (f) { window.JBR.toast('🪄 ' + +ds.slice(5, 7) + '/' + +ds.slice(8) + ' 초안을 하비스로 채웠어요. 공실 ' + f.n.g + ', 이월 ' + f.n.c + ', 금일 퇴실 ' + f.n.o + ', 퇴실 예정 ' + f.n.e + '실. 이제 연박과 재입만 표시해 주세요'); return; }
@@ -504,7 +506,14 @@ function fillPlan(ds, cur, dr, rooms) {
   bdWatch(); xwWatch(ds); if (!DF.boardOk(BD, Date.now())) return null;
   const y = docOf(addD(ds, -1)) || {}, bon = blockOn(ds), ron = recOn(ds), was = {}; if (dr && dr.v) rooms.forEach((k, i) => { was[k] = dr.v[i]; });
   const xt = XW[ds] || {};
-  return DF.fillAll({ rooms, s: BD.s, prev: y.r, xt, keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
+  return DF.fillAll({ rooms, s: BD.s, at: BD.at, prev: y.r, xt, keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
+}
+// ⚡ 오늘 초안에서 그날 하비스 감지가 있는 방을 「1」로 채웠으면 「자동으로 4 → 1」 표시(ap · pst)를 남김
+//   → 하비스가 다시 재실로 바뀌면 실시간 자동 반영(xwAuto · 서버 exitsrv)이 예전처럼 「4」로 되돌릴 수 있음. 초안보다 먼저 씀 (서버가 먼저 보고 「이미 1」로 적지 않게)
+function fillMark(ds, L) {
+  if (ds !== TODAY || !window.JBR.xwMark) return; const xt = XW[ds] || {}, m = {};
+  L.forEach(k => { if (DF.seen(xt[k]) && xt[k].ap !== '1') m[k] = { ap: '1', pst: '4' }; });
+  if (Object.keys(m).length) window.JBR.xwMark(ds, m);
 }
 const drOf = f => ({ at: Date.now(), hb: Number(BD.at) || 0, v: f.v, n: f.n, chk: f.chk.slice(0, 80) });
 const XWN = {}, xwnSub = {};

@@ -441,7 +441,7 @@ function askHtml() {
   return '<div class="card" id="asgask" style="border:2px solid var(--brand,#1E3A6E)"><h2>자동 배정을 시작할까요?</h2>' +
     '<p style="margin:0 0 8px">한화 전산과 맞춰 <b>연박 · 공실 · 재입</b>을 모두 표시하셨나요?<br>표시가 빠진 방은 정비할 방으로 잡혀 배정돼요.<br>초안이 다 됐다면 「자동 배정 시작」을 눌러 주세요.</p>' +
     '<p class="okbox" style="margin:0 0 8px">연박 <b>' + c.yl + '실</b> · 공실 <b>' + c.gong + '실</b> · 재입 <b>' + c.re + '실</b> · 재실 <b>' + c.jae + '실</b> → 정비할 방 <b>' + c.tgt + '실</b><br>출근 <b>' + c.ppl + '명</b> · 유닛 합 <b>' + c.units + '</b></p>' +
-    (!c.yl && !c.gong ? '<p class="err" style="margin:0 0 8px">연박 · 공실이 하나도 없어요 — 정말 표시를 마치셨나요?</p>' : A.jdoc && A.jdoc.dr && !A.asgd && !c.ylm ? '<p class="err" style="margin:0 0 8px">공실은 하비스로 채웠는데 연박 표시가 하나도 없어요. 연박은 전산을 보고 직접 표시해야 해요. 정말 없는 날인가요?</p>' : '') + recAsk() +
+    (!c.yl && !c.gong ? '<p class="err" style="margin:0 0 8px">연박 · 공실이 하나도 없어요 — 정말 표시를 마치셨나요?</p>' : A.jdoc && A.jdoc.dr && !A.asgd && !c.ylm ? '<p class="err" style="margin:0 0 8px">공실은 하비스로 채웠는데 연박 표시가 하나도 없어요. 연박은 전산을 보고 직접 표시해야 해요. 정말 없는 날인가요?</p>' : '') + (A.jdoc && A.jdoc.dr && !A.asgd && Number(A.jdoc.dr.at) < Date.parse(A.date + 'T00:00:00+09:00') ? '<p class="err" style="margin:0 0 8px">⚠ 0시 전에 미리 채운 초안이에요. 정비보고서 창에서 「지금 맞추기」를 먼저 누른 뒤, 여기서 「📋 정비보고서 앱에서 불러오기」를 다시 눌러 주세요.</p>' : '') + recAsk() +
     '<div class="btn2"><button class="big-btn sec" data-as="askno">아직이에요, 초안으로</button><button class="big-btn" data-as="askyes">자동 배정 시작</button></div></div>';
 }
 // 차이 정리 (11/26 결정): 정비 대상 유닛 vs 출근자 유닛 합 — 0 이면 자동 배정 켜짐. 사람이 −/+ 또는 미정비 남기기로 맞춤

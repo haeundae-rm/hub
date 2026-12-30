@@ -17,8 +17,8 @@ const CASE = {   // 호실: [전날 6칸, 색, 오늘 감지, 바라는 상태, 
   2003: [['4', '', '', '', 0, 0], 'o', null, '4', 0], 2004: [['4', '나래', '', '', 1, 0], 'x', null, '4', 0], 2005: [['1', '나래', '', '', 1, 0], 'w', null, '', 0],
   2006: [['4', '', '', '', 0, 0], 'g', { hm: '04:40', at: NOW - 2e6, from: '재실' }, '3', 1], 2007: [['4', '', '', '', 0, 0], 'g', { hm: '00:02', at: NOW - 9e6, from: '처음' }, '3', 0],
   2008: [['', '', '', '', 0, 1], 'g', { hm: '04:50', at: NOW - 1e6, from: '외출' }, '1', 0], 2009: [['', '', '', '', 0, 0], 'g', null, '1', 0],
-  2015: [['', '', '', '', 0, 1], 'g', null, '4', 1], 2016: [['2', '라온', '', '', 0, 1], 'g', { hm: '00:02', at: NOW - 9e6, from: '처음' }, '1', 0], 1310: [['1', '마루', '', '', 1, 0], 'w', null, '', 0], 1311: [['', '', '', '', 0, 0], 'w', null, '', 0], 1312: [['1', '바다', '', '', 0, 0], 'w', null, '', 1], 2010: [['3', '', '', '', 0, 0], 'g', null, '3', 0], 2011: [['1', '다솜', '', '', 1, 0], 'g', null, '1', 0], 2012: [['4', '', '', '', 0, 0], 'e', null, '4', 1],
-  2013: [['4', '', '', '', 0, 0], undefined, null, '4', 1], 2014: [['4', '', '', '', 0, 0], 'g', null, '3', 0], 2017: [['2', '라온', '', '', 1, 0], 'g', null, '4', 1] };   // 2014 = 단체 방 (따로 안 가림)
+  2015: [['', '', '', '', 0, 1], 'g', null, '1', 0], 2016: [['2', '라온', '', '', 0, 1], 'g', { hm: '00:02', at: NOW - 9e6, from: '처음' }, '1', 0], 1310: [['1', '마루', '', '', 1, 0], 'w', null, '', 0], 1311: [['', '', '', '', 0, 0], 'w', null, '', 0], 1312: [['1', '바다', '', '', 0, 0], 'w', null, '', 1], 2010: [['3', '', '', '', 0, 0], 'g', null, '3', 0], 2011: [['1', '다솜', '', '', 1, 0], 'g', null, '1', 0], 2012: [['4', '', '', '', 0, 0], 'e', null, '4', 1],
+  2013: [['4', '', '', '', 0, 0], undefined, null, '4', 1], 2014: [['4', '', '', '', 0, 0], 'g', null, '3', 0], 2017: [['2', '라온', '', '', 1, 0], 'g', null, '1', 0], 2101: [['4', '', '', '', 1, 0], 'o', { hm: '05:09', at: NOW - 1000, from: '재실' }, '1', 0] };   // 2101 = 색 한 장보다 감지가 나중 · 2014 = 단체 방 (따로 안 가림)
 function seed(o) {
   o = o || {}; const r = {}, s = {}, xt = {};
   ROOMS.forEach((k, i) => { const c = CASE[k]; if (c) { r[k] = c[0]; if (c[1]) s[k] = c[1]; if (c[2]) xt[k] = c[2]; return; }
@@ -30,10 +30,11 @@ function seed(o) {
   if (o.board !== false) D['exitw_board/now'] = { at: NOW - (o.age || 5000), day: DS, ver: '0.8.0', n: Object.keys(s).length, s };
   return Object.assign(D, o.extra || {});
 }
-async function open(b, sd, vp) {
+async function open(b, sd, vp, hour) {   // hour = 그날 그 시각으로 (기본 05:10)
+  const off = OFF + (hour ? (hour - 5) * 3600e3 : 0); if (hour && sd['exitw_board/now']) sd['exitw_board/now'].at += off - OFF;
   const ctx = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: vp || { width: 1440, height: 900 } });
   await ctx.addInitScript(([s, off]) => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
-    window.__seed = s; window.__live = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'unieshaeundae+hk@gmail.com' })); }, [sd, OFF]);
+    window.__seed = s; window.__live = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2', anon: false, email: 'unieshaeundae+hk@gmail.com' })); }, [sd, off]);
   await ctx.route('**/*', async route => {
     const u = route.request().url(); if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     const [app, ...rest] = u.slice(BASE.length).split('?')[0].split('#')[0].split('/'); let f = rest.join('/') || 'index.html'; if (f.endsWith('/')) f += 'index.html';
@@ -55,7 +56,7 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
 (async () => {
   console.log('① 방별 규칙');
   const M = await import('../jbr/draftfill.js');
-  for (const k of Object.keys(CASE)) { const c = CASE[k], f = M.fillRoom(c[1], c[0], c[2]); ok(f.v === c[3] && !!f.w === !!c[4], k + ' 전날 [' + (c[0][0] || (c[0][5] ? '연박' : '공실')) + (c[0][4] ? ' 완료' : '') + '] + ' + (c[1] || '못 읽음') + (c[2] ? ' (' + c[2].from + ' ' + c[2].hm + ')' : '') + ' → ' + (f.v || '공실') + (f.w ? ' · 확인: ' + f.w : '')); }
+  for (const k of Object.keys(CASE)) { const c = CASE[k], f = M.fillRoom(M.nowColor(c[1], c[2], NOW - 5000), c[0], c[2]); ok(f.v === c[3] && !!f.w === !!c[4], k + ' 전날 [' + (c[0][0] || (c[0][5] ? '연박' : '공실')) + (c[0][4] ? ' 완료' : '') + '] + ' + (c[1] || '못 읽음') + (c[2] ? ' (' + c[2].from + ' ' + c[2].hm + ')' : '') + ' → ' + (f.v || '공실') + (f.w ? ' · 확인: ' + f.w : '')); }
   ok(M.fillRoom('g', ['1', '', '', '', 0, 0], { hm: '05:00', at: 5, from: '재실', rv: { at: 9 } }).v === '3', '다시 재실로 되돌려진 감지는 새 퇴실로 안 봄');
   ok(!M.boardOk({ at: 0, s: {} }, 1) && !M.boardOk({ at: Date.now() - 9 * 60e3, s: Object.fromEntries(ROOMS.map(r => [r, 'o'])) }, Date.now()), '묵은 소식(9분) · 빈 소식은 안 씀');
   const b = await chromium.launch();
@@ -64,18 +65,24 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
     const p = await open(b, seed());
     const t = await make(p); o2(/하비스 색과 전날 정비보고서/.test(t + p.dlg.join()), '확인 창에 「하비스 색과 전날 정비보고서로」');
     let d = await doc(p, 'jbr/' + DS);
-    o2(!!d && Object.keys(CASE).every(k => d.r[k][0] === CASE[k][3]), '방마다 바라는 상태 (20가지 경우 모두)');
+    o2(!!d && Object.keys(CASE).every(k => d.r[k][0] === CASE[k][3]), '방마다 바라는 상태 (21가지 경우 모두)');
     o2(ROOMS.every(k => !d.r[k][1] && !d.r[k][4]), '정비자 · 완료는 비어 있음'); o2(ROOMS.filter(k => d.r[k][5]).join() === '1405', '연박은 자동으로 안 넣음 (장기 투숙 1405 만 예전대로)');
     o2(d.r['1501'][0] === '4' && /시설\(욕실 보수\)/.test(d.r['1501'][2]), '기간 작업 방은 예전대로 4 + 시설 메모');
-    let bt = await band(p); o2(/하비스로 채움/.test(bt) && /연박과 재입만/.test(bt) && /확인할 방 6/.test(bt) && /지금 하비스와 같음/.test(bt), '띠: ' + bt.replace(/\n/g, ' '));
-    await p.click('[data-dfchk]'); await sleep(200); bt = await band(p); o2(/녹색인데 전날 연박[^\n]*2015/.test(bt) && !/2011|2014/.test(bt), '확인할 방 펼침: ' + bt.split('\n').slice(-6).join(' | '));
-    await p.click('.dfb [data-impgo="' + ROOMS.indexOf('2015') + '"]'); await sleep(150); await p.keyboard.press('1'); await sleep(300); o2(/확인할 방 5/.test(await band(p)), '2015 를 1로 고치면 확인 목록에서 빠짐');
+    let bt = await band(p); o2(/하비스로 채움/.test(bt) && /연박과 재입만/.test(bt) && /확인할 방 4/.test(bt) && /지금 하비스와 같음/.test(bt), '띠: ' + bt.replace(/\n/g, ' '));
+    await p.click('[data-dfchk]'); await sleep(200); bt = await band(p); o2(/공실인데 전날[^\n]*1312/.test(bt) && !/2011|2014|2015/.test(bt), '확인할 방 펼침: ' + bt.split('\n').slice(-6).join(' | '));
+    await p.click('.dfb [data-impgo="' + ROOMS.indexOf('1312') + '"]'); await sleep(150); await p.keyboard.press('1'); await sleep(300); o2(/확인할 방 3/.test(await band(p)), '1312 를 1로 고치면 확인 목록에서 빠짐');
     await p.click(cell(2003)); await p.keyboard.press('5'); await sleep(300);
-    await board(p, { 2003: 'g', 2004: 'g', 2015: 'w', 2001: 'w', 1501: 'w', 1405: 'g' }); await sleep(300);
-    bt = await band(p); o2(/바뀐 2실 맞추기/.test(bt), '그 뒤 바뀐 방 2실만 (손댄 2003 연박 · 2015, 기간 작업, 장기 투숙 빼고)');
+    await board(p, { 2003: 'g', 2004: 'g', 1312: 'g', 2001: 'w', 1501: 'w', 1405: 'g' }); await sleep(300);
+    bt = await band(p); o2(/바뀐 2실 맞추기/.test(bt), '그 뒤 바뀐 방 2실만 (손댄 2003 연박 · 1312, 기간 작업, 장기 투숙 빼고)');
     await p.click('[data-dffill]'); await sleep(400); d = await doc(p, 'jbr/' + DS);
-    o2(d.r['2004'][0] === '1' && d.r['2001'][0] === '' && d.r['2003'][5] === 1 && d.r['2015'][0] === '1' && d.r['1501'][0] === '4' && d.r['1405'][5] === 1, '맞추기: 2004 → 1, 2001 → 공실, 손댄 방 그대로');
-    await p.click(cell(2015)); await p.keyboard.press('4'); await sleep(250); o2(/지금 하비스와 같음/.test(await band(p)), '한 번 손댄 방은 4로 돌려놔도 다시 안 건드림');
+    o2(d.r['2004'][0] === '1' && d.r['2001'][0] === '' && d.r['2003'][5] === 1 && d.r['1312'][0] === '1' && d.r['1501'][0] === '4' && d.r['1405'][5] === 1, '맞추기: 2004 → 1, 2001 → 공실, 손댄 방 그대로');
+    await p.click(cell(1312)); await p.keyboard.press('4'); await sleep(250); o2(/지금 하비스와 같음/.test(await band(p)), '한 번 손댄 방은 4로 돌려놔도 다시 안 건드림');
+    // ⚡ 실시간 자동 반영과 같이: 감지 있던 방(2002)이 다시 재실 → 4 로 되돌림 · 2004 새 퇴실 감지는 그대로 1 · 맞추기가 되돌리지 않음
+    const fire = (r, o) => p.evaluate(([ds, r, o]) => { const m = window.__seed['exitw/' + ds].rooms; m[r] = Object.assign({}, m[r], o); window.__fsFire(); }, [DS, r, o]);
+    let xm = (await doc(p, 'exitw/' + DS)).rooms; o2(xm['2002'].ap === '1' && xm['2002'].pst === '4' && xm['2001'] === undefined, '감지 있던 방을 1로 채우면 「자동 4 → 1」 표시를 남김');
+    const T1 = await p.evaluate(() => Date.now()); await fire('2002', { rv: { at: T1, hm: '05:11', to: '재실' } }); await fire('1901', { hm: '05:11', at: T1, from: '재실' }); await sleep(3600);
+    d = await doc(p, 'jbr/' + DS); o2(d.r['2002'][0] === '4', '다시 재실(잠깐 깜빡임) → 1 을 4 로 되돌림'); o2(d.r['1901'][0] === '1', '초안 뒤 새 퇴실 → 실시간으로 1');
+    o2(/지금 하비스와 같음/.test(await band(p)), '색 한 장이 늦게 와도(아직 재실 색) 방금 들어간 1 을 4 로 되돌리자고 하지 않음');
     const lg = await p.evaluate(ds => Object.keys(window.__seed).filter(k => k.startsWith('jbr/' + ds + '/log')).map(k => window.__seed[k]), DS);
     o2(lg.some(x => x.k === 'new' && x.dr) && lg.some(x => x.dr === 1 && x.n === 2 && x.ch['2004'].b[0] === '4'), '변경 기록에 전 · 후 (⏪ 되돌리기 가능)');
     await p.evaluate(ds => { window.__seed['jbr/' + ds].asg = { put: 1 }; window.__fsFire(); }, DS); await sleep(300); o2(!(await band(p)), '자동 배정을 넣은 뒤엔 띠 없음 · 안 건드림');
@@ -94,6 +101,16 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
     const p = await open(b, seed({ extra: { ['jbr/' + DS]: { date: DS, src: 'app', rooms: ROOMS, r, xl: {}, cards: [], groups: [], roster: NM, at: NOW } } }));
     await p.locator('#days button[data-d="' + DS + '"]').first().click(); await sleep(200); await p.click('[data-dffill]'); await sleep(300); const d = await doc(p, 'jbr/' + DS);
     o2(d.r['2005'].join('|') === '||VIP||0|0', '메모만 있던 방: 공실로, VIP 메모 그대로'); o2(d.r['2001'][0] === '4' && d.r['2010'][5] === 1, '시설 메모 방 · 미리 표시한 연박은 그대로'); o2(!p.errs.length, '오류 없음 ' + p.errs.join(' | ')); return ['⑤ 미리 표기해 둔 날', L];
+  })(), (async () => {   // ⑧ 실수로 낮에 만든 초안
+    const L = []; const o2 = (c, l) => L.push([c, l]);
+    const E = seed(); const p0 = await open(b, E); await make(p0); const d0 = await doc(p0, 'jbr/' + DS); await p0.context().close();
+    d0.dr.at = NOW - 14 * 3600e3; d0.r['2001'][0] = '3'; E['jbr/' + DS] = d0; E['exitw_board/now'].s['2001'] = 'w'; d0.r['1204'] = ['', '', '', '', 0, 1];
+    const p = await open(b, E, { width: 1000, height: 860 }); await p.locator('#days button[data-d="' + DS + '"]').first().click(); await sleep(300); const t = await band(p);
+    o2(/어제 15:10에 미리 만든/.test(t) && /지금 맞추기 \(1실/.test(t), '새벽엔 주황 띠: ' + t.replace(/\n/g, ' ')); o2(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '주황 띠 1000px 넘침 없음'); await p.screenshot({ path: OUT + '/early.png' });
+    await p.click('[data-dffill]'); await sleep(400); const e = await doc(p, 'jbr/' + DS); o2(e.r['2001'][0] === '' && e.r['1204'][5] === 1, '맞추기 → 이월이 공실로, 손으로 표시한 연박은 그대로'); o2(/하비스로 채움/.test(await band(p)) && !/미리 만든/.test(await band(p)), '맞춘 뒤엔 보통 띠'); o2(!p.errs.length, '오류 없음 ' + p.errs.join(' | ')); await p.context().close();
+    const D1 = add(DS, 1), q = await open(b, seed(), null, 15); await q.click('[data-jnew="' + D1 + '"]'); const w = await yes(q); o2(/아직 오늘 정비 중/.test(w + q.dlg.join()), '낮 3시: 확인 창에 새벽 안내'); await sleep(300);
+    o2(!!(await doc(q, 'jbr/' + D1)) && !(await doc(q, 'jbr/' + DS)), '내일 초안만 만들어짐 (오늘 문서는 안 건드림)'); const bt = await q.evaluate(() => [...document.querySelectorAll('.dfb')].map(e => e.innerText).join(' ')); o2(/0시 전에 만든 초안/.test(bt), '띠에 「새벽에 한 번 더」 안내'); o2(!q.errs.length, '오류 없음 ' + q.errs.join(' | '));
+    return ['⑧ 실수로 낮에 만든 초안', L];
   })(), (async () => {
     const L = [];
     for (const w of [1000, 1093, 1288, 1440]) { const p = await open(b, seed(), { width: w, height: 860 }); await make(p); await sleep(2800); await board(p, { 2004: 'g' }); await sleep(200); await p.click('[data-dfchk]'); await sleep(300);
