@@ -11,11 +11,11 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { keepVcMax } from '../vcmax.js?v=2026.12.27-28';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { keepVcMax } from '../vcmax.js?v=2026.12.30-2';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { rosterOp, joinNew } from '../clkroster.js?v=2026.12.10-9';   // 🕘 출근 명단 (12/9)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-2';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.27-28';
+const VER = '2026.12.30-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -279,9 +279,20 @@ function track(p) {
 const logOf = o => Object.assign({ at: S.SERVER_TIME, uid: me, by: (role && role.label) || '' }, o);   // 규칙: at = 서버 시각, uid = 로그인한 계정
 // 저장 + 기록을 한 묶음으로 (같이 되거나 같이 안 됨). store.batch 가 없는 옛 store 면 따로따로
 // 🧹 더티 배분 자료 따라가기 (11/29): 📱 보낸 날을 고치면 20초 뒤 uploads/rep_{날} 을 지금 격자 그대로 (메이드별 실제 배정수 포함) — 정비 지원 「더티 배분 만들기」가 늘 최신을 읽음
-const repT = {}; let repOnce = false;   // 창을 열 때 오늘 것도 한 번 (보낸 날이면)
+const repT = {}, joinT = {}, joinSeen = {}; let repOnce = false;   // 창을 열 때 오늘 것도 한 번 (보낸 날이면)
+// 🙋 보낸 날 격자에 이름이 있는데 메이드 앱 명단에 없는 분 넣기 (12/30) — 저장 3초 뒤 · 창을 열 때
+function joinLater(ds) {
+  clearTimeout(joinT[ds]); joinT[ds] = setTimeout(async () => {
+    try { const cur = await S.get('jbr/' + ds); if (!cur || cur.__err || !cur.r || !cur.asg || !cur.asg.sentAt) return;
+      let staff = []; try { staff = window.JBR.roster(ds) || []; } catch (e) {}
+      const add = await joinGrid(S, ds, cur, staff, joinSeen[ds] = joinSeen[ds] || new Set());
+      if (add.length) window.JBR.toast('📱 ' + add.join(', ') + ' 님을 메이드 앱 명단에 넣었어요 — 1~2분 안에 휴대폰에 방이 나와요');
+    } catch (e) { console.warn('격자 이름 → 메이드 앱', e); }
+  }, 3000);
+}
 function repLater(ds, ms) {
   const d = docOf(ds); if (!d || !d.asg || !d.asg.sentAt || ds < TODAY) return;
+  joinLater(ds);
   clearTimeout(repT[ds]); repT[ds] = setTimeout(async () => {
     try { const v = new URLSearchParams(location.search).get('v') || VER;
       const [E, A, cur] = await Promise.all([import('../../rm/app/engine.js?v=' + v), import('../assignui.js?v=' + v), S.get('jbr/' + ds)]);
