@@ -7,7 +7,8 @@ export const boardOk = (b, now) => !!(b && b.s && Math.abs(now - Number(b.at || 
 const newOut = e => !!(e && e.hm && e.from !== '처음' && !(e.rv && e.rv.at > (e.at || 0)));
 // 한 방: c 색 · y 전날 [상태, 정비자, 메모1, 메모2, 완료, 연박] · eT 그날 하비스 감지 · grp 전날 단체 방 → { v 상태('' = 공실), w 확인할 까닭 }
 export function fillRoom(c, y, eT, grp) {
-  if (c === 'w') return { v: '' };
+  // 12/30 소장님: 전날 정비완료(또는 공실) + 지금 공실 = 미판매 → 공실. 전날 정비가 안 끝난 방이 공실이면 서로 안 맞으니 공실로 두고 확인
+  if (c === 'w') return { v: '', w: y && !y[4] && (y[0] || y[5]) ? '공실인데 전날 정비완료가 아님' : '' };
   if (c === 'o' || c === 'x') return { v: '4' };
   if (c === 'e') return { v: '4', w: '비상 벨 표시' };
   if (c !== 'g') return { v: '4', w: '색을 못 읽음' };

@@ -17,7 +17,7 @@ const CASE = {   // 호실: [전날 6칸, 색, 오늘 감지, 바라는 상태, 
   2003: [['4', '', '', '', 0, 0], 'o', null, '4', 0], 2004: [['4', '나래', '', '', 1, 0], 'x', null, '4', 0], 2005: [['1', '나래', '', '', 1, 0], 'w', null, '', 0],
   2006: [['4', '', '', '', 0, 0], 'g', { hm: '04:40', at: NOW - 2e6, from: '재실' }, '3', 1], 2007: [['4', '', '', '', 0, 0], 'g', { hm: '00:02', at: NOW - 9e6, from: '처음' }, '3', 0],
   2008: [['', '', '', '', 0, 1], 'g', { hm: '04:50', at: NOW - 1e6, from: '외출' }, '1', 0], 2009: [['', '', '', '', 0, 0], 'g', null, '1', 0],
-  2015: [['', '', '', '', 0, 1], 'g', null, '1', 0], 2016: [['2', '라온', '', '', 0, 1], 'g', null, '1', 0], 2010: [['3', '', '', '', 0, 0], 'g', null, '3', 0], 2011: [['1', '다솜', '', '', 1, 0], 'g', null, '1', 1], 2012: [['4', '', '', '', 0, 0], 'e', null, '4', 1],
+  2015: [['', '', '', '', 0, 1], 'g', null, '1', 0], 2016: [['2', '라온', '', '', 0, 1], 'g', null, '1', 0], 1310: [['1', '마루', '', '', 1, 0], 'w', null, '', 0], 1311: [['', '', '', '', 0, 0], 'w', null, '', 0], 1312: [['1', '바다', '', '', 0, 0], 'w', null, '', 1], 2010: [['3', '', '', '', 0, 0], 'g', null, '3', 0], 2011: [['1', '다솜', '', '', 1, 0], 'g', null, '1', 1], 2012: [['4', '', '', '', 0, 0], 'e', null, '4', 1],
   2013: [['4', '', '', '', 0, 0], undefined, null, '4', 1], 2014: [['4', '', '', '', 0, 0], 'g', null, '3', 1] };   // 2014 = 단체 방
 function seed(o) {
   o = o || {}; const r = {}, s = {}, xt = {};
@@ -64,12 +64,12 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
     const p = await open(b, seed());
     const t = await make(p); o2(/하비스 색과 전날 정비보고서/.test(t + p.dlg.join()), '확인 창에 「하비스 색과 전날 정비보고서로」');
     let d = await doc(p, 'jbr/' + DS);
-    o2(!!d && Object.keys(CASE).every(k => d.r[k][0] === CASE[k][3]), '방마다 바라는 상태 (16가지 경우 모두)');
+    o2(!!d && Object.keys(CASE).every(k => d.r[k][0] === CASE[k][3]), '방마다 바라는 상태 (19가지 경우 모두)');
     o2(ROOMS.every(k => !d.r[k][1] && !d.r[k][4]), '정비자 · 완료는 비어 있음'); o2(ROOMS.filter(k => d.r[k][5]).join() === '1405', '연박은 자동으로 안 넣음 (장기 투숙 1405 만 예전대로)');
     o2(d.r['1501'][0] === '4' && /시설\(욕실 보수\)/.test(d.r['1501'][2]), '기간 작업 방은 예전대로 4 + 시설 메모');
-    let bt = await band(p); o2(/하비스로 채움/.test(bt) && /연박과 재입만/.test(bt) && /확인할 방 5/.test(bt) && /지금 하비스와 같음/.test(bt), '띠: ' + bt.replace(/\n/g, ' '));
+    let bt = await band(p); o2(/하비스로 채움/.test(bt) && /연박과 재입만/.test(bt) && /확인할 방 6/.test(bt) && /지금 하비스와 같음/.test(bt), '띠: ' + bt.replace(/\n/g, ' '));
     await p.click('[data-dfchk]'); await sleep(200); bt = await band(p); o2(/전날 정비완료인데[^\n]*2011/.test(bt) && /단체 방 2014/.test(bt), '확인할 방 펼침: ' + bt.split('\n').slice(-6).join(' | '));
-    await p.click('.dfb [data-impgo="' + ROOMS.indexOf('2011') + '"]'); await sleep(150); await p.keyboard.press('3'); await sleep(300); o2(/확인할 방 4/.test(await band(p)), '2011 을 3으로 고치면 확인 목록에서 빠짐');
+    await p.click('.dfb [data-impgo="' + ROOMS.indexOf('2011') + '"]'); await sleep(150); await p.keyboard.press('3'); await sleep(300); o2(/확인할 방 5/.test(await band(p)), '2011 을 3으로 고치면 확인 목록에서 빠짐');
     await p.click(cell(2003)); await p.keyboard.press('5'); await sleep(300);
     await board(p, { 2003: 'g', 2004: 'g', 2011: 'w', 2001: 'w', 1501: 'w', 1405: 'g' }); await sleep(300);
     bt = await band(p); o2(/바뀐 2실 맞추기/.test(bt), '그 뒤 바뀐 방 2실만 (손댄 2003 연박 · 2011, 기간 작업, 장기 투숙 빼고)');
