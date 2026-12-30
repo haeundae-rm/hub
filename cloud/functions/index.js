@@ -28,15 +28,15 @@ exports.dreqPush = onDocumentWritten({ document: 'sup/{date}/req/{maid}', retry:
   const p = plan(before, after, snap.docs.map(d => ({ id: d.id, data: d.data() })), Date.now());
   if (!p) return;
   let sent = 0, fail = 0;
-  const gone = [];
+  const gone = [], now = Date.now(), log = {};
   if (p.targets.length) {
-    const res = await getMessaging().sendEach(p.targets.map(t => ({
+    const res = await getMessaging().sendEach(p.targets.map((t, i) => ({
       token: t.token,
-      data: { title: p.title, body: p.body, tag: p.tag, url: p.url },   // 데이터만 보냄 → 휴대폰 sw.js 가 알림을 띄움
+      data: { title: p.title, body: p.body, tag: p.tag, url: p.url, sid: R.sidOf(now, i) },   // 데이터만 보냄 → 휴대폰 sw.js 가 알림을 띄움
       webpush: { headers: { Urgency: 'high', TTL: '1800' } }
     })));
     res.responses.forEach((r, i) => {
-      if (r.success) { sent++; return; }
+      if (r.success) { sent++; p.targets[i].ids.forEach(id => { (log[id] = log[id] || []).push(R.sidOf(now, i)); }); return; }
       fail++;
       const code = r.error && r.error.code;
       logger.warn('푸시 실패', { code, ids: p.targets[i].ids });
@@ -44,6 +44,7 @@ exports.dreqPush = onDocumentWritten({ document: 'sup/{date}/req/{maid}', retry:
     });
   }
   await Promise.all(gone.map(id => db().doc('push/' + id).delete().catch(() => {})));
+  await logSent('dreq_sent', log, now);
   // 허브가 '함수 마지막 실행'을 볼 수 있게 (메이드 이름 · 몇 대 보냄만)
   await db().doc('meta/push_fn').set({
     at: FieldValue.serverTimestamp(), date: ev.params.date, maid: String(after.maid || ''),
@@ -145,6 +146,11 @@ exports.jbrSync = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seou
 //   새로 생긴 방만 → 지금 담당 메이드(+ 2인 1조 짝) 휴대폰(push_rm/{uid}, 메이드 레포트 앱이 알림 허용된 폰을 저절로 등록)에 보냄
 //   meta 의 다른 문서(rsync_srv 등)는 이름만 보고 바로 끝냄 (읽기 0). 계산은 rmpush.js, 결과는 meta/rmpush_fn
 const R = require('./rmpush');
+// 📭 보낸 번호 적기 (앱이 못 받은 것을 찾음). 실패해도 알림은 이미 나감. push_sent = 메이드 앱, dreq_sent = 정비 지원 앱 (한 휴대폰이 두 앱을 같이 쓰면 uid 가 같아 따로 둠)
+async function logSent(col, log, now) {
+  await Promise.all(Object.keys(log).map(id => { const ref = db().doc(col + '/' + id);
+    return db().runTransaction(async tx => { const s = await tx.get(ref); tx.set(ref, { sids: R.sidsAdd(s.exists ? s.data().sids : [], log[id], now), at: FieldValue.serverTimestamp() }); }).catch(e => logger.error(col + ' 저장 실패', e)); }));
+}
 async function sendAll(msgs) {
   let sent = 0, fail = 0; const gone = [], now = Date.now(), log = {};
   if (!msgs.length) return { sent, fail, gone };
@@ -161,9 +167,7 @@ async function sendAll(msgs) {
     if (R.dead(code)) gone.push(...msgs[i].ids);
   });
   await Promise.all(gone.map(id => db().doc('push_rm/' + id).delete().catch(() => {})));
-  // 📭 보낸 번호 적기 (앱이 못 받은 것을 찾음). 실패해도 알림은 이미 나감
-  await Promise.all(Object.keys(log).map(id => { const ref = db().doc('push_sent/' + id);
-    return db().runTransaction(async tx => { const s = await tx.get(ref); tx.set(ref, { sids: R.sidsAdd(s.exists ? s.data().sids : [], log[id], now), at: FieldValue.serverTimestamp() }); }).catch(e => logger.error('push_sent 저장 실패', e)); }));
+  await logSent('push_sent', log, now);
   return { sent, fail, gone };
 }
 exports.rmPush = onDocumentWritten({ document: 'meta/{id}', retry: false }, async (ev) => {

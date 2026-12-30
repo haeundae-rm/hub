@@ -69,6 +69,7 @@ rules_version = '2';
 //                   문서 하나를 계속 덮어써 지난 날은 안 남음. 그 밖은 v61 과 한 글자도 같음
 //   v63 2026-12-30: 📭 알림을 못 받는 휴대폰 찾기 push_sent/{uid} · push_miss/{uid} 추가 (push_rm 블록 바로 아래) — push_sent 는 서버 함수만 씀(보낸 번호), 본인 · 관리자만 읽음.
 //                   push_miss 는 등록된 본인 이름으로만 씀(이어서 못 받은 수), 목록 · 지우기는 관리자. 그 밖은 v62 와 한 글자도 같음
+//   v64 2026-12-30: 📭 더티 요청 알림을 못 받는 정비보조 휴대폰 dreq_sent/{uid} · dreq_miss/{uid} 추가 (push_miss 블록 바로 아래, 같은 방식) — 그 밖은 v63 과 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -698,6 +699,19 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'miss', 'at', 'ua', 'ver'])
         && isMe(request.resource.data.name)
+        && request.resource.data.miss is int && request.resource.data.miss >= 0 && request.resource.data.miss <= 50
+        && request.resource.data.at == request.time && str(request.resource.data.ua, 200) && str(request.resource.data.ver, 20);
+    }
+    // ---------- 📭 더티 요청 알림을 못 받는 휴대폰 (v64, 2026-12-30, 정비 지원 push.js missed · 서버 함수 dreqPush · 허브 첫 화면)
+    //   이름 확인은 push/{uid} 와 같게 (정비보조는 devices 등록이 없음)
+    match /dreq_sent/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    match /dreq_miss/{uid} {
+      allow read, delete: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'miss', 'at', 'ua', 'ver'])
+        && isName(request.resource.data.name)
         && request.resource.data.miss is int && request.resource.data.miss >= 0 && request.resource.data.miss <= 50
         && request.resource.data.at == request.time && str(request.resource.data.ua, 200) && str(request.resource.data.ver, 20);
     }

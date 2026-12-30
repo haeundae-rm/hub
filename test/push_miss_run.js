@@ -25,8 +25,9 @@ const M = (name, miss, day = 0) => ({ name, miss, at: now - day * 864e5 - 60e3, 
   };
   const txt = p => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   for (const w of [1000, 1093, 1288, 1440]) {
-    const p = await open({ 'push_miss/a': M('김하나', 3), 'push_miss/b': M('이두리', 2), 'push_miss/c': M('박세라', 1), 'push_miss/d': M('최네모', 5, 4) }, w), t = await txt(p);
+    const p = await open({ 'push_miss/a': M('김하나', 3), 'push_miss/b': M('이두리', 2), 'push_miss/c': M('박세라', 1), 'push_miss/d': M('최네모', 5, 4), 'dreq_miss/a': M('정보조', 2), 'dreq_miss/b': M('한보조', 1) }, w), t = await txt(p);
     ok(/알림을 못 받는 휴대폰 2명/.test(t) && /김하나, 이두리/.test(t) && !/박세라|최네모/.test(t), w + 'px: 2번 이상 · 사흘 안 두 분만');
+    ok(/더티 요청 알림을 못 받는 정비보조 1명 정보조/.test(t) && !/한보조/.test(t), w + 'px: 정비보조도 따로');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !p.errs.length, w + 'px: 가로 넘침 · 오류 없음 ' + p.errs.join());
     await p.screenshot({ path: OUT + '/' + w + '.png' }); await p.context().close();
   }
