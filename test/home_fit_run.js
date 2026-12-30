@@ -17,9 +17,9 @@ function seed(many) {
 }
 (async () => {
   const b = await chromium.launch();
-  const open = async (w, h, many) => {
+  const open = async (w, h, many, tweak) => {
     const c = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: h } });
-    await c.addInitScript(s => { window.__seed = s; window.__live = 1; window.__hubFast = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'unieshaeundae+admin@gmail.com' })); }, seed(many));
+    await c.addInitScript(s => { window.__seed = s; window.__live = 1; window.__hubFast = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'unieshaeundae+admin@gmail.com' })); }, tweak ? tweak(seed(many)) : seed(many));
     await c.route('**/*', route => {
       const u = route.request().url(); if (!u.startsWith(BASE)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
       const [app, ...x] = u.slice(BASE.length).split('?')[0].split('#')[0].split('/'); let f = x.join('/') || 'index.html'; if (f.endsWith('/')) f += 'index.html';
@@ -59,6 +59,28 @@ function seed(many) {
     });
     ok(!r.ov && !r.hit && r.blank < 40 && (r.sc < 2 || r.can === 'auto'), w + '×' + h + ' ' + JSON.stringify(r));
     await p.screenshot({ path: OUT + '/' + w + 'x' + h + '.png' }); await p.context().close();
+  }
+  console.log('③ 최근 소식: 남는 자리에 온전히 들어가는 줄만, 없으면 숨김');
+  // 확인할 것을 0 ~ 8줄로 바꿔 가며 (진짜 줄을 복사) 다시 맞춤
+  const look = p => p.evaluate(() => {
+    const R = e => e.getBoundingClientRect(), l = document.querySelector('.hb7 .hb-l'), nw = l.querySelector('.hb-n'), vis = nw.offsetHeight > 0, all = Array.from(nw.querySelectorAll('li')), L = all.filter(x => x.offsetHeight), u = l.querySelector('.hm-todo ul');
+    const prev = Array.from(l.children).filter(x => x !== nw && x.offsetHeight).pop(), end = L.length ? L[L.length - 1] : nw;
+    return { vis, all: all.length, n: L.length, first: !L.length || L[0] === all[0], cut: vis && R(end).bottom > R(nw).bottom + 1, out: vis && innerWidth >= 1100 && R(nw).bottom > R(l).bottom + 1, left: Math.round(R(l).bottom - R(prev).bottom), scroll: !!u && u.scrollHeight > u.clientHeight + 1 };
+  });
+  for (const [w, h] of [[1000, 800], [1093, 800], [1288, 800], [1440, 900], [1920, 1032]]) {
+    p = await open(w, h, false); const seq = [];
+    for (let k = 1; k <= 9; k++) {
+      await p.evaluate(k => { const u = document.querySelector('.hm-todo ul'); while (u.children.length > k) u.lastChild.remove(); while (u.children.length < k) u.appendChild(u.children[0].cloneNode(true)); window.dispatchEvent(new Event('resize')); }, k);
+      await p.clock.runFor(200); const r = await look(p); seq.push(r);
+      if ((w === 1440 || w === 1288) && r.vis && r.n < r.all && !seq.shot) { seq.shot = 1; await p.screenshot({ path: OUT + '/news_part_' + w + '.png' }); }
+      if (w === 1440 && !r.vis && !seq.hid) { seq.hid = 1; await p.screenshot({ path: OUT + '/news_hide_' + w + '.png' }); }
+    }
+    const nn = seq.map(r => r.vis ? r.n : 0), wide = w >= 1100;
+    ok(seq.every(r => !r.cut && !r.out && r.first), w + ' 잘린 줄 없음 · 새 소식부터 · 줄 수 ' + nn.join(','));
+    if (wide) { ok(nn.every((n, i) => !i || n <= nn[i - 1]) && nn[8] === 0 && nn.some(n => n > 0 && n < seq[0].all), w + ' 자리가 줄면 줄 수도 줄고 끝에는 숨음');
+      ok(seq.every(r => r.vis || r.left < 100), w + ' 숨었을 때 남는 자리는 한 줄도 못 넣을 만큼 ' + seq.filter(r => !r.vis).map(r => r.left)); ok(seq.every(r => !(r.vis && r.scroll)), w + ' 소식 때문에 확인할 것이 눌리지 않음'); }
+    else ok(nn.every(n => n === seq[0].all), w + ' 한 줄 배치에서는 소식 전부');
+    ok(!p.errs.length, '오류 없음 ' + p.errs.join()); await p.context().close();
   }
   await b.close(); console.log('\n통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })();
