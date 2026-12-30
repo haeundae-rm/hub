@@ -101,6 +101,22 @@ const board = (p, ch) => p.evaluate(ch => { Object.assign(window.__seed['exitw_b
     const p = await open(b, seed({ extra: { ['jbr/' + DS]: { date: DS, src: 'app', rooms: ROOMS, r, xl: {}, cards: [], groups: [], roster: NM, at: NOW } } }));
     await p.locator('#days button[data-d="' + DS + '"]').first().click(); await sleep(200); await p.click('[data-dffill]'); await sleep(300); const d = await doc(p, 'jbr/' + DS);
     o2(d.r['2005'].join('|') === '||VIP||0|0', '메모만 있던 방: 공실로, VIP 메모 그대로'); o2(d.r['2001'][0] === '4' && d.r['2010'][5] === 1, '시설 메모 방 · 미리 표시한 연박은 그대로'); o2(!p.errs.length, '오류 없음 ' + p.errs.join(' | ')); return ['⑤ 미리 표기해 둔 날', L];
+  })(), (async () => {   // ⑨ 「당직」을 미리 적으면 초안이 생김 → 초안 단추가 남고, 눌러도 메모 그대로 (12/30 소장님)
+    const L = []; const o2 = (c, l) => L.push([c, l]);
+    const PRE = { 2005: ['4', '', '당직', '', 0, 0], 2006: ['4', '', '', '당직 교대', 0, 0], 2010: ['4', '', '당직', '짐 있음', 0, 0], 2004: ['', '', '당직', '', 0, 0] };
+    const memo = d => ['2005', '2006', '2010', '2004'].map(k => d.r[k].slice(2, 4).join('/')).join(), M0 = '당직/,/당직 교대,당직/짐 있음,당직/';
+    const D1 = add(DS, 1), sd = seed({ board: false }), p0 = await open(b, sd, null, 15); o2(await p0.locator('[data-jnew="' + D1 + '"]').count() === 1, '전날 낮: 처음엔 「초안」 단추');
+    await p0.evaluate(([d, pre]) => window.JBR.sv.newDay(d, pre, []), [D1, PRE]); await sleep(400); o2(memo(await doc(p0, 'jbr/' + D1)) === M0, '미리 적은 메모로 초안이 생김');
+    o2(await p0.locator('[data-jnew],[data-jfill]').count() === 0, '판독 소식이 없으면 단추 없음 (누를 것이 없음)');
+    await p0.evaluate(s => { window.__seed['exitw_board/now'] = s; window.__fsFire(); }, Object.assign({}, seed()['exitw_board/now'], { at: NOW + 10 * 3600e3 })); await sleep(500);
+    o2(await p0.locator('[data-jfill="' + D1 + '"]').count() === 1, '소식이 오면 메모를 미리 적은 날도 「초안」 단추가 보임'); await p0.screenshot({ path: OUT + '/memo_btn.png' });
+    await p0.click('[data-jfill]'); const w0 = await yes(p0); await sleep(400); o2(/메모와 손으로 표시한 방은 그대로/.test(w0 + p0.dlg.join()) && /아직 오늘 정비 중/.test(w0 + p0.dlg.join()), '확인 창: 메모 그대로 + 새벽 안내'); const d1 = await doc(p0, 'jbr/' + D1);
+    o2(memo(d1) === M0 && !!d1.dr, '채운 뒤에도 메모 4실 그대로'); o2(await p0.locator('[data-jfill]').count() === 0, '한 번 채우면 단추는 들어감'); o2(!p0.errs.length, '오류 없음 ' + p0.errs.join(' | ')); await p0.context().close();
+    const E = seed(), d2 = JSON.parse(JSON.stringify(d1)); d2.date = DS; d2.dr.at = NOW - 14 * 3600e3; E['jbr/' + DS] = d2; const p = await open(b, E, { width: 1000, height: 860 });
+    o2(await p.locator('[data-jfill="' + DS + '"]').count() === 1, '0시가 지나면 「초안」 단추가 다시 보임'); o2(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '1000px 넘침 없음'); await p.screenshot({ path: OUT + '/memo_dawn.png' });
+    await p.click('[data-jfill]'); await yes(p); await sleep(400); const d3 = await doc(p, 'jbr/' + DS); o2(memo(d3) === M0, '새벽에 다시 채워도 메모 4실 그대로'); o2(d3.r['2005'][0] === '' && d3.r['2006'][0] === '3', '메모 방도 상태는 하비스대로 (공실, 이월)');
+    o2(await p.locator('[data-jfill]').count() === 0 && /하비스로 채움/.test(await band(p)), '맞춘 뒤엔 단추 없이 보통 띠'); o2(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
+    return ['⑨ 메모를 미리 적은 날', L];
   })(), (async () => {   // ⑧ 실수로 낮에 만든 초안
     const L = []; const o2 = (c, l) => L.push([c, l]);
     const E = seed(); const p0 = await open(b, E); await make(p0); const d0 = await doc(p0, 'jbr/' + DS); await p0.context().close();
