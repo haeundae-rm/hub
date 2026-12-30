@@ -11,13 +11,13 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.30-8';
-import { keepVcMax } from '../vcmax.js?v=2026.12.30-8';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2026.12.30-9';
+import { keepVcMax } from '../vcmax.js?v=2026.12.30-9';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import * as DF from './draftfill.js?v=2026.12.30-8';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-8';   // 🕘 출근 명단 (12/9)
+import * as DF from './draftfill.js?v=2026.12.30-9';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-9';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.30-8';
+const VER = '2026.12.30-9';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -510,10 +510,10 @@ function bdWatch() { if (bdSub || !role) return; bdSub = true; unsub.push(S.list
 setInterval(() => { if (bdSub) bdPaint(); }, 30e3);
 // 지금 하비스 색으로 채우면 어떻게 되는지 (저장 안 함). cur = 지금 방 {호실:[6칸]} (없으면 새 초안), dr = 지난번 자동 채움
 function fillPlan(ds, cur, dr, rooms) {
-  bdWatch(); xwWatch(ds); if (!DF.boardOk(BD, Date.now())) return null;
+  bdWatch(); xwWatch(ds); xwWatch(addD(ds, -1)); if (!DF.boardOk(BD, Date.now())) return null;
   const y = docOf(addD(ds, -1)) || {}, bon = blockOn(ds), ron = recOn(ds), was = {}; if (dr && dr.v) rooms.forEach((k, i) => { was[k] = dr.v[i]; });
   const xt = XW[ds] || {};
-  return DF.fillAll({ rooms, s: BD.s, at: BD.at, prev: y.r, xt, keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
+  return DF.fillAll({ rooms, s: BD.s, at: BD.at, prev: y.r, xt, xy: XW[addD(ds, -1)] || {}, occ: k => was[k] === '4' || (was[k] === '1' && !((dr && dr.chk) || []).some(c => String(c.r) === k)), keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
 }
 // ⚡ 오늘 초안에서 그날 하비스 감지가 있는 방을 「1」로 채웠으면 「자동으로 4 → 1」 표시(ap · pst)를 남김
 //   → 하비스가 다시 재실로 바뀌면 실시간 자동 반영(xwAuto · 서버 exitsrv)이 예전처럼 「4」로 되돌릴 수 있음. 초안보다 먼저 씀 (서버가 먼저 보고 「이미 1」로 적지 않게)
