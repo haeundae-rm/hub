@@ -146,21 +146,24 @@ exports.jbrSync = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seou
 //   meta 의 다른 문서(rsync_srv 등)는 이름만 보고 바로 끝냄 (읽기 0). 계산은 rmpush.js, 결과는 meta/rmpush_fn
 const R = require('./rmpush');
 async function sendAll(msgs) {
-  let sent = 0, fail = 0; const gone = [];
+  let sent = 0, fail = 0; const gone = [], now = Date.now(), log = {};
   if (!msgs.length) return { sent, fail, gone };
-  const res = await getMessaging().sendEach(msgs.map(m => ({
+  const res = await getMessaging().sendEach(msgs.map((m, i) => ({
     token: m.token,
-    data: { title: m.title, body: m.body, tag: m.tag, url: m.url },   // 데이터만 → 휴대폰 sw.js 가 띄움 (앱 화면이 보이면 안 띄우고 앱이 소리)
+    data: { title: m.title, body: m.body, tag: m.tag, url: m.url, sid: R.sidOf(now, i) },   // 데이터만 → 휴대폰 sw.js 가 띄움 (앱 화면이 보이면 안 띄우고 앱이 소리)
     webpush: { headers: { Urgency: 'high', TTL: '1800' } }
   })));
   res.responses.forEach((r, i) => {
-    if (r.success) { sent++; return; }
+    if (r.success) { sent++; msgs[i].ids.forEach(id => { (log[id] = log[id] || []).push(R.sidOf(now, i)); }); return; }
     fail++;
     const code = r.error && r.error.code;
     logger.warn('메이드 푸시 실패', { code, ids: msgs[i].ids });
     if (R.dead(code)) gone.push(...msgs[i].ids);
   });
   await Promise.all(gone.map(id => db().doc('push_rm/' + id).delete().catch(() => {})));
+  // 📭 보낸 번호 적기 (앱이 못 받은 것을 찾음). 실패해도 알림은 이미 나감
+  await Promise.all(Object.keys(log).map(id => { const ref = db().doc('push_sent/' + id);
+    return db().runTransaction(async tx => { const s = await tx.get(ref); tx.set(ref, { sids: R.sidsAdd(s.exists ? s.data().sids : [], log[id], now), at: FieldValue.serverTimestamp() }); }).catch(e => logger.error('push_sent 저장 실패', e)); }));
   return { sent, fail, gone };
 }
 exports.rmPush = onDocumentWritten({ document: 'meta/{id}', retry: false }, async (ev) => {

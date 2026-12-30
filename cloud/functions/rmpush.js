@@ -134,7 +134,13 @@ function testOf(before, after, now) {
   return { token: String(after.token), title: '🔔 시험 알림', body: clip(after.name, 20) + ' 님, 서버 알림이 잘 와요. 앱을 꺼 둬도 이렇게 울려요', tag: 'rm-test', url: URL };
 }
 
+// 📭 보낸 번호 (12/30): 메시지마다 「보낸 시각-순번」 → 휴대폰 sw.js 가 받으면 적어 두고, 앱이 push_sent/{uid}.sids 와 견줘 못 받은 것을 알림
+const SIDS = 12;
+const sidOf = (now, i) => now + '-' + i;
+// 지난 목록 + 새 번호 (최근 12개, 사흘 지난 것은 뺌)
+const sidsAdd = (old, add, now) => (Array.isArray(old) ? old : []).concat(add).filter(x => now - parseInt(x, 10) < 3 * DAY).slice(-SIDS);
+
 const DEAD = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
 const dead = code => DEAD.indexOf(code) >= 0;
 
-module.exports = { kindOf, fresh, owners, plan, text, testOf, dead, FRESH, KEEP, URL };
+module.exports = { sidOf, sidsAdd, kindOf, fresh, owners, plan, text, testOf, dead, FRESH, KEEP, URL };

@@ -67,6 +67,8 @@ rules_version = '2';
 //   v61 2026-12-26: 🗂 문서 양식 파일 form_docs/{id} · 조각 form_docs/{id}/p/{0~15} · 출근부에 찍을 명단 · 앵글 라벨 내용 form_set/{양식} 추가 (맨 아래 블록) — 보기는 관리자(하우스키퍼 공용 계정 포함), 넣기 · 지우기는 소장 · 부소장 · 봇만. 그 밖은 v60 과 한 글자도 같음
 //   v62 2026-12-27: 🧹 「청소중」 메이드 위치 maidpos/now 추가 (맨 아래 블록) — 판독 PC(또는 관리자)만 씀, 읽기는 로그인한 앱(정비보조 앱이 「○○호에 있을 것 같아요」를 보여 줌). 호실 · 시각만(이름 없음),
 //                   문서 하나를 계속 덮어써 지난 날은 안 남음. 그 밖은 v61 과 한 글자도 같음
+//   v63 2026-12-30: 📭 알림을 못 받는 휴대폰 찾기 push_sent/{uid} · push_miss/{uid} 추가 (push_rm 블록 바로 아래) — push_sent 는 서버 함수만 씀(보낸 번호), 본인 · 관리자만 읽음.
+//                   push_miss 는 등록된 본인 이름으로만 씀(이어서 못 받은 수), 목록 · 지우기는 관리자. 그 밖은 v62 와 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
 service cloud.firestore {
@@ -686,6 +688,18 @@ service cloud.firestore {
         && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 400
         && request.resource.data.at == request.time && str(request.resource.data.ua, 200) && str(request.resource.data.ver, 20)
         && (!('test' in request.resource.data) || request.resource.data.test == request.time);
+    }
+    // ---------- 📭 알림을 못 받는 휴대폰 (v63, 2026-12-30, rm/app/push.js missed · 서버 함수 sendAll · 허브 첫 화면)
+    match /push_sent/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    match /push_miss/{uid} {
+      allow read, delete: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'miss', 'at', 'ua', 'ver'])
+        && isMe(request.resource.data.name)
+        && request.resource.data.miss is int && request.resource.data.miss >= 0 && request.resource.data.miss <= 50
+        && request.resource.data.at == request.time && str(request.resource.data.ua, 200) && str(request.resource.data.ver, 20);
     }
     // ---------- 🧳 습득물 관리대장 (v27, 2026-11-22, 정비 레포트 lost.js · 허브 hub/lost/ · 서버 함수 lostDaily)
     //   lost/{날짜_객실_…} 대장 한 줄. 메이드: 등록된 휴대폰에서 본인(과 2인 1조 짝) 이름으로 '앱 접수'만 (확인 · 조치는 비워서)

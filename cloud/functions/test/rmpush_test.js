@@ -71,5 +71,11 @@ t('시험 알림: test 새로 찍힌 때만, 2분 안', () => {
   assert.strictEqual(R.testOf(null, Object.assign({}, a, { test: now - 300e3 }), now), null);
   assert.strictEqual(R.testOf(null, a, now).url, R.URL);
 });
+t('보낸 번호: 최근 12개, 사흘 지난 것은 뺌', () => {
+  assert.strictEqual(R.sidOf(now, 2), now + '-2');
+  assert.deepStrictEqual(R.sidsAdd([(now - 4 * 864e5) + '-0', (now - 1000) + '-0'], [now + '-0'], now), [(now - 1000) + '-0', now + '-0']);
+  assert.strictEqual(R.sidsAdd(Array.from({ length: 12 }, (_, i) => (now - i) + '-0'), [now + '-1', now + '-2'], now).length, 12);
+  assert.deepStrictEqual(R.sidsAdd(undefined, [now + '-0'], now), [now + '-0']);
+});
 t('Firestore Timestamp 모양', () => assert.strictEqual(R.fresh('xwn', null, { rooms: { '1203': { hm: '10:00', at: { toMillis: () => now } } } }, now).length, 1));
 console.log(ok + '개 통과');
