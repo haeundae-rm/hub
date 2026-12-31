@@ -86,7 +86,7 @@ main{padding:10px max(2vw,12px) 40px}
 .wpop td.r,.wpop th:not(:first-child){text-align:right}.wpop td small{color:#8a93a0}.wpop tr.z td{color:#b4bac2}
 .tile.jt{font:inherit;text-align:left;cursor:pointer}.tile.jt.mt:hover,.tile.jt.mt.on{border-color:#D62828;box-shadow:0 0 0 2px #D6282833}.mpop{border-color:#F3A5A5}.tile.jt:hover,.tile.jt.on{border-color:#E8730C;box-shadow:0 0 0 2px #E8730C33}.jpop{border-color:#F2C9A0}.jpop td:not(:first-child),.jpop th{text-align:left!important}.jpop tr.na td{color:#B4540A;background:#FFF7EC}.wpop .wsum{display:flex;gap:10px;margin-top:8px}.wpop .wsum span{flex:1;background:#1B2A4A;color:#fff;border-radius:10px;padding:6px 12px;font-size:12.5px}.wpop .wsum span:last-child{background:#EEF6FC;color:#1D5E96}.wpop .wsum b{display:block;font:800 22px Inter,sans-serif}
 .check{font-size:12.5px;margin:-2px 0 10px;color:var(--mute)}
-.awb{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.awb .kpi{flex:1;min-width:180px}.awt td{padding:3px 4px}.awt select,.awt input{font:inherit;padding:4px 6px;border:1px solid #ccd;border-radius:6px}.awt tr.awc td{background:#FFF6E5}.aws{margin-top:14px}.aws h3{margin:0 0 6px}.aws table td{padding:3px 6px}.aws .lack{color:var(--bad);font-weight:800}.aws .offd{color:#9a5200}td.aw{color:#9A3412;font-weight:800}
+.awb{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.awb .kpi{flex:1;min-width:180px}.awt td{padding:3px 4px}.awt select,.awt input{font:inherit;padding:4px 6px;border:1px solid #ccd;border-radius:6px}.awt tr.awc td{background:#FFF6E5}.aws{margin-top:14px}.aws h3{margin:0 0 6px}.aws table td{padding:3px 6px}.aws .lack{color:var(--bad);font-weight:800}.aws .offd{color:#9a5200}.aws .swt{color:#0B6E6E}.swp{margin-top:10px;padding:8px 12px;border-radius:10px;background:#EAF7F6;border:1px solid #B7DEDC;overflow-x:auto}.swp h4{margin:0 0 4px;color:#0B5757}td.aw{color:#9A3412;font-weight:800}
 .check .good{color:var(--ok);font-weight:700}.check .warn{color:var(--org);font-weight:700}
 .cards{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .ordsw{display:inline-flex;align-items:center;height:24px;margin-left:10px;border:1px solid #D5DAE1;border-radius:12px;background:#F3F5F8;padding:2px;gap:2px;vertical-align:middle}   /* 🔤 12/18 카드 순서 알약 */
@@ -417,7 +417,7 @@ th,td{border:1px solid var(--line);padding:4px 6px;text-align:right;white-space:
 th{background:#F7F6F2;font-weight:700}
 td.n,th.n{text-align:left;position:sticky;left:0;background:#fff}
 tr.tot td{font-weight:800;background:#FBF7EF}
-td.x{color:var(--bad);font-weight:800;background:#FDECEC}td.trd{background:#FFF1DC;color:#9a5200;font-weight:800}td.awm{background:#EDE7FB;color:#5B3FB0;font-weight:800}td.awm.x{background:#FDECEC}td.awd,td.awd.awm{background:#FBD5D5;color:#B42318;font-weight:800;box-shadow:inset 0 0 0 1px #F4A3A3}td.b{font-weight:800}td.yel{background:#FFF9DB}td.n2,th.n2{text-align:left}tr.gap td{border-bottom:2px solid #c9c4b8}
+td.x{color:var(--bad);font-weight:800;background:#FDECEC}td.trd{background:#FFF1DC;color:#9a5200;font-weight:800}td.awm{background:#EDE7FB;color:#5B3FB0;font-weight:800}td.awm.x{background:#FDECEC}td.awm.swc{background:#DDF3F1;color:#0B5757}td.awd,td.awd.awm{background:#FBD5D5;color:#B42318;font-weight:800;box-shadow:inset 0 0 0 1px #F4A3A3}td.b{font-weight:800}td.yel{background:#FFF9DB}td.n2,th.n2{text-align:left}tr.gap td{border-bottom:2px solid #c9c4b8}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 14px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .kpi b{display:block;font:800 26px Inter,sans-serif;color:var(--navy)}
@@ -781,7 +781,10 @@ function dedPick(m, n, u, not) {   // 그분이 그 유닛 이상 일한 날 중
 function awSave(m, list) { if (window.JBR && window.JBR.sv && window.JBR.sv.awards) window.JBR.sv.awards(m, list); }
 // 🔀 교육생 유닛 → 시상 대상자 (11/29 소장님: 시상에 이름을 적으면 객실정비현황의 교육생 유닛을 그분들 유닛으로 나눠 넣고, 어떻게 나눴는지 시상 탭에)
 //   대상 = 「당월 지급 대상 · 시상 완료」 · 받을 양 = OT 수량 (1건 7) · 이월은 안 받음 · 저장 안 함 (명단 · 정비보고서가 바뀌면 다시 셈)
-//   날짜를 돌아가며 교육생 방을 한 칸씩 → 그날 출근한 대상자 중 가장 덜 받은 분 (출근한 분 없을 때만 다른 분) · 로얄 2유닛도 1씩 나눔
+//   날짜를 돌아가며 교육생 방을 한 칸씩 → 그날 출근한 대상자 중 가장 덜 받은 분 · 로얄 2유닛도 1씩 나눔
+//   🔁 맞바꾸기 (12/31 소장님): 12월 결산부터, 쉬는 날 칸에는 절대 안 넣음 (1유닛짜리 날이 출근일수로 잡힘). 그날 출근한 대상자가 없으면 → 그날 출근한 다른 메이드가 임시로 맡고(+),
+//     그 메이드와 대상자가 같이 출근한 다른 날에 같은 수를 메이드에서 빼서(−) 대상자에게(+) → 날짜별 합계 · 메이드 월 합계 · 연장근로 월 합계 · 대상자 정비일수 모두 그대로
+//     맡길 수 없는 분: VOC 차감된 분 · 시상 대상자 · 연장근로 월 합계가 달라지는 조합. 맞는 조합이 없으면 넣지 않고 '시상' 칸으로 지급 (쉬는 날엔 안 넣음)
 //   남는 유닛 = 교육생 줄에 그대로 (도급 수익) · 모자라면 순번 위부터 채움 · 정비보고서 방 기록 · 청구 합계 · 연장근로 칸은 그대로
 function dedApply(m, ds, C0) {   // 차감 = 그날 그분 유닛 − (교육생 줄은 따로: C.dedT)
   const C = C0.map(c => Object.assign({}, c, { per: Object.assign({}, c.per) })); C.ded = {}; C.dedT = ds.map(() => 0); C.dedL = [];
@@ -790,22 +793,47 @@ function dedApply(m, ds, C0) {   // 차감 = 그날 그분 유닛 − (교육생
   C.dedS = C.dedT.reduce((a, b) => a + b, 0); return C;
 }
 function awSplit(m, ds, C) {
-  const want = {}, order = [], got = {}, mv = {}, mvT = ds.map(() => 0), rows = [];
+  const want = {}, order = [], got = {}, mv = {}, mvT = ds.map(() => 0), rows = [], temps = [];
   awList(m).filter(awPay).forEach(a => { const n = String(a.n || '').trim(), u = Number(a.u) || 0; if (!n || n === TRAINEE || u <= 0) return; if (!(n in want)) { want[n] = 0; order.push(n); } want[n] += u; });
   order.forEach(n => { got[n] = 0; mv[n] = ds.map(() => 0); });
   const byDay = ds.map((x, k) => { const d = dayData(x), L = []; d.rooms.forEach((y, i) => { if (!y || !y.nm) return; const room = P.rooms[i]; if (people(room, y).includes(TRAINEE)) L.push({ k, d: x, room, u: unitOf(room, y) }); });
     (C.dedL || []).filter(z => z.k === k).forEach(z => L.push({ k, d: x, room: z.room, u: z.u, ded: z.n })); return L; });   // ➖ VOC 차감 유닛도 재원
   const items = []; for (let j = 0; byDay.some(L => L[j]); j++) byDay.forEach(L => { if (L[j]) items.push(L[j]); });
   const total = items.reduce((a, it) => a + it.u, 0), dedS = items.filter(it => it.ded).reduce((a, it) => a + it.u, 0);
-  // 1차: 그날 출근한 대상자에게만 · 2차: 그래도 모자라면 남은 교육생 방을 쉬는 날에도
-  if (OPT.trainee) items.forEach(it => { it.r = it.u; });
-  if (OPT.trainee) [false, true].forEach(any => items.forEach(it => {
-    while (it.r > 1e-9) { const open = order.filter(n => want[n] - got[n] > 1e-9); if (!open.length) break;
-      const wk = open.filter(n => (C[it.k].per[n] || 0) > 0), pool = wk.length ? wk : any ? open : []; if (!pool.length) break;
-      const n = pool.slice().sort((a, b) => got[a] / want[a] - got[b] / want[b] || mv[a][it.k] - mv[b][it.k] || order.indexOf(a) - order.indexOf(b))[0], g = Math.min(it.r, want[n] - got[n]);
-      got[n] += g; mv[n][it.k] += g; mvT[it.k] += g; rows.push({ d: it.d, room: it.room, u: g, of: it.u, to: n, off: !wk.length, ded: it.ded || '' }); it.r -= g; } }));
+  const E = 1e-9, otv = u => u >= OPT.otMin ? u - OPT.otBase : 0, base = (n, k) => C[k].per[n] || 0, now = (n, k) => base(n, k) + (mv[n] ? mv[n][k] : 0), needy = () => order.filter(n => want[n] - got[n] > E);
+  const fair = k => (a, b) => got[a] / want[a] - got[b] / want[b] || mv[a][k] - mv[b][k] || order.indexOf(a) - order.indexOf(b);
+  if (OPT.trainee && m < '2026-12') {   // 11월까지는 이미 낸 결산 그대로 (옛 규칙: 모자라면 쉬는 날에도)
+    items.forEach(it => { it.r = it.u; });
+    [false, true].forEach(any => items.forEach(it => { while (it.r > E) { const open = needy(), wk = open.filter(n => base(n, it.k) > 0), n = (wk.length ? wk : any ? open : []).sort(fair(it.k))[0]; if (!n) break;
+      const g = Math.min(it.r, want[n] - got[n]); got[n] += g; mv[n][it.k] += g; mvT[it.k] += g; rows.push({ k: it.k, d: it.d, room: it.room, u: g, of: it.u, to: n, off: !wk.length, ded: it.ded || '' }); it.r -= g; } }));
+  } else if (OPT.trainee) {
+    items.forEach(it => { it.r = it.u; });
+    // ① 그날 출근한 대상자에게 (자기 VOC 차감 유닛은 자기에게 안 돌아감)
+    items.forEach(it => { while (it.r > E) { const n = needy().filter(x => base(x, it.k) > 0 && x !== it.ded).sort(fair(it.k))[0]; if (!n) break;
+      const g = Math.min(it.r, want[n] - got[n]); got[n] += g; mv[n][it.k] += g; mvT[it.k] += g; rows.push({ k: it.k, d: it.d, room: it.room, u: g, of: it.u, to: n, ded: it.ded || '' }); it.r -= g; } });
+    // ② 다 받은 대상자가 그날 출근했으면 → 그분이 받고, 그분이 다른 날 받은 방을 덜 받은 분께 (임시로 맡길 일 없음)
+    items.forEach(it => { while (it.r > E) { let hit = null;
+      for (const n of needy().sort(fair(it.k))) { for (const w of order) { if (w === n || w === it.ded || !(base(w, it.k) > 0) || want[w] - got[w] > E) continue;
+        const q = rows.find(x => x.to === w && x.k !== it.k && base(n, x.k) > 0 && x.ded !== n); if (q) { hit = { n, w, q }; break; } } if (hit) break; }
+      if (!hit) break; const { n, w, q } = hit, g = Math.min(it.r, want[n] - got[n], q.u);
+      q.u -= g; if (q.u <= E) rows.splice(rows.indexOf(q), 1); mv[w][q.k] -= g; mv[w][it.k] += g; mv[n][q.k] += g; got[n] += g; mvT[it.k] += g; it.r -= g;
+      rows.push(Object.assign({}, q, { u: g, to: n }), { k: it.k, d: it.d, room: it.room, u: g, of: it.u, to: w, ded: it.ded || '' }); } });
+    // ③ 🔁 그날 출근한 다른 메이드가 임시로 맡고, 같이 출근한 다른 날에 맞바꿈
+    const cand = [...new Set(P.months[m].roster)].filter(t => t && t !== TRAINEE && !order.includes(t) && !(C.ded || {})[t]);
+    const pick = (it, n, g) => { let best = null; const k = it.k; if (n && !ds.some((x, j) => j !== k && base(n, j) > 0)) return null;
+      cand.forEach((t, ti) => { if (!(base(t, k) > 0)) return; const tk = now(t, k);
+        ds.forEach((x, j) => { if (j === k || !(base(t, j) > 0) || !(base(n, j) > 0) || (C.ded && C.ded[n] && C.ded[n][j])) return; const tj = now(t, j), nj = now(n, j); if (tj - g <= E) return;
+          if (Math.abs(otv(tk + g) - otv(tk) + otv(tj - g) - otv(tj)) > E) return;   // 맡은 분 연장근로 월 합계가 달라지면 안 됨
+          const s = [(tk < 9 ? 1 : 0) + (tj - g < 9 ? 1 : 0), Math.abs(otv(nj + g) - otv(nj) - g) > E ? 1 : 0, Math.max(0, tk + g - 12) + Math.max(0, nj + g - 13), mv[t] ? 1 : 0, Math.abs(j - k), ti, j];
+          if (!best || s.reduce((r, v, i) => r || v - best.s[i], 0) < 0) best = { t, j, s }; }); }); return best; };
+    items.forEach(it => { while (it.r > E) { let hit = null, n = '', g = 0;
+      for (n of needy().sort(fair(it.k))) { g = Math.min(it.r, want[n] - got[n], 1); hit = pick(it, n, g); if (hit) break; }
+      if (!hit) break; const { t, j } = hit; if (!mv[t]) { mv[t] = ds.map(() => 0); temps.push(t); }
+      mv[t][it.k] += g; mv[t][j] -= g; mv[n][j] += g; got[n] += g; mvT[it.k] += g; it.r -= g;
+      rows.push({ k: j, d: it.d, room: it.room, u: g, of: it.u, to: n, ded: it.ded || '', via: t, sw: ds[j] }); } });
+  }
   const moved = mvT.reduce((a, b) => a + b, 0), need = order.reduce((a, n) => a + want[n], 0);
-  return { ds, want, got, order, mv, mvT, rows, total, dedS, trS0: total - dedS, moved, need, lack: Math.max(0, need - moved), left: total - moved, on: OPT.trainee };
+  return { ds, want, got, order, temps, mv, mvT, rows, total, dedS, trS0: total - dedS, moved, need, lack: Math.max(0, need - moved), left: total - moved, noSw: OPT.trainee && total - moved > E && need - moved > E, on: OPT.trainee };
 }
 function awSplitHtml(AS) {
   const dd = x => (+x.slice(5, 7)) + '/' + (+x.slice(8)), nf = v => +(+v).toFixed(2);
@@ -813,19 +841,23 @@ function awSplitHtml(AS) {
   if (!AS.on) return h + '<p class="hint">「교육생도 청구에 포함」이 꺼져 있어서 나누지 않아요.</p></div>';
   if (!AS.order.length) return h + '<p class="hint">위 표에 「당월 지급 대상」이나 「시상 완료」인 분을 적으면, 교육생이 정비한 방의 유닛을 그분들 이름으로 나눠 넣어요 (1건 = ' + AW_PER + '유닛).</p></div>';
   h += '<div class="awb"><div class="kpi"><small>재원 (교육생' + (AS.dedS ? ' + VOC 차감' : '') + ')</small><b class="num">' + nf(AS.total) + '유닛</b>' + (AS.dedS ? '<span class="v">교육생 ' + nf(AS.trS0) + ' / VOC 차감 ' + nf(AS.dedS) + '</span>' : '') + '</div><div class="kpi"><small>시상 대상자에게 나눔</small><b class="num" style="color:#5B3FB0">' + nf(AS.moved) + '유닛</b></div>' +
-    '<div class="kpi"><small>남음 → 교육생 줄 그대로 (도급 수익)</small><b class="num" style="color:var(--ok)">' + nf(AS.left) + '유닛</b></div>' + (AS.unS > 1e-9 ? '<div class="kpi"><small>초과정비 미반영 (그날 9유닛까지)</small><b class="num" style="color:#9a5200">' + nf(AS.unS) + '유닛</b><span class="v">연장근로 \'시상\' 칸으로 따로 지급 (' + (AS.unS * OPT.ot).toLocaleString() + '원)</span></div>' : '') + (AS.lack ? '<div class="kpi"><small>모자람</small><b class="num" style="color:var(--bad)">' + nf(AS.lack) + '유닛</b><span class="v">교육생 유닛이 모자라 아래 분들이 덜 받았어요</span></div>' : '') + '</div>';
+    '<div class="kpi"><small>남음 → 교육생 줄 그대로 (도급 수익)</small><b class="num" style="color:var(--ok)">' + nf(AS.left) + '유닛</b></div>' + (AS.unS > 1e-9 ? '<div class="kpi"><small>초과정비 미반영 (그날 9유닛까지)</small><b class="num" style="color:#9a5200">' + nf(AS.unS) + '유닛</b><span class="v">연장근로 \'시상\' 칸으로 따로 지급 (' + (AS.unS * OPT.ot).toLocaleString() + '원)</span></div>' : '') + (AS.lack ? '<div class="kpi"><small>모자람</small><b class="num" style="color:var(--bad)">' + nf(AS.lack) + '유닛</b><span class="v">' + (AS.noSw ? '맞바꿀 수 있는 날이 없어서 (쉬는 날에는 넣지 않아요)' : '교육생 유닛이 모자라') + ' — 연장근로 \'시상\' 칸으로 지급해요</span></div>' : '') + '</div>';
   h += '<table><thead><tr><th class="n">성함</th><th>받을 유닛</th><th>현황에 넣음</th><th>초과정비 반영</th><th>미반영<br><small>(9유닛까지)</small></th><th>시상 칸 지급<br><small>(미반영 + 모자람)</small></th><th class="n">넣은 날짜 · 호실</th></tr></thead><tbody>' + AS.order.map(n => { const R2 = AS.rows.filter(r => r.to === n), by = {};
-    R2.forEach(r => { (by[r.d] = by[r.d] || []).push(r); }); const lk = AS.want[n] - AS.got[n], sm = a => (a || []).reduce((p, q) => p + q, 0), rf = sm(AS.ref && AS.ref[n]), un = sm(AS.un && AS.un[n]), unD = d => AS.un ? AS.un[n][AS.ds.indexOf(d)] || 0 : 0;
+    R2.forEach(r => { const d = r.sw || r.d; (by[d] = by[d] || []).push(r); }); const lk = AS.want[n] - AS.got[n], sm = a => (a || []).reduce((p, q) => p + q, 0), rf = sm(AS.ref && AS.ref[n]), un = sm(AS.un && AS.un[n]), unD = d => AS.un ? AS.un[n][AS.ds.indexOf(d)] || 0 : 0;
     return '<tr><td class="n b">' + esc(n) + '</td><td class="num">' + nf(AS.want[n]) + '</td><td class="num b' + (lk > 1e-9 ? ' lack' : '') + '">' + nf(AS.got[n]) + (lk > 1e-9 ? ' <small>(' + nf(lk) + ' 모자람)</small>' : '') + '</td><td class="num">' + nf(rf) + '</td><td class="num' + (un > 1e-9 ? ' offd b' : '') + '">' + (un > 1e-9 ? nf(un) : '') + '</td><td class="num b">' + (un + Math.max(0, lk) > 1e-9 ? nf(un + Math.max(0, lk)) : '') + '</td><td class="n">' +
-      (Object.keys(by).sort().map(d => '<b>' + dd(d) + '</b> ' + by[d].map(r => r.room + (r.ded ? '➖' : '') + (r.of !== r.u ? '(' + nf(r.u) + ')' : '')).join('·') + ' <small>' + nf(by[d].reduce((a, r) => a + r.u, 0)) + '유닛' + (unD(d) > 1e-9 ? ' <span class="offd">(미반영 ' + nf(unD(d)) + ')</span>' : '') + (by[d][0].off ? ' · 쉬는 날' : '') + '</small>').join(' &nbsp; ') || '-') + '</td></tr>'; }).join('') + '</tbody></table>';
-  const L = AS.rows.slice().sort((a, b) => a.d.localeCompare(b.d) || +a.room - +b.room);
+      (Object.keys(by).sort().map(d => '<b>' + dd(d) + '</b> ' + by[d].map(r => (r.sw ? '🔁' : '') + r.room + (r.ded ? '➖' : '') + (r.of !== r.u ? '(' + nf(r.u) + ')' : '')).join('·') + ' <small>' + nf(by[d].reduce((a, r) => a + r.u, 0)) + '유닛' + (unD(d) > 1e-9 ? ' <span class="offd">(미반영 ' + nf(unD(d)) + ')</span>' : '') + '</small>').join(' &nbsp; ') || '-') + '</td></tr>'; }).join('') + '</tbody></table>';
+  const L = AS.rows.slice().sort((a, b) => a.d.localeCompare(b.d) || +a.room - +b.room), SW = L.filter(r => r.sw);
+  if (SW.length) { const at = (n, d) => nf(AS.b0(n, AS.ds.indexOf(d))) + ' → <b>' + nf(AS.b0(n, AS.ds.indexOf(d)) + AS.mv[n][AS.ds.indexOf(d)]) + '</b>';
+    h += '<div class="swp"><h4>🔁 맞바꾼 내역 — 그날 시상 대상자가 모두 쉬어서, 같이 출근한 날과 바꿨어요</h4><table><thead><tr><th>날짜 · 호실</th><th>유닛</th><th class="n">그날 임시로 맡은 분</th><th>같이 출근한 날</th><th class="n">맡은 분에서 뺌</th><th class="n">시상 대상자에게</th></tr></thead><tbody>' +
+      SW.map(r => '<tr><td class="num">' + dd(r.d) + ' ' + r.room + '</td><td class="num">' + nf(r.u) + '</td><td class="n">' + esc(r.via) + ' <span class="num">' + at(r.via, r.d) + '</span></td><td class="num b">' + dd(r.sw) + '</td><td class="n">' + esc(r.via) + ' <span class="num">' + at(r.via, r.sw) + '</span></td><td class="n">' + esc(r.to) + ' <span class="num">' + at(r.to, r.sw) + '</span></td></tr>').join('') +
+      '</tbody></table><p class="hint">날짜별 객실 수, 임시로 맡은 분의 월 합계와 연장근로, 시상 대상자의 정비일수는 그대로예요. 화살표는 그 칸의 처음 숫자 → 마지막 숫자예요 (같은 날 받은 다른 시상 유닛도 포함).</p></div>'; }
   h += '<details open style="margin-top:8px"><summary><b>날짜 · 호실 · 유닛 → 받은 분</b> (' + L.length + '줄)</summary><table style="margin-top:6px"><thead><tr><th>날짜</th><th>호실</th><th>유닛</th><th class="n">→ 받은 분</th></tr></thead><tbody>' +
-    L.map(r => '<tr><td class="num">' + dd(r.d) + '</td><td class="num">' + r.room + (r.ded ? ' <small style="color:var(--bad)">(VOC 차감 · ' + esc(r.ded) + ')</small>' : '') + '</td><td class="num">' + (r.of !== r.u ? nf(r.u) + ' <small>(' + nf(r.of) + '유닛 중)</small>' : nf(r.u)) + '</td><td class="n">' + esc(r.to) + (r.off ? ' <small class="offd">(그날 쉬는 날 — 그날 출근한 대상자가 없었어요)</small>' : '') + '</td></tr>').join('') + '</tbody></table></details>';
-  return h + '<p class="hint">나누는 순서: 날짜를 돌아가며 교육생 방을 한 칸씩 → 그날 출근한 대상자 중 가장 덜 받은 분 · 로얄 2유닛은 1씩 나눌 수 있어요 · 「이월」인 분은 받지 않아요 · 정비보고서 방 기록과 메이드 휴대폰은 그대로 · 청구 합계 그대로 · 넣은 유닛은 객실정비현황 그날 칸에 더해지고, 연장근로(초과정비)는 원래 규칙(' + OPT.otMin + ' 이상 − ' + OPT.otBase + ')대로 잡혀요 · 그 규칙으로 안 잡히는 유닛(그날 9유닛까지는 임금 같음) = 미반영 → 연장근로 \'시상\' 칸으로 따로 지급 · 교육생 유닛이 모자란 만큼도 \'시상\' 칸 · 지급 총액은 나누기 전과 같아요</p></div>';
+    L.map(r => '<tr><td class="num">' + dd(r.d) + '</td><td class="num">' + r.room + (r.ded ? ' <small style="color:var(--bad)">(VOC 차감 · ' + esc(r.ded) + ')</small>' : '') + '</td><td class="num">' + (r.of !== r.u ? nf(r.u) + ' <small>(' + nf(r.of) + '유닛 중)</small>' : nf(r.u)) + '</td><td class="n">' + esc(r.to) + (r.sw ? ' <small class="swt">(🔁 ' + dd(r.sw) + '에 넣음 · 이날은 ' + esc(r.via) + ' 님이 임시로)</small>' : r.off ? ' <small class="offd">(쉬는 날)</small>' : '') + '</td></tr>').join('') + '</tbody></table></details>';
+  return h + '<p class="hint">나누는 순서: 날짜를 돌아가며 교육생 방을 한 칸씩 → 그날 출근한 대상자 중 가장 덜 받은 분 · 그날 대상자가 모두 쉬면 다른 메이드가 임시로 맡고 같이 출근한 날에 맞바꿔요 (쉬는 날에는 넣지 않아요) · 로얄 2유닛은 1씩 나눌 수 있어요 · 「이월」인 분은 받지 않아요 · 정비보고서 방 기록과 메이드 휴대폰은 그대로 · 청구 합계 그대로 · 넣은 유닛은 객실정비현황 그날 칸에 더해지고, 연장근로(초과정비)는 원래 규칙(' + OPT.otMin + ' 이상 − ' + OPT.otBase + ')대로 잡혀요 · 그 규칙으로 안 잡히는 유닛(그날 9유닛까지는 임금 같음) = 미반영 → 연장근로 \'시상\' 칸으로 따로 지급 · 교육생 유닛이 모자란 만큼도 \'시상\' 칸 · 지급 총액은 나누기 전과 같아요</p></div>';
 }
 
 // 📅 근태현황 (11/29 소장님 「룸메이드 근태현황」 엑셀 양식 그대로): 객실정비현황에 유닛이 있는 날 = 출근, 없는 날 = 휴 · 연차 · 교육 등은 소장님이 칸을 눌러 손으로 (출근으로 셈 — 엑셀과 같음)
-//   출근 판단 = 정비보고서에 실제 기록된 유닛 (➖ VOC 차감 전 · 🔀 교육생 유닛 나눔 전) → 보라 · 붉은 칸 때문에 출근일이 늘거나 줄지 않음 (나눔은 모자라면 쉬는 날에도 넣으므로)
+//   출근 판단 = 정비보고서에 실제 기록된 유닛 (➖ VOC 차감 전 · 🔀 교육생 유닛 나눔 전) → 보라 · 붉은 칸 때문에 출근일이 늘거나 줄지 않음 (12/31 부터 쉬는 날엔 아예 안 넣음)
 //   만근 기준 = 그 달 평일(월~금) 수 · 공휴일 안 뺌 (11/29 소장님 확인 — 국공휴는 유니에스가 따로) · 특근(±) = 근무일수 − 만근 기준 (+ 특근 · − 만근 미달)
 //   달 중간 입사 · 퇴사 = 표시만 (11/29 소장님: 교육일자는 소장님이 체크) — 입사 전 · 퇴사 뒤 칸은 빗금 휴
 //   구분 직원 / 유아이티 (11/29 소장님: 정규B 는 모두 정규직 전환 · 외주(외국인) 룸메이드는 유아이티(하도급)가 관리 → 소장님이 수기 출근부로 따로) = 유아이티만 빼고 모두
@@ -2277,24 +2309,24 @@ function drawClose(only) {
   let bad = 0, cells = 0, trd = 0; const td = (v, x, cls, trU, mvU) => { cells++; if (X.has === false) x = undefined; /* 엑셀 결산 값이 없는 달 = 대조 안 함 */ let ok = x === undefined || eq(v, x), tr = false;
     if (!ok && trU && eq(v - trU, x)) { ok = true; tr = true; trd++; }   // 엑셀이 교육생 방을 뺀 칸
     if (!ok && mvU && eq(v - mvU, x)) ok = true;   // 🔀 시상으로 옮긴 유닛 (엑셀엔 없음)
-    if (!ok) bad++; const mvT2 = mvU ? (mvU > 0 ? '🔀 +' + mvU + ' (시상)' : '🔀 ' + mvU + ' (시상 · VOC 차감 · 교육생 몫 옮김)') : '';
+    if (!ok) bad++; const mvT2 = mvU && /swc/.test(cls || '') ? '🔁 ' + (mvU > 0 ? '+' : '') + mvU + ' (시상 유닛을 임시로 맡아 다른 날과 맞바꿈 · 월 합계 그대로)' : mvU ? (mvU > 0 ? '🔀 +' + mvU + ' (시상)' : '🔀 ' + mvU + ' (시상 · VOC 차감 · 교육생 몫 옮김)') : '';
     return '<td class="num' + (ok ? '' : ' x') + (tr ? ' trd' : '') + (mvU ? ' awm' : '') + (cls ? ' ' + cls : '') + '"' + (ok && !tr && !mvU ? '' : ' title="' + (mvT2 ? mvT2 + (x !== undefined ? ' · ' : '') : '') + (x !== undefined || !mvT2 ? '엑셀 ' + esc(x) : '') + (tr ? ' — 엑셀은 교육생 ' + trU + '유닛을 뺐어요' : '') + '"') + '>' + (v === 0 || v === '' ? '' : (typeof v === 'number' ? +v.toFixed(2) : esc(v))) + '</td>'; };
   const per = n => C.map(c => c.per[n] || 0), tot = C.map(c => c.total), trU = C.map(c => OPT.trainee ? c.per[TRAINEE] || 0 : 0), trS = trU.reduce((a, b) => a + b, 0), cnt = C.map(c => names.filter(n => (c.per[n] || 0) > 0).length + (OPT.trainee && (c.per[TRAINEE] || 0) > 0 ? 0 : 0));
   const AS = awSplit(m, ds, C), dedOf = n => C.ded[n] || ds.map(() => 0), mvOf = n => AS.mv[n] || ds.map(() => 0), perShow = n => n === TRAINEE ? per(n).map((v, k) => v + C.dedT[k] - AS.mvT[k]) : per(n).map((v, k) => v + mvOf(n)[k]);   // 🔀 객실정비현황에 보이는 유닛 (교육생 → 시상 대상자)
   const KT = ktCalc(m, ds, C, names); ktLoad(m); if (closeTab === 'att' && KT_SRC[m] && KT_SRC[m].ok) klvLoad(m);   // 📅 근태현황 (실제 유닛 = 차감 · 나눔 전)
   const otv = u => u >= OPT.otMin ? u - OPT.otBase : 0, head = '<tr><th class="n">성명</th>' + ds.map(x => '<th>' + (+x.slice(8)) + '</th>').join('');
   // 🔀 초과정비 반영 (11/29 소장님): 연장근로 날짜 칸 = 원래 규칙 (현황 유닛 9.5 이상 − 9) · 그 규칙으로 안 잡히는 옮긴 유닛(9까지는 임금 같음) = 미반영 → '시상' 칸으로 지급 (총액 그대로)
-  AS.ref = {}; AS.un = {}; AS.order.forEach(n => { const mu = mvOf(n); AS.ref[n] = per(n).map((v, k) => otv(v + mu[k]) - otv(v)); AS.un[n] = mu.map((x, k) => x - AS.ref[n][k]); });
-  const sum0 = a => a.reduce((p, q) => p + q, 0), refOf = n => AS.ref[n] || ds.map(() => 0); AS.refT = ds.map((_, k) => AS.order.reduce((a, n) => a + AS.ref[n][k], 0)); AS.refS = sum0(AS.refT); AS.unS = AS.moved - AS.refS;
+  AS.ref = {}; AS.un = {}; AS.b0 = (n, k) => C[k].per[n] || 0; AS.order.concat(AS.temps).forEach(n => { const mu = mvOf(n); AS.ref[n] = per(n).map((v, k) => otv(v + mu[k]) - otv(v)); if (AS.order.includes(n)) AS.un[n] = mu.map((x, k) => x - AS.ref[n][k]); });
+  const sum0 = a => a.reduce((p, q) => p + q, 0), refOf = n => AS.ref[n] || ds.map(() => 0); AS.refT = ds.map((_, k) => AS.order.concat(AS.temps).reduce((a, n) => a + AS.ref[n][k], 0)); AS.refS = sum0(AS.refT); AS.unS = AS.moved - AS.refS;
   const awRest = n => Math.max(0, ((awByName(m)[n] || {}).u || 0) - (AS.got[n] || 0)) + sum0(AS.un[n] || []);   // '시상' 칸 = 교육생 유닛 모자란 만큼 + 미반영
   const tabs = [['room', '객실정비현황'], ['bill', '청구금액'], ['ot', '연장근로'], ['unit', '유닛누계'], ['exc', '📈 초과정비수'], ['att', '📅 근태현황'], ['award', '🏆 시상'], ['smell', '🫧 악취']];
   // 네 표를 모두 계산해서 다른 칸 수를 셈 (보이는 건 고른 표 하나)
   const html = {}, badOf = {};
   { let b0 = bad, h = '<table><thead>' + head + '<th>총정비수</th><th>정비일수</th><th>평균</th></tr></thead><tbody>';
-    const rowR = (n, inR) => { const u = perShow(n), dd = dedOf(n), mu = mvOf(n).map((v, k) => v - dd[k]), ms = mu.reduce((a, b) => a + b, 0), s = u.reduce((a, b) => a + b, 0), dn = u.filter(v => v > 0).length, xr = (inR && X.room.per[n]) || { d: [], tot: 0, days: 0, avg: '' };
+    const rowR = (n, inR) => { const tmp = AS.temps.includes(n), u = perShow(n), dd = dedOf(n), mu = mvOf(n).map((v, k) => v - dd[k]), ms = mu.reduce((a, b) => a + b, 0), s = u.reduce((a, b) => a + b, 0), dn = u.filter(v => v > 0).length, xr = (inR && X.room.per[n]) || { d: [], tot: 0, days: 0, avg: '' };
       if (!s && !xr.tot) { u.forEach((v, k) => td(v, xr.d[k])); return; }
       const dn0 = per(n).filter((v, k) => v + dd[k] > 0).length, s0 = s - ms, ds0 = dd.reduce((a, b) => a + b, 0);
-      h += '<tr><td class="n">' + esc(n) + (inR ? '' : ' <small>(명단 밖)</small>') + (ms + ds0 ? ' <small style="color:#5B3FB0">🔀+' + (ms + ds0) + '</small>' : '') + (ds0 ? ' <small style="color:var(--bad)">➖' + ds0 + '</small>' : '') + '</td>' + u.map((v, k) => td(v, inR ? xr.d[k] : undefined, dd[k] ? 'awd' : '', 0, mu[k])).join('') + td(s, inR ? xr.tot : undefined, 'b', 0, ms) + td(dn, inR ? xr.days : undefined, '', 0, dn - dn0) + td(dn ? +(s / dn).toFixed(2) : '', !inR ? undefined : ms ? (dn0 ? +(s0 / dn0).toFixed(2) : '') : typeof xr.avg === 'number' ? +xr.avg.toFixed(2) : xr.avg) + '</tr>'; };
+      h += '<tr><td class="n">' + esc(n) + (inR ? '' : ' <small>(명단 밖)</small>') + (ms + ds0 ? ' <small style="color:#5B3FB0">🔀+' + (ms + ds0) + '</small>' : '') + (ds0 ? ' <small style="color:var(--bad)">➖' + ds0 + '</small>' : '') + (tmp ? ' <small style="color:#0B6E6E" title="시상 유닛을 임시로 맡아 다른 날과 맞바꿈 · 월 합계 그대로">🔁</small>' : '') + '</td>' + u.map((v, k) => td(v, inR ? xr.d[k] : undefined, dd[k] ? 'awd' : tmp ? 'swc' : '', 0, mu[k])).join('') + td(s, inR ? xr.tot : undefined, 'b', 0, ms) + td(dn, inR ? xr.days : undefined, '', 0, dn - dn0) + td(dn ? +(s / dn).toFixed(2) : '', !inR ? undefined : ms ? (dn0 ? +(s0 / dn0).toFixed(2) : '') : typeof xr.avg === 'number' ? +xr.avg.toFixed(2) : xr.avg) + '</tr>'; };
     names.forEach(n => rowR(n, true)); AS.order.filter(n => !names.includes(n) && AS.got[n] > 0).forEach(n => rowR(n, false));
     if (OPT.trainee) { const tu = perShow(TRAINEE), tm = AS.mvT; h += '<tr><td class="n">교육생' + (C.dedS ? ' <small style="color:var(--bad)">➕차감 ' + C.dedS + '</small>' : '') + (AS.moved ? ' <small style="color:#5B3FB0">🔀−' + AS.moved + '</small>' : '') + '</td>' + tu.map((v, k) => td(v, undefined, '', 0, C.dedT[k] - tm[k])).join('') + '<td class="num b">' + tu.reduce((a, b) => a + b, 0) + '</td><td></td><td></td></tr>'; }
     h += '<tr class="tot"><td class="n">정비수</td>' + tot.map((v, k) => td(v, X.room['정비수'][k], '', trU[k])).join('') + td(tot.reduce((a, b) => a + b, 0), X.room['총'], '', trS) + '<td></td><td></td></tr>';
@@ -2315,7 +2347,7 @@ function drawClose(only) {
     const dayO = ds.map(() => 0);
     names.forEach(n => { const dd = dedOf(n), rf = refOf(n), o = per(n).map((v, k) => otv(v) + rf[k]), o0 = per(n).map((v, k) => otv(v + dd[k])), mu = o.map((v, k) => v - o0[k]), ms = mu.reduce((a, b) => a + b, 0), s = o.reduce((a, b) => a + b, 0), xr = X.ot[n] || { d: [], tot: 0, amt: 0 }; o.forEach((v, k) => { dayT[k] += v; dayO[k] += o0[k]; });   // mu = 원래(차감 전 · 나누기 전)와 다른 만큼 (➖ 차감 · 🔀 시상)   // 🔀 옮긴 교육생 유닛 = 그날 초과정비에 그대로 더함 (9.5 기준 없이 정확히)
       if (!s && !xr.tot && !AWN[n]) { o.forEach((v, k) => td(v, xr.d[k])); return; }
-      h += '<tr><td class="n">' + esc(n) + (ms > 0 ? ' <small style="color:#5B3FB0">🔀+' + ms + '</small>' : ms < 0 ? ' <small style="color:var(--bad)">➖' + (-ms) + '</small>' : '') + '</td>' + o.map((v, k) => td(v, xr.d[k], '', 0, mu[k])).join('') + td(s, xr.tot, 'b', 0, ms) + td(s * OPT.ot, xr.amt, '', 0, ms * OPT.ot) + awTd(n, s) + '</tr>'; });
+      h += '<tr><td class="n">' + esc(n) + (ms > 0 ? ' <small style="color:#5B3FB0">🔀+' + ms + '</small>' : ms < 0 ? ' <small style="color:var(--bad)">➖' + (-ms) + '</small>' : '') + '</td>' + o.map((v, k) => td(v, xr.d[k], AS.temps.includes(n) ? 'swc' : '', 0, mu[k])).join('') + td(s, xr.tot, 'b', 0, ms) + td(s * OPT.ot, xr.amt, '', 0, ms * OPT.ot) + awTd(n, s) + '</tr>'; });
     Object.keys(AWN).filter(n => !names.includes(n)).forEach(n => { const mu = refOf(n), s = mu.reduce((a, b) => a + b, 0); mu.forEach((v, k) => { dayT[k] += v; });
       h += '<tr><td class="n">' + esc(n) + ' <small>(명단 밖)</small></td>' + mu.map(v => td(v, undefined, '', 0, v)).join('') + '<td class="num b">' + (s || '') + '</td><td class="num">' + (s ? (s * OPT.ot).toLocaleString() : '') + '</td>' + awTd(n, s) + '</tr>'; });
     const S = dayT.reduce((a, b) => a + b, 0), S0 = dayO.reduce((a, b) => a + b, 0);
@@ -2366,7 +2398,8 @@ function drawClose(only) {
   supLoad(m); const EX = excCalc(m, ds, C, cnt); html.exc = excHtml(EX); badOf.exc = 0;   // 📈 초과정비수 (12/1)
   const S = tot.reduce((a, b) => a + b, 0), OT = names.reduce((a, n) => a + per(n).map(otv).reduce((p, q) => p + q, 0), 0) + AS.refS, OT0 = names.reduce((a, n) => a + per(n).map((v, k) => otv(v + dedOf(n)[k])).reduce((p, q) => p + q, 0), 0);   // 🔀 시상으로 옮긴 교육생 유닛 중 초과정비에 반영된 만큼
   if (only) return { m, html, KT, EX, S, OT, trS, ds, names, C, per, perShow, AS, awRest, tot, cnt, otv, fam: C.reduce((a, c) => a + c.fam, 0), roy: C.reduce((a, c) => a + c.roy, 0) };   // ⬇ 엑셀 (화면과 같은 숫자)
-  otPubLater(m, ds, names.concat(AS.order.filter(n => !names.includes(n))), n => per(n).map((v, k) => ({ u: v + mvOf(n)[k], ot: otv(v) + refOf(n)[k] })));   // 📊 메이드 「내 근무」 OT = 이 연장근로 (12/11)
+  otPubLater(m, ds, names.concat(AS.order.filter(n => !names.includes(n))), n => per(n).map((v, k) => AS.temps.includes(n) ? { u: v, ot: otv(v) } : { u: v + mvOf(n)[k], ot: otv(v) + refOf(n)[k] }));   // 🔁 임시로 맡은 분 휴대폰은 실제 정비한 날짜 그대로 (월 합계는 결산과 같음 · 12/31)
+  //   // 📊 메이드 「내 근무」 OT = 이 연장근로 (12/11)
   let h = '<div class="kpis">';
   h += '<div class="kpi"><small>' + (+m.slice(5)) + '월 정비수 (청구 기준)</small><b class="num">' + S.toLocaleString() + '</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S, X.bill['합계']) ? '엑셀과 같음 ✓' : eq(S - trS, X.bill['합계']) ? '엑셀 ' + X.bill['합계'].toLocaleString() + ' + 교육생 ' + trS + ' (엑셀이 뺌)' : '엑셀 ' + X.bill['합계'].toLocaleString()) + '</span></div>';
   h += '<div class="kpi"><small>청구 금액 (× ' + OPT.rate.toLocaleString() + '원)</small><b class="num">' + (S * OPT.rate).toLocaleString() + '원</b><span class="v">' + (X.has === false ? '앱 계산' : eq(S * OPT.rate, X.bill['금액합']) ? '엑셀과 같음 ✓' : eq((S - trS) * OPT.rate, X.bill['금액합']) ? '엑셀보다 ' + (trS * OPT.rate).toLocaleString() + '원 많음 (교육생 몫)' : '엑셀 ' + X.bill['금액합'].toLocaleString() + '원') + '</span></div>';
@@ -2980,13 +3013,13 @@ function awardSheet(m, R) {
   const fi = rows.length - 6, AS = R.AS;
   if (R.C.dedL.length) { rows.push([], [{ v: '캐치업 VOC 차감 — 그 유닛은 시상 재원', s: 'sec' }], ['날짜', '호실', '유닛', '성  함', '사  유'].map(v => ({ v, s: 'head' })));
     R.C.dedL.forEach(z => rows.push([{ v: (+z.d.slice(5, 7)) + '/' + (+z.d.slice(8)), s: 'num' }, { v: z.room, s: 'num' }, { v: -z.u, s: 'num' }, { v: z.n, s: 'cellb' }, { v: z.why, s: 'wrap' }])); } if (AS && AS.rows.length) { const dd = x => (+x.slice(5, 7)) + '/' + (+x.slice(8));
-    rows.push([], [{ v: '교육생 유닛 나눔 (객실정비현황에 넣은 곳) — 나눔 ' + +AS.moved.toFixed(2) + ' · 남음 ' + +AS.left.toFixed(2) + (AS.lack ? ' · 모자람 ' + +AS.lack.toFixed(2) : '') + '유닛', s: 'sec' }]);
+    rows.push([], [{ v: '교육생 유닛 나눔 (객실정비현황에 넣은 곳) — 나눔 ' + +AS.moved.toFixed(2) + ' · 남음 ' + +AS.left.toFixed(2) + (AS.temps.length ? ' · 맞바꿈 ' + +AS.rows.filter(r => r.sw).reduce((a, r) => a + r.u, 0).toFixed(2) : '') + (AS.lack ? ' · 모자람 ' + +AS.lack.toFixed(2) : '') + '유닛', s: 'sec' }]);
     const sm = x => +(x || []).reduce((p, q) => p + q, 0).toFixed(2);
     rows.push(['성  함', '받을 유닛', '현황에 넣음', '초과정비 반영', '미반영 (9까지)', '시상 칸 지급'].map(v => ({ v, s: 'head' })));
     AS.order.forEach(n => { const lk = Math.max(0, AS.want[n] - AS.got[n]), un = sm(AS.un[n]); rows.push([{ v: n, s: 'cellb' }, { v: AS.want[n], s: 'num' }, { v: +AS.got[n].toFixed(2), s: 'num' }, { v: sm(AS.ref[n]), s: 'num' }, { v: un || '', s: 'num' }, { v: +(un + lk).toFixed(2) || '', s: 'num' }]); });
     rows.push([]);
     rows.push(['날짜', '호실', '유닛', '받은 분'].map(v => ({ v, s: 'head' })));
-    AS.rows.slice().sort((a, b) => a.d.localeCompare(b.d) || +a.room - +b.room).forEach(r => rows.push([{ v: dd(r.d), s: 'num' }, { v: r.room, s: 'num' }, { v: r.of !== r.u ? +r.u.toFixed(2) + ' (' + r.of + '중)' : r.u, s: 'num' }, { v: r.to + (r.off ? ' (쉬는 날)' : '') + (r.ded ? ' ← VOC 차감 ' + r.ded : ''), s: 'cellb' }])); }
+    AS.rows.slice().sort((a, b) => a.d.localeCompare(b.d) || +a.room - +b.room).forEach(r => rows.push([{ v: dd(r.d), s: 'num' }, { v: r.room, s: 'num' }, { v: r.of !== r.u ? +r.u.toFixed(2) + ' (' + r.of + '중)' : r.u, s: 'num' }, { v: r.to + (r.sw ? ' (' + dd(r.sw) + '에 넣음, ' + dd(r.d) + '은 ' + r.via + ' 임시)' : r.off ? ' (쉬는 날)' : '') + (r.ded ? ' ← VOC 차감 ' + r.ded : ''), s: 'cellb' }])); }
   return { name: '시상 명단', rows, cols: [16, 14, 10, 34, 9, 9, 13, 14], heights: { [fi]: 34 } };
 }
 // ---------- ⬇ 결산 4종 엑셀 (11/27 소장님: 객실정비현황 · 청구금액 · 연장근로 · 유닛누계 — 통일감 있고 세련되게)
@@ -3154,7 +3187,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.31-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.31-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3256,13 +3289,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.31-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.31-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.31-2"></script>
+<script src="kplt.js?v=2026.12.31-3"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.31-2"></script>
+<script type="module" src="jbr.js?v=2026.12.31-3"></script>
 </body>
 </html>
