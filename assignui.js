@@ -7,7 +7,7 @@ import { DEF_CFG, compare } from './assign.js?v=2026.12.27-15';
 import { floorKeys } from './floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 A키 · B키 = 허브 「층별 담당 현황」(floors/current)이 으뜸
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.30-2';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.27-15';
-import { sendCheck, words as sendWords } from './jbr/sendcheck.js?v=2026.12.31-2';   // 📱 보내기 전 전체 확인 (12/31)
+import { sendCheck, words as sendWords } from './jbr/sendcheck.js?v=2026.12.31-5';   // 📱 보내기 전 전체 확인 (12/31)
 import './jbr/kplt.js?v=2026.12.27-15';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.13-1';
 

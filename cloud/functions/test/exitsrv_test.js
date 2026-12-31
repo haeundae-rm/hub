@@ -11,10 +11,10 @@ const canon = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !A
 // ---- 정비보고서 창 (원래 코드)
 const src = fs.readFileSync(path.join(__dirname, '../../../jbr/index.html'), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('jbr/index.html 에서 못 찾음: ' + a); return src.slice(i, j); };
-const body = cut('const XW_SEEN = new Set();', 'setInterval(() => { try { xwCarry()');
+const body = cut('const DUTY_RX', 'const dutyLate') + cut('const XW_SEEN = new Set();', 'setInterval(() => { try { xwCarry()');
 function win(state) {   // state = { r, xw, late, xwn, xy } 를 고침
   const rooms = Object.keys(state.r), D = { rooms: rooms.map(k => { const a = state.r[k]; return { st: a[0], nm: a[1], m1: a[2], m2: a[3], done: !!a[4], yl: !!a[5] }; }) };
-  const load = () => rooms.forEach((k, i) => { const a = state.r[k]; Object.assign(D.rooms[i], { st: a[0], nm: a[1], done: !!a[4], yl: !!a[5] }); });
+  const load = () => rooms.forEach((k, i) => { const a = state.r[k]; Object.assign(D.rooms[i], { st: a[0], nm: a[1], m1: a[2], m2: a[3], done: !!a[4], yl: !!a[5] }); });
   const mrg = (o, m) => Object.keys(m).forEach(k => { o[k] = m[k] && o[k] ? Object.assign({}, o[k], m[k]) : m[k]; });
   const window = { JBR: { boardNow: () => state.bd || null, rawRooms: () => state.yr || null, exSrv: () => state.srvLive, sv: { rooms: (ds, ch) => { Object.keys(ch).forEach(k => { state.r[k] = ch[k].a; }); } }, xw: ds => (ds === DAY ? state.xw : state.xy), xwMark: (ds, m) => mrg(state.xw, m),
     late: Object.assign(() => state.late, { out: (ds, k, on, au) => { const c = state.late[k] || {}, e = state.xw[k]; state.late[k] = Object.assign({}, c, { out: !!on, outAt: on ? au.at : 0, outHm: on ? au.hm : '', auto: !!(on && au), xa: au ? au.at : (e && e.at) || c.xa || 0 }); } }),
@@ -36,7 +36,7 @@ let sd = 7; const rnd = n => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; retu
 const HM = t => new Date(t + 9 * 36e5).toISOString().slice(11, 16);
 function scene(n) {
   const s = { r: {}, xw: {}, late: {}, xwn: {}, xy: {} }; if (!rnd(3)) s.asg = { put: 1 };
-  for (let i = 0; i < n; i++) { const k = String(401 + i); s.r[k] = [pick(['1', '2', '3', '4', '4', '4', '', '간단']), rnd(5) ? pick(['가람', '나래', '다솜']) : '', '', '', rnd(8) ? 0 : 1, rnd(9) ? 0 : 1];
+  for (let i = 0; i < n; i++) { const k = String(401 + i); s.r[k] = [pick(['1', '2', '3', '4', '4', '4', '', '간단']), rnd(5) ? pick(['가람', '나래', '다솜']) : '', rnd(5) ? '' : pick(['당직', '악취']), rnd(9) ? '' : 'h/u', rnd(8) ? 0 : 1, rnd(9) ? 0 : 1];
     if (!rnd(5)) s.late[k] = { at: '', out: false, outAt: 0, outHm: '', set: T0 - rnd(3) * 6e4 };
     if (!rnd(6)) s.xy[k] = { hm: '10:00', at: T0 - 864e5, rv: rnd(2) ? { at: T0 - 864e5 + 6e5 } : undefined, cl: rnd(3) ? undefined : { at: T0 - 864e5 + 3e5 }, uc: rnd(3) ? undefined : { at: T0 - 864e5 + 4e5 } }; }
   if (rnd(4)) { s.bd = {}; Object.keys(s.r).forEach(k => { s.bd[k] = pick(['g', 'g', 'o', 'w', 'x']); }); }   // 12/31 지금 하비스 색 (넷 중 하나는 소식 없음)
@@ -51,9 +51,10 @@ function event(s, noAssign) {
   if (q < 7) return { k, add: { cl: { at: NOW, hm: HM(NOW) } } };
   if (q < 8 && e.cl) return { k, add: { uc: { at: NOW, hm: HM(NOW) } } };
   const a = s.r[k].slice(); if (!noAssign && !rnd(3)) { a[1] = a[1] ? '' : '가람'; return { k, r: a }; }   // 12/27 배정 넣기 · 빼기도
+  if (!rnd(5)) { a[2] = a[2] ? '' : '당직'; return { k, r: a }; } if (!rnd(5)) return { k, late: { duty: '당직', out: true, outAt: NOW, outHm: HM(NOW) } };   // 12/31 직원 투숙 방: 메모 넣기 · 빼기 · 퇴실 확정
   if (rnd(2)) a[4] = a[4] ? 0 : 1; else a[0] = pick(['1', '2', '3', '4']); return { k, r: a };
 }
-const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.xw[ev.k] = Object.assign({}, s.xw[ev.k], clone(ev.add)); if (ev.r) s.r[ev.k] = ev.r.slice(); };
+const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.xw[ev.k] = Object.assign({}, s.xw[ev.k], clone(ev.add)); if (ev.r) s.r[ev.k] = ev.r.slice(); if (ev.late) s.late[ev.k] = Object.assign({}, s.late[ev.k], ev.late); };
 
 (async () => {
   console.log('① 창과 같은 계산');

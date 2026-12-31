@@ -27,6 +27,10 @@ export function held(y, eT, eY) {
 }
 // 전날 메모에 까닭이 적혀 있으면 같이 보여 줌 (이름은 안 넣음)
 const why = y => { const m = ((y[2] || '') + ' ' + (y[3] || '')).match(/시설|악취|쉰내|회수|미정비/g); return m ? ' (전날 메모: ' + [...new Set(m)].join(', ') + ')' : ''; };
+// 🛏 직원 투숙 방 (12/31 소장님 401호): 당직 · 하우스유즈는 전산 없이 써서 하비스에 안 잡힘 → 하비스 색을 믿지 않음
+//   ⚠ 같은 판정이 네 곳: jbr/index.html dutyOf · cloud/functions/exitsrv.js · rm/app/app.js · 여기
+export const DUTY_RX = /당직|하우스\s*유즈|house\s*use|(^|[^A-Za-z])H\s*[\/.\\]?\s*U(?![A-Za-z])/i;
+export const dutyOf = t => (!DUTY_RX.test(String(t || '')) ? '' : /당직/.test(t) ? '당직' : '하우스유즈');
 // 한 방: c 색 · y 전날 [상태, 정비자, 메모1, 메모2, 완료, 연박] · eT 그날 하비스 감지 → { v 상태('' = 공실), w 확인할 까닭 }
 //   12/30 소장님 확인: 정비를 끝내면 하비스가 바로 흰색 · 단체 방도 손님이 있으면 주황 · 늦은 퇴실도 오후 3시까지(3시면 연박 아니면 퇴실로 확정)
 //   occ = 지난번 채울 때 손님이 있던 방(4)이거나 이미 퇴실로 본 방(1) → 그 뒤 녹색이면 감지 기록이 아직 안 왔어도 진짜 퇴실
@@ -46,7 +50,10 @@ export function fillRoom(c, y, eT, eY, occ) {
 export function fillAll(o) {
   const r = {}, chk = []; let v = '';
   o.rooms.forEach(k => { k = String(k); const kp = o.keep && o.keep(k); if (kp) { v += kp; return; }
-    const f = fillRoom(nowColor(o.s[k], (o.xt || {})[k], o.at), (o.prev || {})[k], (o.xt || {})[k], (o.xy || {})[k], !!(o.occ && o.occ(k))); r[k] = f.v; v += f.v || '0'; if (f.w) chk.push({ r: k, w: f.w }); });
+    const f = fillRoom(nowColor(o.s[k], (o.xt || {})[k], o.at), (o.prev || {})[k], (o.xt || {})[k], (o.xy || {})[k], !!(o.occ && o.occ(k)));
+    if (o.duty && o.duty(k)) { if (f.v !== '3') f.v = '4'; f.w = '당직, 하우스유즈 방. 전산에 안 잡혀 퇴실 예정으로 둠'; }   // 공실로 채우면 직원이 있는 방이 빈 방으로 보임
+    else if (f.v === '' && !f.w && o.dutyY && o.dutyY(k)) f.w = '어제 당직, 하우스유즈로 적힌 방. 직원이 아직 있는지 확인';
+    r[k] = f.v; v += f.v || '0'; if (f.w) chk.push({ r: k, w: f.w }); });
   return { r, v, chk, n: count(v) };
 }
 // 0시 전에 채운 초안 = 전날 정비가 아직 안 끝난 때 것 → 새벽에 한 번 더 맞춰야 함 (12/30 소장님 「실수로 주간에 누르면?」)

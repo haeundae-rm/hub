@@ -177,6 +177,10 @@ button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;borde
 .c .mm span.loud{letter-spacing:-.5px}
 .c .mm span.imp{background:#FFE4E4;color:#C62828;font-weight:800;box-shadow:inset 0 0 0 1px #F3A5A5}   /* 12/5 소장님: 「*」 중요 메모 = 붉은 굵은 글씨 · 완료여도 안 흐려짐 (.loud) */
 .hrow .imptop{flex:none;border:1px solid #FF9C8A;background:#C62828;color:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:clamp(11px,.8vw,13px);font-weight:800;white-space:nowrap;cursor:pointer;margin-left:4px}.hrow .imptop[hidden]{display:none}.hrow .imptop.on,.hrow .imptop:hover{background:#fff;color:#C62828}.hrow .imptop.alld{background:none;color:#FFB4A8;border-color:#ffffff40;font-weight:600}
+.hrow .dutop:not(.alld):not(.on){animation:dub 1.6s ease-in-out infinite}@keyframes dub{50%{box-shadow:0 0 0 4px #ff9c8a77}}@media (prefers-reduced-motion:reduce){.hrow .dutop{animation:none!important}}
+.askbox b,.askbox p{word-break:keep-all}
+.dpop{border-color:#C62828!important}.dpop th,.dpop td{text-align:left!important}.dpop th{padding-left:8px!important}.dpop .wh b{color:#C62828}.dpop td{vertical-align:middle}.dpop button.go{border:0;border-radius:8px;background:#C62828;color:#fff;font-weight:800;padding:7px 12px;white-space:nowrap}.dpop button.un{border:0;background:none;color:var(--mute);text-decoration:underline;white-space:nowrap}.dpop .rl{border:0;background:none;font-weight:800;text-decoration:underline;color:inherit;padding:0}
+.c.duty{box-shadow:0 0 0 2px #C62828,0 0 10px 2px #c6282877}
 .wpop.ipop{border-color:#F3A5A5}.ipop .wh b{color:#C62828}.ipop tr{cursor:pointer}.ipop tr:hover td{background:#FFF4F4}.ipop td.im{color:#C62828;font-weight:800}.ipop tr.dn td{color:#9aa1ab}.ipop tr.dn td.im{color:#C62828aa}
 #pv .qo b.qimp{color:#C62828;font-weight:900}
 .c .mm .mi{font-style:normal}.c .mm.many .mi{display:none}.c .mm.many span{font-size:clamp(7.4px,15.5cqw,9.5px);letter-spacing:min(-.5px,calc(-1.6px + 1.5cqw));padding:0 1px}   /* 12/27: 셋 이상이면 그림을 빼고 폭에 맞춰 「…」 없이 (칸 높이는 그대로) */
@@ -610,7 +614,7 @@ header .tag{background:#EEF2F7;color:#334155}
 </head>
 <body>
 <header>
-  <div class="hrow"><a class="tag hb" id="hubBtn" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
+  <div class="hrow"><a class="tag hb" id="hubBtn" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="imptop dutop" id="dutyTop" data-dutl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
     <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="kkb" id="kkBtn">카톡 신고</button><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu">내보내기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
   <div class="days" id="days"></div>
 </header>
@@ -734,6 +738,44 @@ function impHtmlPop(d) { const L = impList(d), nd = L.filter(a => a[2].done).len
 function impTop() { const el = $('#impTop'); if (!el) return; const d = tab === 'grid' && P && P.days[day] ? R() : null, L = d ? impList(d) : [], left = L.filter(a => !a[2].done).length;
   el.hidden = !L.length; if (!L.length) return; el.textContent = '❗ 중요 ' + (left || L.length); el.classList.toggle('alld', !left); el.classList.toggle('on', impOpen);
   el.title = '중요 메모 ' + L.length + '실' + (left ? ' · 아직 정비 전 ' + left + '실' : ' · 모두 완료') + ' — 누르면 목록'; }
+// 🛏 직원 투숙 방 (12/31 소장님 401호: 당직 방에 직원이 있는데 문을 엶): 당직 · 하우스유즈는 전산 없이 써서 하비스가 퇴실을 모름
+//   메모에 당직 · H/U · 하우스유즈가 있고 정비할 방이면 → 하비스 퇴실 · 완료 · 이월을 안 믿고, 사람이 「퇴실했어요」를 눌러야만 정비 가능 (meta/late_{날}.rooms.{호실}.duty → 메이드 휴대폰 「들어가지 마세요」, 누르면 그 방 메이드 휴대폰 알림)
+//   단추 자리(소장님과 정함): 머리줄 「직원 방 확인 n」 목록 + 늘 쓰던 「1」 + 확인 창. 방 칸 안에는 없음 (잘못 눌림)
+//   ⚠ 판정 글자는 draftfill.js · cloud/functions/exitsrv.js · rm/app/app.js 와 같게
+const DUTY_RX = /당직|하우스\s*유즈|house\s*use|(^|[^A-Za-z])H\s*[\/.\\]?\s*U(?![A-Za-z])/i;
+const dutyOf = x => { const t = x ? (x.m1 || '') + '\n' + (x.m2 || '') : ''; return !DUTY_RX.test(t) ? '' : /당직/.test(t) ? '당직' : '하우스유즈'; };
+const dutyNeed = x => !!x && (!!x.nm || /^[1-4]$/.test(x.st || '')) && !!dutyOf(x);   // 정비할 방만 (공실에 적어 둔 메모는 빼기)
+const dutyLate = () => (window.JBR && window.JBR.late && window.JBR.late(TODAY)) || {};
+let dutyOpen = false;
+function dutyList() { if (!P || !P.days || !P.days[TODAY]) return []; const L = dutyLate();
+  return dayData(TODAY).rooms.map((x, i) => ({ r: P.rooms[i], x, l: L[P.rooms[i]] || {} })).filter(o => dutyNeed(o.x) && !(o.x.done && !o.l.out)).map(o => Object.assign(o, { k: dutyOf(o.x), out: !!(o.l.duty && o.l.out) })).sort((a, b) => a.out - b.out || +a.r - +b.r); }
+function dutySync() {   // 메모 → meta/late. 지운 메모는 같이 뺌. 서버 값을 받은 뒤에만
+  if (!P || !window.JBR || !window.JBR.late || !window.JBR.late.duty || !live(TODAY)) return; const L = window.JBR.late(TODAY); if (!L || !window.JBR.late.ready(TODAY)) return;
+  const d = dayData(TODAY), put = {}; if (!d) return;
+  d.rooms.forEach((x, i) => { const r = P.rooms[i], l = L[r]; if (dutyNeed(x)) { if (!x.done && !(l && l.duty === dutyOf(x))) put[r] = dutyOf(x); } else if (l && l.duty) window.JBR.late.del(TODAY, r);
+    // 확정한 뒤 4 · 2 · 3 · 공실로 되돌렸으면(Ctrl+Z 포함) 다시 막음. 15초는 다른 창에서 두 저장이 따로 도착하는 틈
+    if (l && l.duty && l.out && x && !x.done && /^[234]?$/.test(x.st || '') && Date.now() - (l.outAt || 0) > 15e3) window.JBR.late.out(TODAY, r, false); });
+  Object.keys(put).forEach(r => { if (L[r] && L[r].out && L[r].auto) window.JBR.late.out(TODAY, r, false); });   // 하비스가 저절로 누른 퇴실은 안 믿음
+  if (Object.keys(put).length) { window.JBR.late.duty(TODAY, put); if (day === TODAY) drawLive(); }
+}
+setInterval(() => { try { dutySync(); } catch (e) { console.warn('dutySync', e); } }, 3000);
+// 12/31 소장님: 새 단추 대신 하던 대로 「1」 → 「당직 객실이에요. 퇴실로 확정하시겠어요?」 한 번 더. 여러 방이면 일반 방은 바로, 직원 방만 물음 (목록의 「퇴실 확정」도 같은 창)
+const dutyOut1 = r => { const l = dutyLate()[r]; return !!(l && l.duty && l.out); };
+function dutyAsk(rs) { const d = dayData(TODAY), L = rs.map(r => [r, d.rooms[P.rooms.indexOf(r)]]).filter(([r, x]) => x && dutyOf(x) && !x.done && !dutyOut1(r)); if (!L.length) return;
+  const nm = [...new Set(L.map(([, x]) => x.nm).filter(Boolean))];
+  ask((L.length === 1 ? L[0][0] + '호는 ' + dutyOf(L[0][1]) : L.map(([r, x]) => r + '호(' + dutyOf(x) + ')').join(', ') + '는 직원 투숙') + ' 객실이에요. 퇴실로 확정하시겠어요?', '하비스에 안 잡히는 방이라 직원이 나갔는지 직접 확인해 주세요. ' + (nm.length ? '확정하면 ' + nm.join(', ') + ' 님 휴대폰에 「정비 가능」 알림이 가요' : '아직 배정된 메이드가 없어 알림은 안 가요'), () => dutyOut(L.map(q => q[0]), true), '퇴실 확정', '아직이에요'); }
+function dutyOut(rs, on) { if (!live(TODAY)) return; const d = dayData(TODAY), ix = rs.map(r => P.rooms.indexOf(r)).filter(i => i >= 0 && d.rooms[i]), miss = {}, st = on ? '1' : '4', ch = {};
+  rs.forEach(r => { if (!(dutyLate()[r] || {}).duty) miss[r] = dutyOf(d.rooms[P.rooms.indexOf(r)]) || '당직'; }); if (Object.keys(miss).length) window.JBR.late.duty(TODAY, miss);
+  if (day === TODAY) apply(ix, x => { x.st = st; x.yl = false; }); else { ix.forEach(i => { const x = d.rooms[i], b = packX(x); x.st = st; x.yl = false; ch[P.rooms[i]] = { b, a: packX(x) }; }); window.JBR.sv.rooms(TODAY, ch); }
+  rs.forEach(r => window.JBR.late.out(TODAY, r, on)); const nm = [...new Set(ix.map(i => d.rooms[i].nm).filter(Boolean))];
+  toast(rs.join(', ') + (on ? '호 퇴실 확정' + (nm.length ? ', ' + nm.join(', ') + ' 님 휴대폰에 「정비 가능」 알림' : ', 아직 배정된 메이드가 없어요') : '호를 다시 「들어가지 마세요」로 돌렸어요')); draw(); }
+function dutyPop() { const L = dutyList(), n = L.filter(o => !o.out).length;
+  return '<div class="wpop dpop"><div class="wh"><b>🛏 직원 투숙 방 ' + L.length + '실' + (n ? ', 퇴실 확인 전 ' + n + '실' : '') + '</b><button data-dutl="1" aria-label="닫기">✕</button></div>' +
+    '<p class="hint" style="margin:0 0 6px">당직, 하우스유즈는 하비스에 안 잡혀요. 직원이 나간 것을 확인하고 그 방에 「1」을 넣거나 여기서 확정하면 메이드 휴대폰이 울려요</p>' +
+    (L.length ? '<table><thead><tr><th>호실</th><th>구분</th><th>담당</th><th></th></tr></thead><tbody>' + L.map(o => '<tr><td class="num"><button class="rl" data-dutgo="' + o.r + '">' + o.r + '</button></td><td>' + o.k + '</td><td>' + esc(o.x.nm || '배정 없음') + '</td><td>' +
+      (o.out ? '✓ ' + esc(o.l.outHm || '') + ' 퇴실 확인' + (o.x.done ? '' : ' <button class="un" data-dutun="' + o.r + '">되돌리기</button>') : '<button class="go" data-dutout="' + o.r + '">퇴실 확정</button>') + '</td></tr>').join('') + '</tbody></table>' : '<p class="hint">오늘은 직원 투숙 방이 없어요</p>') + '</div>'; }
+function dutyTop() { const el = $('#dutyTop'); if (!el) return; const L = dutyList(), n = L.filter(o => !o.out).length; el.hidden = !L.length; if (!L.length) { dutyOpen = false; return; }
+  el.textContent = n ? '🛏 직원 방 확인 ' + n : '🛏 직원 방 ✓'; el.classList.toggle('alld', !n); el.classList.toggle('on', dutyOpen); el.title = n ? '당직, 하우스유즈 방 ' + n + '실의 퇴실 확인이 아직이에요. 누르면 목록' : '직원 투숙 방 모두 퇴실 확인됨'; }
 // 💾 실제 저장 (11/27): 저장 켜진 날(live)은 고칠 때마다 바뀐 방만 저장소로 — jbr.js 가 window.JBR.sv 를 채움. 꺼진 날은 연습(저장 안 됨)
 const live = ds => !!(window.JBR && window.JBR.sv && window.JBR.sv.live(ds));
 const packX = x => x ? [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0] : ['', '', '', '', 0, 0];
@@ -1479,6 +1521,7 @@ function drawGrid() {
       : '<div class="tile' + (t[3] ? ' big' : ' sm') + (t[2] && !d.edited ? ' ok' : '') + '"><small>' + t[0] + '</small><b class="num">' + t[1] + '</b>' + (t[4] != null ? '<i class="pg"><i style="width:' + t[4] + '%"></i></i>' : '') + '</div>').join('') +
     '<button class="tile sm wt' + (waterOpen ? ' on' : '') + '" data-water="1" title="객실 유형별 수량 · 생수 사용"><small>생수 ▾</small><b class="num">' + wa.total + '<i>병</i></b></button></div>';
   if (impOpen) h += impHtmlPop(d);
+  if (dutyOpen) h += dutyPop();
   if (jaeOpen) h += jaeHtml(d);
   if (mijOpen) h += mijHtml();
   if (waterOpen) h += '<div class="wpop"><div class="wh"><b>💧 객실 유형별 수량 · 생수 사용</b><button data-water="1" aria-label="닫기">✕</button></div><table><thead><tr><th>구분</th><th>정비 객실</th><th>완료</th><th>생수</th></tr></thead><tbody>' +
@@ -1547,7 +1590,7 @@ function drawGrid() {
       if (RTYPE[room]) cls.push('tyc');
       if (adr && x.nm && adr[room] === x.nm) cls.push('adr');   // 12/5 자동 배정 초안 (옅게)
       if (!x.done && ((pr[room] && pr[room].top) || x.m1 === '우선' || x.m2 === '우선' || /우선/.test(x.m1 + x.m2))) cls.push('pr');   // 우선정비 지정 · '우선' 메모 = 같은 주황 빛
-      if (!x.done && lateOf(room) && !lateOf(room).out) cls.push('lt');   // 🟣 늦은 퇴실 (11/27)
+      if (!x.done && lateOf(room) && !lateOf(room).out) cls.push(lateOf(room).duty ? 'duty' : 'lt');   // 🟣 늦은 퇴실 (11/27)
       const bk = bkOn[room], dk = downKind(x), memos0 = dk ? [dk + ' · ' + x.m1].concat(x.m2 ? [x.m2.replace(/^미정비( · )?/, '')].filter(Boolean) : []) : [x.m1, x.m2].flatMap(mParts);
       const rc = rcOn[room];
       let memos = bk && !memos0.some(m => m.includes(bk.name || '시설')) ? memos0.concat(['🚧 ' + (bk.name || '기간 작업') + ' ~' + (+bk.to.slice(5, 7)) + '/' + (+bk.to.slice(8))]) : memos0;
@@ -1623,7 +1666,7 @@ function barHtml(d) {
   h += '<span class="btns drw"><button data-drawer="grp"' + (drawer === 'grp' ? ' class="on"' : '') + '>단체 ' + d.groups.length + '</button><button data-blocks="1" title="며칠 걸리는 시설 작업 — 카톡 메시지 붙여 넣기 · 도면에서 고르기 · 기간 (그 기간 초안에 시설 메모 · 자동 배정에서 빠짐)">🚧<span class="lb"> 기간 작업</span> ' + ((window.JBR && window.JBR.blocks) ? window.JBR.blocks().filter(b => b.to >= TODAY).length : 0) + '</button><button data-stay="1" title="방을 고르고 누르면 장기 투숙 지정 · 고치기 / 방을 안 고르고 누르면 목록 (매일 연박 + 정한 요일 재실 청소)">🏨<span class="lb"> 장기 투숙</span> ' + Object.keys((window.JBR && window.JBR.recOn) ? window.JBR.recOn(day) : {}).length + '</button></span></div>';   // 11/28 소장님: 우선정비 · 늦은퇴실은 아래 줄 단추 하나씩 (목록도 그 단추로) · 🏨 장기 투숙
   { const r1 = one ? P.rooms[[...sel][0]] : '', onPr = !!(one && (mAt('우선', one) || prioList().some(q => q.rooms.includes(r1)))), onLt = !!(one && lateOf(r1));
     h += '<div class="eb2"><span class="btns">' + MEMOS.filter(m => m !== '우선').map(m => '<button data-memo="' + m + '"' + (one && mAt(m, one) ? ' class="on"' : '') + dis + '>' + m + '</button>').join('') +
-      '</span><span class="btns pl"><button data-memo="우선" class="mpr' + (onPr || drawer === 'prio' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 해제 / 방을 안 고르고 누르면 목록">🟠 우선정비 <b class="num">' + prioList().reduce((a, q) => a + q.rooms.length, 0) + '</b></button><button data-memo="늦은퇴실" class="mlt' + (onLt || drawer === 'late' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 퇴실 · 해제 / 방을 안 고르고 누르면 목록">🟣 늦은퇴실 <b class="num">' + Object.values(lateMap()).filter(l => !l.out).length + '</b></button></span>'; }
+      '</span><span class="btns pl"><button data-memo="우선" class="mpr' + (onPr || drawer === 'prio' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 해제 / 방을 안 고르고 누르면 목록">🟠 우선정비 <b class="num">' + prioList().reduce((a, q) => a + q.rooms.length, 0) + '</b></button><button data-memo="늦은퇴실" class="mlt' + (onLt || drawer === 'late' ? ' on' : '') + '" title="방을 고르고 누르면 지정 · 퇴실 · 해제 / 방을 안 고르고 누르면 목록">🟣 늦은퇴실 <b class="num">' + Object.values(lateMap()).filter(l => !l.out && !l.duty).length + '</b></button></span>'; }
   { const fv = one ? freeMemo(one) : ''; h += '<textarea class="inp" id="fmemo" rows="' + Math.min(3, Math.max(1, fv.split('\n').length)) + '" autocomplete="off" placeholder="' + (n ? '메모 → Enter 저장 · Shift+Enter 다음 줄 · * 로 시작 = ❗중요(빨강)' : '메모') + '"' + dis + '>' + esc(fv) + '</textarea>'; }   // 11/26 기존 메모 두고 다음 줄에 추가
   h += '</div>';   // 11/28 소장님: 「호실 번호로 → 퇴실 · 재실 · 완료」 칸 뺌 — 방 고르고 Space 가 더 빠름
   return h;
@@ -1739,8 +1782,13 @@ function xwAuto() {
   Object.keys(m).forEach(r => {
     const e = m[r]; if (!e) return;
     const i = P.rooms.indexOf(r), x = i < 0 ? null : d.rooms[i];
+    // 🛏 직원 투숙 방 (12/31): 하비스 색으로는 퇴실 · 알림 · 되돌림을 안 함. 「퇴실했어요」 뒤에 온 공실(흰색)만 정비완료로
+    if (dutyNeed(x)) { const l = LTM[r] || {}, k6 = r + '=' + e.at + (e.rv ? e.rv.at : '') + (e.cl ? e.cl.at : ''); if (XW_SEEN.has(k6)) return; XW_SEEN.add(k6); const m = {};
+      if (e.hm && !e.ap) m.ap = 'duty'; if (e.rv && e.rv.at > (e.at || 0) && !e.rap) m.rap = 'duty'; if (e.hm && e.at && e.anAt !== e.at) { m.anAt = e.at; m.an = 'duty'; }
+      if (e.cl && e.cl.at && !e.cap) { if (l.duty && l.out && e.cl.at > l.outAt && x.nm && !x.done && canDone(x)) { const b = packX(x); x.done = true; JD[TODAY + r] = Date.now(); ch[r] = { b, a: packX(x) }; fin.push(r); m.cap = '1'; } else m.cap = 'duty'; }
+      if (Object.keys(m).length) mark[r] = m; return; }
     const k1 = r + '@' + e.at;
-    if (e.hm && !e.ap && !XW_SEEN.has(k1)) {
+    if (e.hm && (!e.ap || e.ap === 'duty') && !XW_SEEN.has(k1)) {   // 'duty' = 직원 방 메모가 있던 때 건너뛴 감지 → 메모를 지우면 그때 처리
       XW_SEEN.add(k1);
       if (x && (x.st === '4' || x.st === '2')) { const b = ch[r] ? ch[r].b : packX(x); const pst = x.st, pyl = !!x.yl; x.st = '1'; x.yl = false; ch[r] = { b, a: packX(x) }; hit.push(r); mark[r] = { ap: '1', pst: pst + (pyl ? 'y' : '') }; }
       else mark[r] = { ap: x ? 'st' + (x.st || '0') : 'none' };
@@ -1748,7 +1796,7 @@ function xwAuto() {
     // 12/17 10:3x 608호: 퇴실로 바꿨는데 하비스가 다시 재실 · 외출 (알림 때 칸이 잠깐 바뀐 것) → 자동 「1」을 원래(pst)로 되돌림. 사람이 그새 다른 값으로 바꿨으면 손대지 않음
     const k3 = r + '~' + (e.rv && e.rv.at);
     // 12/17 13:0x 소장님: 정비완료(공실) 뒤 바로 판매돼 다시 재실 = 새 손님 → 되돌리지 않음 (PC 0.4.4 는 이때 rv 대신 cl 을 보냄. 그 전 PC 도 cl 이 먼저 왔으면 안 되돌림)
-    if (e.rv && e.rv.at && e.rv.at > (e.at || 0) && !e.rap && !XW_SEEN.has(k3)) {
+    if (e.rv && e.rv.at && e.rv.at > (e.at || 0) && (!e.rap || e.rap === 'duty') && !XW_SEEN.has(k3)) {
       XW_SEEN.add(k3);
       const ap = (mark[r] && mark[r].ap) || e.ap, pst = (mark[r] && mark[r].pst) || e.pst;
       const clA = !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
@@ -1756,7 +1804,7 @@ function xwAuto() {
       else mark[r] = Object.assign(mark[r] || {}, { rap: !x ? 'none' : clA ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0') });
     }
     const k2 = r + '#' + (e.cl && e.cl.at);
-    if (e.cl && e.cl.at && !e.cap && !XW_SEEN.has(k2)) {
+    if (e.cl && e.cl.at && (!e.cap || e.cap === 'duty') && !XW_SEEN.has(k2)) {
       XW_SEEN.add(k2);
       if (x && x.nm && !x.done && canDone(x)) { const b = ch[r] ? ch[r].b : packX(x); x.done = true; JD[TODAY + r] = Date.now(); ch[r] = { b, a: packX(x) }; fin.push(r); mark[r] = Object.assign(mark[r] || {}, { cap: '1' }); }
       else mark[r] = Object.assign(mark[r] || {}, { cap: !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'st' + (x.st || '0') });
@@ -1783,7 +1831,7 @@ function xwAuto() {
       if (ok) { nt[r] = { hm: e.hm, at: e.at, first: e.from === '처음', carry: false }; if (e.from !== '처음' && !LTM[r]) ntRooms.push(r); }
       else if (x && !x.nm && !x.done && e.from !== '처음') noMaid.push(r);
       mark[r] = Object.assign(mark[r] || {}, { anAt: e.at, an: ok ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl' });
-    } else if (e.hm && e.at && !rvA && anAt === e.at && an === 'nomaid' && nmOk && x && x.nm && !x.done && !(e.cl && e.cl.at > e.at)) {
+    } else if (e.hm && e.at && !rvA && anAt === e.at && (an === 'nomaid' || an === 'duty') && nmOk && x && x.nm && !x.done && !(e.cl && e.cl.at > e.at)) {
       // 12/27 소장님 1613호 · 1603호: 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (서버 exitsrv.js 와 같은 규칙. 30분 지난 소식은 소리 없이 카드만)
       nt[r] = { hm: e.hm, at: e.at, first: e.from === '처음', carry: false }; if (e.from !== '처음' && !LTM[r]) ntRooms.push(r);
       mark[r] = Object.assign(mark[r] || {}, { anAt: e.at, an: '1', an2: 1 });
@@ -1829,6 +1877,7 @@ function xwCarry() {
     //   소장님이 정한 조건: 「지금 하비스가 녹색 + 전날 미정비」 둘 다 맞을 때만. 색 소식이 없거나 묵었으면 안 띄움 (빠뜨리는 게 잘못 띄우는 것보다 안전)
     const green = !!bs && bs[r] === 'g' && mij(yr[r]);
     const want = !x.yl && !!x.nm && green && ((x.st === '3' && !occ) || ((x.st === '4' || x.st === '1') && left));
+    if (dutyNeed(x)) { if (c) put[r] = null; return; }   // 🛏 직원 투숙 방: 이월 카드 안 띄우고, 당직 메모보다 먼저 나간 퇴실 표시도 지움
     if (c && c.hm) return;
     if (want && !x.done && !(c && c.carry)) put[r] = { carry: true, first: true, at: Date.now() };
     else if (!want && c && c.carry) put[r] = null;
@@ -1848,7 +1897,7 @@ function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; c
 const lateMap = () => (window.JBR && window.JBR.late && window.JBR.late(day)) || LATE[day] || {};
 const lateOf = r => lateMap()[r];
 function lateHtml(d) {
-  const L = lateMap(), ks = Object.keys(L).sort((a, b) => (L[a].out ? 1 : 0) - (L[b].out ? 1 : 0) || String(L[a].at || '99').localeCompare(String(L[b].at || '99')) || +a - +b);
+  const L = lateMap(), ks = Object.keys(L).filter(r => !L[r].duty).sort((a, b) => (L[a].out ? 1 : 0) - (L[b].out ? 1 : 0) || String(L[a].at || '99').localeCompare(String(L[b].at || '99')) || +a - +b);
   const nl = [...sel].filter(i => canLate(d.rooms[i])).length, nx = sel.size - nl, on = !!(window.JBR && window.JBR.late);
   let h = '<div class="box" style="margin-top:10px;border-left:4px solid #7C3AED"><p class="hint" style="margin-top:0">지정 · 해제 = 방을 고르고 <b>🟣 늦은퇴실</b> 단추. <b>하비스에 퇴실이 20초 넘게 뜨면 저절로</b> 1(퇴실)로 바뀌고 담당 메이드 휴대폰이 울려요. 프런트 연락이 먼저 오면 여기 「퇴실」(또는 그 방 🟣 단추의 「🔔 퇴실했어요」)을 누르세요' + (on ? '' : ' · 로그인 전이라 지정할 수 없어요') + '</p>';
   h += ks.length ? ks.map(r => { const l = L[r], i = P.rooms.indexOf(r), x = d.rooms[i] || {};
@@ -2107,6 +2156,9 @@ function apply(idxs, fn) {
 }
 // 상태 바꾸기 (한 곳)
 function setSt(idx, v, after) {
+  if (day === TODAY && live(day)) { const d = R(), du = idx.filter(i => dutyOf(d.rooms[i]) && !d.rooms[i].done);   // 🛏 직원 방: 1 은 한 번 더 묻고, 확정한 방을 다시 4 등으로 바꾸면 바로 막음
+    if (v === '1') { const w = du.filter(i => !dutyOut1(P.rooms[i])); if (w.length) { const rest = idx.filter(i => !w.includes(i)); if (rest.length) setSt(rest, v, after); dutyAsk(w.map(i => P.rooms[i])); return; } }
+    else if (/^[234]?$/.test(v)) du.map(i => P.rooms[i]).filter(dutyOut1).forEach(r => window.JBR.late.out(TODAY, r, false)); }
   apply(idx, x => { x.st = v; if (['1', '3', '4'].includes(v)) x.yl = false; }); if (after) after(); focusCmd();   // (11/26 13:57 이월 확인 창은 원복) · 12/6 소장님: 연박 방에 1 · 3 · 4 를 넣으면 노랑(연박)도 풀기 — 화면엔 파랑 · 초록인데 숨은 연박 표시가 메이드 휴대폰에 「연박·재입」으로 남았음 (재실 2 는 연박 재실이라 그대로)
 }
 let askCb = null;
@@ -2466,7 +2518,7 @@ function draw() {
   const L = $('#left'), top = L ? L.scrollTop : 0, ae = document.activeElement, aid = ae && ae.id, ss = ae && ae.selectionStart;
   const keepV = aid === 'fmemo' ? ae.value : null;   // 실시간 갱신 중에도 쓰던 메모가 안 지워지게
   document.body.classList.toggle('gm', tab === 'grid'); document.body.classList.toggle('mvm', mv === 'm');
-  drawHead(); arrTop(); impTop(); document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+  drawHead(); arrTop(); impTop(); dutyTop(); document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
   if (tab === 'grid') drawGrid(); else if (tab === 'prio') drawPrio(); else drawClose();
   const L2 = $('#left'); if (L2) L2.scrollTop = top; if (tab === 'grid') mSync();
   if (aid && /^(gname|gtime|grooms|pname|ptime|quick|cmd|fmemo)$/.test(aid)) { const el = document.getElementById(aid); if (el) { if (keepV != null && aid === 'fmemo') { el.value = keepV; el.rows = Math.min(3, Math.max(1, keepV.split('\n').length)); } el.focus(); try { el.setSelectionRange(ss, ss); } catch (e) {} } }
@@ -2626,6 +2678,10 @@ document.addEventListener('click', async e => {
   if (t.dataset.water) { waterOpen = !waterOpen; jaeOpen = false; mijOpen = false; draw(); return; }
   if (t.dataset.jae) { jaeOpen = !jaeOpen; waterOpen = false; mijOpen = false; draw(); return; }
   if (t.dataset.mij) { mijOpen = !mijOpen; waterOpen = false; jaeOpen = false; draw(); return; }
+  if (t.dataset.dutl) { dutyOpen = !dutyOpen; if (dutyOpen && tab !== 'grid') tab = 'grid'; draw(); return; }
+  if (t.dataset.dutout) { dutyAsk([t.dataset.dutout]); return; }
+  if (t.dataset.dutun) { dutyOut([t.dataset.dutun], false); return; }
+  if (t.dataset.dutgo) { const i = P.rooms.indexOf(t.dataset.dutgo); day = TODAY; sel = new Set([i]); selG = false; cur = i; draw(); const c = document.querySelector('.c[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.impl) { impOpen = !impOpen; if (impOpen && tab !== 'grid') tab = 'grid'; draw(); return; }
   if (t.dataset.impgo != null) { const i = +t.dataset.impgo; sel = new Set([i]); selG = false; cur = i; draw(); const c = document.querySelector('.c[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.asgo) { asgOpen(t.dataset.asgo); return; }
@@ -3187,7 +3243,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.31-4'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.31-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3289,13 +3345,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.31-4'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.31-5'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.31-4"></script>
+<script src="kplt.js?v=2026.12.31-5"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.31-4"></script>
+<script type="module" src="jbr.js?v=2026.12.31-5"></script>
 </body>
 </html>
