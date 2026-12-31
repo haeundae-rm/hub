@@ -11,13 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.31-1';
-import { keepVcMax } from '../vcmax.js?v=2026.12.31-1';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2026.12.31-2';
+import { keepVcMax } from '../vcmax.js?v=2026.12.31-2';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import * as DF from './draftfill.js?v=2026.12.31-1';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.31-1';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2026.12.31-2';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2026.12.31-2';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.31-2';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.31-1';
+const VER = '2026.12.31-2';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -551,6 +552,7 @@ window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/
   //   12/24: 이월 방은 { carry: true, first: true, at } (hm 없음 → 알림 · 서버 푸시 안 감). map(ds) = 지금 적힌 것 (아직 못 받았으면 null)
   // 12/31 2215호: 이월 카드를 띄우기 전에 지금 하비스 색 확인. undefined = 아직 못 받음, null = 소식 없음 · 묵음, 아니면 { 호실: 색 }
   window.JBR.boardNow = () => { if (!role) return undefined; bdWatch(); return !bdGot ? undefined : DF.boardOk(BD, Date.now()) ? BD.s : null; };
+  window.JBR.sendChk = async ds => sendWords(await sendCheck(S, ds));
   window.JBR.rawRooms = ds => (docOf(ds) || {}).r || null;   // 그날 저장된 방들 (이월 = 전날 미정비인지 볼 때)
   window.JBR.xwn = { map: ds => { if (!role) return null; xwnWatch(ds); return XWN[ds] || null; }, xwOn: ds => { if (!role) return false; xwWatch(ds); return !!XW[ds]; }, put: (ds, rooms) => track(S.merge('meta/xwn_' + ds, { date: ds, rooms, at: S.SERVER_TIME, by: by() })) }; }
 // 🛬 타입별 도착 예정 (12/4 소장님): 오전 오더테이커가 한화 전산 보고 타입별 도착 예정 수를 넣음 → 정비보고서 위 띠에 타입별 부족 수

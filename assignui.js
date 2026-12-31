@@ -7,6 +7,7 @@ import { DEF_CFG, compare } from './assign.js?v=2026.12.27-15';
 import { floorKeys } from './floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 A키 · B키 = 허브 「층별 담당 현황」(floors/current)이 으뜸
 import { rosterOp, joinNew } from './clkroster.js?v=2026.12.30-2';   // 🕘 출근 명단 (12/9)
 import { readReq, label as rqLabel, strip as rqStrip } from './asgreq.js?v=2026.12.27-15';
+import { sendCheck, words as sendWords } from './jbr/sendcheck.js?v=2026.12.31-2';   // 📱 보내기 전 전체 확인 (12/31)
 import './jbr/kplt.js?v=2026.12.27-15';   // 📊 PLT · 키즈 계산 (정비보고서 창과 같은 것 · window.KPLT)
 import { FLOORS, parseMsg, blockedOn, releasedPrio, newId, prune, COLORS, addBlock, dedupe } from './blocks.js?v=2026.12.13-1';
 
@@ -1202,6 +1203,6 @@ document.addEventListener('click', async e => {
     A.bChoice = Object.assign({}, A.bChoice || {}, { [b]: ch }); A.forkLog = (A.forkLog || []).concat([{ b, ch, floors: k.floors }]); run(true); return; }
   if (a === 'unitok') { A.unitOk = true; draw(); return; }
   if (a === 'send') { if (sendLock()) return; confirmUpload(); return; }
-  if (a === 'sendnow') { if (!(await UI.ask(H.md(A.date) + ' 배정을 메이드 휴대폰에 보낼까요?\n\n· 지금 정비보고서 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요'))) return; sendJbr(H, A.date).then(() => close(), e => { A.err = '보내지 못했어요: ' + (e && e.message || e); draw(); }); return; }
+  if (a === 'sendnow') { const q = sendWords(await sendCheck(H.S, A.date)); if (!(await UI.ask(H.md(A.date) + ' 배정을 메이드 휴대폰에 보낼까요?\n\n' + q.t + '\n\n· 지금 정비보고서 격자 그대로 보내요\n· 정비 지원 더티 배분도 이 배정으로 불러와요', { ok: q.btn, cancel: '돌아가기', danger: q.stop }))) return; sendJbr(H, A.date).then(() => close(), e => { A.err = '보내지 못했어요: ' + (e && e.message || e); draw(); }); return; }
   if (a === 'xlsx') { downXlsx(); return; }
 });
