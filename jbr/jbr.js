@@ -11,14 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.31-4';
-import { keepVcMax } from '../vcmax.js?v=2026.12.31-4';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2026.12.31-5';
+import { keepVcMax } from '../vcmax.js?v=2026.12.31-5';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { sendCheck, words as sendWords } from './sendcheck.js?v=2026.12.31-4';   // 📱 보내기 전 전체 확인 (12/31)
-import * as DF from './draftfill.js?v=2026.12.31-4';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.31-4';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2026.12.31-5';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2026.12.31-5';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.31-5';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.31-4';
+const VER = '2026.12.31-5';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -461,15 +461,19 @@ const SV = {
 // 🟣 늦은 퇴실 (11/27): meta/late_{YYYY-MM-DD} = { rooms: { 호실: { at:'13:00', out:bool, outAt(ms), outHm, by } }, at, by }
 //   meta 는 로그인한 누구나 읽기 · 관리자 쓰기(규칙 그대로) → 메이드 레포트 앱이 그날 문서를 들어 보라 빛 · 퇴실 알림
 //   한 칸씩 merge (rooms.{호실}) — 두 사람이 다른 방을 고쳐도 안 덮음. 빼기는 그 방만 지움(deleteField 대신 null → 화면에서 null 은 없음으로)
-const LT = {}, ltSub = {};
+const LT = {}, ltSub = {}, ltOk = {};   // ltOk = 서버에서 받은 적 있음 (휴대폰 · PC 보관본만 보고 쓰지 않게)
 function ltWatch(ds) {
   if (ltSub[ds] || !role) return; ltSub[ds] = 1;
-  unsub.push(S.listenDoc('meta/late_' + ds, x => { const r = (x && x.rooms) || {}; LT[ds] = {}; Object.keys(r).forEach(k => { if (r[k]) LT[ds][k] = r[k]; }); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));
+  unsub.push(S.listenDoc('meta/late_' + ds, (x, m) => { const r = (x && x.rooms) || {}; if (!(m && m.fromCache)) ltOk[ds] = 1; LT[ds] = {}; Object.keys(r).forEach(k => { if (r[k]) LT[ds][k] = r[k]; }); if (window.JBR && window.JBR.redraw) window.JBR.redraw(); }, () => {}));
 }
 const LATE = {
   map(ds) { ltWatch(ds); return LT[ds] || {}; },
   add(ds, rooms, at) { const r = {}; rooms.forEach(k => { r[k] = { at: at || '', out: false, outAt: 0, outHm: '', by: by(), set: Date.now() }; LT[ds] = LT[ds] || {}; LT[ds][k] = r[k]; });
     track(S.merge('meta/late_' + ds, { date: ds, rooms: r, at: S.SERVER_TIME, by: by() })); if (window.JBR) window.JBR.redraw(); },
+  // 🛏 직원 투숙 방(당직 · 하우스유즈, 12/31 401호): 메모를 보고 저절로 올림. out 은 안 적음 (다른 창에서 방금 「퇴실했어요」를 눌렀어도 안 덮게)
+  ready: ds => { ltWatch(ds); return !!ltOk[ds]; },
+  duty(ds, m) { const r = {}; Object.keys(m).forEach(k => { r[k] = { duty: m[k], at: '', set: Date.now(), by: '정비보고서' }; LT[ds] = LT[ds] || {}; LT[ds][k] = Object.assign({}, LT[ds][k], r[k]); });
+    track(S.merge('meta/late_' + ds, { date: ds, rooms: r, at: S.SERVER_TIME, by: by() })); },
   // au = { at, hm } 하비스 자동 (12/24): 시각을 감지 시각으로 → 정비보고서 창이 여러 개여도 같은 값 = 휴대폰이 두 번 안 울림. xa = 처리한 감지 (되돌리면 같은 감지로 다시 안 누름)
   out(ds, k, on, au) { const c = (LT[ds] || {})[k] || {}, e = (XW[ds] || {})[k];
     const l = Object.assign({}, c, { out: !!on, outAt: on ? (au ? au.at : Date.now()) : 0, outHm: on ? (au ? au.hm : hm(Date.now())) : '', outBy: au ? '하비스 자동' : by(), auto: !!(on && au), xa: au ? au.at : (e && e.at) || c.xa || 0 });
@@ -511,10 +515,11 @@ function bdWatch() { if (bdSub || !role) return; bdSub = true; unsub.push(S.list
 setInterval(() => { if (bdSub) bdPaint(); }, 30e3);
 // 지금 하비스 색으로 채우면 어떻게 되는지 (저장 안 함). cur = 지금 방 {호실:[6칸]} (없으면 새 초안), dr = 지난번 자동 채움
 function fillPlan(ds, cur, dr, rooms) {
-  bdWatch(); xwWatch(ds); xwWatch(addD(ds, -1)); if (!DF.boardOk(BD, Date.now())) return null;
+  bdWatch(); xwWatch(ds); xwWatch(addD(ds, -1)); ltWatch(addD(ds, -1)); if (!DF.boardOk(BD, Date.now())) return null;
   const y = docOf(addD(ds, -1)) || {}, bon = blockOn(ds), ron = recOn(ds), was = {}; if (dr && dr.v) rooms.forEach((k, i) => { was[k] = dr.v[i]; });
   const xt = XW[ds] || {};
-  return DF.fillAll({ rooms, s: BD.s, at: BD.at, prev: y.r, xt, xy: XW[addD(ds, -1)] || {}, occ: k => was[k] === '4' || (was[k] === '1' && !((dr && dr.chk) || []).some(c => String(c.r) === k)), keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
+  const yl = LT[addD(ds, -1)] || {}, memo = a => (a ? (a[2] || '') + '\n' + (a[3] || '') : '');
+  return DF.fillAll({ duty: k => !!cur && !!DF.dutyOf(memo(cur[k])), dutyY: k => !!DF.dutyOf(memo((y.r || {})[k])) && !(yl[k] && yl[k].duty && yl[k].out), rooms, s: BD.s, at: BD.at, prev: y.r, xt, xy: XW[addD(ds, -1)] || {}, occ: k => was[k] === '4' || (was[k] === '1' && !((dr && dr.chk) || []).some(c => String(c.r) === k)), keep: k => bon[k] || ron[k] ? '-' : cur && DF.touched(cur[k], was[k], xt[k] && xt[k].ap === '1') ? 'x' : '' });
 }
 // ⚡ 오늘 초안에서 그날 하비스 감지가 있는 방을 「1」로 채웠으면 「자동으로 4 → 1」 표시(ap · pst)를 남김
 //   → 하비스가 다시 재실로 바뀌면 실시간 자동 반영(xwAuto · 서버 exitsrv)이 예전처럼 「4」로 되돌릴 수 있음. 초안보다 먼저 씀 (서버가 먼저 보고 「이미 1」로 적지 않게)

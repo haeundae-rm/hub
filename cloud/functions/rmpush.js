@@ -47,7 +47,7 @@ function fresh(kind, before, after, now) {
       if (!isRoom(room) || !e || !e.out) return;
       if (b && b.out && ms(b.outAt) === ms(e.outAt)) return;
       if (e.outAt && now - ms(e.outAt) > FRESH) return;
-      out.push({ room, kind, hm: clip(e.outHm, 5) });
+      out.push({ room, kind, hm: clip(e.outHm, 5), duty: !!e.duty });
     });
   } else if (kind === 'prio') {
     const B = {}; ((before && before.list) || []).forEach(p => { if (p && p.id) B[p.id] = p; });
@@ -90,6 +90,7 @@ function owners(plans, chg) {
 // 알림 글 (앱이 켜져 있을 때 띄우던 것과 같은 말)
 function text(e) {
   if (e.kind === 'xwn') return { title: '🟢 ' + e.room + '호 퇴실', body: (e.hm ? e.hm + ' 퇴실, ' : '') + '입실 전 벨, 노크 해 주세요', tag: 'xwn-' + e.room };
+  if (e.kind === 'late' && e.duty) return { title: '🔔 ' + e.room + '호 정비 가능', body: '직원 퇴실을 확인했어요. 입실 전 벨, 노크 해 주세요', tag: 'late-' + e.room };
   if (e.kind === 'late') return { title: '🔔 ' + e.room + '호 퇴실', body: '늦은 퇴실 손님이 퇴실하셨어요. 정비 가능해요', tag: 'late-' + e.room };
   return { title: '🟠 ' + (e.chg ? '우선정비 시간 변경' : '우선정비'), body: e.room + '호 ' + (e.chg ? '우선정비 시간이 ' + e.until + '까지로 바뀌었어요' : '우선정비, ' + e.until + '까지 먼저 해 주세요'), tag: 'prio-' + e.room };
 }

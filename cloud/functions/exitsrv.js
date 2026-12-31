@@ -16,6 +16,9 @@ const dayId = id => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(id || ''));
 const modeOf = s => (s && s.mode === 'live' ? 'live' : s && s.mode === 'off' ? 'off' : 'shadow');
 const obj = a => (Array.isArray(a) ? { st: String(a[0] || ''), nm: String(a[1] || ''), m1: a[2] || '', m2: a[3] || '', done: !!a[4], yl: !!a[5] } : null);
 const pack = x => [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0];
+// 🛏 직원 투숙 방(당직 · 하우스유즈, 12/31): 전산 없이 써서 하비스 색을 안 믿음 — jbr/index.html dutyNeed 와 같게
+const DUTY_RX = /당직|하우스\s*유즈|house\s*use|(^|[^A-Za-z])H\s*[\/.\\]?\s*U(?![A-Za-z])/i;
+const dutyNeed = x => !!x && (!!x.nm || /^[1-4]$/.test(x.st)) && DUTY_RX.test(x.m1 + '\n' + x.m2);
 const canDone = x => /^[1-4]$/.test(x.st) || /간단/.test(x.st);
 const rvOn = e => !!(e.rv && e.rv.at && e.rv.at > (e.at || 0));
 const clOn = e => !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
@@ -33,16 +36,20 @@ function step({ now, r, xw, late, seen, asg }) {
     const x = obj((r || {})[k]), m = {};
     const edit = f => { const b = ch[k] ? ch[k].b : pack(x); f(x); ch[k] = { b, a: pack(x) }; };
     const rv = rvOn(e), cl = clOn(e);
-    if (e.hm && !e.ap) {
+    if (dutyNeed(x)) { const l = (late || {})[k] || {};
+      if (e.hm && !e.ap) m.ap = 'duty'; if (rv && !e.rap) m.rap = 'duty'; if (e.hm && e.at && e.anAt !== e.at) { m.anAt = e.at; m.an = 'duty'; }
+      if (e.cl && e.cl.at && !e.cap) { if (l.duty && l.out && e.cl.at > l.outAt && x.nm && !x.done && canDone(x)) { edit(y => { y.done = true; }); m.cap = '1'; } else m.cap = 'duty'; }
+      if (Object.keys(m).length) mark[k] = m; return; }
+    if (e.hm && (!e.ap || e.ap === 'duty')) {
       if (x && (x.st === '4' || x.st === '2')) { m.ap = '1'; m.pst = x.st + (x.yl ? 'y' : ''); edit(y => { y.st = '1'; y.yl = false; }); }
       else m.ap = x ? 'st' + (x.st || '0') : 'none';
     }
-    if (rv && !e.rap) {
+    if (rv && (!e.rap || e.rap === 'duty')) {
       const ap = m.ap || e.ap, pst = m.pst || e.pst;
       if (x && ap === '1' && pst && x.st === '1' && !x.done && !cl) { edit(y => { y.st = pst.charAt(0); y.yl = pst.charAt(1) === 'y'; }); m.rap = '1'; }
       else m.rap = !x ? 'none' : cl ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0');
     }
-    if (e.cl && e.cl.at && !e.cap) {
+    if (e.cl && e.cl.at && (!e.cap || e.cap === 'duty')) {
       if (x && x.nm && !x.done && canDone(x)) { edit(y => { y.done = true; }); m.cap = '1'; }
       else m.cap = !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'st' + (x.st || '0');
     }
@@ -61,7 +68,7 @@ function step({ now, r, xw, late, seen, asg }) {
         if (held && nmOk) { if (okRoom) nt[k] = { hm: e.hm, at: e.at, first, carry: false };
           m.anAt = e.at; m.an = okRoom ? '1' : !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'cl'; }
         else if (!held) wait = Math.max(wait, left);
-      } else if (!rv && e.an === 'nomaid' && okRoom && nmOk) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창도 같음(12/27): 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
+      } else if (!rv && (e.an === 'nomaid' || e.an === 'duty') && okRoom && nmOk) { nt[k] = { hm: e.hm, at: e.at, first, carry: false }; m.anAt = e.at; m.an = '1'; m.an2 = 1; }   // 창도 같음(12/27): 감지 때 배정이 없던 방에 나중에 메이드가 정해지면 그때 보냄 (30분 지난 소식은 카드만, rmpush FRESH)
       else if (rv && e.an === '1' && e.anAt === e.at && e.rvn !== e.rv.at) { nt[k] = null; m.rvn = e.rv.at; }
       if (l && !l.out && !first && !rv && !cl && x && x.st === '1' && !x.done && e.at > (l.set || 0) && l.xa !== e.at) {
         if (held) lt[k] = Object.assign({}, l, { out: true, outAt: e.at, outHm: e.hm, outBy: '하비스 자동', auto: true, xa: e.at }); else wait = Math.max(wait, left);
@@ -78,7 +85,7 @@ const mij = a => !!a && !a[4] && !a[5] && /^[134]$/.test(String(a[0] || ''));   
 function carry({ now, r, xt, xy, cur, board, yr }) {
   const put = {}, bs = board && board.s && Math.abs(now - Number(board.at || 0)) < 8 * 60e3 && Object.keys(board.s).length >= 350 ? board.s : null;
   Object.keys(r || {}).forEach(k => {
-    const x = obj(r[k]), c = (cur || {})[k], t = (xt || {})[k], y = (xy || {})[k]; if (!x || (c && c.hm)) return;
+    const x = obj(r[k]), c = (cur || {})[k], t = (xt || {})[k], y = (xy || {})[k]; if (x && dutyNeed(x)) { if (c) put[k] = null; return; } if (!x || (c && c.hm)) return;
     const src = t && (t.hm || t.rv) ? t : y, left = !!(y && y.hm && !rvOn(y) && !(clOn(y) && !(y.uc && y.uc.at > y.cl.at)) && !(t && (t.hm || t.rv || t.cl))),
       green = !!bs && bs[k] === 'g' && mij((yr || {})[k]),
       want = !x.yl && !!x.nm && green && ((x.st === '3' && !(src && rvOn(src))) || ((x.st === '4' || x.st === '1') && left));
