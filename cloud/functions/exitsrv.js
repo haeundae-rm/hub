@@ -73,12 +73,15 @@ function step({ now, r, xw, late, seen, asg }) {
 }
 
 // ⏩ 미정비 이월 (xwCarry 와 같음): 「3 이월」(또는 어제 퇴실한 채 그대로인 4 · 1) + 배정 + 미완료 방 → 메이드 카드만 (소리 없음)
-function carry({ now, r, xt, xy, cur }) {
-  const put = {};
+//   ❗ 12/31 2215호: 소장님 조건 「지금 하비스가 녹색 + 전날 미정비」 둘 다일 때만. yr = 전날 정비보고서 방들, board = exitw_board/now — 8분 넘게 묵었거나 350실 아래면 못 믿음(jbr/draftfill.js boardOk 와 같음) → 안 띄움
+const mij = a => !!a && !a[4] && !a[5] && /^[134]$/.test(String(a[0] || ''));   // 전날 1 · 3 · 4 인데 정비완료 아님
+function carry({ now, r, xt, xy, cur, board, yr }) {
+  const put = {}, bs = board && board.s && Math.abs(now - Number(board.at || 0)) < 8 * 60e3 && Object.keys(board.s).length >= 350 ? board.s : null;
   Object.keys(r || {}).forEach(k => {
     const x = obj(r[k]), c = (cur || {})[k], t = (xt || {})[k], y = (xy || {})[k]; if (!x || (c && c.hm)) return;
     const src = t && (t.hm || t.rv) ? t : y, left = !!(y && y.hm && !rvOn(y) && !(clOn(y) && !(y.uc && y.uc.at > y.cl.at)) && !(t && (t.hm || t.rv || t.cl))),
-      want = !x.yl && !!x.nm && ((x.st === '3' && !(src && rvOn(src))) || ((x.st === '4' || x.st === '1') && left));
+      green = !!bs && bs[k] === 'g' && mij((yr || {})[k]),
+      want = !x.yl && !!x.nm && green && ((x.st === '3' && !(src && rvOn(src))) || ((x.st === '4' || x.st === '1') && left));
     if (want && !x.done && !(c && c.carry)) put[k] = { carry: true, first: true, at: now };
     else if (!want && c && c.carry) put[k] = null;
   });

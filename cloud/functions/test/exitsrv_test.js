@@ -16,7 +16,7 @@ function win(state) {   // state = { r, xw, late, xwn, xy } 를 고침
   const rooms = Object.keys(state.r), D = { rooms: rooms.map(k => { const a = state.r[k]; return { st: a[0], nm: a[1], m1: a[2], m2: a[3], done: !!a[4], yl: !!a[5] }; }) };
   const load = () => rooms.forEach((k, i) => { const a = state.r[k]; Object.assign(D.rooms[i], { st: a[0], nm: a[1], done: !!a[4], yl: !!a[5] }); });
   const mrg = (o, m) => Object.keys(m).forEach(k => { o[k] = m[k] && o[k] ? Object.assign({}, o[k], m[k]) : m[k]; });
-  const window = { JBR: { exSrv: () => state.srvLive, sv: { rooms: (ds, ch) => { Object.keys(ch).forEach(k => { state.r[k] = ch[k].a; }); } }, xw: ds => (ds === DAY ? state.xw : state.xy), xwMark: (ds, m) => mrg(state.xw, m),
+  const window = { JBR: { boardNow: () => state.bd || null, rawRooms: () => state.yr || null, exSrv: () => state.srvLive, sv: { rooms: (ds, ch) => { Object.keys(ch).forEach(k => { state.r[k] = ch[k].a; }); } }, xw: ds => (ds === DAY ? state.xw : state.xy), xwMark: (ds, m) => mrg(state.xw, m),
     late: Object.assign(() => state.late, { out: (ds, k, on, au) => { const c = state.late[k] || {}, e = state.xw[k]; state.late[k] = Object.assign({}, c, { out: !!on, outAt: on ? au.at : 0, outHm: on ? au.hm : '', auto: !!(on && au), xa: au ? au.at : (e && e.at) || c.xa || 0 }); } }),
     xwn: { put: (ds, m) => mrg(state.xwn, m), map: () => state.xwn, xwOn: () => true } } };
   const f = new Function('window', 'P', 'TODAY', 'live', 'dayData', 'packX', 'canDone', 'JD', 'toast', 'day', 'drawLive', 'Date', body + '\nreturn { xwAuto, xwCarry };')(window, { rooms, days: { [DAY]: state } }, DAY, () => true, () => D,
@@ -28,8 +28,10 @@ function srv(state) { let seen = {};
   return () => { const base = { now: NOW, r: state.r, xw: state.xw, late: state.late, seen, asg: state.asg }, s = X.step(base); seen = s.seen;
     const mrg = (o, m) => Object.keys(m).forEach(k => { o[k] = m[k] && o[k] ? Object.assign({}, o[k], m[k]) : m[k]; });
     Object.keys(s.ch).forEach(k => { state.r[k] = s.ch[k].a; }); mrg(state.xw, s.mark); mrg(state.xwn, s.nt); Object.assign(state.late, s.late);
-    mrg(state.xwn, X.carry({ now: NOW, r: state.r, xt: state.xw, xy: state.xy, cur: state.xwn })); };
+    mrg(state.xwn, X.carry({ now: NOW, r: state.r, xt: state.xw, xy: state.xy, cur: state.xwn, board: board(state.bd), yr: state.yr })); };
 }
+// 하비스 색 한 장 (12/31): 시험 방 말고도 350실을 채워야 믿음
+function board(bd, at) { if (!bd) return null; const s = {}; for (let i = 0; i < 360; i++) s['x' + i] = 'w'; return { at: at || NOW, s: Object.assign(s, bd) }; }
 let sd = 7; const rnd = n => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return (sd >> 8) % n; }, pick = a => a[rnd(a.length)];
 const HM = t => new Date(t + 9 * 36e5).toISOString().slice(11, 16);
 function scene(n) {
@@ -37,6 +39,8 @@ function scene(n) {
   for (let i = 0; i < n; i++) { const k = String(401 + i); s.r[k] = [pick(['1', '2', '3', '4', '4', '4', '', '간단']), rnd(5) ? pick(['가람', '나래', '다솜']) : '', '', '', rnd(8) ? 0 : 1, rnd(9) ? 0 : 1];
     if (!rnd(5)) s.late[k] = { at: '', out: false, outAt: 0, outHm: '', set: T0 - rnd(3) * 6e4 };
     if (!rnd(6)) s.xy[k] = { hm: '10:00', at: T0 - 864e5, rv: rnd(2) ? { at: T0 - 864e5 + 6e5 } : undefined, cl: rnd(3) ? undefined : { at: T0 - 864e5 + 3e5 }, uc: rnd(3) ? undefined : { at: T0 - 864e5 + 4e5 } }; }
+  if (rnd(4)) { s.bd = {}; Object.keys(s.r).forEach(k => { s.bd[k] = pick(['g', 'g', 'o', 'w', 'x']); }); }   // 12/31 지금 하비스 색 (넷 중 하나는 소식 없음)
+  if (rnd(6)) { s.yr = {}; Object.keys(s.r).forEach(k => { s.yr[k] = [pick(['1', '3', '4', '2', '']), '', '', '', rnd(3) ? 0 : 1, rnd(6) ? 0 : 1]; }); }   // 전날 정비보고서
   return s;
 }
 // 판독 PC · 사람이 하는 일 하나
@@ -95,6 +99,7 @@ const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.x
   const watch = id => F.exitWatch({ params: { id: id || DAY } });
   const base = () => { Object.keys(DB).forEach(k => delete DB[k]); NOW = T0; writes = [];
     DB['jbr/' + DAY] = { date: DAY, src: 'app', r: { 401: ['4', '가람', '메모', '', 0, 0], 402: ['4', '', '', '', 0, 0], 403: ['4', '나래', '', '', 0, 0], 404: ['3', '다솜', '', '', 0, 0] }, cards: [1] };
+    DB['exitw_board/now'] = Object.assign(board({ 404: 'g' }), { at: T0 }); DB['jbr/' + X.prevDay(DAY)] = { r: { 404: ['1', '다솜', '', '', 0, 0] } };
     DB['exitw/' + DAY] = { date: DAY, rooms: { 401: { hm: '11:00', at: NOW, from: '재실' } } }; };
   const J = k => DB['jbr/' + DAY].r[k], n = k => ((DB['meta/xwn_' + DAY] || {}).rooms || {})[k], data = () => writes.filter(p => !/^meta\/exit_/.test(p));
   base(); await watch(); await F.exitTick();
@@ -116,8 +121,15 @@ const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.x
   base(); DB['meta/exit_srv'] = { mode: 'live' }; DB['jbr/' + DAY].src = 'excel'; await watch(); await F.exitTick(); ok(!data().length, '엑셀 사본인 날은 쉼');
   base(); DB['meta/exit_srv'] = { mode: 'live' }; DB['jbr/' + DAY].asg = { put: 1 }; await watch(); await F.exitTick(); ok(J('401')[0] === '1' && !n('401'), '초안(보내기 전): 1 퇴실만, 메이드 알림은 기다림');
   DB['jbr/' + DAY].asg.sentAt = NOW; await F.exitTick(); ok(n('401') && n('401').hm === '11:00', '「보내기」 뒤 바로 알림');
-  { const cy = (st, y, t, nm) => !!X.carry({ now: NOW, r: { 401: [st, nm == null ? '가람' : nm, '', '', 0, 0] }, xt: t ? { 401: t } : {}, xy: { 401: y }, cur: {} })['401'], y = { hm: '20:00', at: 100 };
+  { const cy = (st, y, t, nm, bd, yr) => !!X.carry({ yr: yr === undefined ? { 401: ['1', '나래', '', '', 0, 0] } : yr, board: bd === undefined ? board({ 401: 'g' }) : bd, now: NOW, r: { 401: [st, nm == null ? '가람' : nm, '', '', 0, 0] }, xt: t ? { 401: t } : {}, xy: { 401: y }, cur: {} })['401'], y = { hm: '20:00', at: 100 };
     ok(cy('3', y) && cy('4', y) && cy('1', y), '어제 퇴실한 채인 방: 3 · 4 · 1 모두 「전날 퇴실」');
-    ok(!cy('4', Object.assign({ rv: { at: 200 } }, y)) && !cy('4', Object.assign({ cl: { at: 200 } }, y)) && !cy('4', y, { rv: { at: 300 } }) && !cy('4', y, { cl: { at: 300 } }) && !cy('4', y, null, '') && !cy('2', y) && !cy('', y) && !cy('4', {}), '다시 재실 · 이미 공실 · 배정 없음 · 재실 청소 · 어제 소식 없음은 안 뜸'); }
+    ok(!cy('4', Object.assign({ rv: { at: 200 } }, y)) && !cy('4', Object.assign({ cl: { at: 200 } }, y)) && !cy('4', y, { rv: { at: 300 } }) && !cy('4', y, { cl: { at: 300 } }) && !cy('4', y, null, '') && !cy('2', y) && !cy('', y) && !cy('4', {}), '다시 재실 · 이미 공실 · 배정 없음 · 재실 청소 · 어제 소식 없음은 안 뜸');
+    // 12/31 2215호: 어제 퇴실 기록만 남고 새 손님이 든 방
+    ok(['o', 'x', 'w', 'e'].every(c => ['4', '1', '3'].every(st => !cy(st, y, null, '가람', board({ 401: c })))), '하비스가 지금 재실 · 외출 · 공실 · 비상이면 3 · 4 · 1 모두 안 뜸 (2215호)');
+    ok(['4', '1', '3'].every(st => !cy(st, y, null, '가람', board({}))), '색을 못 읽은 방은 안 뜸');
+    ok([null, board({ 401: 'g' }, NOW - 9 * 6e4), { at: NOW, s: { 401: 'g' } }].every(b => ['4', '1', '3'].every(st => !cy(st, y, null, '가람', b))), '색 소식이 없거나 묵었으면 안 띄움');
+    ok([null, { 401: ['1', '나래', '', '', 1, 0] }, { 401: ['', '', '', '', 0, 0] }, { 401: ['2', '나래', '', '', 0, 0] }, { 401: ['4', '', '', '', 0, 1] }].every(q => ['4', '1', '3'].every(st => !cy(st, y, null, '가람', undefined, q))), '전날 정비완료 · 공실 · 재실 · 연박 · 기록 없음은 녹색이어도 안 뜸');
+    ok(['1', '3', '4'].every(q => cy('3', y, null, '가람', undefined, { 401: [q, '', '', '', 0, 0] })), '녹색 + 전날 미정비(1 · 3 · 4 미완료)면 뜸');
+    ok(X.carry({ now: NOW, r: { 401: ['4', '가람', '', '', 0, 0] }, xt: {}, xy: { 401: y }, cur: { 401: { carry: true } }, board: board({ 401: 'o' }) })['401'] === null, '이미 뜬 표시도 손님이 계시면 지움'); }
   Date.now = realNow; console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -11,13 +11,13 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.30-9';
-import { keepVcMax } from '../vcmax.js?v=2026.12.30-9';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2026.12.31-1';
+import { keepVcMax } from '../vcmax.js?v=2026.12.31-1';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import * as DF from './draftfill.js?v=2026.12.30-9';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.30-9';   // 🕘 출근 명단 (12/9)
+import * as DF from './draftfill.js?v=2026.12.31-1';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.31-1';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.30-9';
+const VER = '2026.12.31-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -504,9 +504,9 @@ function exSrv() {
   return !!(EXS && EXS.mode === 'live' && EXS.runMode === 'live' && Math.abs(Date.now() - Number(EXS.t || 0)) < 3 * 60e3);
 }
 // 🪄 초안 자동 채우기 (12/30 소장님): 판독 PC 가 보는 방별 색 exitw_board/now (이름 없음, 규칙 v65) — 초안 날짜를 볼 때만 들음
-let BD = null, bdSub = false, bdWas = '', bdRe = 0;
+let BD = null, bdGot = false, bdSub = false, bdWas = '', bdRe = 0;
 const bdPaint = () => { const k = BD ? (DF.boardOk(BD, Date.now()) ? 1 : 0) + JSON.stringify(BD.s || {}) : ''; if (k === bdWas) return; bdWas = k; if (window.JBR && window.JBR.redraw) window.JBR.redraw(); };
-function bdWatch() { if (bdSub || !role) return; bdSub = true; unsub.push(S.listenDoc('exitw_board/now', x => { BD = x || null; bdPaint(); }, () => { BD = null; })); }
+function bdWatch() { if (bdSub || !role) return; bdSub = true; unsub.push(S.listenDoc('exitw_board/now', x => { BD = x || null; bdGot = true; bdPaint(); }, () => { BD = null; bdGot = true; })); }
 setInterval(() => { if (bdSub) bdPaint(); }, 30e3);
 // 지금 하비스 색으로 채우면 어떻게 되는지 (저장 안 함). cur = 지금 방 {호실:[6칸]} (없으면 새 초안), dr = 지난번 자동 채움
 function fillPlan(ds, cur, dr, rooms) {
@@ -549,6 +549,9 @@ window.JBR.saveStay = async (list, what) => { const b = by(); await S.set('meta/
   // 🟢 하비스 퇴실 → 메이드 알림 (12/17 소장님): meta/xwn_{날} = { date, rooms: { 호실: { hm, at, first } } } — 메이드 레포트 앱이 읽어 그 방 담당 휴대폰만 울림 (규칙 그대로: meta 쓰기 관리자)
   //   지우기 = 그 방 null (다시 재실로 바뀐 방)
   //   12/24: 이월 방은 { carry: true, first: true, at } (hm 없음 → 알림 · 서버 푸시 안 감). map(ds) = 지금 적힌 것 (아직 못 받았으면 null)
+  // 12/31 2215호: 이월 카드를 띄우기 전에 지금 하비스 색 확인. undefined = 아직 못 받음, null = 소식 없음 · 묵음, 아니면 { 호실: 색 }
+  window.JBR.boardNow = () => { if (!role) return undefined; bdWatch(); return !bdGot ? undefined : DF.boardOk(BD, Date.now()) ? BD.s : null; };
+  window.JBR.rawRooms = ds => (docOf(ds) || {}).r || null;   // 그날 저장된 방들 (이월 = 전날 미정비인지 볼 때)
   window.JBR.xwn = { map: ds => { if (!role) return null; xwnWatch(ds); return XWN[ds] || null; }, xwOn: ds => { if (!role) return false; xwWatch(ds); return !!XW[ds]; }, put: (ds, rooms) => track(S.merge('meta/xwn_' + ds, { date: ds, rooms, at: S.SERVER_TIME, by: by() })) }; }
 // 🛬 타입별 도착 예정 (12/4 소장님): 오전 오더테이커가 한화 전산 보고 타입별 도착 예정 수를 넣음 → 정비보고서 위 띠에 타입별 부족 수
 //   meta/arrive { d:{ 'YYYY-MM-DD': { s:'FAQ:64/4/11,FOR:83/29/10' (도착/공실/지시, 12/5), b:'넣을 때 이미 완료였던 방들', at, by } } } (규칙 meta/* 관리자 쓰기 그대로 · jbr/ 날 문서는 안 건드림 → 서버 연동 영향 없음)
