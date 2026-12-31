@@ -4,11 +4,73 @@
 //   글자: 킥커 12 · 제목 22 · 부제 11 · 꼬리 9 · 표 본문 12 / 세부 11 · 표 머리 11 · 숫자 카드 34 / 11 · 실적 표 12 · 설명 상자 12
 //   업무 표(하우스 · 룸메이드 · 미화 · 사우나)는 한 장에 맞춤: 넘치면 글자를 0.5pt씩 줄임(본문 10 · 세부 9 아래로는 안 줄임)
 //   도면 · Shift Log · 스마트오더 = 「제목 없는 그림 장」 규칙(0.5, 0.3 에서 12.33 × 6.75in 카드)으로 꽉 차게
-//   사진 = 높이를 맞춰 가로로(1줄) 또는 2줄 — 사진이 더 크게 보이는 쪽을 저절로 고름 (원본 비율 그대로, 늘리거나 자르지 않음)
+//   사진 = 모양을 보고 가장 크게 보이는 배치를 저절로 고름 (photoLayout, 원본 비율 그대로, 늘리거나 자르지 않음)
 const I = v => +(v * 96).toFixed(2), P = v => +(v * 4 / 3).toFixed(2);
 const C = { NAVY: '#0B2A4A', DEEP: '#081D33', TEAL: '#145C72', GOLD: '#B8894A', GOLD_D: '#96702F', SLATE: '#3C5670', TXT: '#27313D', MUTE: '#6B7A8C', MUTE2: '#97A4B3',
   OND: '#9FB3C8', OND2: '#C9D6E4', TINT: '#EEF3F7', TINT2: '#E4EBF3', TEAL_T: '#E2EEF1', GOLD_T: '#F6EFE3', BORDER: '#DCE4EC', RED: '#9B3B3B', GREEN: '#1E7A55' };
 const box = (x, y, w, h, extra) => 'position:absolute;left:' + I(x) + 'px;top:' + I(y) + 'px;width:' + I(w) + 'px;height:' + I(h) + 'px;' + (extra || '');
+
+// 🧩 사진 자동 배치 (12/31 소장님 「테트리스 좀 알아서」): 사진 모양(가로 ÷ 세로)과 내용 글 길이를 보고 가장 크게 보이는 배치를 고름
+//   사진 = 줄로 나누기(한 줄 ~ 한 장씩 위아래) · 기둥으로 나누기(세로 사진 옆에 가로 사진 두 장 등)를 모두 재 봄. 원본 비율 그대로, 자르거나 늘리지 않음, 넣은 순서대로
+//   내용 글 = 오른쪽 상자(폭 여러 가지) 또는 사진 아래 가로 상자. 점수 = 사진 넓이의 기하 평균(한 장만 크고 나머지가 작아지는 배치는 점수가 낮음)
+//   단위 인치, (0,0) = 사진 자리 왼쪽 위. 저장하는 값이 아니라 보일 때마다 계산 → 이미 만든 페이지에도 그대로 적용
+const PAD = 0.08, CAP = 0.36, UP = 3;   // 액자 안 여백 · 아래 글 자리 · 작은 그림은 원본의 3배까지만 키움(뭉개짐 방지)
+export function textHeight(body, w, pt) {   // 내용 글 높이 어림(낱말 단위 줄바꿈, 조금 넉넉하게)
+  const em = pt / 72, W = w / em, cw = s => [...s].reduce((a, c) => a + (/[ㄱ-ㆎ가-힣一-龥]/.test(c) ? 1 : c === ' ' ? 0.36 : /[A-Z%@#&]/.test(c) ? 0.75 : 0.6), 0);
+  let h = 0;
+  String(body || '').replace(/\r/g, '').split('\n').forEach((l, i) => {
+    if (!l.trim()) { h += em; return; }
+    let n = 1, x = 0; l.replace(/\s+$/, '').split(/(\s+)/).forEach(t => { const q = cw(t); if (x + q > W && x > 0 && t.trim()) { n++; x = 0; } x += q; while (x > W) { n++; x -= W; } });
+    h += n * em * 1.6 + (i ? 4 / 96 : 0); });
+  return h;
+}
+function place(items, W, H) {   // W × H 안에 사진만: 가장 점수 좋은 배치
+  const n = items.length, R = items.map(p => (p.w || 4) / (p.h || 3)), G = n > 4 ? 0.25 : 0.35, cp = items.map(p => p.cap ? CAP : 0);
+  const mw = items.map(p => p.w ? p.w / 96 * UP : 99);   // 그림 폭 한계
+  const w2h = (i, w) => (Math.min(w - 2 * PAD, mw[i])) / R[i] + 2 * PAD, h2w = (i, h) => Math.min((h - 2 * PAD) * R[i], mw[i]) + 2 * PAD;
+  const sum = (L, f) => L.reduce((a, x) => a + f(x), 0);
+  const top = (f, hi) => { let lo = 0; if (f(hi)) return hi; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (f(m)) lo = m; else hi = m; } return lo; };   // f 를 만족하는 가장 큰 값
+  let best = null;
+  const test = (ph, bonus) => { if (ph.some(q => !(q.w > 2 * PAD + 0.05 && q.h > 2 * PAD + 0.05))) return;
+    const s = ph.reduce((a, q) => a + Math.log((q.w - 2 * PAD) * (q.h - 2 * PAD)), 0) / n + Math.log(bonus); if (!best || s > best.s + 1e-9) best = { s, ph }; };
+  const cuts = []; if (n <= 8) for (let m = 0; m < 1 << (n - 1); m++) cuts.push(m); else for (let k = 1; k <= n; k++) { let m = 0; for (let i = 1; i < n; i++) if (i % k === 0) m |= 1 << (i - 1); cuts.push(m); }
+  cuts.forEach(m => {
+    const g = [[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) g.push([i]); else g[g.length - 1].push(i);
+    { // 줄: 줄마다 같은 높이, 폭에 꽉 차는 줄은 거기까지만 — 남는 높이는 다른 줄이 가져감
+      const cap = L => Math.max(...L.map(i => cp[i])), full = g.map(L => (W - G * (L.length - 1) - 2 * PAD * L.length) / sum(L, i => R[i]) + 2 * PAD), Hr = H - G * (g.length - 1) - sum(g, cap);
+      const lim = g.map((L, r) => Math.min(full[r], Math.max(...L.map(i => w2h(i, 99))))), c = top(v => sum(lim, x => Math.min(x, v)) <= Hr, H), hs = lim.map(x => Math.min(x, c));
+      const tot = sum(hs, x => x) + H - Hr; let y = (H - tot) / 2; const ph = [];
+      g.forEach((L, r) => { const ws = L.map(i => h2w(i, hs[r])); let x = (W - sum(ws, q => q) - G * (L.length - 1)) / 2;
+        L.forEach((i, j) => { const hh = w2h(i, ws[j]); ph.push({ i, x, y: y + (hs[r] - hh) / 2, w: ws[j], h: hh }); x += ws[j] + G; }); y += hs[r] + cap(L) + G; });
+      if (c > 2 * PAD) test(ph, 1.05); }
+    if (g.length > 1 && g.length < n) { // 기둥: 기둥마다 같은 폭 (모두 한 줄 · 모두 한 기둥은 위에서 이미 잼)
+      const full = g.map(L => { const Hc = H - G * (L.length - 1) - sum(L, i => cp[i]); return top(w => sum(L, i => w2h(i, w)) <= Hc, W); });
+      const lim = g.map((L, r) => Math.min(full[r], Math.max(...L.map(i => mw[i] + 2 * PAD)))), c = top(v => sum(lim, x => Math.min(x, v)) <= W - G * (g.length - 1), W), ws = lim.map(x => Math.min(x, c));
+      let x = (W - sum(ws, q => q) - G * (g.length - 1)) / 2; const ph = [];
+      if (c > 2 * PAD) { g.forEach((L, r) => { const hs = L.map(i => w2h(i, ws[r])); let y = (H - sum(hs, q => q) - sum(L, i => cp[i]) - G * (L.length - 1)) / 2;
+        L.forEach((i, j) => { const w = Math.min(ws[r], mw[i] + 2 * PAD); ph.push({ i, x: x + (ws[r] - w) / 2, y, w, h: hs[j] }); y += hs[j] + cp[i] + G; }); x += ws[r] + G; });
+        test(ph, 1); } }
+  });
+  return best;
+}
+const LAY = new Map();   // 같은 페이지를 다시 그릴 때 또 재지 않게
+export function photoLayout(items, body, W, H) {
+  const key = JSON.stringify([items.map(p => [p.w, p.h, p.cap ? 1 : 0]), body, W, H]); if (LAY.has(key)) return LAY.get(key);
+  let out = null;
+  if (!body) { const b = place(items, W, H), ph = b ? b.ph : []; const top = Math.min(...ph.map(q => q.y)); out = { ph: H > 6 ? ph : ph.map(q => Object.assign(q, { y: q.y - Math.min(top, 0.35) })) }; }   // 제목 있으면 제목 가까이
+  else for (const pt of [13, 12, 11, 10]) {   // 글이 어느 쪽에도 안 들어가면 글자를 조금씩 줄임
+    let best = null; const gap = 0.3;
+    const add = (b, k, tx) => { if (b && (!best || b.s + Math.log(k) > best.s)) best = { s: b.s + Math.log(k), ph: b.ph, tx }; };
+    [4.1, 3.3, 5.2, 6.4].forEach((bw, j) => { if (textHeight(body, bw - 0.5, pt) + 0.4 <= H) add(place(items, W - bw - gap, H), j ? 0.97 : 1, { at: 'right', x: W - bw, y: 0, w: bw, h: H, pt }); });
+    const bh = Math.max(0.62, textHeight(body, W - 0.5, pt) + 0.34); if (bh <= H * 0.5) add(place(items, W, H - bh - gap), 0.93, { at: 'bottom', x: 0, y: H - bh, w: W, h: bh, pt });
+    if (best) { out = best; break; }
+  }
+  if (!out) { const b = place(items, W - 5.5, H); out = { ph: b ? b.ph : [], tx: { at: 'right', x: W - 5.2, y: 0, w: 5.2, h: H, pt: 10 } }; }
+  if (out.tx && out.tx.at === 'right' && out.ph.length) {   // 사진 옆이 남으면 그만큼 글 상자를 넓힘(6.4in 까지)
+    const l = Math.min(...out.ph.map(q => q.x)), r = Math.max(...out.ph.map(q => q.x + q.w)), left = W - 0.3 - out.tx.w - (r - l), more = Math.max(0, Math.min(6.4 - out.tx.w, left));
+    out = { ph: out.ph.map(q => Object.assign({}, q, { x: q.x - more / 2 })), tx: Object.assign({}, out.tx, { x: out.tx.x - more, w: out.tx.w + more }) }; }
+  if (LAY.size > 200) LAY.clear(); LAY.set(key, out); return out;
+}
 
 export function deck(D) {
   const { F, doc, esc, md, addD, WD, dow, f1, f2, n0, wkLabel } = D;
@@ -122,30 +184,16 @@ export function deck(D) {
   const photos = part => (doc.photos || []).filter(s => pgOn(s) && partOf(s) === part).forEach(s => {
     tag('ph.' + s.id, '사진 · ' + ((s.title || '').trim() || '제목 없음'));
     s = Object.assign({}, s, { items: s.items || [] });
-    const has = !!(s.title || '').trim(), cap = s.items.some(p => p.cap), body = (s.body || '').replace(/^(\s*\n)+/, '').replace(/\s+$/, ''), n0p = !s.items.length;
-    const BW = body ? (n0p ? 12.33 : 4.1) : 0, BG = body && !n0p ? 0.3 : 0;
-    const y0 = has ? 1.35 : 0.3, H = (has ? 7.05 - 1.35 : 6.75) - (cap ? 0.3 : 0), Wd = 12.33 - BW - BG, pad = 0.08, gap = 0.4;
-    const R = s.items.map(p => (p.w || 4) / (p.h || 3));
-    const rowH = (ix, maxH) => { const sr = ix.reduce((a, i) => a + R[i], 0); return Math.min(maxH, (Wd - gap * (ix.length - 1) - pad * 2 * ix.length) / sr + pad * 2); };
-    const area = (ix, h) => ix.reduce((a, i) => a + (h - 2 * pad) * (h - 2 * pad) * R[i], 0);
-    const all = s.items.map((_, i) => i);
-    let best = [[all, rowH(all, H)]], bestA = area(all, best[0][1]);
-    if (s.items.length >= 3) { const c = Math.ceil(s.items.length / 2), A = all.slice(0, c), B = all.slice(c), hr = (H - gap - (cap ? 0.3 : 0)) / 2, hA = rowH(A, hr), hB = rowH(B, hr), a2 = area(A, hA) + area(B, hB); if (a2 > bestA) { best = [[A, hA], [B, hB]]; bestA = a2; } }
-    const totH = best.reduce((a, r) => a + r[1], 0) + gap * (best.length - 1) + (best.length > 1 && cap ? 0.3 : 0);
-    let y = has && !body ? y0 : y0 + Math.max(0, H - totH) / 2, h = has ? header(s.kick || '', s.title || '') : '';   // 내용 상자가 옆에 있으면 사진을 가운데 높이로
-    if (body) { const bx = 0.5 + Wd + BG, by = y0, bh = (has ? 7.02 : 7.05) - y0;
-      h += '<i class="ov" style="' + box(bx, by, BW, bh, 'border-radius:' + I(0.07) + 'px;background:' + C.TINT + ';border:1px solid ' + C.BORDER + ';border-left:' + I(0.05) + 'px solid ' + C.GOLD + ';box-sizing:border-box') + '"></i>' +
-        '<div class="t pbody" style="' + box(bx + 0.25, by + 0.2, BW - 0.45, bh - 0.4, 'font-size:' + P(n0p ? 15 : 13) + 'px;color:' + C.TXT + ';line-height:1.6') + '"><div class="tx">' + body.replace(/\r/g, '').split('\n').map(l => l.trim() ? '<div>' + esc(l.replace(/\s+$/, '')) + '</div>' : '<div class="gap"></div>').join('') + '</div></div>';
-      if (n0p) { add(h); return; } }
-    best.forEach(([ix, rh]) => {
-      const ws = ix.map(i => (rh - pad * 2) * R[i] + pad * 2), tw = ws.reduce((a, b) => a + b, 0) + gap * (ix.length - 1);
-      let x = 0.5 + (Wd - tw) / 2;
-      ix.forEach((i, j) => { const p = s.items[i], src = D.img(p.img);
-        h += '<div class="pc2" style="' + box(x, y, ws[j], rh) + '">' + (src ? '<img src="' + src + '" alt="">' : '') + (p.tag ? '<em class="tg ' + (p.tag === '전' ? 'rd' : p.tag === '후' ? 'ok' : 'nv') + '">작업 ' + esc(p.tag) + '</em>' : '') + '</div>' +
-          (p.cap ? T(x, y + rh + 0.06, ws[j], 0.3, esc(p.cap), 'font-size:' + P(10.5) + 'px;color:' + C.MUTE + ';justify-content:center') : '');
-        x += ws[j] + gap; });
-      y += rh + gap + (cap ? 0.3 : 0);
-    });
+    const has = !!(s.title || '').trim(), body = (s.body || '').replace(/^(\s*\n)+/, '').replace(/\s+$/, ''), n0p = !s.items.length;
+    const y0 = has ? 1.35 : 0.3, H = (has ? 7.02 : 7.05) - y0;
+    let h = has ? header(s.kick || '', s.title || '') : '';
+    const L = n0p ? { ph: [], tx: { x: 0, y: 0, w: 12.33, h: H, pt: 15 } } : photoLayout(s.items, body, 12.33, H);
+    if (body) { const b = L.tx, low = b.at === 'bottom';
+      h += '<i class="ov pbox" style="' + box(0.5 + b.x, y0 + b.y, b.w, b.h, 'border-radius:' + I(0.07) + 'px;background:' + C.TINT + ';border:1px solid ' + C.BORDER + ';border-left:' + I(0.05) + 'px solid ' + C.GOLD + ';box-sizing:border-box') + '"></i>' +
+        '<div class="t pbody" style="' + box(0.5 + b.x + 0.25, y0 + b.y + (low ? 0.15 : 0.2), b.w - 0.45, b.h - (low ? 0.3 : 0.4), 'font-size:' + P(b.pt) + 'px;color:' + C.TXT + ';line-height:1.6') + '"><div class="tx">' + body.replace(/\r/g, '').split('\n').map(l => l.trim() ? '<div>' + esc(l.replace(/\s+$/, '')) + '</div>' : '<div class="gap"></div>').join('') + '</div></div>'; }
+    L.ph.forEach(({ i, x, y, w, h: ph }) => { const p = s.items[i], src = D.img(p.img);
+      h += '<div class="pc2" style="' + box(0.5 + x, y0 + y, w, ph) + '">' + (src ? '<img src="' + src + '" alt="">' : '') + (p.tag ? '<em class="tg ' + (p.tag === '전' ? 'rd' : p.tag === '후' ? 'ok' : 'nv') + '">작업 ' + esc(p.tag) + '</em>' : '') + '</div>' +
+        (p.cap ? T(0.5 + x, y0 + y + ph + 0.06, w, 0.3, esc(p.cap), 'font-size:' + P(10.5) + 'px;color:' + C.MUTE + ';justify-content:center') : ''); });
     add(h);
   });
 
