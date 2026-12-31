@@ -1784,6 +1784,8 @@ function xwCarry() {
   const yd = new Date(Date.parse(TODAY + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
   const cur = N.map(TODAY), okT = N.xwOn(TODAY), okY = N.xwOn(yd), d = dayData(TODAY);
   if (!cur || !okT || !okY || !d) return;   // 다 받은 뒤에만 (반쪽 자료로 쓰지 않음)
+  const bs = window.JBR.boardNow ? window.JBR.boardNow() : null; if (bs === undefined) return;   // 하비스 색을 받은 뒤에만
+  const yr = (window.JBR.rawRooms && window.JBR.rawRooms(yd)) || {}, mij = a => !!a && !a[4] && !a[5] && /^[134]$/.test(String(a[0] || ''));   // 전날 1 · 3 · 4 인데 정비완료 아님 (초안 draftfill.js 와 같은 기준)
   const xt = window.JBR.xw(TODAY), xy = window.JBR.xw(yd), put = {};
   const back = e => !!(e && e.rv && e.rv.at && e.rv.at > (e.at || 0));
   P.rooms.forEach((r, i) => {
@@ -1791,7 +1793,10 @@ function xwCarry() {
     const occ = xt[r] && (xt[r].hm || xt[r].rv) ? back(xt[r]) : back(xy[r]);   // 오늘 소식이 있으면 오늘 것, 없으면 어제 것
     // 12/27 소장님: 새 날짜는 전 객실 「4」로 시작 → 3 으로 안 바꾼 방(4 · 1)도, 어제 퇴실한 뒤 재실도 공실도 안 된 방(아직 녹색)이고 오늘 새 소식이 없으면 이월로
     const ey = xy[r], left = !!(ey && ey.hm && !back(ey) && !(ey.cl && ey.cl.at > (ey.at || 0) && !(ey.uc && ey.uc.at > ey.cl.at)) && !(xt[r] && (xt[r].hm || xt[r].rv || xt[r].cl)));
-    const want = !x.yl && !!x.nm && ((x.st === '3' && !occ) || ((x.st === '4' || x.st === '1') && left));
+    // ❗ 12/31 소장님 2215호: 손님이 계신 방이 이월로 뜸 — 판독 PC 를 껐다 켠 사이 새 손님이 들면 어제 「퇴실」 기록만 남음 → 지금 하비스가 녹색인 방만
+    //   소장님이 정한 조건: 「지금 하비스가 녹색 + 전날 미정비」 둘 다 맞을 때만. 색 소식이 없거나 묵었으면 안 띄움 (빠뜨리는 게 잘못 띄우는 것보다 안전)
+    const green = !!bs && bs[r] === 'g' && mij(yr[r]);
+    const want = !x.yl && !!x.nm && green && ((x.st === '3' && !occ) || ((x.st === '4' || x.st === '1') && left));
     if (c && c.hm) return;
     if (want && !x.done && !(c && c.carry)) put[r] = { carry: true, first: true, at: Date.now() };
     else if (!want && c && c.carry) put[r] = null;
@@ -3148,7 +3153,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.30-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2026.12.31-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3250,13 +3255,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.30-9'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.31-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.30-9"></script>
+<script src="kplt.js?v=2026.12.31-1"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.30-9"></script>
+<script type="module" src="jbr.js?v=2026.12.31-1"></script>
 </body>
 </html>

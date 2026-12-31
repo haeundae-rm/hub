@@ -14,9 +14,14 @@ const put = (k, st, nm, done) => { r[k] = [st, nm, '', '', done || 0, 0]; };
 put('1201', '3', '가람'); put('1202', '3', '가람'); put('1203', '3', '가람'); put('1204', '3', ''); put('1205', '3', '가람', 1); put('1206', '1', '가람'); put('1207', '3', '가람');
 // 12/27: 1208 어제 퇴실인데 4 그대로 · 1209 어제 퇴실인데 1 · 1210 어제 퇴실 뒤 공실(정비 끝)이라 4 여도 아님 · 1211 4 인데 어제 소식 없음
 put('1208', '4', '가람'); put('1209', '1', '가람'); put('1210', '4', '가람'); put('1211', '4', '가람');
-const seed = { 'meta/rsync': { on: true, at: now },
+// 12/31 2215호: 1212 어제 퇴실 기록만 남았는데 지금 재실(주황) · 1213 이월(3)인데 지금 재실
+put('1212', '4', '가람'); put('1213', '3', '가람');
+const color = {}; ROOMS.forEach(k => { color[k] = 'g'; }); color[1212] = color[1213] = 'o';
+// 1214 이월(3) · 녹색인데 전날 정비완료
+put('1214', '3', '가람'); const yr = {}; ROOMS.forEach(k => { yr[k] = ['1', '나래', '', '', 0, 0]; }); yr[1214][4] = 1;
+const seed = { ['jbr/' + YD]: { date: YD, src: 'app', file: '', rooms: ROOMS, r: yr, xl: {}, cards: [], groups: [], roster: [], at: now - 864e5 }, 'exitw_board/now': { at: now, day: TODAY, ver: 'test', n: ROOMS.length, s: color }, 'meta/rsync': { on: true, at: now },
   ['jbr/' + TODAY]: { date: TODAY, src: 'app', file: '', rooms: ROOMS, r, xl: {}, cards: [{ n: '가람', u: '9', in: false }], groups: [], roster: ['가람'], at: now },
-  ['exitw/' + YD]: { date: YD, rooms: { 1208: { hm: '20:00', at: now - 7e7, from: '재실' }, 1209: { hm: '20:00', at: now - 7e7, from: '재실' }, 1210: { hm: '11:00', at: now - 9e7, from: '재실', cl: { hm: '15:00', at: now - 8e7 } }, 1201: { hm: '11:00', at: now - 9e7, from: '재실' }, 1203: { hm: '11:00', at: now - 9e7, from: '재실', rv: { hm: '20:00', at: now - 6e7, to: '재실' } } } },
+  ['exitw/' + YD]: { date: YD, rooms: { 1212: { hm: '11:00', at: now - 9e7, from: '재실' }, 1208: { hm: '20:00', at: now - 7e7, from: '재실' }, 1209: { hm: '20:00', at: now - 7e7, from: '재실' }, 1210: { hm: '11:00', at: now - 9e7, from: '재실', cl: { hm: '15:00', at: now - 8e7 } }, 1201: { hm: '11:00', at: now - 9e7, from: '재실' }, 1203: { hm: '11:00', at: now - 9e7, from: '재실', rv: { hm: '20:00', at: now - 6e7, to: '재실' } } } },
   ['exitw/' + TODAY]: { date: TODAY, rooms: { 1202: { hm: '09:12', at: now - 6e5, from: '재실' }, 1207: { hm: '09:00', at: now - 9e5, from: '재실', rv: { hm: '09:01', at: now - 8e5, to: '재실' } } } } };
 async function page(b, url, sd, vp, wrap) {
   const ctx = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: vp, deviceScaleFactor: 2, serviceWorkers: 'block' });
@@ -44,10 +49,13 @@ async function page(b, url, sd, vp, wrap) {
   ok(!x[1203], '1203 어제 퇴실 뒤 다시 재실 → 표시 안 함'); ok(!x[1207], '1207 오늘 다시 재실 → 표시 안 함');
   ok(!x[1204], '1204 배정 없음 → 안 함'); ok(!x[1205], '1205 완료 → 안 함'); ok(!(x[1206] && x[1206].carry), '1206 「1 퇴실」 → 이월 표시 아님');
   ok(x[1208] && x[1208].carry && x[1209] && x[1209].carry && !x[1208].hm, '1208(4) · 1209(1) 어제 퇴실한 채 → 이월로'); ok(!x[1210] && !x[1211], '1210 정비 끝난 방 · 1211 그냥 퇴실 예정 → 안 함');
+  ok(!x[1212] && !x[1213], '1212 · 1213 지금 손님이 계신 방(하비스 주황) → 안 함 (2215호)'); ok(!x[1214], '1214 전날 정비완료 → 녹색이어도 안 함');
   await sleep(20000); x = await X();
   ok(x[1202] && x[1202].hm === '09:12' && !x[1202].carry, '1202 이월이어도 오늘 진짜 퇴실 → 시각 카드가 먼저');
   const at0 = x[1201].at; await sleep(4000); ok((await X())[1201].at === at0, '같은 방 다시 안 씀 (쓰기 반복 없음)');
   const phone = await X();
+  await p.evaluate(() => { const b = window.__seed['exitw_board/now']; b.s['1208'] = 'o'; b.at = Date.now(); window.__fsFire && window.__fsFire(); }); await sleep(5000);
+  ok((await X())[1208] === null, '1208 하비스가 재실로 바뀌면 표시 지움');
   await p.evaluate(d => { const j = window.__seed['jbr/' + d]; j.r['1201'][0] = '2'; window.__fsFire && window.__fsFire(); }, TODAY); await sleep(5000);
   ok((await X())[1201] === null, '1201 이월 → 재실로 고치면 지움');
   ok(!p.errs.length, '정비보고서 오류 없음 ' + p.errs.join(' '));
