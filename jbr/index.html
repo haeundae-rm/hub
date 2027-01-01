@@ -64,7 +64,7 @@ main{padding:10px max(2vw,12px) 40px}
 .arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:safe center;justify-content:center;gap:1px;background:none;border:0;border-left:1px solid #ffffff2e;padding:0 4px 0 clamp(8px,.9vw,14px);color:#ffffffb3;font:inherit;line-height:1.15;white-space:nowrap;cursor:pointer}
 .hrow .arrtop[hidden]{display:none}.hrow .arrtop .al{font-size:10px;letter-spacing:.03em;color:#ffffff73}.hrow .arrtop .al i{font-style:normal;color:#ffffffb3}.hrow .arrtop .ar{display:flex;gap:clamp(8px,.9vw,14px);max-width:100%;overflow:hidden;font-size:clamp(11px,.82vw,13px)}
 .hrow .arrtop .ai{flex:none;color:#ffffffd9;font-weight:600;letter-spacing:.02em}.hrow .arrtop .ai b{margin-left:4px;color:#FF9C8A;font-weight:800}.hrow .arrtop .ai u{text-decoration:none;margin-left:4px;font-size:.85em;font-weight:500;color:#ffffff73}.hrow .arrtop .ai.ok{color:#8FD9A8}.hrow .arrtop .am{flex:none;color:#ffffff80}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#ffffffcc}
-.hrow .arrtop .al s{text-decoration:none}@media (max-width:1150px){.hrow .arrtop .al s{display:none}.hrow .arrtop{align-items:flex-start}.hrow .arrtop .ar{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+.hrow .arrtop .al s{text-decoration:none}@media (max-width:1150px){.hrow .arrtop .al s{display:none}.hrow .arrtop{align-items:flex-start}}
 .arrb .apct{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px dashed #F2C9A0;padding-top:4px;margin-top:2px;font-size:12px;color:#7a6a5a}.arrb .apct b{font-weight:800;color:#3a2a1a}.arrb .apct .apl{color:#8A4B0F;font-weight:700}.arrb .apct .lo,.arrb .apct .lo b{color:#C0392B}
 .arrb .who{color:#9a8a7a;font-size:11px;white-space:nowrap}.arrb .who .cst{color:#8A4B0F}
 .arrb .ach.nav{font:inherit;font-weight:800;cursor:pointer}.arrb .ach.nav b{font-size:1.08em}.arrb .ach.nav:hover,.arrb .ach.nav.on{box-shadow:0 0 0 2px currentColor inset}.arrb .ach .more{color:#B71C1C;font-weight:800}
@@ -581,6 +581,10 @@ header .tag{background:#EEF2F7;color:#334155}
 .cards .card.in{border-color:#BFE3CC}
 .gridbox{border-color:rgba(226,232,240,.95);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
 .ebar{background:rgba(238,241,246,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* 1/1 소장님: 「먼저 정비」 내비가 오른쪽에서 잘림 → 겹치는 단추를 덜고(지금 보는 탭 숨김 · 화면 확대는 더보기 안 · 평소 「앱 저장」 글자 숨김) 그 자리를 내비에. 칩은 arrFit 이 들어가는 만큼만 */
+#tabs button[data-t].on{display:none}.hrow #liveTag[hidden]{display:none}
+@media (min-width:761px){.hrow .arrtop{min-width:clamp(230px,24vw,420px)}}
+@media (max-width:760px){.hrow .arrtop{order:9;flex:1 0 100%;border-left:0;padding:0 2px}}   /* 휴대폰: 내비가 한 줄을 다 씀 */
 /* 📱 휴대폰 보기 (12/27) — 760px 아래에서만 */
 .mtop,.mfl,.mclr{display:none}
 @media screen and (max-width:760px){
@@ -615,7 +619,7 @@ header .tag{background:#EEF2F7;color:#334155}
 <body>
 <header>
   <div class="hrow"><a class="tag hb" id="hubBtn" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="imptop dutop" id="dutyTop" data-dutl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
-    <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="kkb" id="kkBtn">카톡 신고</button><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu">내보내기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
+    <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="kkb" id="kkBtn">카톡 신고</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu" title="화면 확대, 인쇄, PDF, 엑셀">더보기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
   <div class="days" id="days"></div>
 </header>
 <main id="main"><p>불러오는 중…</p></main>
@@ -775,7 +779,7 @@ function dutyPop() { const L = dutyList(), n = L.filter(o => !o.out).length;
     (L.length ? '<table><thead><tr><th>호실</th><th>구분</th><th>담당</th><th></th></tr></thead><tbody>' + L.map(o => '<tr><td class="num"><button class="rl" data-dutgo="' + o.r + '">' + o.r + '</button></td><td>' + o.k + '</td><td>' + esc(o.x.nm || '배정 없음') + '</td><td>' +
       (o.out ? '✓ ' + esc(o.l.outHm || '') + ' 퇴실 확인' + (o.x.done ? '' : ' <button class="un" data-dutun="' + o.r + '">되돌리기</button>') : '<button class="go" data-dutout="' + o.r + '">퇴실 확정</button>') + '</td></tr>').join('') + '</tbody></table>' : '<p class="hint">오늘은 직원 투숙 방이 없어요</p>') + '</div>'; }
 function dutyTop() { const el = $('#dutyTop'); if (!el) return; const L = dutyList(), n = L.filter(o => !o.out).length; el.hidden = !L.length; if (!L.length) { dutyOpen = false; return; }
-  el.textContent = n ? '🛏 직원 방 확인 ' + n : '🛏 직원 방 ✓'; el.classList.toggle('alld', !n); el.classList.toggle('on', dutyOpen); el.title = n ? '당직, 하우스유즈 방 ' + n + '실의 퇴실 확인이 아직이에요. 누르면 목록' : '직원 투숙 방 모두 퇴실 확인됨'; }
+  el.textContent = n ? '🛏 직원 방 확인 ' + n : '🛏 ✓'; el.classList.toggle('alld', !n); el.classList.toggle('on', dutyOpen); el.title = n ? '당직, 하우스유즈 방 ' + n + '실의 퇴실 확인이 아직이에요. 누르면 목록' : '직원 투숙 방 모두 퇴실 확인됨. 누르면 목록'; }
 // 💾 실제 저장 (11/27): 저장 켜진 날(live)은 고칠 때마다 바뀐 방만 저장소로 — jbr.js 가 window.JBR.sv 를 채움. 꺼진 날은 연습(저장 안 됨)
 const live = ds => !!(window.JBR && window.JBR.sv && window.JBR.sv.live(ds));
 const packX = x => x ? [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0] : ['', '', '', '', 0, 0];
@@ -1377,11 +1381,22 @@ setInterval(() => { if (window.JBR && window.JBR.hb && window.JBR.hb()) arrTop()
 function vcNow() { if (day !== TODAY || !(window.JBR && window.JBR.hb)) return null; const h = window.JBR.hb();
   if (!h || h.vc == null || h.ok === false || !(Date.now() - (+h.at || 0) < 3 * 60e3)) return null; const v = +h.vc; return { v, lv: v <= VC_DANGER ? 2 : v <= VC_WARN ? 1 : 0, at: +h.at }; }
 const vcTag = V => '<span class="vc l' + V.lv + '" title="지금 전체 공실(VC) — 인디게이터 흰색 칸 수, ' + hmOf(V.at) + ' 판독 PC · ' + VC_WARN + ' 이하 주의 · ' + VC_DANGER + ' 이하 위험">VC <b>' + V.v + '</b>' + (V.lv ? ' ' + (V.lv === 2 ? '위험' : '주의') : '') + '</span>';
-function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { if (V) { el.innerHTML = '<span class="al"><s>실시간 </s>공실 · 인디게이터</span><span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }
+function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { arrDraw = null; if (V) { el.innerHTML = '<span class="al"><s>실시간 </s>공실 · 인디게이터</span><span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }
   const bad = C.L.filter(y => C.cs ? y.need > 0 : y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
-  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.A.auto ? ' 하비스' + (C.A.old ? ' (오래됨)' : '') : C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar">' + (V ? vcTag(V) : '') + (bad.length ? (C.cs ? '<span class="am">먼저</span>' : '') + bad.slice(0, 3).map(y => '<span class="ai' + (C.cs && !y.short ? ' lt' : '') + '">' + y.t + '<b>' + (C.cs ? y.need : '−' + y.short) + '</b>' + (y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > 3 ? '<span class="am">+' + (bad.length - 3) + '</span>' : '') : '<span class="ai ok">' + (C.cs ? '모든 타입 준비 끝' : '모두 여유') + '</span>') + '</span>';
+  const chips = (n, pct) => !bad.length ? '<span class="ai ok">' + (C.cs ? '모든 타입 준비 끝' : '모두 여유') + '</span>' : (C.cs ? '<span class="am">먼저</span>' : '') + bad.slice(0, n).map(y => '<span class="ai' + (C.cs && !y.short ? ' lt' : '') + '">' + y.t + '<b>' + (C.cs ? y.need : '−' + y.short) + '</b>' + (pct && y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > n ? '<span class="am">+' + (bad.length - n) + '</span>' : '');
+  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.A.auto ? ' 하비스' + (C.A.old ? ' (오래됨)' : '') : C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar"></span>';
+  arrDraw = (n, pct) => { const q = el.querySelector('.ar'); if (q) q.innerHTML = (V ? vcTag(V) : '') + chips(n, pct); }; arrMax = bad.length; arrFit();
   el.title = C.cs ? (bad.length ? '먼저 정비할 순서: ' + bad.map(y => y.t + ' ' + y.need + '실' + (y.short ? ' (배정 ' + y.short + '실 모자람)' : '')).join(' → ') + ' — 누르면 자세히' : '모든 타입 도착 수만큼 준비 끝') : bad.length ? bad.map(y => y.t + ' 부족 ' + y.short + (y.pct != null ? ' (정비 ' + y.pct + '%)' : '')).join(' · ') + ' — 누르면 자세히' : '모든 타입 여유';
   el.classList.toggle('on', arrShow); }
+// 1/1 소장님: 칩이 반쯤 잘리지 않게 — 들어가는 만큼만, 나머지는 「+n」. 자리 모자라면 % 를 먼저 빼고(3타입까지), 그래도 모자라면 타입 수를 줄임
+let arrDraw = null, arrMax = 0;
+function arrFit() { const el = $('#arrTop'), q = el && el.querySelector('.ar'); if (!q || !arrDraw || el.hidden) return;
+  const fits = (n, pct) => { arrDraw(n, pct); return q.scrollWidth <= q.clientWidth + 1; }, m = arrMax;
+  for (let n = m; n > 3; n--) if (fits(n, true)) return;
+  if (fits(Math.min(3, m), true)) return;
+  for (let n = Math.min(3, m); n > 0; n--) if (fits(n, false)) return; }
+if (window.ResizeObserver) { let w = 0; const o = $('#arrTop'); if (o) new ResizeObserver(() => { const c = o.clientWidth; if (c && c !== w) { w = c; arrFit(); } }).observe(o); }   // 창 크기 · 옆 단추가 바뀌면 다시 맞춤
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(arrFit);
 // 타입별 정비율 한 줄 (전산 순서) — 전체보다 10%p 넘게 뒤처진 타입만 붉게
 function arrPctLine(C) { const L = atypes().map(t => C.T[t]).filter(y => y && y.ag); if (!L.length) return '';
   return '<div class="apct"><span class="apl" title="그 타입에 배정된 방 중 정비 완료 (위 「진행률」과 같은 셈)">정비율 <b>' + C.pct + '%</b></span>' + L.map(y => '<span' + (y.pct < C.pct - 10 ? ' class="lo"' : '') + ' title="' + y.t + ' 배정 ' + y.ag + '실 중 완료 ' + y.dn + '실">' + y.t + ' <b>' + y.pct + '%</b></span>').join('') + '</div>'; }
@@ -2524,7 +2539,7 @@ function draw() {
   const L2 = $('#left'); if (L2) L2.scrollTop = top; if (tab === 'grid') mSync();
   if (aid && /^(gname|gtime|grooms|pname|ptime|quick|cmd|fmemo)$/.test(aid)) { const el = document.getElementById(aid); if (el) { if (keepV != null && aid === 'fmemo') { el.value = keepV; el.rows = Math.min(3, Math.max(1, keepV.split('\n').length)); } el.focus(); try { el.setSelectionRange(ss, ss); } catch (e) {} } }
 }
-// ⬇ 내보내기 ▾ (12/6): 인쇄 · PDF · 엑셀 · 월 전체 엑셀을 한 단추 안에 — 고르면 닫힘 · 바깥 누르면 닫힘
+// ⬇ 더보기 ▾ (12/6 내보내기, 1/1 화면 확대도 이 안으로): 화면 확대 · 인쇄 · PDF · 엑셀 · 월 전체 엑셀을 한 단추 안에 — 고르면 닫힘 · 바깥 누르면 닫힘
 document.addEventListener('click', e => { const m = $('#xmenu'), b = e.target.closest && e.target.closest('[data-exp]'); if (!m) return;
   if (b) { m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
   if (!m.hidden) { m.hidden = true; const eb = document.querySelector('[data-exp]'); if (eb) eb.setAttribute('aria-expanded', 'false'); } });
@@ -3244,7 +3259,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2027.01.01-2'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2027.01.01-3'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3346,13 +3361,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-2'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-3'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2027.01.01-2"></script>
+<script src="kplt.js?v=2027.01.01-3"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2027.01.01-2"></script>
+<script type="module" src="jbr.js?v=2027.01.01-3"></script>
 </body>
 </html>

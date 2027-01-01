@@ -99,7 +99,8 @@ async function pick(p, room) { const i = await cellOf(p, room); await p.click('.
   await p.evaluate(() => { window.__hold = new Promise(r => { window.__release = r; }); });
   await pick(p, '1204'); await p.keyboard.press('3'); await sleep(250);
   ok(/저장 대기 1건/.test(await p.innerText('#svst')), '「저장 대기 1건」 (방 + 기록 한 묶음): ' + await p.innerText('#svst'));
-  ok(/저장 대기/.test(await p.innerText('#liveTag')), '위 띠에도 대기 표시');
+  ok(await p.locator('#liveTag').isHidden(), '금방 끝날 대기는 위 띠에 안 보임 (머리줄 안 흔들림)'); await sleep(3300);
+  ok(await p.locator('#liveTag').isVisible() && /저장 대기/.test(await p.innerText('#liveTag')), '3초 넘게 밀리면 위 띠에도 대기 표시');
   ok((await doc(p, D)).r['1204'][0] === '3', '화면 · 보관엔 이미 반영');
   await p.evaluate(() => { window.__release(); window.__hold = null; }); await sleep(200);
   ok(/모두 저장됨/.test(await p.innerText('#svst')), '연결되면 「모두 저장됨」');
