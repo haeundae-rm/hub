@@ -33,7 +33,7 @@ const MAX = 8 * 1024 * 1024, CHUNK = 900000;   // Firestore 문서 하나 1MB �
 let role = null, files = [], filesErr = false, cur = null, ready = Promise.resolve(), seq = 0;
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString();
 const nextYm = () => { const t = kst(), d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 + (+t.slice(8, 10) >= 20 ? 1 : 0), 1)); return d.toISOString().slice(0, 7); };   // 20일부터는 다음 달 것을 먼저
-const att = { ym: nextYm(), pages: 1, names: true, co: '그루인사이트' };
+const att = { ym: nextYm(), pages: 1, names: true, co: '그루 인사이트' };
 const phone = matchMedia('(pointer:coarse)').matches;
 
 // ---------- 종이 그리기
