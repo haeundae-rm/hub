@@ -57,6 +57,11 @@ export function strayItems(items, M) {
     .map(it => ({ it, dup: mine.find(x => (x.name || '') === (it.name || '') && (x.type === it.type || textSim(x.text, it.text) >= 0.5)) || null }))
     .sort((x, y) => (+x.it.at || 0) - (+y.it.at || 0));
 }
+// 📄 종이 사직서 (1/1, paperq.js): 입퇴사 앱(HrStaff 봇)이 그 줄을 다시 보내면 퇴사일이 빈칸이 됨 → 결산 열 때 되살림
+//   사람이 직원 명단에서 지운 것(uid ≠ 봇) · 그 뒤 새 근로계약(hrId 가 달라짐 = 재입사)은 그대로 둠
+const HR_BOT = 'wytSL9o4vvN4U2G3z6R64hafC9t2';
+export const paperLost = (staff, today) => (staff || []).filter(p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.pleft || '') && !p.left && p.uid === HR_BOT && (p.hrId || '') === (p.phr || ''))
+  .map(p => ({ id: p.id, left: p.pleft, status: p.pleft < today ? '퇴사' : p.status || '재직' }));
 // ---------- 사직서 접수 → 특이사항 자동 (2026-12-03 소장님: 퇴사자도 특이사항에 자동으로)
 //   입퇴사 서류 앱(HrStaff)이 1시간마다 staff.left(퇴사일)를 보냄 → 결산을 열 때 퇴사일이 지난달 ~ 다음 달인 분을 close_items/res-{직원id} 로 넣음
 //   한 사람 한 건(id 고정) → 중복 없음. 지운 건(del)은 다시 안 넣음. 퇴사일이 정정되면 달 · 글을 따라 고침(손으로 고친 글은 그대로). 마감된 달엔 안 넣음
@@ -259,7 +264,8 @@ export function setupClosing(c) {
       const [xs, staff, lp] = await Promise.all([S.getQuery('close_items', []), st.staff ? Promise.resolve(null) : S.getQuery('staff', []), st.lp ? Promise.resolve(null) : S.getQuery('leave_people', []).catch(() => [])]);
       st.tenDone = {}; xs.forEach(x => { if (/^ten-/.test(x.id)) st.tenDone[x.id] = x.data && x.data.del ? 'skip' : 1; });   // 근속: 넣었거나 '안 함'(del) 한 것
       st.items = xs.map(x => Object.assign({}, x.data, { id: x.id })).filter(x => !x.del);
-      if (staff) st.staff = staff.map(x => Object.assign({}, x.data, { id: x.id }));
+      if (staff) { st.staff = staff.map(x => Object.assign({}, x.data, { id: x.id }));
+        for (const q of paperLost(st.staff, ymd())) { const v = { left: q.left, status: q.status }; Object.assign(st.staff.find(p => p.id === q.id), v); await S.merge('staff/' + q.id, Object.assign({ at: S.SERVER_TIME, uid: c.uid() }, v)).catch(e => console.warn('종이 퇴사일 되살리기 실패', e)); } }
       if (lp) st.lp = lp.map(x => ({ id: x.id, name: x.data.name, hire: x.data.hire, quit: x.data.quit, grp: x.data.grp || '' }));   // 연차 명단: 이름 · 입사일 · 퇴사일만
       st.loadedAt = Date.now();
       await loadNote(st.ym);
@@ -586,6 +592,7 @@ export function setupClosing(c) {
     w.document.write(pdfHtml().replace('</body>', '<script>onload=function(){setTimeout(function(){print()},300)}<\/script></body>')); w.document.close();
   }
 
+  window.addEventListener('staff-changed', () => { st.staff = null; st.lp = null; st.items = null; });   // 📄 종이 사직서 반영 뒤 새로 읽음
   // ---------- 누르기 · 입력
   document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('[data-cs]'); if (!t || t.tagName === 'SELECT') return;
