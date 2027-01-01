@@ -768,7 +768,7 @@ def lnv():
         s.put(q, 15, tgt, e='n', sz=10, ha='center', va='middle', bd=T, nf='0.0')
         s.put(q, 16, f'=ROUND({c}3*{col(q)}15,1)', sz=10, ha='center', va='middle', bd=T, nf='#,##0.0', f=CALC)
         s.put(q, 17, f'={c}10', sz=10, ha='center', va='middle', bd=T, nf=NFN, f=CALC)
-        x = s.put(q, 18, f'={col(q)}16-{col(q)}17', b=1, sz=10, ha='center', va='middle', bd=T, nf='#,##0.0;"잉여 "#,##0.0;"0"', f='#FFFF00')
+        x = s.put(q, 18, f'={col(q)}16-{col(q)}17', b=1, sz=10, ha='center', va='middle', bd=T, nf='#,##0.0;-#,##0.0;"0"', f='#FFFF00')
     for r, n in ((15, '목표 회전'), (16, '목표 수량'), (17, '현재 (총 합계)'), (18, '필요 수량')): s.put(1, r, n, **{**lab, 'f': '#FFFF00' if r == 18 else None})
     s.h[14] = 34
     for r in range(15, 19): s.h[r] = 22
@@ -851,7 +851,7 @@ def lnv():
         u.put(2, r, f"='{DI}'!{q}15", nf='0.0', **{**b, 'fc': '#8A93A6'})
         u.put(3, r, f"='{DI}'!{q}16", nf='#,##0.0', **b)
         u.put(4, r, f"='{DI}'!{q}17", nf=NFN, **b)
-        u.put(5, r, f"='{DI}'!{q}18", nf='#,##0.0;"잉여 "#,##0.0;"0"', **{**b, 'b': 1, 'f': CALC})
+        u.put(5, r, f"='{DI}'!{q}18", nf='#,##0.0;-#,##0.0;"0"', **{**b, 'b': 1, 'f': CALC})
         x = u.put(6, r, f'=IF(E{r}<=0,"충족","부족")', **{**b, 'b': 1}); x['cm'] = 1
     u.inner(1, r0 + 2, 6, r0 + 13, h='thin#BFBFBF'); u.outline(1, r0 + 1, 6, r0 + 13, 'medium')
     d.flags.append({'sheet': DI, 'cell': 'L9', 'msg': '페이스타올 창고 신품: 9월 조사 1,600매 → 11월 조사 0매 (출력물 기준). 신품이 남아 있으면 L9 에 적어 주세요.'})

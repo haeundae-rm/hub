@@ -298,7 +298,7 @@ async function page(browser, opt = {}) {
   ok(await lq('B2') === '2026.11.28' && await lq('C5') === '0 / 7 품목' && await lq('E5') === '1.03회전' && await lq('G5') === '0 품목' && await lq('I5') === '12 품목' && await lq('J11') === '부족' && await lq('J12') === '해당없음' && await lq('D21') === '4,110' && await lq('H27') === '4.07', '회전량 현황: 기준일 · 충족 0/7 · 최저 1.03 · 부족 12 ' + [await lq('C5'), await lq('E5'), await lq('I5')].join(','));
   await p.click('#attTabs button:has-text("데이터 입력")'); await p.waitForSelector('#attWrap td[data-a="B4"]');
   await p.click('#attWrap td[data-a="B4"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('1000'); await p.keyboard.press('Enter'); await p.waitForTimeout(1300);
-  ok(await lq('B7') === '2,102' && await lq('B18') === '잉여 5.0', '시트 린넨실 1000 → 운영합계 2,102 · 필요 수량 잉여 ' + [await lq('B7'), await lq('B18')].join(','));
+  ok(await lq('B7') === '2,102' && await lq('B18') === '-5.0', '시트 린넨실 1000 → 운영합계 2,102 · 필요 수량 -5.0 (잉여 → 마이너스) ' + [await lq('B7'), await lq('B18')].join(','));
   await p.click('#attTabs button:has-text("회전량 현황")'); await p.waitForSelector('#attWrap td[data-a="J11"]');
   ok(await lq('J11') === '충족' && await lq('C5') === '1 / 7 품목' && await lq('F35') === '충족', '시트 충족 · 기준 충족 1/7 · 과부족 충족 ' + [await lq('J11'), await lq('C5'), await lq('F35')].join(','));
   const lsv = JSON.parse((await p.evaluate(() => window.__DB['subul/att_lnv'])).json);
