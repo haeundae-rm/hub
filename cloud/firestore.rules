@@ -73,6 +73,7 @@ rules_version = '2';
 //   v65 2026-12-30: 🪄 초안 자동 채우기 exitw_board/now 추가 (maidpos 블록 바로 아래) — 판독 PC(또는 관리자)만 씀, 읽기는 관리자. 호실별 색 한 글자만(이름 없음), 문서 하나를 덮어씀. 그 밖은 v64 와 한 글자도 같음
 // 원칙: 메이드는 본인 이름으로 등록된 휴대폰에서 본인(과 2인 1조 짝) 기록만 쓰고, 본인(과 짝) 배정만 읽는다 (다른 메이드 배정 비노출)
 //       관리자(소장·부소장)와 봇(Apps Script 중계)은 전부 읽고 쓴다
+//   v66 2027-01-01: 🕗 관리자 OT, 대휴 mgrot/{base|names} · mgrot_e/{id} 추가 (맨 아래 블록) — 소장 · 부소장 · 파트장이 적고 확인(ok)은 소장만. 그 밖은 v65 와 한 글자도 같음
 service cloud.firestore {
   match /databases/{db}/documents {
 
@@ -1036,6 +1037,26 @@ service cloud.firestore {
         && (!('n' in request.resource.data) || request.resource.data.n is int)
         && request.resource.data.s is map && request.resource.data.s.size() <= 600;
       allow delete: if isBoss();
+    }
+    // ---------- 🕗 관리자 OT, 대휴 (v66, 2027-01-01 소장님 「관리자가 앱으로 OT 적기 → 월말에 내가 확인해 반영」, 허브 hub/ot/ · 결산 mgrot.js)
+    //   mgrot/base = 사람별 시작 대휴 · 달마다 쉰 날 (소장 · 부소장 · 봇만) / mgrot/names = 이름 · 직급만 (파트장 계정도 읽음)
+    //   mgrot_e/{id} = OT · 대휴 기록 한 줄. 적기 = 소장 · 부소장 · 파트장(자기 직급 줄만), ok(확인)는 소장 계정만. 확인된 줄은 소장만 고침
+    function isSojang() { return signedIn() && request.auth.uid == 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2'; }
+    match /mgrot/{id} {
+      allow read: if isBoss() || (isInsp() && id == 'names');
+      allow write: if isBoss() && id in ['base', 'names'];
+    }
+    match /mgrot_e/{id} {
+      function otRow() { let d = request.resource.data; return d.keys().hasOnly(['p', 'k', 'd', 'v', 'memo', 'role', 'by', 'uid', 'at', 'ok', 'okBy', 'ed', 'x'])
+        && d.keys().hasAll(['p', 'k', 'd', 'v', 'memo', 'role', 'uid', 'at', 'ok', 'x'])
+        && d.p is string && d.p.size() <= 40 && d.k in ['ot', 'use'] && d.d is string && d.d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.v is number && d.v > 0 && d.v <= 31 && d.memo is string && d.memo.size() <= 60 && d.role in ['소장', '부소장', '파트장']
+        && d.uid == request.auth.uid && d.at == request.time && d.ok is bool && d.x is bool; }
+      function otMine() { return request.resource.data.ok == false && (isBoss() || (isInsp() && request.resource.data.role == '파트장')); }
+      allow read: if isBoss() || (isInsp() && resource.data.role == '파트장');
+      allow create: if otRow() && (isSojang() || otMine());
+      allow update: if otRow() && (isSojang() || (otMine() && resource.data.ok == false && (isBoss() || resource.data.role == '파트장')));
+      allow delete: if isSojang();
     }
     // 그 밖의 모든 곳은 막힘 (규칙에 없는 경로는 기본 거부)
   }
