@@ -20,25 +20,26 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.01-10';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.01-10';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.01-10';
-import { keepVcMax } from './vcmax.js?v=2027.01.01-10';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2027.01.01-10';
-import { setupClose } from './close.js?v=2027.01.01-10';
-import { setupSupAtt } from './supatt.js?v=2027.01.01-10';   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.01-10';
-import { setupHand } from './handatt.js?v=2027.01.01-10';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.01-10';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.01-10';
-import { setupMeal } from './meal.js?v=2027.01.01-10';
-import { setupNav } from './mnav.js?v=2027.01.01-10';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.01-10';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.01-10';
-import { noDirty } from './dirtynone.js?v=2027.01.01-10';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.01-11';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.01-11';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.01-11';
+import { keepVcMax } from './vcmax.js?v=2027.01.01-11';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2027.01.01-11';
+import { setupClose } from './close.js?v=2027.01.01-11';
+import { setupSupAtt } from './supatt.js?v=2027.01.01-11';
+import { setupDaily } from './dailychk.js?v=2027.01.01-11';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.01-11';
+import { setupHand } from './handatt.js?v=2027.01.01-11';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.01-11';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.01-11';
+import { setupMeal } from './meal.js?v=2027.01.01-11';
+import { setupNav } from './mnav.js?v=2027.01.01-11';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.01-11';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.01-11';
+import { noDirty } from './dirtynone.js?v=2027.01.01-11';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.01-10';
+const VER = '2027.01.01-11';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -847,7 +848,7 @@ function hkSecHtml() {
     '<button class="go" data-hkleave="1"><span class="ic">📅</span><b>연차 현황</b><span>이름 고르고 본인 비밀번호 4자리 → 내 연차</span></button></div></div>' +
     // 📝 매일 기록 (12/14): 수불서 첨부 서류 중 생수 · 폐기 체크리스트(수불서 이름 '폐기 린넨', 12/14 오염린넨→폐기 체크리스트) · 냉장고TV — 하우스키퍼가 여기서 적으면 수불서에 그대로 (subul/?doc=…, 규칙 v49)
     '<div class="card"><h2>📝 매일 기록 <small>여기서 적으면 수불서에 바로 들어가요</small></h2><div class="go-grid">' +
-    '<a class="go" href="./subul/?doc=water"><span class="ic">💧</span><b>생수 입출고</b><span>날마다 입고 · 출고 · 재고 · 투입처</span></a>' +
+    '<a class="go" href="./subul/?doc=water" style="position:relative"><span class="ic">💧</span><b>생수 입출고</b><span>날마다 입고 · 출고 · 재고 · 투입처</span>' + (DC || (DC = setupDaily({ S, draw: () => draw(), ver: VER }))).badge() + '</a>' +
     '<a class="go" href="./subul/?doc=linen"><span class="ic">🧺</span><b>폐기 체크리스트</b><span>날짜별 품목 훼손 · 오염 수량</span></a>' +
     '<a class="go" href="./subul/?doc=tvfr"><span class="ic">📺</span><b>냉장고 · TV 현황</b><span>객실별 기종 · 교체했을 때</span></a>' +
     // 12/16: 고객 대여물품 (수불서 att_rent, 규칙 v50) — 전수조사에서 보관 장소 · A/S · 대여처를 고르면 종합 수량이 저절로
@@ -869,7 +870,7 @@ function staffHtml() {
     '<button class="big-btn" data-staff="1">명단 열기</button></div>';
 }
 // ---------- 📊 결산 (2026-11-19): close.js — 연차 대장 길 · supatt.js — 📅 정비보조 근태현황(12/1, 예전 월 출역표) · handatt.js — 사우나 · 미화 근태. 하우스키퍼에겐 안 보임 (출퇴근 기록)
-let CL = null, CLG = null, CSA = null, HA = null;   // CLG = 결산마감 특이사항 (closing.js · 2026-11-19)
+let CL = null, CLG = null, CSA = null, HA = null, DC = null;   // CLG = 결산마감 특이사항 (closing.js · 2026-11-19)
 // ---------- 첫 화면 · 안쪽 화면 (2026-11-18-4)
 // 주소 끝 # 로 어느 화면인지 나눔: '' 첫 화면 · #work(/now|up|dirty) · #quality · #people · #assign · #apps
 const SECS = {

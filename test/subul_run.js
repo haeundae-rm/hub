@@ -150,6 +150,9 @@ async function page(browser, opt = {}) {
   await p.waitForSelector('#pRoom', { timeout: 15000 });
   await p.waitForFunction(() => document.querySelector('#month').textContent.includes('11월'));
   ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
+  await p.waitForFunction(() => !/불러오는 중/.test(document.querySelector('#closeBoard').textContent), null, { timeout: 20000 });
+  { const cb = await p.textContent('#closeBoard');
+    ok(await p.locator('#closeBoard').isVisible() && await p.locator('#closeBoard [data-cb]').count() === 10 && /✗생수 입출고 현황2026년 → 새해로 넘기기 필요/.test(cb) && /객실\/사우나 수불서/.test(cb), '✅ 월 마감 현황판: 수불서 + 서류 9개 · 생수 2026년 ✗ ' + cb.slice(0, 160)); }
   await p.click('#pRoom');
   ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 고객 대여물품 · 린넨 재고조사');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
@@ -172,6 +175,24 @@ async function page(browser, opt = {}) {
     ok(wj.h && wj.h[0].mon === '2026년' && wj.v['1월'].A1.startsWith('2027년'), '저장: 2026년 자료(h) + 2027년 새 기록 (' + Math.round(JSON.stringify(wj).length / 1024) + 'KB)');
     await p.click('#attUndo'); await p.waitForTimeout(1500);
     ok(/^2026년/.test(await wc('A1')), '되돌리기로 취소');
+  }
+  { // 🔴 생수 재고 부족 (1/1)
+    const wc = a => p.locator(`#attWrap td[data-a="${a}"]`);
+    await p.click('#attTabs button:has-text("1월")');
+    ok(await p.locator('#waterLow').inputValue() === '1500', '재고 부족 기준 기본 1,500');
+    await p.click('#attWrap td[data-a="C5"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('5000'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    ok(await wc('D5').evaluate(td => td.classList.contains('lowstk') && getComputedStyle(td).color === 'rgb(212, 22, 27)'), '재고 ' + await wc('D5').innerText() + ' < 1,500 → 빨간 글씨 칸');
+    ok(await p.locator('#attLow').isHidden(), '마지막 날 재고가 기준 위면 빨간 띠 없음');
+    await p.fill('#waterLow', '99999'); await p.dispatchEvent('#waterLow', 'change'); await p.waitForTimeout(300);
+    ok(await p.locator('#attLow').isVisible() && /생수 재고 부족/.test(await p.textContent('#attLow')), '마지막 날 재고가 기준 아래면 빨간 띠 ' + (await p.textContent('#attLow')).slice(0, 70));
+    await p.fill('#waterLow', '500'); await p.press('#waterLow', 'Enter'); await p.dispatchEvent('#waterLow', 'change'); await p.waitForTimeout(300);
+    ok(!(await wc('D5').evaluate(td => td.classList.contains('lowstk'))) && JSON.parse(JSON.stringify(1)) && await p.locator('#waterLow').inputValue() === '500', '기준을 500 으로 바꾸면 빨간색 꺼짐');
+    await p.waitForTimeout(1500); ok(JSON.parse((await p.evaluate(() => window.__DB['subul/att_water'])).json).x.low === 500, '기준 저장 (x.low = 500)');
+    // 하우스키퍼 첫 화면 표시 (dailychk.js)
+    const st = await p.evaluate(async () => { const m = await import('/hub/dailychk.js'); let D; await new Promise(res => { D = m.setupDaily({ S: { get: async k => window.__DB[k] }, draw: res, ver: 't' }); D.badge(); }); return { st: D.state(), html: D.badge() }; });
+    ok(st.st && st.st.low === 500 && typeof st.st.stock === 'number' && /새해로 넘기기/.test(st.html), '매일 기록 표시: 기준 · 마지막 재고 · 새해 넘기기 ' + JSON.stringify(st.st));
+    await p.fill('#waterLow', '1500'); await p.dispatchEvent('#waterLow', 'change');
+    await p.click('#attWrap td[data-a="C5"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('1000'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
   }
   await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   ok(await p.locator('#tabs').isVisible() && await p.locator('.bar').isVisible(), '수불서 누르면 시트 탭 · 엑셀 받기');
