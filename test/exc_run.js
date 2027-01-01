@@ -87,7 +87,7 @@ function expect() {
   console.log('② 정비보고서 ?close=exc → 결산 「📈 초과정비수」 (지난달)');
   const ctx = await ctxOf(b, { viewport: { width: 1440, height: 950 } }), p = await jbrOpen(ctx);
   ok(await p.$eval('[data-ctab="exc"]', x => x.classList.contains('on')), '「📈 초과정비수」 탭이 열린 채로 시작');
-  const tb = await p.evaluate(() => [...document.querySelectorAll('table.ex tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => td.innerText.trim())));
+  const tb = await p.evaluate(() => [...document.querySelectorAll('table.ex tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => { const i = td.querySelector('input'); return i ? i.value : td.innerText.trim(); })));
   ok(tb.length === 10, '줄 10개 (FAM · RYL · PSR · 계 · 룸메이드 · 보조 · 계 · 일평균 · 적정 · 초과): ' + tb.map(r => r[0]).join(' / '));
   const hd = await p.$$eval('table.ex thead th.exd', x => x.length); ok(hd === ND, '가로 = 그달 ' + ND + '일 (엑셀 양식처럼 1일~말일)');
   const colOf = i => i + 1;   // 첫 줄은 구분 2칸(rowspan) → 날짜 i 의 칸 = i + 1 (rowspan 없는 줄은 별도)
@@ -104,6 +104,34 @@ function expect() {
   const TT = DAYS.reduce((a, i) => a + E[i].tot, 0), TP = DAYS.reduce((a, i) => a + E[i].maid + E[i].sup, 0);
   ok(+tot(3).replace(/,/g, '') === TT && +tot(6) === TP && tot(9) === (TT - TP * 9 > 0 ? '+' : TT - TP * 9 < 0 ? '−' : '') + Math.abs(TT - TP * 9).toLocaleString(), '합계 정비수 ' + tot(3) + ' · 인원 ' + tot(6) + ' · 초과 ' + tot(9));
   await p.screenshot({ path: path.join(OUT, '2_초과정비수_1440.png') });
+
+  console.log('②-2 보조 인원 직접 고치기 (1/1)');
+  { const cell = i => p.$eval('[data-exs="' + D(i) + '"]', x => ({ v: x.value, ed: x.closest('td').classList.contains('exed'), sm: (x.closest('td').querySelector('small') || {}).innerText || '' }));
+    const nums = () => p.evaluate(() => [...document.querySelectorAll('table.ex tbody tr')].map(tr => { const t = [...tr.querySelectorAll('td')]; return t.slice(-ND_ - 1).map(x => { const i = x.querySelector('input'); return i ? i.value : x.innerText.trim(); }); }));
+    await p.evaluate(n => { window.ND_ = n; }, ND); const cfg = () => p.evaluate(m => (window.__seed['jbr/cfg-' + m] || {}).exsup || {}, PREV);
+    ok((await p.$$('[data-exs]')).length === DAYS.length, '자료 있는 날만 적는 칸 ' + DAYS.length + '개');
+    await p.click('[data-exs="' + D(5) + '"]'); await sleep(50); await p.keyboard.type('7'); await p.keyboard.press('Enter'); await sleep(250);
+    let c = await cell(5), n = await nums(), pp = E[5].maid + 7;
+    ok(c.v === '7' && c.ed && c.sm === '자동 ' + E[5].sup, '7 + Enter → 파란 칸, 자동 값 남음 ' + JSON.stringify(c));
+    ok(+n[6][4] === pp && +n[8][4] === pp * 9 && n[9][4].replace('−', '-').replace('+', '') === String(E[5].tot - pp * 9), '계 ' + n[6][4] + ', 적정 ' + n[8][4] + ', 초과 ' + n[9][4] + ' 바로 다시 셈');
+    ok((await cfg())[D(5)] === 7, '저장됨 (그달 설정 문서)');
+    ok(await p.evaluate(d => document.activeElement.dataset.exs === d && document.activeElement.selectionEnd > 0, D(6)), 'Enter → 다음 날 칸으로, 글자 골라진 채');
+    await p.keyboard.type('0'); await p.keyboard.press('Tab'); await sleep(250); ok((await cfg())[D(6)] === 0 && (await cell(6)).ed, '0명도 넣을 수 있음');
+    await p.keyboard.type('4'); await p.evaluate(a => { const k = 'jbr/cfg-' + a[0]; window.__seed[k].exsup[a[1]] = 9; window.__fsFire(); }, [PREV, D(9)]); await sleep(250);
+    ok((await cell(9)).v === '9' && (await cell(7)).v === '4' && !('4' === String((await cfg())[D(7)])), '쓰는 중에 다른 PC 값이 들어와도 쓰던 글 그대로'); await p.keyboard.press('Enter'); await sleep(250);
+    c = await cfg(); ok(c[D(7)] === 4 && c[D(9)] === 9 && c[D(5)] === 7, '다른 PC 값 안 덮음 ' + JSON.stringify(c));
+    await p.screenshot({ path: path.join(OUT, '7_보조인원_고치기_1440.png') });
+    for (const w of [1000, 1093, 1288]) { await p.setViewportSize({ width: w, height: 900 }); await sleep(200); ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1), w + 'px 안 넘침'); await p.screenshot({ path: path.join(OUT, '7_보조인원_고치기_' + w + '.png') }); }
+    await p.setViewportSize({ width: 1440, height: 950 });
+    // 적고 나서 바로 엑셀 단추 한 번 → 고친 값으로 받아짐
+    await p.click('[data-exs="' + D(8) + '"]'); await sleep(50); await p.keyboard.type('6');
+    const [dx] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.click('[data-xlc="exc"]', { delay: 120 })]); await dx.saveAs('/tmp/exc_ed.xlsx');
+    const rx = JSON.parse(execFileSync('python3', ['-W', 'ignore', '-c', 'import openpyxl,json,sys\nws=openpyxl.load_workbook(sys.argv[1]).active\nprint(json.dumps([[c.value for c in r] for r in ws.iter_rows()],default=str))', '/tmp/exc_ed.xlsx']).toString()).find(r => r[1] === '보조 인원');
+    ok(rx[1 + 5] === 7 && rx[1 + 6] === 0 && rx[1 + 8] === 6, '적자마자 엑셀 한 번 눌러도 고친 값 ' + [5, 6, 7, 8, 9].map(i => rx[1 + i]).join('/'));
+    await p.fill('[data-exs="' + D(5) + '"]', '많이'); await p.keyboard.press('Enter'); await sleep(200); ok((await cell(5)).v === '7', '글자는 안 받음');
+    await p.fill('[data-exs="' + D(5) + '"]', ''); await p.keyboard.press('Enter'); await sleep(250); c = await cell(5); ok(c.v === String(E[5].sup) && !c.ed && (await cfg())[D(5)] === null, '비우면 자동 값으로 ' + JSON.stringify(c));
+    p.once('dialog', d => d.accept()); await p.click('[data-exz]'); await sleep(300);
+    ok(!(await p.$('td.exed')) && !(await p.$('[data-exz]')) && (await cell(9)).v === String(E[9].sup), '모두 자동 값으로'); }
 
   console.log('③ 1인 기준 유닛 · 유닛누계 (간단 뺌)');
   await p.fill('#o_exb', '10'); await p.dispatchEvent('#o_exb', 'change'); await sleep(200);
@@ -155,7 +183,7 @@ function expect() {
 
   console.log('⑥ 하우스키퍼 계정 = 정비보조 인원 안 읽음 (안내)');
   { const c2 = await ctxOf(b, { viewport: { width: 1288, height: 900 } }), q = await jbrOpen(c2, 0);
-    ok(/소장 · 부소장 계정에서 보여요/.test(await q.innerText('#main')), '하우스키퍼 → 「정비보조 인원은 소장 · 부소장 계정에서」'); await c2.close(); }
+    ok(/소장 · 부소장 계정에서 보여요/.test(await q.innerText('#main')), '하우스키퍼 → 「정비보조 인원은 소장 · 부소장 계정에서」'); ok(!(await q.$('[data-exs]')), '하우스키퍼는 고치는 칸 없음'); await c2.close(); }
   await b.close();
   console.log('\n' + (fail ? '❌' : '✅') + ' 통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

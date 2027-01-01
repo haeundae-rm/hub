@@ -11,14 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2027.01.01-9';
-import { keepVcMax } from '../vcmax.js?v=2027.01.01-9';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2027.01.01-10';
+import { keepVcMax } from '../vcmax.js?v=2027.01.01-10';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-9';   // 📱 보내기 전 전체 확인 (12/31)
-import * as DF from './draftfill.js?v=2027.01.01-9';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-9';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-10';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2027.01.01-10';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-10';   // 🕘 출근 명단 (12/9)
 
-const VER = '2027.01.01-9';
+const VER = '2027.01.01-10';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -431,6 +431,8 @@ const SV = {
   awards(m, list) { save('cfg-' + m, 'merge', { awards: list.map(a => ({ id: a.id, k: a.k || '', n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), c: Number(a.c) || 0, u: Number(a.u) || 0, x: Number(a.x) || 0, st: a.st || '당월 지급 대상', from: a.from || '', moved: a.moved || '' })), at: S.SERVER_TIME, by: by() }, { k: 'awards', n: list.length }); },
   // ➖ VOC 차감 (11/29 소장님): 심각한 위생·청결 VOC → 그 메이드 유닛 −1 (그달 한 날짜) → 그 유닛은 교육생처럼 시상 재원
   deduct(m, list) { save('cfg-' + m, 'merge', { deduct: list.map(a => ({ id: a.id, n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), u: Number(a.u) || 0, d: a.d || '', room: a.room || '' })), at: S.SERVER_TIME, by: by() }, { k: 'deduct', n: list.length }); },
+  // 📈 초과정비수 보조 인원 직접 고친 값 (1/1 소장님): 날짜별로 합침 (다른 PC에서 고친 날은 안 건드림), null = 자동 값으로
+  exsup(m, ch) { const o = {}; Object.keys(ch).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) o[d] = typeof ch[d] === 'number' ? ch[d] : null; }); if (Object.keys(o).length) save('cfg-' + m, 'merge', { exsup: o, at: S.SERVER_TIME, by: by() }, { k: 'exsup', ch: o }); },
   // 📅 근태현황 (11/29 소장님): 연차 · 교육 등 손으로 넣은 글자 · 직원/유아이티 구분 · 입사 · 퇴사일 — 배열로 통째 저장 (지운 것도 사라짐)
   //   12/1 고침: Firestore 는 배열 안 배열을 못 받음 → 줄마다 {n,d,v} 묶음으로 저장 (ktIn 이 화면용 배열로 되돌림). 예전엔 저장이 안 되고 화면에만 남았다가 창을 닫으면 사라졌음
   kt(m, k, what) { const t = v => String(v == null ? '' : v).trim(), d10 = v => (/^\d{4}-\d{2}-\d{2}$/.test(t(v)) ? t(v) : '');
