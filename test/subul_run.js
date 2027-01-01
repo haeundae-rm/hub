@@ -154,6 +154,24 @@ async function page(browser, opt = {}) {
   ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨 · 고객 대여물품 · 린넨 재고조사');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok((await p.locator('#attWrap').innerText()).includes('생수 일일 재고관리 기록부'), '생수 누르면 생수 기록부');
+  { // 🗓 새해로 넘기기 (2027-01-01)
+    const wc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
+    ok(await p.locator('#attMonths .yearnudge').isVisible() && /2026년 \(지금\)/.test(await p.textContent('#attMonths')), '생수 2026년 서류 → ‘2027년 새 기록부 시작’ 단추 ' + await p.textContent('#attMonths'));
+    await p.click('#attTabs button:has-text("12월")'); const d12 = await wc('D35');
+    await p.click('#attMonths .yearnudge'); await p.waitForSelector('#dlg[open]');
+    ok(/12월 마지막 재고/.test(await p.textContent('#dlgB')), '넘기기 안내 (12월 마지막 재고 → 1월 전월이월) ' + d12);
+    await p.click('#dlgA button:has-text("2027년으로 넘기기")'); await p.waitForTimeout(400);
+    ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '1월', '넘기면 1월 시트');
+    ok(/^2027년 생수/.test(await wc('A1')) && await wc('D3') === d12 && await wc('C5') === '' && await wc('E5') === '', '1월: 제목 2027년 · 전월이월 = 12월 재고 ' + d12 + ' · 적는 칸 비움 (' + [await wc('A1'), await wc('D3'), await wc('C5')].join('|') + ')');
+    ok(/2026년/.test(await p.textContent('#attMonths')) && /2027년 \(지금\)/.test(await p.textContent('#attMonths')) && !(await p.locator('#attMonths .yearnudge').count()), '📅 연도별: 2026년 · 2027년(지금)');
+    await p.click('#attMonths button[data-mi="0"]'); await p.waitForTimeout(300);
+    ok(await wc('D3') === '6000' && /^2026년/.test(await wc('A1')), '2026년 누르면 지난해 자료 그대로 (1월 전월이월 6,000) ' + [await wc('D3'), await wc('A1'), await p.locator('#attTabs button[aria-selected=true]').innerText()].join('|'));
+    await p.click('#attMonths button[data-mi="now"]'); await p.waitForTimeout(1500);
+    const wj = JSON.parse((await p.evaluate(() => window.__DB['subul/att_water'])).json);
+    ok(wj.h && wj.h[0].mon === '2026년' && wj.v['1월'].A1.startsWith('2027년'), '저장: 2026년 자료(h) + 2027년 새 기록 (' + Math.round(JSON.stringify(wj).length / 1024) + 'KB)');
+    await p.click('#attUndo'); await p.waitForTimeout(1500);
+    ok(/^2026년/.test(await wc('A1')), '되돌리기로 취소');
+  }
   await p.click('#menu button[data-m="subul"]'); await p.waitForSelector('#sheetwrap tr[data-id]');
   ok(await p.locator('#tabs').isVisible() && await p.locator('.bar').isVisible(), '수불서 누르면 시트 탭 · 엑셀 받기');
   await p.click('#pSauna');

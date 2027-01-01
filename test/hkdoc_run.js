@@ -2,6 +2,7 @@
 // 준비: hub · rm 저장소를 같은 폴더에 나란히 (/home/claude/hub, /home/claude/rm). ExcelJS 는 EXCELJS=경로 (없으면 엑셀 받기 시험 건너뜀)
 // 실행: node test/subul_run.js
 const { chromium } = require('playwright');
+const MON = (+new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5, 7)) + '월';   // 오늘 달 (하우스키퍼는 이번 달 시트가 먼저)
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
 let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log((c ? '  ✅ ' : '  ❌ ') + l); };
@@ -56,7 +57,7 @@ async function page(browser, opt = {}) {
   await p.screenshot({ path: '/tmp/hk_tools.png' });
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table');
   ok((await p.textContent('.top h1')).includes('생수'), '제목 ' + await p.textContent('.top h1'));
-  ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '12월', '이번 달 시트: ' + await p.locator('#attTabs button[aria-selected=true]').innerText());
+  ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === MON, '이번 달 시트: ' + await p.locator('#attTabs button[aria-selected=true]').innerText());
   ok(await p.getAttribute('.top a.back', 'href') === '../#hk', '뒤로 = 허브 하우스키퍼');
   // 1일 입고 칸 B5 에 값 넣기
   await p.evaluate(() => { const td = document.querySelector('#attWrap td[data-a="B5"]'); td.click(); });
@@ -65,7 +66,7 @@ async function page(browser, opt = {}) {
   if (await inp.count()) { await inp.fill('24'); await inp.press('Enter'); } else console.log('   (입력칸 못 찾음)');
   await p.waitForTimeout(1600);
   const db = await p.evaluate(() => window.__DB['subul/att_water']);
-  ok(db && db.by === '하우스키퍼' && JSON.parse(db.json).v['12월'] && JSON.parse(db.json).v['12월'].B5 == 24, '저장: ' + (db && db.json.slice(0, 80)));
+  ok(db && db.by === '하우스키퍼' && JSON.parse(db.json).v[MON] && JSON.parse(db.json).v[MON].B5 == 24, '저장: ' + (db && db.json.slice(0, 80)));
   ok(!(await p.evaluate(() => Object.keys(window.__DB).some(k => k === 'subul/meta'))), '수불서 본문은 안 건드림');
   await p.screenshot({ path: '/tmp/hk_water.png', fullPage: false });
   const saved = db;
@@ -75,13 +76,13 @@ async function page(browser, opt = {}) {
   console.log('2) 부소장 수불서에서 같은 자료 보임');
   ({ p, errs, ctx } = await page(browser, { hash: '#att-water', init: 'window.__DB = ' + JSON.stringify({ 'subul/att_water': saved }) + ';' }));
   await p.waitForSelector('#attWrap table', { timeout: 15000 });
-  await p.click('#attTabs button[data-s="12월"]').catch(() => {});
+  await p.click('#attTabs button[data-s="'+MON+'"]').catch(() => {});
   const v = await p.locator('#attWrap td[data-a="B5"]').innerText();
-  ok(v.trim() === '24', '수불서 12월 1일 입고 = ' + v);
+  ok(v.trim() === '24', MON + ' 1일 입고 = ' + v);
   // 다른 사람이 고친 값 → 다시 열 때 반영
-  await p.evaluate(() => { const d = JSON.parse(window.__DB['subul/att_water'].json); d.v['12월'].B6 = 10; window.__DB['subul/att_water'] = { json: JSON.stringify(d), by: '하우스키퍼' }; });
+  await p.evaluate(M => { const d = JSON.parse(window.__DB['subul/att_water'].json); d.v[M].B6 = 10; window.__DB['subul/att_water'] = { json: JSON.stringify(d), by: '하우스키퍼' }; }, MON);
   await p.click('#menu button[data-m="amen"]'); await p.waitForTimeout(400); await p.click('#menu button[data-m="water"]'); await p.waitForTimeout(600);
-  await p.click('#attTabs button[data-s="12월"]').catch(() => {});
+  await p.click('#attTabs button[data-s="'+MON+'"]').catch(() => {});
   ok((await p.locator('#attWrap td[data-a="B6"]').innerText()).trim() === '10', '하우스키퍼가 새로 적은 값도 다시 열면 보임');
   ok(!errs.length, '오류 없음 ' + errs.join(' | '));
   await ctx.close();
@@ -100,7 +101,7 @@ async function page(browser, opt = {}) {
   await p.evaluate(() => document.querySelector('#attWrap td[data-a="AD5"]').click()); await p.waitForTimeout(300);
   { const i = p.locator('#attWrap input, #attWrap textarea'); await i.fill('베개커버 2장 오염 (항목 없음)'); await i.press('Enter'); }
   await p.waitForTimeout(1600);
-  { const d = await p.evaluate(() => window.__DB['subul/att_linen']); ok(d && JSON.parse(d.json).v['12월'].AD5 === '베개커버 2장 오염 (항목 없음)', '비고 저장: ' + (d && d.json.slice(0, 90))); }
+  { const d = await p.evaluate(() => window.__DB['subul/att_linen']); ok(d && JSON.parse(d.json).v[MON].AD5 === '베개커버 2장 오염 (항목 없음)', '비고 저장: ' + (d && d.json.slice(0, 90))); }
   ok((await p.locator('#attWrap td[data-a="AD5"]').innerText()).includes('베개커버'), '비고 보임');
   await p.evaluate(() => document.querySelector('#attWrap td[data-a="AD5"]').scrollIntoView({ inline: 'center' }));
   await p.screenshot({ path: '/tmp/hk_linen_remark.png' });
