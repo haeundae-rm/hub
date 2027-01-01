@@ -404,6 +404,8 @@ input[type=range]{width:100%}
 table.ex{font-size:12px}table.ex th,table.ex td{padding:3px 4px;text-align:center;min-width:34px}table.ex thead th{background:#1F3B57;color:#fff;font-size:11.5px;line-height:1.15}table.ex thead th small{display:block;font-size:9.5px;font-weight:500;opacity:.85}table.ex thead th.sat{background:#1D4ED8}table.ex thead th.sun{background:#B3261E}
 table.ex td.exg{font-weight:800;text-align:center;vertical-align:middle;background:#F7F9FC;min-width:86px}table.ex td.exs{font-weight:700;min-width:78px;background:#fff;position:sticky;left:0}table.ex td.yel{background:#FFF7E0}table.ex td.exn{background:#F4F6F8}table.ex td.ex0{background:#FFE7D6;color:#9C5A11;font-weight:800}
 table.ex tr.exsum td{background:#F5F8FB;font-weight:700}table.ex tr.exfit td{background:#EAF0F6}table.ex tr.exover td{font-weight:800;border-top:2px solid #1F3B57}table.ex td.exp{color:#C0392B}table.ex td.exm{color:#1E6B47}table.ex td.exT{background:#EEF2F8;min-width:56px}
+table.ex td.exsup{padding:2px 2px}table.ex .exin{width:100%;min-width:30px;box-sizing:border-box;border:1px solid #E3C877;border-radius:5px;background:#fff;text-align:center;font:inherit;padding:2px 0}table.ex .exin:hover{border-color:var(--navy)}table.ex .exin:focus{outline:2px solid var(--navy);outline-offset:-1px}
+table.ex td.exed{background:#DCE9FB}table.ex td.exed .exin{border-color:#1D4ED8;color:#1D4ED8;font-weight:800}table.ex td.exed small{display:block;font-size:9.5px;line-height:1.1;color:#5B6B7D;white-space:nowrap}
 .exset{flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}.exset a{color:var(--navy);font-weight:700}.exset button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer}
 /* 📅 근태현황 (엑셀 조건부 서식 색: 토·일 연분홍 · 휴 회색 · 연차·교육 주황 · 특근 초록/빨강) */
 table.kt{font-size:12px}table.kt th,table.kt td{padding:3px 4px;text-align:center;min-width:34px}table.kt th.ktn{font-size:11.5px;line-height:1.15;white-space:nowrap;vertical-align:middle;min-width:44px}table.kt th.ktn small{display:block;font-size:9.5px;color:#9a5200;font-weight:600}
@@ -983,20 +985,43 @@ function klvHtml(T) {
 try { const o = JSON.parse(localStorage.getItem('jbr_exc') || 'null'); if (o && +o.base > 0) OPT.exBase = +o.base; } catch (e) {}
 const excKeep = () => { try { localStorage.setItem('jbr_exc', JSON.stringify({ base: OPT.exBase })); } catch (e) {} };
 let SUPX = {};
+// 1/1 소장님: 보조 인원을 결산 화면에서 직접 고침. 저장 jbr/cfg-YYYY-MM.exsup = { 'YYYY-MM-DD': 인원 } (null = 자동 값으로). 출근 기록은 안 바뀌고 이 표와 엑셀에만 씀
+const excOv = (m, d) => { const v = ((AWC[m] && AWC[m].exsup) || {})[d]; return typeof v === 'number' && v >= 0 ? v : null; };
+const excAuto = (m, d) => { const X = SUPX[m]; if (!X || !X.ok) return null; const i = X.cal.indexOf(d); return i < 0 ? 0 : X.dayN[i]; };
+let exDown = false; ['pointerdown', 'pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { exDown = k === 'pointerdown'; }, true));
+function excSave(m, ch) {   // 셈에는 바로 넣고, 다시 그리기는 누르던 단추(엑셀 등)의 클릭이 끝난 뒤에
+  AWC[m] = Object.assign({}, AWC[m] || {}, { exsup: Object.assign({}, (AWC[m] || {}).exsup || {}, ch) });
+  const go = () => { if (exDown) { setTimeout(go, 40); return; } if (window.JBR && window.JBR.sv && window.JBR.sv.exsup) window.JBR.sv.exsup(m, ch); if (tab === 'close') drawLive(); };
+  setTimeout(go, 0);
+}
+function excTyped(el) {
+  const d = el.dataset.exs, m = d.slice(0, 7), ov = excOv(m, d), au = excAuto(m, d), now = ov == null ? au : ov, t = el.value.trim(), md = (+d.slice(5, 7)) + '/' + (+d.slice(8));
+  let v = t === '' ? null : /^\d{1,2}(\.5)?$/.test(t) ? +t : NaN;
+  if (Number.isNaN(v)) { toast('인원은 숫자로 적어 주세요 (예: 5, 반일은 4.5)'); el.value = now == null ? '' : now; return; }
+  if (v != null && v === au) v = null;   // 자동 값과 같으면 고친 것이 아님
+  const nx = v == null ? au : v; el.value = nx == null ? '' : nx;
+  if (v === ov) return;
+  excSave(m, { [d]: v }); toast(v == null ? md + ' 보조 인원을 자동 값' + (au == null ? '' : ' ' + au + '명') + '으로 되돌렸어요' : md + ' 보조 인원 ' + v + '명으로 고쳤어요');
+}
+document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.exs) { const el = e.target; setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); } });
+document.addEventListener('click', e => { const el = e.target; if (el.dataset && el.dataset.exs) setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); });   // 누르면 늘 숫자 통째로 골라짐 → 바로 새 숫자 (3 뒤에 6 이 붙어 36 이 되지 않게)
+document.addEventListener('keydown', e => { const el = e.target; if (!el.dataset || !el.dataset.exs || e.isComposing) return;
+  if (e.key === 'Enter') { e.preventDefault(); const L = [...document.querySelectorAll('[data-exs]')], n = L[L.indexOf(el) + 1]; if (n) n.focus(); else el.blur(); }
+  else if (e.key === 'Escape') { const d = el.dataset.exs, o = excOv(d.slice(0, 7), d), a = excAuto(d.slice(0, 7), d); el.value = o == null ? (a == null ? '' : a) : o; el.blur(); } });
 function supLoad(m, fresh) { if ((SUPX[m] && !fresh) || !(window.JBR && window.JBR.supSrc)) return; SUPX[m] = { busy: true }; window.JBR.supSrc(m, fresh).then(r => { SUPX[m] = r || { ok: false }; if (tab === 'close') drawLive(); }); }
 const EXG = ['패밀리', '로얄', 'PLT'];
 function excCalc(m, ds, C, cnt) {
   const nd = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), cal = Array.from({ length: nd }, (_, i) => m + '-' + String(i + 1).padStart(2, '0'));
-  const sp = SUPX[m] && SUPX[m].ok ? SUPX[m] : null, base = OPT.exBase, r2 = v => Math.round(v * 100) / 100;
+  const sp = SUPX[m] && SUPX[m].ok ? SUPX[m] : null, base = OPT.exBase, hk = !!SUPX[m] && SUPX[m].err === 'hk', r2 = v => Math.round(v * 100) / 100;
   const col = cal.map(d => { const k = ds.indexOf(d); if (k < 0) return null; const c = C[k], gan = {}; EXG.forEach(g => { gan[g] = c.U['간단재실:' + g] || 0; });
-    const u = EXG.map(g => r2((c.U['정비수:' + g] || 0) + gan[g] * 0.5)), si = sp ? sp.cal.indexOf(d) : -1, sup = sp ? (si >= 0 ? sp.dayN[si] : 0) : null;
+    const u = EXG.map(g => r2((c.U['정비수:' + g] || 0) + gan[g] * 0.5)), si = sp ? sp.cal.indexOf(d) : -1, auto = sp ? (si >= 0 ? sp.dayN[si] : 0) : null, ov = hk ? null : excOv(m, d), sup = ov == null ? auto : ov;
     const tot = r2(u[0] + u[1] + u[2]), ppl = cnt[k] + (sup || 0), fit = ppl * base;
-    return { d, u, tot, maid: cnt[k], sup, ppl, avg: ppl ? tot / ppl : null, fit, over: r2(tot - fit), gan: gan['패밀리'] + gan['로얄'] + gan['PLT'], supNames: sp && si >= 0 ? sp.names[d] : [] }; });
+    return { d, u, tot, maid: cnt[k], sup, auto, ov, ppl, avg: ppl ? tot / ppl : null, fit, over: r2(tot - fit), gan: gan['패밀리'] + gan['로얄'] + gan['PLT'], supNames: sp && si >= 0 ? sp.names[d] : [] }; });
   const L = col.filter(Boolean), S = f => r2(L.reduce((a, x) => a + f(x), 0));
   const T = { u: EXG.map((_, j) => S(x => x.u[j])), tot: S(x => x.tot), maid: S(x => x.maid), sup: S(x => x.sup || 0), ppl: S(x => x.ppl), fit: S(x => x.fit), over: S(x => x.over), gan: S(x => x.gan) };
   T.avg = T.ppl ? T.tot / T.ppl : null;
-  const noSup = sp ? L.filter(x => x.maid > 0 && !x.sup).map(x => x.d) : [];
-  return { m, cal, col, T, base, sp, st: SUPX[m] || {}, noSup, nDays: L.length };
+  const noSup = sp ? L.filter(x => x.maid > 0 && !x.sup && x.ov == null).map(x => x.d) : [];
+  return { m, cal, col, T, base, sp, st: SUPX[m] || {}, noSup, hk, edN: L.filter(x => x.ov != null).length, nDays: L.length };
 }
 function excHtml(E) {
   const W = '일월화수목금토', wd = d => new Date(d + 'T00:00:00Z').getUTCDay(), dd = d => (+d.slice(5, 7)) + '/' + (+d.slice(8));
@@ -1004,23 +1029,25 @@ function excHtml(E) {
   const th = E.cal.map(d => { const w = wd(d); return '<th class="exd' + (w === 6 ? ' sat' : w === 0 ? ' sun' : '') + '">' + (+d.slice(8)) + '<small>' + W[w] + '</small></th>'; }).join('');
   const row = (a, b, f, tf, cls, tcls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + (b == null ? '<td class="n exg" colspan="2">' + a + '</td>' : (a != null ? '<td class="n exg" rowspan="' + a[1] + '">' + a[0] + '</td>' : '') + '<td class="n2 exs">' + b + '</td>') +
     E.col.map(x => x ? '<td class="num ' + (tcls ? tcls(x) : '') + '">' + f(x) + '</td>' : '<td class="num exn"></td>').join('') + '<td class="num b exT">' + tf + '</td></tr>';
-  const st = E.st, supMsg = st.busy ? '정비보조 출근 기록 읽는 중…' : st.err === 'hk' ? '정비보조 인원은 소장 · 부소장 계정에서 보여요 (출퇴근 기록)' : st.ok === false ? '정비보조 기록을 못 읽었어요' + (st.err ? ' (' + esc(st.err) + ')' : '') + ' — ↻ 다시 읽기' : '';
+  const st = E.st, edit = !E.hk && !st.busy && st.ok != null, supMsg = st.busy ? '정비보조 출근 기록 읽는 중…' : st.err === 'hk' ? '정비보조 인원은 소장 · 부소장 계정에서 보여요 (출퇴근 기록)' : st.ok === false ? '정비보조 기록을 못 읽었어요' + (st.err ? ' (' + esc(st.err) + ')' : '') + ' — ↻ 다시 읽기' : '';
   let h = '<div class="kpis exk"><div class="kpi"><small>' + (+E.m.slice(5)) + '월 정비 객실수 (계)</small><b class="num">' + f1(E.T.tot) + '</b><span class="v">패밀리 ' + f1(E.T.u[0]) + ' · 로얄 ' + f1(E.T.u[1]) + ' · PLT ' + f1(E.T.u[2]) + (E.T.gan ? ' · 간단 ' + E.T.gan + '실 × 0.5 포함' : '') + '</span></div>' +
     '<div class="kpi"><small>근무 인원 (연인원)</small><b class="num">' + f1(E.T.ppl) + '</b><span class="v">룸메이드 ' + f1(E.T.maid) + ' · 정비보조 ' + (E.sp ? f1(E.T.sup) : '…') + '</span></div>' +
     '<div class="kpi"><small>일평균 정비수 (1인)</small><b class="num">' + (E.T.avg == null ? '-' : E.T.avg.toFixed(1)) + '</b><span class="v">기준 ' + E.base + '유닛</span></div>' +
     '<div class="kpi"><small>초과 정비수 (월 합계)</small><b class="num" style="color:' + (E.T.over > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + sg(E.T.over) + '</b><span class="v">정비수 ' + f1(E.T.tot) + ' − 적정 ' + f1(E.T.fit) + '</span></div></div>';
   if (supMsg) h += '<div class="warnbox">' + supMsg + '</div>';
-  if (E.noSup.length) h += '<div class="warnbox">⚠ 정비보조 출근이 0명인 날 ' + E.noSup.length + '일: ' + E.noSup.map(dd).join(' · ') + ' — 실제로 일한 분이 있으면 허브 📊 결산 → 📅 정비보조 근태현황에서 칸을 눌러 넣고 ↻ 다시 읽기</div>';
+  if (E.noSup.length) h += '<div class="warnbox">⚠ 정비보조 출근이 0명인 날 ' + E.noSup.length + '일: ' + E.noSup.map(dd).join(' · ') + ' — 실제로 일한 분이 있으면 아래 표 「보조 인원」 칸에 바로 적어 주세요</div>';
   h += '<div class="scroll"><table class="ex"><thead><tr><th class="n" colspan="2">구  분</th>' + th + '<th>합 계</th></tr></thead><tbody>' +
     row(['정비 객실수', 4], 'FAM (15평)', x => f1(x.u[0]), f1(E.T.u[0]), '', () => 'yel') + row(null, 'RYL (30평)', x => f1(x.u[1]), f1(E.T.u[1]), '', () => 'yel') + row(null, 'PSR (PLT)', x => f1(x.u[2]), f1(E.T.u[2]), '', () => 'yel') +
     row(null, '계', x => f1(x.tot), f1(E.T.tot), 'exsum') +
-    row(['근무 인원', 3], '룸메이드', x => f1(x.maid), f1(E.T.maid), '', () => 'yel') + row(null, '보조 인원', x => x.sup == null ? '…' : f1(x.sup), E.sp ? f1(E.T.sup) : '…', '', x => 'yel exsup' + (x.sup === 0 && x.maid ? ' ex0' : '')) +
+    row(['근무 인원', 3], '룸메이드', x => f1(x.maid), f1(E.T.maid), '', () => 'yel') + row(null, '보조 인원' + (edit ? ' ✏' : ''), x => !edit ? (x.sup == null ? '…' : f1(x.sup)) : '<input class="exin num" data-exs="' + x.d + '" inputmode="decimal" autocomplete="off" maxlength="4" value="' + (x.sup == null ? '' : x.sup) + '" aria-label="' + dd(x.d) + ' 보조 인원" title="' + esc(dd(x.d) + ' 자동 ' + (x.auto == null ? '못 읽음' : x.auto + '명') + (x.supNames.length ? ': ' + x.supNames.join(', ') : '')) + '">' + (x.ov == null ? '' : '<small>자동 ' + (x.auto == null ? '?' : x.auto) + '</small>'),
+      E.sp || E.edN ? f1(E.T.sup) : '…', '', x => 'yel exsup' + (x.ov != null ? ' exed' : x.sup === 0 && x.maid ? ' ex0' : '')) +
     row(null, '계', x => f1(x.ppl), f1(E.T.ppl), 'exsum') +
     row('일평균 정비수', null, x => x.avg == null ? '' : x.avg.toFixed(1), E.T.avg == null ? '' : E.T.avg.toFixed(1)) +
     row('일일 적정 정비수', null, x => f1(x.fit), f1(E.T.fit), 'exfit') +
     row('초 과 정 비 수', null, x => sg(x.over), sg(E.T.over), 'exover', x => x.over > 0 ? 'exp' : x.over < 0 ? 'exm' : '') +
     '</tbody></table></div>';
-  h += '<div class="row exset"><label>1인 기준 유닛 <input class="inp num" id="o_exb" value="' + E.base + '" style="width:60px"></label><button data-exr="1">↻ 정비보조 다시 읽기</button><a href="../#close/sup" target="_blank" rel="noopener">📅 정비보조 근태현황 열기 ↗</a></div>' +
+  h += '<div class="row exset"><label>1인 기준 유닛 <input class="inp num" id="o_exb" value="' + E.base + '" style="width:60px"></label><button data-exr="1">↻ 정비보조 다시 읽기</button>' + (edit && E.edN ? '<button data-exz="1">↩ 고친 ' + E.edN + '칸 모두 자동 값으로</button>' : '') + '<a href="../#close/sup" target="_blank" rel="noopener">📅 정비보조 근태현황 열기 ↗</a></div>' +
+    (edit ? '<p class="hint"><b>보조 인원 고치기</b>: 칸을 눌러 숫자를 적고 Enter (다음 날로 넘어가요). 고친 칸은 파란색이고 아래에 자동 값이 작게 남아요. 칸을 비우면 자동 값으로 돌아가요. 여기서 고친 숫자는 이 표와 엑셀에만 쓰이고 정비보조 출근 기록은 바뀌지 않아요.</p>' : '') +
     '<p class="hint">노란 칸 = 자료에서 가져온 값 · 정비 객실수 = 「유닛누계」 탭 정비수(간단 뺀 배정 방) + 간단 재정비 × 0.5 · 룸메이드 = 「객실정비현황」 인원 · 보조 인원 = 허브 📅 정비보조 근태현황 「출근 인원」(검수로 넣고 고친 것 포함 · 「출근?」은 눌러 넣은 뒤부터) · 일일 적정 = 인원 계 × ' + E.base + ' · 초과 = 정비수 계 − 적정 · 정비보조 기록을 고쳤으면 「↻ 정비보조 다시 읽기」</p>';
   return h;
 }
@@ -1077,7 +1104,7 @@ async function subDo(k, t) {
   if (k === 'edit') { subEdit = !subEdit; draw(); return; }
   const C = subCalc(y); if (!C || !T || subBusy) return;
   const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), o = { days: SUBS[y].days.map(d => d.d), closed: subClosed(y, T), done: !!C.done, now };
-  if (k === 'xl') { const X = await import('../xlsxw.js?v=2027.01.01-9'), a = document.createElement('a'), u = URL.createObjectURL(X.book(H.books(C, Object.assign(o, { col: X.col })))); a.href = u; a.download = '대체공휴일_유급_현황_' + y + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('⬇ 대체공휴일 유급 현황을 저장했어요 (다운로드 폴더)'); return; }
+  if (k === 'xl') { const X = await import('../xlsxw.js?v=2027.01.01-10'), a = document.createElement('a'), u = URL.createObjectURL(X.book(H.books(C, Object.assign(o, { col: X.col })))); a.href = u; a.download = '대체공휴일_유급_현황_' + y + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('⬇ 대체공휴일 유급 현황을 저장했어요 (다운로드 폴더)'); return; }
   if (k === 'print') { const f0 = document.getElementById('subpr'); if (f0) f0.remove(); const f = document.createElement('iframe'), t0 = document.title; f.id = 'subpr'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; f.onload = () => { document.title = y + '년_대체공휴일_유급_현황'; f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => { document.title = t0; }, 1000); }; f.srcdoc = H.printHtml(C, o); document.body.appendChild(f); return; }
   // 아래는 저장 — 잠그고, 끝나면 새로 읽음
   const save = async (what, fn, okMsg) => { subBusy = true; drawLive(); try { const s = await window.JBR.subSave(y, what, fn); SUBS[y].sub = s; if (okMsg) toast(okMsg); return true; } catch (e) { toast('❌ 저장 못 했어요: ' + (e && e.message || e)); return false; } finally { subBusy = false; drawLive(); } };
@@ -2835,6 +2862,8 @@ document.addEventListener('click', async e => {
   if (t.dataset.xld) { xlOut('day', t); return; }
   if (t.dataset.xlm) { xlOut('month', t); return; }
   if (t.dataset.xlc) { xlOut('close', t, t.dataset.xlc); return; }
+  if (t.dataset.exz) { const m = monOf(day), L = Object.keys((AWC[m] && AWC[m].exsup) || {}).filter(d => excOv(m, d) != null);   // 📈 고친 보조 인원 모두 자동 값으로 (1/1)
+    if (L.length && (await UI.ask('직접 고친 보조 인원 ' + L.length + '칸을 모두 자동 값으로 되돌릴까요?'))) { excSave(m, Object.fromEntries(L.map(d => [d, null]))); toast('보조 인원을 모두 자동 값으로 되돌렸어요'); } return; }
   if (t.dataset.exr) { supLoad(monOf(day), true); draw(); return; }   // 📈 정비보조 다시 읽기
   if (t.dataset.reset) { window.JBR.reset(); toast('엑셀 자료로 되돌렸어요'); return; }
   if (t.dataset.jlog) { window.JBR.sv.showLog(day); return; }
@@ -2919,6 +2948,7 @@ document.addEventListener('change', e => {
     if (v === p.until) return; const was = p.until; p.until = v; p.upd = Date.now(); prioSave(); toast('「' + p.name + '」 ' + was + ' → ' + v + '까지로 바꿨어요 — 메이드 휴대폰에 알림'); return; }
   if (e.target.id === 'phm') { phMaid = e.target.value; draw(); return; }
   if (e.target.id === 'o_tr') { OPT.trainee = e.target.checked; draw(); return; }
+  if (e.target.dataset && e.target.dataset.exs) { excTyped(e.target); return; }   // 📈 초과정비수 보조 인원 직접 고치기 (1/1)
   if (e.target.id === 'o_exb') { const v = parseFloat(e.target.value); if (v > 0 && v < 100) { OPT.exBase = v; excKeep(); } draw(); return; }   // 📈 초과정비수 1인 기준 유닛
   if (/^o_/.test(e.target.id)) { const v = parseFloat(e.target.value); if (!isNaN(v)) { if (e.target.id === 'o_rate') OPT.rate = v; if (e.target.id === 'o_ot') OPT.ot = v; if (e.target.id === 'o_min') OPT.otMin = v; draw(); } }
 });
@@ -3375,7 +3405,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2027.01.01-9'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2027.01.01-10'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3477,15 +3507,15 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-9'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-10'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="subhol.js?v=2027.01.01-9"></script>
-<script src="leavenote.js?v=2027.01.01-9"></script>
-<script src="kplt.js?v=2027.01.01-9"></script>
+<script src="subhol.js?v=2027.01.01-10"></script>
+<script src="leavenote.js?v=2027.01.01-10"></script>
+<script src="kplt.js?v=2027.01.01-10"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2027.01.01-9"></script>
+<script type="module" src="jbr.js?v=2027.01.01-10"></script>
 </body>
 </html>
