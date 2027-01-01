@@ -23,12 +23,15 @@ const canDone = x => /^[1-4]$/.test(x.st) || /간단/.test(x.st);
 const rvOn = e => !!(e.rv && e.rv.at && e.rv.at > (e.at || 0));
 const clOn = e => !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
 
+// 🟠 미정비 입실 (1/1): 퇴실 뒤 청소중 빗자루가 켜졌던 방에 손님이 들면 「1」 그대로 — jbr/index.html 과 같게
+const cleanedIn = (e, m) => !!(m && m.at && e.rv && m.at >= (e.at || 0) - (e.from === '처음' ? 60e3 : 0) && m.at <= e.rv.at);
+
 /**
  * 한 번 계산 (xwAuto 와 같은 순서). now, r = jbr 방들 {호실: [6칸]}, xw = exitw/{날}.rooms, late = meta/late_{날}.rooms,
  * seen = {호실: {at, t}} 서버가 그 감지를 처음 본 시각 (판독 PC 시계가 앞서도 일찍 안 나가게)
  * → { ch, mark, nt, late, seen, wait(ms, 20초를 기다리는 방이 있으면) }
  */
-function step({ now, r, xw, late, seen, asg }) {
+function step({ now, r, xw, late, seen, asg, mk }) {   // mk = maidpos/now.rooms (오늘 것)
   const draft = !!(asg && asg.put && !asg.sentAt);   // 초안(「📱 보내기」 전)이면 메이드 알림은 기다림
   const ch = {}, mark = {}, nt = {}, lt = {}, sn = {}; let wait = 0;
   Object.keys(xw || {}).forEach(k => {
@@ -46,7 +49,8 @@ function step({ now, r, xw, late, seen, asg }) {
     }
     if (rv && (!e.rap || e.rap === 'duty')) {
       const ap = m.ap || e.ap, pst = m.pst || e.pst;
-      if (x && ap === '1' && pst && x.st === '1' && !x.done && !cl) { edit(y => { y.st = pst.charAt(0); y.yl = pst.charAt(1) === 'y'; }); m.rap = '1'; }
+      if (x && ap === '1' && pst === '4' && x.st === '1' && !x.done && !cl && cleanedIn(e, (mk || {})[k.replace(/^0+/, '')])) m.rap = 'mi';
+      else if (x && ap === '1' && pst && x.st === '1' && !x.done && !cl) { edit(y => { y.st = pst.charAt(0); y.yl = pst.charAt(1) === 'y'; }); m.rap = '1'; }
       else m.rap = !x ? 'none' : cl ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0');
     }
     if (e.cl && e.cl.at && (!e.cap || e.cap === 'duty')) {
@@ -99,7 +103,7 @@ const hasWork = (s, c) => any(s.ch) || any(s.mark) || any(s.nt) || any(s.late) |
 
 // ---- 계산만 하는 단계: 창이 이미 고친 방은 창이 고치기 전 값으로 돌려 놓고 서버 혼자 정해 봄 → 창 결과와 비교
 const keyOf = (s, e) => (s === 'rap' ? (e.rv && e.rv.at) : s === 'cap' ? (e.cl && e.cl.at) : s === 'ucp' ? (e.uc && e.uc.at) : e.at) || 0;
-function shadow({ now, day, r, xw, late, st, asg }) {
+function shadow({ now, day, r, xw, late, st, asg, mk }) {
   const old = st && st.day === day ? st : { day, dec: {}, seen: {}, days: (st && st.days) || {} };
   const dec = JSON.parse(JSON.stringify(old.dec || {})), R2 = Object.assign({}, r), X2 = {}, L2 = {};
   Object.keys(xw || {}).forEach(k => {
@@ -123,7 +127,7 @@ function shadow({ now, day, r, xw, late, st, asg }) {
     X2[k] = o;
     const l = (late || {})[k]; if (l) L2[k] = l.xa === e.at && l.auto && !d.lt ? Object.assign({}, l, { out: false, auto: false, xa: 0 }) : d.lt ? Object.assign({}, l, { xa: e.at, auto: false }) : l;
   });
-  const s = step({ now, r: R2, xw: X2, late: L2, seen: old.seen, asg });
+  const s = step({ now, r: R2, xw: X2, late: L2, seen: old.seen, asg, mk });
   Object.keys(s.mark).forEach(k => STAGES.forEach(q => { const m = s.mark[k]; if (!m[q]) return; const v = { v: m[q], k: keyOf(q, xw[k]), t: now }; if (m.pst && q === 'ap') v.pst = m.pst; if (q === 'an' && m.an2) v.more = 1; dec[k][q] = v; }));
   Object.keys(s.late).forEach(k => { if (s.late[k].out) dec[k].lt = { v: '1', k: xw[k].at || 0, t: now }; });
   // 비교

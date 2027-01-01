@@ -165,6 +165,8 @@ button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;borde
 /* 메모가 있는 칸 = 그림만 호수 줄 오른쪽(퇴실 감지 모서리 왼쪽) · 타입 약자가 붙은 방은 그 자리가 없어 이름 줄 오른쪽 끝 (이름은 그만큼 좁게) — 메모는 어느 칸에서도 안 가림 (12/27 소장님) */
 .c.tyc .mkc.up{top:14px;bottom:auto;right:0;padding:0}.c.tyc:has(.mkc.up) .nm{margin-right:9px;font-size:clamp(9px,23cqw,14px)}
 .c:not(.tyc) .mkc.up{top:1px;bottom:auto;right:13px;padding:1px}
+/* 🟠 1/1 미정비 입실: 「1」인데 손님이 들어온 방 = 주황 테두리 · 모서리 (메모가 있는 칸은 글자 없이) */
+.c:has(.xwc.gin){box-shadow:inset 0 0 0 2px #F26A00}.c .xwc.gin{border-right-color:#F26A00}.c .mkc.gin{color:#fff;background:#D95300;right:2px;bottom:2px}
 @media print{.c .mkc{display:none}}
 /* 🏷 특수 객실 타입 약자 (11/29 소장님 · 룸넘버 오른쪽 · 메이드 휴대폰엔 안 나감) */
 .c .no{white-space:nowrap}.c .no .ty{font:800 8px/1 Inter,sans-serif;letter-spacing:-.3px;margin-left:2px;vertical-align:1px;color:#fff;background:var(--tyc,#1F3A60);border-radius:3px;padding:1px 1.5px}
@@ -1074,7 +1076,7 @@ async function subDo(k, t) {
   if (k === 'edit') { subEdit = !subEdit; draw(); return; }
   const C = subCalc(y); if (!C || !T || subBusy) return;
   const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), o = { days: SUBS[y].days.map(d => d.d), closed: subClosed(y, T), done: !!C.done, now };
-  if (k === 'xl') { const X = await import('../xlsxw.js?v=2027.01.01-5'), a = document.createElement('a'), u = URL.createObjectURL(X.book(H.books(C, Object.assign(o, { col: X.col })))); a.href = u; a.download = '대체공휴일_유급_현황_' + y + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('⬇ 대체공휴일 유급 현황을 저장했어요 (다운로드 폴더)'); return; }
+  if (k === 'xl') { const X = await import('../xlsxw.js?v=2027.01.01-6'), a = document.createElement('a'), u = URL.createObjectURL(X.book(H.books(C, Object.assign(o, { col: X.col })))); a.href = u; a.download = '대체공휴일_유급_현황_' + y + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('⬇ 대체공휴일 유급 현황을 저장했어요 (다운로드 폴더)'); return; }
   if (k === 'print') { const f0 = document.getElementById('subpr'); if (f0) f0.remove(); const f = document.createElement('iframe'), t0 = document.title; f.id = 'subpr'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; f.onload = () => { document.title = y + '년_대체공휴일_유급_현황'; f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => { document.title = t0; }, 1000); }; f.srcdoc = H.printHtml(C, o); document.body.appendChild(f); return; }
   // 아래는 저장 — 잠그고, 끝나면 새로 읽음
   const save = async (what, fn, okMsg) => { subBusy = true; drawLive(); try { const s = await window.JBR.subSave(y, what, fn); SUBS[y].sub = s; if (okMsg) toast(okMsg); return true; } catch (e) { toast('❌ 저장 못 했어요: ' + (e && e.message || e)); return false; } finally { subBusy = false; drawLive(); } };
@@ -1856,21 +1858,28 @@ function xwSrvToast() {
   const m = window.JBR.xw(TODAY) || {}, L = (window.JBR.late && window.JBR.late(TODAY)) || {}, now = {}, G = {};
   if (!window.JBR.xwn || !window.JBR.xwn.xwOn(TODAY)) return;   // 다 받은 뒤에만
   Object.keys(m).forEach(r => { const e = m[r]; if (!e) return; const l = L[r], add = (g, k) => { const id = g + r + '@' + k; now[id] = 1; if (XWT && !XWT[id]) (G[g] = G[g] || []).push(r); };
-    if (e.ap === '1') add('hit', e.at); if (e.cap === '1') add('fin', e.cl && e.cl.at); if (e.rap === '1') add('back', e.rv && e.rv.at); if (e.ucp === '1') add('undone', e.uc && e.uc.at);
+    if (e.ap === '1') add('hit', e.at); if (e.cap === '1') add('fin', e.cl && e.cl.at); if (e.rap === '1') add('back', e.rv && e.rv.at); if (e.rap === 'mi') add('mij', e.rv && e.rv.at); if (e.ucp === '1') add('undone', e.uc && e.uc.at);
     if (e.an === '1' && e.from !== '처음' && !l) add('nt', e.at); if (e.an === 'nomaid' && e.from !== '처음') add('no', e.at);
     if (l && l.auto && l.out) add('lo', l.outAt); if (l && !l.out && l.xa && l.xa === e.at && e.rv && e.rv.at > e.at) add('lb', e.rv.at); });
   XWT = Object.assign({}, XWT || {}, now);
   const T = (g, a, b) => (G[g] ? a + G[g].join(', ') + '호' + b : ''), hv = [T('hit', '퇴실 → ', ' 「1 퇴실」'), T('fin', '공실 → ', ' 「정비완료」'), T('back', '다시 재실 → ', ' 「1」 되돌림'), T('undone', '다시 퇴실 → ', ' 자동 「정비완료」 풂')].filter(Boolean).join(' · ');
-  const msg = [hv ? '🟢 하비스 ' + hv : '', T('nt', '🔔 메이드 알림 → ', ''), T('no', '⚠️ 담당 메이드 없음 → ', ' (알림 못 보냄)'), T('lo', '🟣 늦은퇴실 퇴실 → ', ''), T('lb', '🟣 늦은퇴실 다시 재실 → ', ' 퇴실 표시 되돌림')].filter(Boolean).join(' · ');
+  const msg = [hv ? '🟢 하비스 ' + hv : '', T('mij', '🟠 미정비 입실 → ', ' (「1」 그대로)'), T('nt', '🔔 메이드 알림 → ', ''), T('no', '⚠️ 담당 메이드 없음 → ', ' (알림 못 보냄)'), T('lo', '🟣 늦은퇴실 퇴실 → ', ''), T('lb', '🟣 늦은퇴실 다시 재실 → ', ' 퇴실 표시 되돌림')].filter(Boolean).join(' · ');
   if (msg) toast(msg);
 }
+// 🟠 미정비 입실 (1/1 소장님): 정비중인 방에 전산이 들어가면 「4」로 되돌리지 않고 「1」 그대로 + 칸에 「입실」
+//   하비스는 「잠깐 녹색이던 방(608호)」과 「정비중 입실」이 똑같이 녹색 → 주황. 퇴실 뒤에 청소중 빗자루(maidpos/now)가 켜졌던 방만 진짜 퇴실로 봄. 나머지는 예전처럼 되돌림
+//   ⚠ cloud/functions/exitsrv.js 에도 같은 줄
+const cleanedIn = (e, m) => !!(m && m.at && e.rv && m.at >= (e.at || 0) - (e.from === '처음' ? 60e3 : 0) && m.at <= e.rv.at);
+// 칸 표시: 「1 퇴실」 · 미완료인데 하비스가 퇴실 뒤 다시 재실 · 외출 = 손님이 계신 방 (사람이 1로 누른 방도)
+const mijIn = (room, x) => { const e = x && x.st === '1' && !x.done ? xwMap()[room] : null; return e && e.hm && e.rv && e.rv.at > (e.at || 0) && !(e.cl && e.cl.at > (e.at || 0)) ? e.rv : null; };
 function xwAuto() {
   if (xwSrv()) { if (P && live(TODAY)) xwSrvToast(); return; }
   XWT = null;
   if (!P || !window.JBR || !window.JBR.xw || !window.JBR.sv || !live(TODAY)) return;
   const m = window.JBR.xw(TODAY) || {}, d = dayData(TODAY); if (!d) return;
   const ag = (P.days && P.days[TODAY] || {}).asg, draft = !!(ag && ag.put && !ag.sentAt);
-  const ch = {}, hit = [], fin = [], back = [], undone = [], mark = {};
+  const ch = {}, hit = [], fin = [], back = [], undone = [], mij = [], mark = {};
+  const mkR = window.JBR.mkRooms ? window.JBR.mkRooms(TODAY) : null;   // undefined = 아직 못 받음 → 되돌릴지는 받은 뒤에 정함
   const nt = {}, ntRooms = [], noMaid = [], ltOut = [], ltBack = [], LTM = (window.JBR.late && window.JBR.late(TODAY)) || {};
   Object.keys(m).forEach(r => {
     const e = m[r]; if (!e) return;
@@ -1889,11 +1898,12 @@ function xwAuto() {
     // 12/17 10:3x 608호: 퇴실로 바꿨는데 하비스가 다시 재실 · 외출 (알림 때 칸이 잠깐 바뀐 것) → 자동 「1」을 원래(pst)로 되돌림. 사람이 그새 다른 값으로 바꿨으면 손대지 않음
     const k3 = r + '~' + (e.rv && e.rv.at);
     // 12/17 13:0x 소장님: 정비완료(공실) 뒤 바로 판매돼 다시 재실 = 새 손님 → 되돌리지 않음 (PC 0.4.4 는 이때 rv 대신 cl 을 보냄. 그 전 PC 도 cl 이 먼저 왔으면 안 되돌림)
-    if (e.rv && e.rv.at && e.rv.at > (e.at || 0) && (!e.rap || e.rap === 'duty') && !XW_SEEN.has(k3)) {
+    if (e.rv && e.rv.at && e.rv.at > (e.at || 0) && (!e.rap || e.rap === 'duty') && !XW_SEEN.has(k3) && mkR !== undefined) {
       XW_SEEN.add(k3);
       const ap = (mark[r] && mark[r].ap) || e.ap, pst = (mark[r] && mark[r].pst) || e.pst;
       const clA = !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
-      if (x && ap === '1' && pst && x.st === '1' && !x.done && !clA) { const b = ch[r] ? ch[r].b : packX(x); x.st = pst.charAt(0); x.yl = pst.charAt(1) === 'y'; ch[r] = { b, a: packX(x) }; back.push(r); mark[r] = Object.assign(mark[r] || {}, { rap: '1' }); }
+      if (x && ap === '1' && pst === '4' && x.st === '1' && !x.done && !clA && cleanedIn(e, mkR && mkR[r.replace(/^0+/, '')])) { mij.push(r); mark[r] = Object.assign(mark[r] || {}, { rap: 'mi' }); }
+      else if (x && ap === '1' && pst && x.st === '1' && !x.done && !clA) { const b = ch[r] ? ch[r].b : packX(x); x.st = pst.charAt(0); x.yl = pst.charAt(1) === 'y'; ch[r] = { b, a: packX(x) }; back.push(r); mark[r] = Object.assign(mark[r] || {}, { rap: '1' }); }
       else mark[r] = Object.assign(mark[r] || {}, { rap: !x ? 'none' : clA ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0') });
     }
     const k2 = r + '#' + (e.cl && e.cl.at);
@@ -1939,7 +1949,7 @@ function xwAuto() {
   ltOut.forEach(([r, e]) => window.JBR.late.out(TODAY, r, true, { at: e.at, hm: e.hm }));
   ltBack.forEach(r => window.JBR.late.out(TODAY, r, false));
   if (Object.keys(nt).length && window.JBR.xwn) window.JBR.xwn.put(TODAY, nt);
-  const ntMsg = [ntRooms.length ? '🔔 메이드 알림 → ' + ntRooms.join(', ') + '호' : '', noMaid.length ? '⚠️ 담당 메이드 없음 → ' + noMaid.join(', ') + '호 (알림 못 보냄)' : '',
+  const ntMsg = [mij.length ? '🟠 미정비 입실 → ' + mij.join(', ') + '호 (「1」 그대로)' : '', ntRooms.length ? '🔔 메이드 알림 → ' + ntRooms.join(', ') + '호' : '', noMaid.length ? '⚠️ 담당 메이드 없음 → ' + noMaid.join(', ') + '호 (알림 못 보냄)' : '',
     ltOut.length ? '🟣 늦은퇴실 퇴실 → ' + ltOut.map(y => y[0]).join(', ') + '호' : '', ltBack.length ? '🟣 늦은퇴실 다시 재실 → ' + ltBack.join(', ') + '호 퇴실 표시 되돌림' : ''].filter(Boolean).join(' · ');
   if (Object.keys(mark).length && window.JBR.xwMark) window.JBR.xwMark(TODAY, mark);
   if (hit.length || fin.length || back.length || undone.length) {
@@ -1984,9 +1994,9 @@ setInterval(() => { try { xwAuto(); } catch (e) { console.warn('xwAuto', e); } }
 const xwMap = () => (window.JBR && window.JBR.xw && window.JBR.xw(day)) || {};
 // 🧹 청소중 (12/27): 정비가 안 끝난 방에만 작게. 메모가 있는 칸은 겹치지 않게 그림만 (시각은 마우스를 올리면)
 const MK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.8" y="1" width="2.4" height="9.5" rx="1.2"/><path d="M8.2 9.5h7.6a1.2 1.2 0 0 1 1.2 1.2v2H7v-2a1.2 1.2 0 0 1 1.2-1.2z"/><path d="M6.8 14h10.4l2 7.6a1 1 0 0 1-1 1.2H5.8a1 1 0 0 1-1-1.2z"/><path class="w" d="M9.7 17.5l-.6 5.5M14.3 17.5l.6 5.5M12 17.5V23"/></svg>';
-function mkTag(room, x, memo) { if (x.done) return ''; const M = window.JBR && window.JBR.mk ? window.JBR.mk(day) : null, e = M && M[String(room).replace(/^0+/, '')]; if (!e || !e.on) return '';
+function mkTag(room, x, memo) { if (x.done) return ''; const g = mijIn(room, x); if (g) return memo ? '' : '<span class="mkc gin" title="하비스 ' + esc(g.hm) + ' 입실. 정비가 안 끝난 방에 손님이 계세요">입실 ' + esc(g.hm) + '</span>'; const M = window.JBR && window.JBR.mk ? window.JBR.mk(day) : null, e = M && M[String(room).replace(/^0+/, '')]; if (!e || !e.on) return '';
   return '<span class="mkc' + (memo ? ' up' : '') + '" title="룸메이드 청소중 표시 · ' + esc(e.hm) + (e.pre ? ' 이전부터' : ' 시작') + ' (하비스 인디게이터)">' + MK_SVG + (memo ? '' : esc(e.hm)) + '</span>'; }
-function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from === '처음' ? ' (감시 켤 때 이미 퇴실)' : e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + (e.rv && e.rv.hm && e.rv.at > (e.at || 0) ? ' · ' + esc(e.rv.hm) + ' 다시 ' + esc(e.rv.to || '재실') + (e.rap === '1' ? ' → 1 되돌림' : '') : '') + (e.anAt === e.at ? (e.an === '1' ? ' · 메이드 퇴실 알림 보냄' + (e.rvn ? ' (손님 다시 있어 지움)' : '') : e.an === 'nomaid' ? ' · 담당 메이드 없음 (알림 못 보냄)' : '') : '') + (e.cl && e.cl.hm ? ' · ' + esc(e.cl.hm) + ' 공실(정비 끝)' + (e.cap === '1' ? ' → 자동으로 정비완료' : '') : '') + (e.uc && e.uc.hm && e.cl && e.uc.at > e.cl.at ? ' · ' + esc(e.uc.hm) + ' 다시 퇴실' + (e.ucp === '1' ? ' → 자동 정비완료 풂' : '') : '') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
+function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + (mijIn(room, x) ? ' gin' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from === '처음' ? ' (감시 켤 때 이미 퇴실)' : e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + (e.rv && e.rv.hm && e.rv.at > (e.at || 0) ? ' · ' + esc(e.rv.hm) + ' 다시 ' + esc(e.rv.to || '재실') + (e.rap === '1' ? ' → 1 되돌림' : e.rap === 'mi' ? ' (정비중 입실, 1 그대로)' : '') : '') + (e.anAt === e.at ? (e.an === '1' ? ' · 메이드 퇴실 알림 보냄' + (e.rvn ? ' (손님 다시 있어 지움)' : '') : e.an === 'nomaid' ? ' · 담당 메이드 없음 (알림 못 보냄)' : '') : '') + (e.cl && e.cl.hm ? ' · ' + esc(e.cl.hm) + ' 공실(정비 끝)' + (e.cap === '1' ? ' → 자동으로 정비완료' : '') : '') + (e.uc && e.uc.hm && e.cl && e.uc.at > e.cl.at ? ' · ' + esc(e.uc.hm) + ' 다시 퇴실' + (e.ucp === '1' ? ' → 자동 정비완료 풂' : '') : '') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
 const lateMap = () => (window.JBR && window.JBR.late && window.JBR.late(day)) || LATE[day] || {};
 const lateOf = r => lateMap()[r];
 function lateHtml(d) {
@@ -3340,7 +3350,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2027.01.01-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2027.01.01-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3442,14 +3452,14 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-5'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-6'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="subhol.js?v=2027.01.01-5"></script>
-<script src="kplt.js?v=2027.01.01-5"></script>
+<script src="subhol.js?v=2027.01.01-6"></script>
+<script src="kplt.js?v=2027.01.01-6"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2027.01.01-5"></script>
+<script type="module" src="jbr.js?v=2027.01.01-6"></script>
 </body>
 </html>

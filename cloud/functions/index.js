@@ -209,8 +209,8 @@ exports.rmPushTest = onDocumentWritten({ document: 'push_rm/{uid}', retry: false
 const X = require('./exitsrv');
 const exRefs = day => ({ jbr: db().doc('jbr/' + day), xw: db().doc('exitw/' + day), late: db().doc('meta/late_' + day), xwn: db().doc('meta/xwn_' + day), xy: db().doc('exitw/' + X.prevDay(day)) });
 const dat = s => (s && s.exists ? s.data() : null);
-function exPlan(now, jd, xw, late, xwn, xy, seen, tick, board, yj) {
-  const base = { now, r: jd.r, xw: (xw && xw.rooms) || {}, late: (late && late.rooms) || {}, seen, asg: jd.asg };
+function exPlan(now, jd, xw, late, xwn, xy, seen, tick, board, yj, mk) {
+  const base = { now, r: jd.r, xw: (xw && xw.rooms) || {}, late: (late && late.rooms) || {}, seen, asg: jd.asg, mk };
   const s = X.step(base);
   // 이월은 오늘 감지 문서가 아직 없어도(첫 감지 전) 어제 것으로
   const c = tick ? X.carry({ now, r: jd.r, xt: base.xw, xy: (xy && xy.rooms) || {}, cur: (xwn && xwn.rooms) || {}, board, yr: (yj && yj.r) || {} }) : {};
@@ -222,17 +222,17 @@ async function exitRun(tick) {
   const srv = dat(await db().doc('meta/exit_srv').get()), mode = X.modeOf(srv);
   const beat = state => (tick ? db().doc('meta/exit_srv').set({ day, t: now, at: F.serverTimestamp(), runMode: mode, state }, { merge: true }) : null);
   if (mode === 'off') { await beat('off'); return 0; }
-  const [j, w, l, n, y, st, bd, yj] = (await Promise.all([T.jbr.get(), T.xw.get(), T.late.get(), T.xwn.get(), tick ? T.xy.get() : null, sref.get(), tick ? db().doc('exitw_board/now').get() : null, tick ? db().doc('jbr/' + X.prevDay(day)).get() : null])).map(dat);
+  const [j, w, l, n, y, st, bd, yj, mp] = (await Promise.all([T.jbr.get(), T.xw.get(), T.late.get(), T.xwn.get(), tick ? T.xy.get() : null, sref.get(), tick ? db().doc('exitw_board/now').get() : null, tick ? db().doc('jbr/' + X.prevDay(day)).get() : null, db().doc('maidpos/now').get()])).map(dat), mk = mp && mp.day === day ? mp.rooms : null;
   if (!j || j.src !== 'app' || !j.r) { await beat('nodoc'); return 0; }
   if (mode === 'shadow') {
     const wait = await db().runTransaction(async tx => {
-      const r = X.shadow({ now, day, r: j.r, xw: (w && w.rooms) || {}, late: (l && l.rooms) || {}, st: dat(await tx.get(sref)), asg: j.asg });
+      const r = X.shadow({ now, day, r: j.r, xw: (w && w.rooms) || {}, late: (l && l.rooms) || {}, st: dat(await tx.get(sref)), asg: j.asg, mk });
       if (r.changed) tx.set(sref, Object.assign({}, r.next, { at: F.serverTimestamp() }));
       return r.wait;
     });
     await beat('ok'); return wait;
   }
-  const seen0 = st && st.day === day ? st.seen : {}, pre = exPlan(now, j, w, l, n, y, seen0, tick, bd, yj);
+  const seen0 = st && st.day === day ? st.seen : {}, pre = exPlan(now, j, w, l, n, y, seen0, tick, bd, yj, mk);
   let wait = pre.s.wait;
   const newSeen = Object.keys(pre.s.seen).some(k => !seen0 || !seen0[k] || seen0[k].at !== pre.s.seen[k].at || seen0[k].nm !== pre.s.seen[k].nm);
   if (newSeen || X.hasWork(pre.s, pre.c)) {
@@ -240,7 +240,7 @@ async function exitRun(tick) {
     const done = await db().runTransaction(async tx => {
       const [j2, w2, l2, n2, s2, m2] = (await Promise.all([tx.get(T.jbr), tx.get(T.xw), tx.get(T.late), tx.get(T.xwn), tx.get(sref), tx.get(db().doc('meta/exit_srv'))])).map(dat);
       if (X.modeOf(m2) !== 'live' || !j2 || j2.src !== 'app' || !j2.r) return null;
-      const sn = s2 && s2.day === day ? s2.seen : {}, { s, c } = exPlan(now, j2, w2, l2, n2, y, sn, tick, bd, yj), by = '하비스 서버', at = F.serverTimestamp();
+      const sn = s2 && s2.day === day ? s2.seen : {}, { s, c } = exPlan(now, j2, w2, l2, n2, y, sn, tick, bd, yj, mk), by = '하비스 서버', at = F.serverTimestamp();
       const rooms = {}; Object.keys(s.ch).forEach(k => { if (JSON.stringify(s.ch[k].a) !== JSON.stringify(s.ch[k].b)) rooms[k] = s.ch[k].a; });
       const nr = Object.keys(rooms).length, nt = Object.assign({}, c, s.nt);
       if (nr) {
