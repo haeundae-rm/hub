@@ -1205,7 +1205,7 @@ function attPick(bk, s, a, cell) {
 }
 /* ---------- 📅 이전 월 보기 (12/16 파트장 요청): 월 마감 이월 때 지난달 자료를 그 서류 저장(json 의 h)에 남김 → 읽기만, 엑셀로 받기 가능 ---------- */
 const HIST_MAX = 24;
-const monKey = m => { const x = /(\d+)년 (\d+)월/.exec(m || ''); return x ? +x[1] * 12 + +x[2] : 0; };
+const monKey = m => { const x = /(\d+)년 (\d+)월/.exec(m || ''); return x ? (+x[1] < 100 ? 2000 + +x[1] : +x[1]) * 12 + +x[2] : 0; };   // '27년 1월'(제목 두 자리) = '2027년 1월'
 // 지난달 목록 = 틀에 넣어 둔 예전 자료(roll.seed, 앱 전 엑셀) + 이월 때 남긴 것 → 달 순서 (같은 달은 남긴 것이 우선)
 function attHistList(bk) {
   const own = bk.hist || [], have = new Set(own.map(x => x.mon));

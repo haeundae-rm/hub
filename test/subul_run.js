@@ -153,6 +153,7 @@ async function page(browser, opt = {}) {
   await p.waitForFunction(() => !/불러오는 중/.test(document.querySelector('#closeBoard').textContent), null, { timeout: 20000 });
   { const cb = await p.textContent('#closeBoard');
     ok(await p.locator('#closeBoard').isVisible() && await p.locator('#closeBoard [data-cb]').count() === 10 && /✗생수 입출고 현황2026년 → 새해로 넘기기 필요/.test(cb) && /객실\/사우나 수불서/.test(cb), '✅ 월 마감 현황판: 수불서 + 서류 9개 · 생수 2026년 ✗ ' + cb.slice(0, 160)); }
+  ok(!/2027년 1월 → 월 마감 이월 필요|27년 1월 → 월 마감 이월 필요/.test(await p.textContent('#closeBoard')), '두 자리 해(27년 1월)도 이번 달로 맞게 봄');
   await p.click('#pRoom');
   ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 고객 대여물품 · 린넨 재고조사');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
