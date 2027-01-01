@@ -263,3 +263,58 @@ exports.exitWatch = onDocumentWritten({ document: 'exitw/{id}', retry: false, ti
   if (wait > 0) { await new Promise(r => setTimeout(r, Math.min(wait, 30e3) + 300)); await exitRun(false); }
 });
 exports.exitTick = onSchedule({ schedule: 'every 1 minutes', timeZone: 'Asia/Seoul', retryCount: 0, timeoutSeconds: 50 }, async () => { await exitRun(true); });
+
+// 📊 메이드 「내 근무」 OT 실시간 (2027-01-01 소장님 「이거 정확해야돼, 실시간으로 안돼?」)
+//   예전: 소장 · 부소장이 결산을 열 때만 올라감 → 그 뒤 방이 다른 분께 넘어가면 두 분 다 옛 숫자 (12/31 710호)
+//   이제: 정비보고서(jbr/{날}) · 시상 · VOC 차감(jbr/cfg-{달}) 이 바뀌면 바로 그 달을 다시 세서 바뀐 사람만 leave_work/ot_{pid}_{달} 에. 계산은 otcalc.js (결산과 같은 코드)
+//   읽기 아끼기: 메모 · 완료만 바뀐 저장은 앞뒤 비교로 바로 끝 (읽기 0). 하루 첫 변경 때는 이번 달 · 지난달을 통째로 다시 맞춤
+//   meta/ot_srv { on, day, at, err } — on 이면 결산 창(jbr.js otPub)은 안 올림. 실패하면 on:false → 창이 예전처럼 올림
+//   meta/ot_srv_{달} { rt, h } — rt = 자료를 읽은 시각 (늦게 끝난 옛 계산이 새 숫자를 덮지 않게), h = 사람별 지난번 값 표시
+const O = require('./otcalc');
+const sha = s => require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 16);
+let otPpl = { at: 0, list: [] };
+async function otPeople(fresh) {
+  if (!fresh && Date.now() - otPpl.at < 10 * 60e3) return otPpl.list;
+  const s = await db().collection('leave_people').get();
+  otPpl = { at: Date.now(), list: s.docs.map(d => ({ id: d.id, d: d.data() })).filter(x => x.d.name && x.d.grp !== 'hk').map(x => ({ pid: x.id, name: O.nm(x.d.name), alias: (x.d.alias || []).map(O.nm).filter(Boolean) })) };
+  return otPpl.list;
+}
+async function otRun(m, all) {
+  const last = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(), refs = [db().doc('jbr/cfg-' + m)];
+  for (let k = 1; k <= last; k++) refs.push(db().doc('jbr/' + m + '-' + ('0' + k).slice(-2)));
+  const snaps = await db().getAll(...refs), rt = Math.min(...snaps.map(s => s.readTime.toMillis())), cfg = dat(snaps[0]);
+  const sched = cfg && (cfg.awards || []).length ? (await db().collection('rmsched_hk').where('date', '>=', m + '-01').where('date', '<=', m + '-31').get()).docs.map(d => d.data()) : [];
+  const R = O.month(m, snaps.slice(1).map(dat), cfg, sched);
+  if (!R) return 0;
+  let D = O.docsOf(m, R, await otPeople(all));
+  if (D.miss.length && !all) D = O.docsOf(m, R, await otPeople(true));   // 새로 온 분
+  const sref = db().doc('meta/ot_srv_' + m), h = {}; Object.keys(D.out).forEach(p => { h[p] = sha(JSON.stringify(D.out[p])); });
+  const n = await db().runTransaction(async tx => {
+    const st = dat(await tx.get(sref)) || {}, old = st.h || {};
+    if ((Number(st.rt) || 0) > rt) return 0;
+    const ch = Object.keys(h).filter(p => all || h[p] !== old[p]), gone = Object.keys(old).filter(p => !h[p]);
+    ch.forEach(p => tx.set(db().doc('leave_work/ot_' + p + '_' + m), Object.assign({}, D.out[p], { at: Date.now(), by: '서버' })));
+    gone.forEach(p => tx.set(db().doc('leave_work/ot_' + p + '_' + m), { pid: p, ym: m, kind: 'ot', v: 2, upto: R.upto, days: {}, tot: 0, at: Date.now(), by: '서버' }));
+    tx.set(sref, { rt, h, at: FieldValue.serverTimestamp() });
+    return ch.length + gone.length;
+  });
+  logger.info('내 근무 OT', { m, n, all: !!all, miss: D.miss.length });
+  return n;
+}
+exports.otLive = onDocumentWritten({ document: 'jbr/{id}', retry: false, timeoutSeconds: 60 }, async (ev) => {
+  const id = ev.params.id, m = O.monthOf(id);
+  if (!m || m < O.FROM || O.slice(id, dat(ev.data && ev.data.before)) === O.slice(id, dat(ev.data && ev.data.after))) return;
+  const sref = db().doc('meta/ot_srv');
+  for (let k = 0; ; k++) try {
+    const st = dat(await sref.get()) || {}, day = J.seoulDay(Date.now()), first = st.day !== day || st.on !== true;
+    const cur = day.slice(0, 7), prev = new Date(Date.UTC(+cur.slice(0, 4), +cur.slice(5) - 2, 1)).toISOString().slice(0, 7);
+    if (first) { for (const x of new Set([m, cur, prev])) if (x >= O.FROM) await otRun(x, true); } else await otRun(m, false);
+    if (first) await sref.set({ on: true, day, at: FieldValue.serverTimestamp(), err: '' });
+    return;
+  } catch (e) {
+    if (k < 2) { await new Promise(r => setTimeout(r, 1000 * (k + 1))); continue; }   // 잠깐 끊긴 것은 세 번까지 다시
+    logger.error('내 근무 OT 실패', e);
+    await sref.set({ on: false, err: String(e && e.message || e).slice(0, 200), at: FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+    throw e;
+  }
+});

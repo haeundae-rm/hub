@@ -18,9 +18,10 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() },
   'leave_people/p1': { name: '가람', alias: [], pre: false, target: true }, 'leave_people/p2': { name: '나래', alias: [], pre: false, target: true } };
 (async () => {
   const b = await chromium.launch();
-  const run = async who => {
+  const run = async (who, seed = SEED, last = '2026-11-27') => {
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Seoul', locale: 'ko-KR' });
-    await ctx.addInitScript(s => { window.__seed = s; window.__live = 1; }, JSON.parse(JSON.stringify(SEED)));
+    await ctx.clock.install({ time: new Date('2026-12-14T18:00:00+09:00') });   // 1/1: 달이 바뀌어도 시험이 그대로 돌게
+    await ctx.addInitScript(s => { window.__seed = s; window.__live = 1; }, JSON.parse(JSON.stringify(seed)));
     await ctx.route('**/*', r => { const u = r.request().url(); if (!u.startsWith(BASE)) return r.fulfill({ status: 200, body: '' });
       const [app, ...rest] = u.slice(BASE.length).split('?')[0].split('#')[0].split('/'); let f = rest.join('/') || 'index.html'; if (f.endsWith('/')) f += 'index.html';
       const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app] || '/nope', f);
@@ -28,7 +29,7 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() },
       r.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) }); });
     const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('dialog', d => d.accept());
     await p.goto(BASE + 'hub/jbr/'); await p.click('[data-jwho="' + who + '"]'); await p.fill('#jpw', 'pw'); await p.click('[data-jlogin]');
-    await p.waitForSelector('.c[data-i]'); await p.click('#days [data-d="2026-11-27"]'); await p.click('[data-t="close"]'); await sleep(300);
+    await p.waitForSelector('.c[data-i]'); await p.click('#days [data-d="' + last + '"]'); await p.click('[data-t="close"]'); await sleep(300);
     await p.click('[data-ctab="ot"]'); await sleep(4000);
     return { p, ctx, errs };
   };
@@ -56,5 +57,23 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() },
   ({ p, ctx, errs } = await run(0));
   ok(!(await p.evaluate(() => window.__seed['leave_work/ot_p1_2026-11'])), '하우스키퍼 계정 = 안 씀');
   ok(!errs.length, '오류 없음 ' + errs.join(' | ')); await ctx.close();
+  console.log('④ 1/1 서버 계산(cloud/functions/otcalc.js) = 결산 창이 올린 숫자 (로얄 · 2901 · 간단 · VOC · 시상 맞바꾸기)');
+  const D = {}, N12 = NAMES.concat(['마루', '바다']); let sd = 11; const rnd = n => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return (sd >> 8) % n; };
+  for (let k = 1; k <= 14; k++) { const ds = '2026-12-' + String(k).padStart(2, '0'), d = day(ds, N12.filter(() => rnd(5)).map(n => [n, 8 + rnd(6), rnd(3) ? 0 : 1])); d.rooms = ROOMS.slice(); d.roster = N12; d.cards = N12.map(n => ({ n, u: '9', in: false }));
+    ['3001', '2901', '1101', '1102'].forEach(x => d.rooms.push(x)); d.r['3001'] = rnd(2) ? ['1', N12[rnd(6)], '', '', 1, 0] : ['', '', '', '', 0, 1]; d.r['2901'] = rnd(3) ? ['', '', '', '', 0, 1] : ['1', '가람,나래', '', '', 1, 0]; ['1101', '1102'].forEach(x => { d.r[x] = rnd(2) ? ['1', '교육생', '', '', 1, 0] : ['', '', '', '', 0, 1]; }); D['jbr/' + ds] = d; }
+  D['jbr/cfg-2026-12'] = { deduct: [{ id: 'd1', n: '가람', why: 'VOC', u: 1, d: '2026-12-03', room: '1001' }], awards: [{ id: 'a1', k: '우수', n: '라온', why: 'x', c: 1, u: 7, x: 0, st: '당월 지급 대상' }] };
+  N12.forEach((n, i) => { D['leave_people/q' + i] = { name: n, alias: [], target: true }; });
+  const O = require('../cloud/functions/otcalc.js'), Q = O.month('2026-12', Object.keys(D).filter(k => /^jbr\/2026/.test(k)).map(k => D[k]), D['jbr/cfg-2026-12'], []), W = O.docsOf('2026-12', Q, N12.map((n, i) => ({ pid: 'q' + i, name: n, alias: [] }))).out;
+  ({ p, ctx, errs } = await run(1, D, '2026-12-14'));
+  await p.waitForFunction(() => window.__seed['leave_work/ot_q0_2026-12'], null, { timeout: 15000 }).catch(() => {});   // 오늘 달은 그 사이 다시 그려져 조금 늦게 올라감
+  const got = await p.evaluate(() => Object.fromEntries(Object.keys(window.__seed).filter(k => /^leave_work\/ot_/.test(k)).map(k => [k, window.__seed[k]])));
+  const flat = d => JSON.stringify([d.tot, Object.keys(d.days).sort().filter(x => d.days[x].u || d.days[x].ot).map(x => [x, d.days[x].u, d.days[x].ot])]);
+  const bad = N12.filter((n, i) => !got['leave_work/ot_q' + i + '_2026-12'] || flat(got['leave_work/ot_q' + i + '_2026-12']) !== flat(W['q' + i]));
+  if (bad.length) { const i = N12.indexOf(bad[0]); console.log('창', flat(got['leave_work/ot_q' + i + '_2026-12'] || { days: {} }).slice(0, 700), '\n서버', flat(W['q' + i]).slice(0, 700)); }
+  ok(!bad.length, '여섯 분 · 14일 모두 같음 ' + bad.join() + ' (OT ' + N12.map((n, i) => W['q' + i].tot).join(' · ') + ')'); ok(!errs.length, '오류 없음 ' + errs.join(' | ')); await ctx.close();
+  console.log('⑤ 서버가 켜져 있으면 창은 안 올림');
+  ({ p, ctx, errs } = await run(1, Object.assign({ 'meta/ot_srv': { on: true } }, D), '2026-12-14'));
+  await sleep(6000);
+  ok(!(await p.evaluate(() => Object.keys(window.__seed).some(k => /^leave_work\/ot_/.test(k)))), '안 씀'); ok(!errs.length, '오류 없음 ' + errs.join(' | ')); await ctx.close();
   await b.close(); console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })();
