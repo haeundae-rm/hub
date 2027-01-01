@@ -83,7 +83,7 @@ return { dedApply, awSplit };
 // ---- 그대로 끝
 
 /** 한 달 다시 세기. list = jbr/{날} 문서들, cfg = jbr/cfg-{달}, sched = rmsched_hk 문서들(명단 순서)
- *  → { upto, rows: [{ n, days: { 날짜: { u 결산 유닛, ot 그날 연장, a 달력에 보일 배정 실 } }, tot }] } — jbr/index.html drawClose · otPubLater 와 같은 셈 */
+ *  → { upto, rows: [{ n, days: { 날짜: { u 결산 유닛, ot 그날 연장, a 달력에 보일 배정 실, r ot 중 시상으로 늘어난 몫 } }, tot, aw 그 달 지급 시상 유닛 }] } — jbr/index.html drawClose · otPubLater 와 같은 셈 */
 function month(m, list, cfg, sched) {
   const docs = list.filter(x => x && isDay(x.date) && x.r && x.date.slice(0, 7) === m).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (!docs.length) return null;
@@ -101,8 +101,8 @@ function month(m, list, cfg, sched) {
     people(rooms[i], y).forEach(p => { per[p] = (per[p] || 0) + w; raw[k][p] = (raw[k][p] || 0) + rm; }); }); return { per }; }));
   const AS = awSplit(m, ds, C), otv = u => (u >= OPT.otMin ? u - OPT.otBase : 0), r2 = v => Math.round(v * 100) / 100, names = new Set(M.roster.concat(AS.order)); C.forEach(c => Object.keys(c.per).forEach(n => names.add(n)));
   const rows = [...names].filter(n => n && n !== TRAINEE).map(n => { const days = {}, mv = AS.mv[n], temp = AS.temps.includes(n); let tot = 0;
-    ds.forEach((x, k) => { const v = C[k].per[n] || 0, w = mv ? v + mv[k] : v, u = r2(temp ? v : w), ot = r2(temp ? otv(v) : otv(w)), a = raw[k][n] || 0; if (u || ot || a) days[x] = { u, ot, a }; tot += ot; });   // 임시로 맡은 분 휴대폰 = 실제 정비한 날짜 그대로
-    return { n, days, tot: r2(tot) }; });
+    ds.forEach((x, k) => { const v = C[k].per[n] || 0, w = mv ? v + mv[k] : v, u = r2(temp ? v : w), ot = r2(temp ? otv(v) : otv(w)), a = raw[k][n] || 0; r = mv && !temp ? r2(otv(w) - otv(v)) : 0; if (u || ot || a) { days[x] = { u, ot, a }; if (r) days[x].r = r; } tot += ot; });   // 임시로 맡은 분 휴대폰 = 실제 정비한 날짜 그대로
+    return Object.assign({ n, days, tot: r2(tot) }, AS.want[n] ? { aw: AS.want[n] } : {}); });
   return { upto: ds[ds.length - 1], rows };
 }
 // 이름 → 연차 명단 번호 (결산 otPub 과 같음). ppl = [{ pid, name, alias }]. 한 사람이 두 이름으로 적힌 달은 합침
@@ -110,9 +110,10 @@ function docsOf(m, R, ppl) {
   const out = {}, miss = [];
   R.rows.forEach(r => { const p = ppl.find(x => x.name === nm(r.n)) || ppl.find(x => x.alias.includes(nm(r.n))); if (!p) { if (r.tot) miss.push(r.n); return; }
     const o = out[p.pid];
-    if (!o) { out[p.pid] = { pid: p.pid, ym: m, kind: 'ot', v: 2, name: String(p.name).slice(0, 20), upto: R.upto, days: r.days, tot: r.tot }; return; }
+    if (!o) { out[p.pid] = { pid: p.pid, ym: m, kind: 'ot', v: 2, name: String(p.name).slice(0, 20), upto: R.upto, days: r.days, tot: r.tot }; if (r.aw) out[p.pid].aw = r.aw; return; }
+    if (r.aw) o.aw = (o.aw || 0) + r.aw;
     if (!Object.keys(r.days).length) return;
-    Object.keys(r.days).forEach(d => { const q = o.days[d], z = r.days[d]; o.days[d] = q ? { u: q.u + z.u, ot: 0, a: q.a + z.a } : z; if (q) o.days[d].ot = o.days[d].u >= OPT.otMin ? o.days[d].u - OPT.otBase : 0; });
+    Object.keys(r.days).forEach(d => { const q = o.days[d], z = r.days[d]; o.days[d] = q ? Object.assign({ u: q.u + z.u, ot: 0, a: q.a + z.a }, q.r || z.r ? { r: (q.r || 0) + (z.r || 0) } : {}) : z; if (q) o.days[d].ot = o.days[d].u >= OPT.otMin ? o.days[d].u - OPT.otBase : 0; });
     o.tot = Math.round(Object.values(o.days).reduce((a, x) => a + x.ot, 0) * 100) / 100; });
   return { out, miss };
 }
