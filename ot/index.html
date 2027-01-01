@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>관리자 OT 적기</title>
+<meta name="theme-color" content="#10233F">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="OT 적기">
+<link rel="icon" href="../icon-192.png?v=2">
+<link rel="apple-touch-icon" href="../icon-180.png?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 관리자 OT 적기 (2027-01-01) — 휴대폰에서 10초 안에 적고 닫는 화면. 색은 허브와 같은 남색 · 금색 */
+:root{--ink:#111827;--mut:#4B5563;--line:#E5E8EE;--navy:#10233F;--brand:#1D3A6E;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0}body{background:#F4F6F9;color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}
+button,input{font-family:inherit}button{cursor:pointer}
+.top{background:var(--navy);color:#fff;border-bottom:3px solid #C79A3B;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:8px}.top a{color:#fff;text-decoration:none;font-size:28px;line-height:1;padding:4px 10px 6px 0}.top h1{flex:1;margin:0;font-size:19px}.top button{min-height:38px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:none;color:#fff;font-size:14px;padding:4px 12px}
+main{max-width:520px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 12px}.card h2{margin:0 0 8px;font-size:18px}.note{margin:0;color:var(--mut);font-size:14.5px}
+.who{display:flex;align-items:baseline;gap:6px;color:var(--mut)}.who b{font-size:20px;color:var(--ink)}.big{font-size:40px;font-weight:800;line-height:1.15;color:var(--navy);margin:8px 0 10px}.big small{font-size:18px}.big span{font-size:15px;font-weight:500;color:var(--mut);margin-left:8px}.big.neg{color:#B23A48}
+.b{width:100%;min-height:64px;border:0;border-radius:16px;background:var(--brand);color:#fff;font-size:20px;font-weight:800}.b.s{min-height:54px;background:#fff;border:1.5px solid #D5DBE5;color:var(--ink);font-size:16px;margin-top:8px}.b:disabled{opacity:.5}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}.seg button{min-height:48px;border:1.5px solid #D5DBE5;border-radius:12px;background:#fff;font-size:15.5px;font-weight:700;color:var(--ink)}.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.login input{width:100%;min-height:52px;border:1.5px solid #D5DBE5;border-radius:12px;padding:6px 14px;font-size:17px;margin:0 0 10px}.err{color:#B23A48;font-weight:700;margin:0 0 10px}
+.mh{display:flex;align-items:center;gap:8px;margin:0 0 4px}.mh h2{flex:1;margin:0;text-align:center}.mh button{width:44px;height:44px;border:1px solid #E0E5EC;border-radius:12px;background:#fff;font-size:24px;line-height:1;color:var(--brand)}.mh button:disabled{opacity:.35}
+.r{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.r .t{flex:1;min-width:0}.r .t small{display:block;color:var(--mut);font-size:14px;overflow-wrap:anywhere}.r em{font-style:normal;font-size:13.5px;font-weight:700;color:#14532D;background:#E8F5EC;border-radius:8px;padding:4px 9px;white-space:nowrap}.r em.w{color:#6B4600;background:#FDF3DC}.r button{min-height:42px;border:1.5px solid #D5DBE5;border-radius:11px;background:#fff;font-size:14px;font-weight:700;color:var(--ink);padding:4px 12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top"><a id="back" href="../" aria-label="허브로">‹</a><h1>관리자 OT 적기</h1><button id="out" hidden>나가기</button></header>
+<main id="main"><div class="card"><p class="note">불러오는 중…</p></div></main>
+<script src="../autoreload.js"></script>
+<script type="module" src="ot.js?v=2027.01.01-14"></script>
+</body>
+</html>
