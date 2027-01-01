@@ -11,14 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2027.01.01-3';
-import { keepVcMax } from '../vcmax.js?v=2027.01.01-3';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2027.01.01-4';
+import { keepVcMax } from '../vcmax.js?v=2027.01.01-4';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-3';   // 📱 보내기 전 전체 확인 (12/31)
-import * as DF from './draftfill.js?v=2027.01.01-3';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-3';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-4';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2027.01.01-4';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-4';   // 🕘 출근 명단 (12/9)
 
-const VER = '2027.01.01-3';
+const VER = '2027.01.01-4';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -146,12 +146,16 @@ function push() {
   if (window.JBR) window.JBR.set(P); else window.__jbrQ = P;
   tag(); archLater();
 }
+let tagT = 0;
 function tag() {
   const el = $('#liveTag'); if (!el) return;
   const t = docs.find(x => x.date === TODAY);
   let s = t ? (t.src === 'app' ? '앱 저장 ' + hm(t.at) : '엑셀 ' + hm(t.at) + ' 읽음') : '오늘 자료 아직 없음';
   // 12/20 소장님: 「연결 켜짐 · 꺼짐」(옛 오더 PC 크롬 「정비보고서 연결」 창, 12/4 서버 반영 뒤 필요 없음) 글자 뺌
   if (meta.fromCache) s += ' · 오프라인';
+  // 1/1 소장님(머리줄 자리 확보): 평소엔 아래 「모두 저장됨 시각」 줄과 같은 말이라 숨김 — 저장이 3초 넘게 밀림 · 오프라인 · 엑셀 사본 · 자료 없음 · 채우는 중일 때만 보임
+  const wait = sv.pend ? Date.now() - (sv.since || 0) : 0; clearTimeout(tagT); if (sv.pend && wait < 3000) tagT = setTimeout(tag, 3050 - wait);
+  el.hidden = !!(t && t.src === 'app') && !meta.fromCache && !fill && wait < 3000;
   el.innerHTML = s + ' · <b>' + (sv.pend ? '⏳ 저장 대기 ' + sv.pend + '건' : (docOf(TODAY) && docOf(TODAY).src === 'app') ? '💾 앱 원본' : docOf(TODAY) ? '⚠ 엑셀 사본 (비상) · 보기' : '') + '</b>' + (fill ? ' <span>' + esc(fill) + '</span>' : '');
 }
 

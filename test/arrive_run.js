@@ -120,8 +120,9 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     // 머리줄 요약 (띠 닫아도)
     await p.click('.cards .arb'); await sleep(200);
     const top = await p.locator('#arrTop').innerText();
-    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*' + y.need).test(top)) && /먼저/.test(top) && (EXP.length <= 3 || new RegExp('\\+' + (EXP.length - 3)).test(top)), '띠 닫아도 머리줄에 부족 큰 3타입: ' + top.replace(/\s+/g, ' '));
-    const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#fsBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
+    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*' + y.need).test(top)) && /먼저/.test(top) && (nShow => EXP.length <= nShow || new RegExp('\\+' + (EXP.length - nShow) + '(?!\\d)').test(top))(await p.locator('#arrTop .ai').count()), '띠 닫아도 머리줄에 부족 큰 타입(3 + 들어가는 만큼): ' + top.replace(/\s+/g, ' '));
+    ok(await p.evaluate(() => { const q = document.querySelector('#arrTop .ar'); return q.scrollWidth <= q.clientWidth + 1 && !document.querySelector('#tabs [data-t].on').offsetWidth && !document.querySelector('#liveTag').offsetWidth; }), W + 'px 내비 칩 안 잘림 · 보는 탭 · 평소 저장 글자 숨김');
+    const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#kkBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
     ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x + tb.width <= ab.x + 1) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
     await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
     { const lb = await p.locator('#arrTop .al').boundingBox(), rb = await p.locator('#arrTop .ar').boundingBox();
