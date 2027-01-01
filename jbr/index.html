@@ -1271,20 +1271,21 @@ function ktPopHtml(T, R, MK) {
 // 👥 외주 근태현황 (1/1 소장님): 외주 룸메이드 = 그루 인사이트만. 정비보조(유아이티)는 메이드가 아니라서 안 넣음 → 허브 결산 「정비보조 근태현황」
 //   룸메이드 = 근태현황에서 빠지는 「외주」 구분인 분 — 셈은 근태현황과 같음 (정비 유닛이 있는 날 = 출근). 만근 · 특근은 우리 직원 기준이라 안 보임
 const OUT_MK = ['교육', 'TF팀', '휴무'];
-const outRows = T => T.exRows.filter(r => r.work), ktRows = () => !ktLast ? [] : closeTab === 'out' ? outRows(ktLast) : ktLast.rows;
+const outRows = T => T.exRows.filter(r => r.work || !(r.e.quit && r.e.quit < T.cal[0])),   // 1/1 소장님: 아직 출근 안 한 외주도 모두 (지난달까지 퇴사한 분만 뺌)
+  ktRows = () => !ktLast ? [] : closeTab === 'out' ? outRows(ktLast) : ktLast.rows;
 function outSum(T) {   // 룸메이드: 날짜별 유닛 · 인원 합
   const L = outRows(T), u = T.cal.map((_, i) => L.reduce((a, r) => a + (r.cells[i].u || 0), 0)), n = T.cal.map((_, i) => L.filter(r => r.cells[i].k === 'n' || r.cells[i].k === 't').length), un = T.cal.map((_, i) => L.filter(r => (r.cells[i].u || 0) > 0).length), add = A => A.reduce((a, b) => a + b, 0);
-  return { L, u, n, un, U: add(u), N: add(n), UN: add(un), none: T.exRows.filter(r => !r.work).map(r => r.n) };
+  return { L, u, n, un, U: add(u), N: add(n), UN: add(un), on: L.filter(r => r.work).length };
 }
 function outHtml(T) {
   const dd = x => (+x.slice(5, 7)) + '/' + (+x.slice(8)), W = '일월화수목금토', nf = v => +(+v).toFixed(2), O = outSum(T);
-  let h = '<div class="outh"><b>' + KT_CO + '</b><span>룸메이드 ' + O.L.length + '명</span><span>연인원 ' + O.N + '명</span><span>정비 ' + nf(O.U).toLocaleString() + '유닛</span></div>';
+  let h = '<div class="outh"><b>' + KT_CO + '</b><span>룸메이드 ' + O.L.length + '명</span><span>' + (+T.m.slice(5)) + '월 출근 ' + O.on + '명</span><span>연인원 ' + O.N + '명</span><span>정비 ' + nf(O.U).toLocaleString() + '유닛</span></div>';
   const trs = (cells, tail) => T.cal.map((x, i) => { const w = ktWd(x); return '<tr class="' + (w === 0 || w === 6 ? 'we' : '') + '"><td class="n b">' + dd(x) + '</td><td class="' + (w === 0 ? 'sun' : w === 6 ? 'sat' : '') + '">' + W[w] + '</td>' + cells(x, i) + tail(x, i) + '</tr>'; }).join('');
   const foot = (lab, L, f, t) => '<tr class="tot"><td class="n" colspan="2">' + lab + '</td>' + L.map(r => '<td class="num">' + f(r) + '</td>').join('') + t + '</tr>';
   const head = (L, t) => '<div class="scroll"><table class="kt"><thead><tr><th class="n">일자</th><th>요일</th>' + L.join('') + t.map(v => '<th>' + v + '</th>').join('') + '</tr></thead><tbody>';
   const G = T.ex.filter(n => T.gb[n].src === '추정');
   if (G.length) h += '<div class="warnbox"><b>이 ' + G.length + '명이 외주 맞나요?</b> ' + G.map(esc).join(', ') + ' <button class="ktok" data-ktgbok="out">모두 맞아요</button><br><small>연차 관리 명단의 「연차 대상 아님」을 보고 골랐어요. 아닌 분은 아래 「👥 구분」에서 「직원」으로 먼저 바꿔 주세요.</small></div>';
-  if (!O.L.length) h += '<p class="hint">이 달에 정비 기록이 있는 외주 룸메이드가 없어요.' + (T.src.busy ? ' (명단 읽는 중…)' : '') + '</p>';
+  if (!O.L.length) h += '<p class="hint">외주로 둔 룸메이드가 없어요. 아래 「👥 구분」에서 「외주」로 바꾸면 여기에 나와요.' + (T.src.busy ? ' (명단 읽는 중…)' : '') + '</p>';
   else h += head(O.L.map(r => '<th class="ktn">' + esc(r.n) + (r.f > T.cal[0] ? '<small>입사 ' + dd(r.f) + '</small>' : '') + (r.l < T.cal[T.cal.length - 1] ? '<small>퇴사 ' + dd(r.l) + '</small>' : '') + '</th>'), ['총 정비수', '출근 인원', '인당 평균']) +
     trs((x, i) => O.L.map((r, j) => { const c = r.cells[i], on = ktPop && ktPop.n === r.n && ktPop.i === i ? ' on' : '', a = ' data-kc="' + j + ':' + i + '"';
       if (c.k === 'o') return '<td class="ko" title="입사 전, 퇴사 뒤">휴</td>';
@@ -1292,7 +1293,6 @@ function outHtml(T) {
       (x, i) => '<td class="num b">' + (O.u[i] ? nf(O.u[i]) : '') + '</td><td class="num">' + (O.n[i] || '') + '</td><td class="num">' + (O.un[i] ? (O.u[i] / O.un[i]).toFixed(2) : '') + '</td>') +
     '</tbody><tfoot>' + foot('근무일수', O.L, r => r.work, '<td></td><td class="num b">' + O.N + '</td><td></td>') + foot('휴무일수', O.L, r => r.off, '<td></td><td></td><td></td>') +
     foot('총 정비수', O.L, r => nf(r.sum), '<td class="num b">' + nf(O.U) + '</td><td></td><td></td>') + foot('일평균', O.L, r => outAvg(r), '<td></td><td></td><td class="num">' + (O.UN ? (O.U / O.UN).toFixed(2) : '') + '</td>') + '</tfoot></table></div>';
-  if (O.none.length) h += '<p class="hint">이 달 정비 기록이 없는 분: ' + O.none.map(esc).join(', ') + '</p>';
   return h + '<p class="hint">숫자 = 그날 정비 유닛 (출근), <span class="kleg kh">휴</span> = 정비 기록 없음. 정비 없이 출근한 날(교육 등)은 칸을 눌러 넣으면 근무일수에 더해져요. 일평균 = 총 정비수 ÷ 정비한 날.</p>' + ktSetHtml(T) + ktPopHtml(T, O.L, OUT_MK);
 }
 const outAvg = r => { const d = r.cells.filter(c => (c.u || 0) > 0).length; return d ? (r.sum / d).toFixed(2) : ''; };
