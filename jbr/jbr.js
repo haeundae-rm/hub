@@ -11,14 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2027.01.01-12';
-import { keepVcMax } from '../vcmax.js?v=2027.01.01-12';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2027.01.01-15';
+import { keepVcMax } from '../vcmax.js?v=2027.01.01-15';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-12';   // 📱 보내기 전 전체 확인 (12/31)
-import * as DF from './draftfill.js?v=2027.01.01-12';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-12';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-15';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2027.01.01-15';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-15';   // 🕘 출근 명단 (12/9)
 
-const VER = '2027.01.01-12';
+const VER = '2027.01.01-15';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -200,7 +200,7 @@ function ktSrc(m) {
     return hr; }, () => null);
   return (KTS[m] = Promise.all([S.getQuery('leave_people', []), S.getQuery('leave_apps', [['end', '>=', from]]), hrQ]).then(([pp, aa, hr]) => {
     const ppl = {}, lv = {};
-    pp.forEach(x => { const d = x.data || {}; if (!d.name || d.grp === 'hk') return; ppl[nm(d.name)] = { hire: d10(d.hire), quit: d10(d.quit), out: d.target === false }; });   // out = 연차 대상 아님 (외국인 · 유아이티)
+    pp.forEach(x => { const d = x.data || {}; if (!d.name || d.grp === 'hk') return; ppl[nm(d.name)] = { hire: d10(d.hire), quit: d10(d.quit), out: d.target === false }; });   // out = 연차 대상 아님 (외국인 · 외주)
     aa.forEach(x => { const a = x.data || {}; if (a.deleted || a.status !== '승인' || !a.name) return; const s0 = d10(a.start), e0 = d10(a.end) || s0; if (!s0 || s0 > to) return;
       // 12/3: 무급 신청서는 「무급」으로 (예전엔 연차로 보여 연차대장 반영 때 연차로 셀 뻔) · 하루짜리 0.5일 = 반차
       const k = a.kind === '무급' ? '무급' : /반/.test(a.kind || '') || (Number(a.days) === 0.5 && s0 === e0) ? '반차' : '연차', o = lv[nm(a.name)] = lv[nm(a.name)] || {};
@@ -433,7 +433,7 @@ const SV = {
   deduct(m, list) { save('cfg-' + m, 'merge', { deduct: list.map(a => ({ id: a.id, n: String(a.n || '').trim().slice(0, 20), why: String(a.why || '').slice(0, 80), u: Number(a.u) || 0, d: a.d || '', room: a.room || '' })), at: S.SERVER_TIME, by: by() }, { k: 'deduct', n: list.length }); },
   // 📈 초과정비수 보조 인원 직접 고친 값 (1/1 소장님): 날짜별로 합침 (다른 PC에서 고친 날은 안 건드림), null = 자동 값으로
   exsup(m, ch) { const o = {}; Object.keys(ch).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) o[d] = typeof ch[d] === 'number' ? ch[d] : null; }); if (Object.keys(o).length) save('cfg-' + m, 'merge', { exsup: o, at: S.SERVER_TIME, by: by() }, { k: 'exsup', ch: o }); },
-  // 📅 근태현황 (11/29 소장님): 연차 · 교육 등 손으로 넣은 글자 · 직원/유아이티 구분 · 입사 · 퇴사일 — 배열로 통째 저장 (지운 것도 사라짐)
+  // 📅 근태현황 (11/29 소장님): 연차 · 교육 등 손으로 넣은 글자 · 직원/외주 구분 (외주 룸메이드의 저장 글자 = '유아이티' 그대로, 화면엔 그루 인사이트) · 입사 · 퇴사일 — 배열로 통째 저장 (지운 것도 사라짐)
   //   12/1 고침: Firestore 는 배열 안 배열을 못 받음 → 줄마다 {n,d,v} 묶음으로 저장 (ktIn 이 화면용 배열로 되돌림). 예전엔 저장이 안 되고 화면에만 남았다가 창을 닫으면 사라졌음
   kt(m, k, what) { const t = v => String(v == null ? '' : v).trim(), d10 = v => (/^\d{4}-\d{2}-\d{2}$/.test(t(v)) ? t(v) : '');
     save('cfg-' + m, 'merge', { kt: { v: 2, mk: (k.mk || []).filter(a => a && t(a[0]) && +a[1] >= 1 && +a[1] <= 31 && t(a[2])).map(a => ({ n: t(a[0]).slice(0, 20), d: +a[1], v: t(a[2]).slice(0, 12) })).slice(0, 2000),

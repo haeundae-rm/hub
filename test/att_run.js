@@ -14,12 +14,12 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-02': day
   'jbr/cfg-2026-11': { awards: [{ id: 'a1', k: '우수사원 시상', n: '라온', why: '칭찬 VOC', c: 4, u: 28, x: 0, st: '당월 지급 대상' }],   // 교육생 30유닛 중 28 → 쉬는 날(11/4)에도 나눔
     deduct: [{ id: 'd1', n: '다솜', why: '위생 · 청결 VOC', u: 1, d: '2026-11-03', room: '1003' }] },
   'leave_people/p1': { name: '나래', hire: '2026-11-03', quit: '' }, 'leave_people/p2': { name: '다솜', hire: '2020-01-01', quit: '' }, 'leave_people/p3': { name: '가람', hire: '2019-05-01' }, 'leave_people/p4': { name: '보라', hire: '2019-05-01', grp: 'hk' },
-  'leave_people/p5': { name: '라온', hire: '', target: false }, 'jbr/cfg-2026-10': { kt: { gb: [['라온', '직원']] } },   // 라온 = 연차 대상 아님(→ 유아이티 추정)이지만 지난달 구분(직원)이 먼저
+  'leave_people/p5': { name: '라온', hire: '', target: false }, 'jbr/cfg-2026-10': { kt: { gb: [['라온', '직원']] } },   // 라온 = 연차 대상 아님(→ 외주 추정)이지만 지난달 구분(직원)이 먼저
   'leave_apps/L1': { name: '다솜', status: '승인', kind: '연차', start: '2026-11-05', end: '2026-11-06', days: 2 }, 'leave_apps/L2': { name: '가람', status: '대기', kind: '연차', start: '2026-11-05', end: '2026-11-05', days: 1 } };
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1500, height: 950 }, timezoneId: 'Asia/Seoul', locale: 'ko-KR' });
-  await ctx.addInitScript(s => { window.__seed = s; window.__live = 1; }, SEED);
+  await ctx.addInitScript(s => { window.__seed = s; window.__live = 1; const D = Date, off = D.UTC(2026, 11, 2, 1, 0) - D.now(); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + off); } static now() { return D.now() + off; } }; }, SEED);
   await ctx.route('**/*', r => { const u = r.request().url(); if (!u.startsWith(BASE)) return r.fulfill({ status: 200, body: '' });
     const [app, ...rest] = u.slice(BASE.length).split('?')[0].split('#')[0].split('/'); let f = rest.join('/') || 'index.html'; if (f.endsWith('/')) f += 'index.html';
     const file = app === 'rm' && f === 'app/store.js' ? path.join(__dirname, 'fake_store.js') : path.join(ROOT[app] || '/nope', f);
@@ -77,8 +77,8 @@ const SEED = { 'meta/rsync': { on: true, at: Date.now() }, 'jbr/2026-11-02': day
   t = await p.innerText('details.ktset'); ok(/지난달 그대로/.test(t), '라온 구분 「지난달 그대로」 표시');
   await p.selectOption('[data-ktgb="라온"]', '유아이티'); await sleep(300);
   cfg = await KT();
-  ok(cfg.gb && cfg.gb.length === 4 && cfg.gb.find(a => a[0] === '라온')[1] === '유아이티' && cfg.gb.find(a => a[0] === '가람')[1] === '직원', '구분 저장: 이번 달 명단 4명 전체 (라온 유아이티)');
-  ok(!(await col('라온')) && /결산 대상\s*3명/.test(await p.innerText('#main')) && /유아이티\(외국인\) 1명 제외/.test(await p.innerText('#main')), '라온 유아이티 → 표에서 빠짐 · 3명');
+  ok(cfg.gb && cfg.gb.length === 4 && cfg.gb.find(a => a[0] === '라온')[1] === '유아이티' && cfg.gb.find(a => a[0] === '가람')[1] === '직원', '구분 저장: 이번 달 명단 4명 전체 (라온 외주, 저장 글자는 예전 그대로 유아이티)');
+  ok(!(await col('라온')) && /결산 대상\s*3명/.test(await p.innerText('#main')) && /외주\(그루 인사이트\) 1명 제외/.test(await p.innerText('#main')), '라온 외주 → 표에서 빠짐 · 3명');
   ok(!!(await p.$('details.ktset[open]')), '고친 뒤에도 설정 칸 열린 채');
   await p.fill('[data-ktio="가람:1"]', '2026-11-20'); await p.dispatchEvent('[data-ktio="가람:1"]', 'change'); await sleep(300);
   ga = await col('가람'); ok(ga && ga.foot['만근 기준'] === '21' && ga.body[25] === '휴' && await p.$eval('table.kt thead', t => /퇴사 11\/20/.test(t.innerText)), '가람 퇴사 11/20 → 표시만 (만근 21 그대로 · 그 뒤 빗금 휴)');
