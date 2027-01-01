@@ -3,6 +3,7 @@ let pass = 0, fail = 0; const ok = (c, l) => { c ? pass++ : fail++; console.log(
 const A = require('firebase-admin/app'), F = require('firebase-admin/firestore'), M = require('firebase-admin/messaging');
 ok(typeof A.initializeApp === 'function', 'initializeApp');
 ok(typeof F.getFirestore === 'function' && typeof F.FieldValue.serverTimestamp === 'function', 'getFirestore · FieldValue.serverTimestamp');
+ok(['getAll', 'runTransaction'].every(k => typeof F.Firestore.prototype[k] === 'function') && 'readTime' in F.DocumentSnapshot.prototype, 'getAll · runTransaction · readTime (otLive)');
 ok(typeof M.getMessaging === 'function', 'getMessaging');
 const src = require('fs').readFileSync(__dirname + '/../index.js', 'utf8');
 ok(!/\badmin\.(firestore|messaging|initializeApp)\b/.test(src), 'index.js 에 옛 admin.firestore 식 없음');

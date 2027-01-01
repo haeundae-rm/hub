@@ -828,6 +828,7 @@ function awSave(m, list) { if (window.JBR && window.JBR.sv && window.JBR.sv.awar
 //     그 메이드와 대상자가 같이 출근한 다른 날에 같은 수를 메이드에서 빼서(−) 대상자에게(+) → 날짜별 합계 · 메이드 월 합계 · 연장근로 월 합계 · 대상자 정비일수 모두 그대로
 //     맡길 수 없는 분: VOC 차감된 분 · 시상 대상자 · 연장근로 월 합계가 달라지는 조합. 맞는 조합이 없으면 넣지 않고 '시상' 칸으로 지급 (쉬는 날엔 안 넣음)
 //   남는 유닛 = 교육생 줄에 그대로 (도급 수익) · 모자라면 순번 위부터 채움 · 정비보고서 방 기록 · 청구 합계 · 연장근로 칸은 그대로
+// ⚠ dedApply · awSplit 을 고치면 cloud/functions/otcalc.js 의 「그대로」 부분도 같이 고치고 서버 otLive 다시 배포 (메이드 폰 OT 실시간)
 function dedApply(m, ds, C0) {   // 차감 = 그날 그분 유닛 − (교육생 줄은 따로: C.dedT)
   const C = C0.map(c => Object.assign({}, c, { per: Object.assign({}, c.per) })); C.ded = {}; C.dedT = ds.map(() => 0); C.dedL = [];
   dedList(m).forEach(a => { const k = ds.indexOf(a.d), u = Number(a.u) || 0, n = String(a.n || '').trim(); if (k < 0 || !u || !n) return;
@@ -3243,7 +3244,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2026.12.31-5'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2027.01.01-1'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3345,13 +3346,13 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2026.12.31-5'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-1'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="kplt.js?v=2026.12.31-5"></script>
+<script src="kplt.js?v=2027.01.01-1"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2026.12.31-5"></script>
+<script type="module" src="jbr.js?v=2027.01.01-1"></script>
 </body>
 </html>

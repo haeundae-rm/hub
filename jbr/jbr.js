@@ -11,14 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2026.12.31-5';
-import { keepVcMax } from '../vcmax.js?v=2026.12.31-5';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2027.01.01-1';
+import { keepVcMax } from '../vcmax.js?v=2027.01.01-1';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { sendCheck, words as sendWords } from './sendcheck.js?v=2026.12.31-5';   // 📱 보내기 전 전체 확인 (12/31)
-import * as DF from './draftfill.js?v=2026.12.31-5';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2026.12.31-5';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-1';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2027.01.01-1';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-1';   // 🕘 출근 명단 (12/9)
 
-const VER = '2026.12.31-5';
+const VER = '2027.01.01-1';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -242,6 +242,7 @@ async function ktLvSave(m, plan, why) {
 const OT_PUB = {};
 async function otPub(m, rows, upto) {
   if (!role || !/^(소장|부소장)$/.test(role.label) || meta.fromCache) return { n: 0, skip: true };
+  if (m >= '2026-12') { const sv = await S.get('meta/ot_srv').catch(() => null); if (sv && sv.on) return { n: 0, skip: true, srv: true }; }   // 1/1: 서버(otLive)가 정비보고서가 바뀔 때마다 올림 → 창은 쉼 (서버가 멈추면 예전처럼 올림)
   const L = await ktLv(m); if (!L.ok) return { n: 0, err: L.err };
   const nm = v => String(v || '').replace(/\s+/g, ''), find = n => L.ppl.find(p => p.name === nm(n) || p.alias.includes(nm(n))), ops = [], miss = [];
   rows.forEach(r => { const p = find(r.n); if (!p) { if (r.tot) miss.push(r.n); return; }
