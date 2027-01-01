@@ -80,7 +80,7 @@ function expect() {
     await p.click('[data-go="close"]'); await p.waitForSelector('.pn-in'); await p.type('.pn-in', '1234'); await sleep(500);
     const a = await p.$('a.hm-tile[href="./jbr/?close=exc"]');
     ok(!!a && /초과정비수/.test(await a.innerText()), '결산 목록에 「📈 초과정비수」 (정비보고서 결산 탭으로 바로)');
-    ok(await p.$$eval('.hm-grid a[href*="close=out"] .hm-ic', L => L.length === 1 && L[0].classList.contains('ln') && !!L[0].querySelector('svg')), '「외주 인력 근태현황」 칸 아이콘도 같은 선 그림');
+    ok(await p.$$eval('.hm-grid a[href*="close=out"] .hm-ic', L => L.length === 1 && L[0].classList.contains('ln') && !!L[0].querySelector('svg')), '「외주 룸메이드 근태현황」 칸 아이콘도 같은 선 그림');
     ok(!!(await p.$('a.hm-tile[href="./jbr/?close=exc"][data-jbrwin]')), 'PC = 정비보고서 따로 창 (룸메이드 결산과 같은 창)');
     await p.screenshot({ path: path.join(OUT, '1_결산목록_타일.png') });
     ok(!p.errs.length, '허브 오류 없음 ' + p.errs.join(' | ')); await ctx.close(); }
