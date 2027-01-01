@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>관리자 OT 적기</title>
 <meta name="theme-color" content="#10233F">
@@ -12,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 /* 관리자 OT 적기 (2027-01-01) — 휴대폰에서 10초 안에 적고 닫는 화면. 색은 허브와 같은 남색 · 금색 */
-:root{--ink:#111827;--mut:#4B5563;--line:#E5E8EE;--navy:#10233F;--brand:#1D3A6E;color-scheme:light}
+:root{--ink:#111827;--mut:#4B5563;--line:#E5E8EE;--navy:#10233F;--brand:#1D3A6E;color-scheme:only light}
 *{box-sizing:border-box}html,body{margin:0}body{background:#F4F6F9;color:var(--ink);font:16px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}
 button,input{font-family:inherit}button{cursor:pointer}
 .top{background:var(--navy);color:#fff;border-bottom:3px solid #C79A3B;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:8px}.top a{color:#fff;text-decoration:none;font-size:28px;line-height:1;padding:4px 10px 6px 0}.top h1{flex:1;margin:0;font-size:19px}.top button{min-height:38px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:none;color:#fff;font-size:14px;padding:4px 12px}

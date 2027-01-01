@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>미화 · 사우나 스케줄</title>
 <meta name="theme-color" content="#10233F">
@@ -14,7 +16,7 @@
    휴대폰: 사람마다 한 줄(월~일 큰 칸 7개), 쉬는 날만 톡 · 지난주 그대로 (앱으로만 작성)
    PC(소장 · 부소장): 한 달 표 (종이 P/A 스케줄 · 출근부와 같은 모양) — 하우스키퍼 근무 스케줄과 같은 남색 · 골드 */
 :root{--bg:#F4F6F9;--surface:#fff;--ink:#111827;--muted:#4B5563;--line:#DCE1E8;--tile:#F2F5FA;--navy:#10233F;--brand:#1D3A6E;--gold:#C8A96A;--warn:#B23A48;--ok:#1E8E3E;
-  --f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
+  --f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:only light}
 *{box-sizing:border-box;min-width:0}html,body{margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--f);-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}

@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>룸메이드 층별 담당 현황</title>
 <meta name="theme-color" content="#0F2A5C">
-<meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon-192.png?v=2">
 <link rel="apple-touch-icon" href="../icon-180.png?v=2">
@@ -32,7 +34,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);min-height:36px;padding:0 12px;font-weight:500}
 .login{max-width:440px;margin:40px auto;padding:20px}.login h3{margin:0 0 12px}.login .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.login .seg button{flex:1}.login .seg button.on{background:var(--blue);color:#fff}
 .login input{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:10px;font-size:16px;background:var(--bg)}.login .err{color:var(--red);font-weight:700;margin:0 0 8px}
-</style><link rel="stylesheet" href="../ui/wide3.css?v=1">
+</style><link rel="stylesheet" href="../ui/wide3.css?v=2">
 </head><body class="w3 w-floors">
 <header class="top"><a class="back" href="../" aria-label="허브로" data-w="처음으로">‹</a><h1>층별 담당 현황<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div id="loginBox" class="card login" hidden></div>
@@ -116,7 +118,7 @@ textarea{width:100%;min-height:120px;border:1.5px solid var(--line);border-radiu
 .ov .bt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #shot{position:fixed;left:-99999px;top:0;width:1080px;background:#fff;color:#0F2A5C;font-family:"Noto Sans KR",sans-serif;padding:40px 44px}
 #shot *{box-sizing:border-box}
-#shot{color-scheme:light;--pk:#ff8fb1;--pkt:#990033;--fxn:#c9d9f5;--gy:#cfd3da;--gyt:#990033;--gr:#e7fdb5;--grt:#002060;--grid:#9fb3d1;--cell:#fff;--blue:#1F5FD0;--soft:#eaf2fd;--ink:#0F2A5C;--red:#d62839;--line:#d5e2f3;--sub:#5b6b85;--hit:#fff3b0}
+#shot{color-scheme:only light;--pk:#ff8fb1;--pkt:#990033;--fxn:#c9d9f5;--gy:#cfd3da;--gyt:#990033;--gr:#e7fdb5;--grt:#002060;--grid:#9fb3d1;--cell:#fff;--blue:#1F5FD0;--soft:#eaf2fd;--ink:#0F2A5C;--red:#d62839;--line:#d5e2f3;--sub:#5b6b85;--hit:#fff3b0}
 #shot .xt td{height:44px;font-size:17px}#shot .xt td.ln{font-size:15px}#shot .xt th{font-size:15px}
 </style>
 <div id="ov" class="ov" hidden><div class="bx"><b id="ovT">이미지 만드는 중…</b><p class="nb" id="ovP" style="margin:6px 0 0"></p><img id="ovI" alt="카톡 공유용 층별 담당 현황 이미지" hidden><div class="bt"><button id="ovS" hidden>이미지 저장</button><button id="ovC" class="pri">닫기</button></div></div></div>

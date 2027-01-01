@@ -65,7 +65,7 @@
 .w-leave .grpsw{order:2;border-color:#D5DDE8;border-radius:99px}.w-leave .grpsw button{padding:8px 14px}
 .w-leave .grpsw button[aria-pressed="true"]{background:#E3EBF8;color:#1D3A6E}
 .w-leave .asof{order:3;color:#64748B}
-.w-leave .asof input{background:#fff;border-color:#D5DDE8;color:#0F172A;color-scheme:light;min-height:38px;border-radius:12px}
+.w-leave .asof input{background:#fff;border-color:#D5DDE8;color:#0F172A;color-scheme:only light;min-height:38px;border-radius:12px}
 .w-leave main{zoom:var(--wz,1);max-width:none;padding:14px 18px;gap:14px}
 .w-leave .card{border-radius:20px;border-color:rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
 .w-leave .tw{border-radius:18px;border-color:rgba(226,232,240,.9);box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}

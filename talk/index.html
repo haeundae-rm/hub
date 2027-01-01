@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>면담 기록</title>
 <meta name="theme-color" content="#10233F">
@@ -12,7 +14,7 @@
 <link rel="stylesheet" href="../ui/base.css?v=4">
 <style>
 /* 면담 기록 (2026-12-26 소장님: 2027년부터 근로자 면담을 기록으로 남기기) — 소장 · 부소장만 (talks · 규칙 v60), 종이는 「여백형」 선택 */
-:root{color-scheme:light;--navy:#10233F;--brand:#1D3A6E;--gold:#C8A96A;--ink:#111827;--muted:#4B5563;--line:#E0E5EC;--tile:#F2F5FA;
+:root{color-scheme:only light;--navy:#10233F;--brand:#1D3A6E;--gold:#C8A96A;--ink:#111827;--muted:#4B5563;--line:#E0E5EC;--tile:#F2F5FA;
 --ok:#1E8E3E;--oks:#E8F5EC;--bad:#B23A48;--bads:#FDEDEF;--wait:#8A5A00;--waits:#FDF3DC}
 body{margin:0;color:var(--ink);font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
 .top{position:sticky;top:0;z-index:5}
@@ -149,7 +151,7 @@ html,body{background:#fff}
 }
 </style>
 <script type="module" src="../ui/icons.js?v=3"></script>
-<link rel="stylesheet" href="../ui/wide3.css?v=1">
+<link rel="stylesheet" href="../ui/wide3.css?v=2">
 <script src="../ui/wide.js?v=2"></script>
 </head>
 <body class="w3 w-talk">

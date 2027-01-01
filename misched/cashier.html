@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사우나 캐셔 월간 휴무</title>
 <meta name="theme-color" content="#0E1F38">
@@ -17,7 +19,7 @@
    LAYOUT: 머리 → 결재 단계 → 누구 휴무를 넣을지 → 달력(주마다 주 1회 점검) → 점검 · 합계 → 숙지 사항 */
 :root{--bg:#F7F4EE;--card:#fff;--ink:#14213A;--mut:#6B7385;--line:#E7E1D6;--navy:#0E1F38;--navy2:#1B3358;--gold:#C8A96A;--gold2:#A88748;--goldsoft:#F6EFE1;
   --p0:#1F7A78;--p0s:#E1F1EF;--p1:#B0476A;--p1s:#F8E5EC;--warn:#B4472F;--ok:#2E7D4F;
-  --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
+  --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--serif:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:only light}
 *{box-sizing:border-box;min-width:0}html,body{margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16.5px/1.5 var(--sans);-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -119,7 +121,7 @@ button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 /* 숫자 글꼴 하나로 (12/6 디자인 작은 부품 5): 본문 글꼴 + 숫자 폭 같게 (표 · 시각 · 수량 줄이 맞음) */
 body{font-variant-numeric:tabular-nums}
 </style>
-<link rel="stylesheet" href="../ui/wide3.css?v=1">
+<link rel="stylesheet" href="../ui/wide3.css?v=2">
 <script src="../ui/wide.js?v=2"></script>
 </head>
 <body class="w3 w-cash">
