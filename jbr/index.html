@@ -422,6 +422,7 @@ table.kt td.ksg{background:#FFF8D6;color:#A57A00;font-weight:700;font-size:11px;
 .suba{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}.suba .subc{cursor:pointer}.suba .subc.off{opacity:.45;text-decoration:line-through}.subg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.subw{font-size:12.5px;margin-top:6px;color:#4B5563}.subt{margin-top:6px}.subt thead th{position:sticky;top:0}.subx button.pri{border:0;background:#4B3590;color:#fff;border-radius:7px;padding:6px 12px;font-weight:700;cursor:pointer}.subx button.pri:disabled{opacity:.45}.subt table{width:auto;min-width:min(100%,720px)}.subx .subt th,.subx .subt td{text-align:center;padding:4px 12px}.subx .subt .n{text-align:left}.subo span{display:inline-block;margin:2px 10px 2px 0}.subo button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}.subt td button[data-subout]{border:1px solid #F4C7C3;color:#B3261E;font-size:12px}.subt td button{border:1px dashed #C7B8E8;background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}
 .ktm{background:#FFF7F6;border-color:#F4C7C3;margin-bottom:10px}.ktchip{display:inline-block;margin:2px 8px 2px 0;padding:3px 8px;border-radius:8px;background:#fff;border:1px solid #F4C7C3;font-size:12.5px}.ktchip b{color:#B3261E}
 .outh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:2px 0 12px;font-size:13.5px;color:var(--mute)}.outh b{font-size:17px;color:var(--navy)}.outgo{display:block;margin-top:5px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer}
+.ktok{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;margin-left:6px}
 #ktpop{position:fixed;z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0e1e3640;padding:8px;width:290px}#ktpop .kph{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}#ktpop .kph small{color:var(--mute)}#ktpop .kph button{margin-left:auto;border:0;background:none;font-size:15px;cursor:pointer}
 #ktpop .kpb{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#ktpop .kpb button{border:1px solid #F5C58A;background:#FFF8EE;color:#9C5A11;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer}#ktpop .kpb button.on{background:#9C5A11;color:#fff}#ktpop .kpb button.del{border-color:#F4A3A3;background:#FDECEC;color:#B3261E}#ktpop .kpb input{border:1px solid var(--line);border-radius:7px;padding:3px 6px}
 table{border-collapse:collapse;font-size:12.5px;background:#fff}
@@ -1255,6 +1256,7 @@ function ktSetHtml(T) {
   const nGuess = T.all.filter(n => T.gb[n].src === '추정').length;
   return '<details class="box ktset" style="margin-top:10px"' + (ktOpen ? ' open' : '') + '><summary><b>👥 구분 (직원 · 외주) · 입사 · 퇴사일</b> <small style="color:' + (nGuess ? '#9a5200' : 'var(--mute)') + '">— ' + (nGuess ? '구분 추정 ' + nGuess + '명 확인해 주세요 · ' : '') + '외주(' + KT_CO + ')로 둔 분은 「외주 근태현황」 탭에 나와요' + '</small></summary>' +
     '<p class="hint">구분은 이번 달에 고친 것 → 없으면 지난달 구분 그대로 → 처음이면 📋 연차 관리 명단의 「연차 대상 아님」(외국인) = 외주 · 나머지 = 직원으로 추정해요. 고치면 이번 달 명단 전체가 저장되고 다음 달로 이어져요. 입사 · 퇴사일은 직접 넣은 것 → 🧾 입퇴사 서류(룸메이드) → 📋 연차 관리 순서로 써요. 표시만 해요 (이름 아래 · 그 전후 칸 빗금) — 만근 기준은 모두 같은 ' + T.manM + '일, 교육은 위 「확인할 사람」에서 한 번에 넣거나 칸을 눌러 넣어요.</p>' +
+    (nGuess && T.src.ok ? '<p style="margin:6px 0"><button class="ktok" data-ktgbok="all">추정 ' + nGuess + '명 모두 맞아요</button></p>' : '') +
     '<table class="awt"><thead><tr><th class="n">성함</th><th>구분</th><th>입사일</th><th>퇴사일</th><th>날짜 출처</th></tr></thead><tbody>' + rowsAll + '</tbody></table></details>';
 }
 function ktPopHtml(T, R, MK) {
@@ -1280,8 +1282,8 @@ function outHtml(T) {
   const trs = (cells, tail) => T.cal.map((x, i) => { const w = ktWd(x); return '<tr class="' + (w === 0 || w === 6 ? 'we' : '') + '"><td class="n b">' + dd(x) + '</td><td class="' + (w === 0 ? 'sun' : w === 6 ? 'sat' : '') + '">' + W[w] + '</td>' + cells(x, i) + tail(x, i) + '</tr>'; }).join('');
   const foot = (lab, L, f, t) => '<tr class="tot"><td class="n" colspan="2">' + lab + '</td>' + L.map(r => '<td class="num">' + f(r) + '</td>').join('') + t + '</tr>';
   const head = (L, t) => '<div class="scroll"><table class="kt"><thead><tr><th class="n">일자</th><th>요일</th>' + L.join('') + t.map(v => '<th>' + v + '</th>').join('') + '</tr></thead><tbody>';
-  const nG = T.ex.filter(n => T.gb[n].src === '추정').length;
-  if (nG) h += '<div class="warnbox">외주로 추정한 분이 ' + nG + '명 있어요. 아래 「👥 구분」에서 확인해 주세요.</div>';
+  const G = T.ex.filter(n => T.gb[n].src === '추정');
+  if (G.length) h += '<div class="warnbox"><b>이 ' + G.length + '명이 외주 맞나요?</b> ' + G.map(esc).join(', ') + ' <button class="ktok" data-ktgbok="out">모두 맞아요</button><br><small>연차 관리 명단의 「연차 대상 아님」을 보고 골랐어요. 아닌 분은 아래 「👥 구분」에서 「직원」으로 먼저 바꿔 주세요.</small></div>';
   if (!O.L.length) h += '<p class="hint">이 달에 정비 기록이 있는 외주 룸메이드가 없어요.' + (T.src.busy ? ' (명단 읽는 중…)' : '') + '</p>';
   else h += head(O.L.map(r => '<th class="ktn">' + esc(r.n) + (r.f > T.cal[0] ? '<small>입사 ' + dd(r.f) + '</small>' : '') + (r.l < T.cal[T.cal.length - 1] ? '<small>퇴사 ' + dd(r.l) + '</small>' : '') + '</th>'), ['총 정비수', '출근 인원', '인당 평균']) +
     trs((x, i) => O.L.map((r, j) => { const c = r.cells[i], on = ktPop && ktPop.n === r.n && ktPop.i === i ? ' on' : '', a = ' data-kc="' + j + ':' + i + '"';
@@ -2747,6 +2749,9 @@ document.addEventListener('click', async e => {
   if (t.dataset.pickstyle) { doneStyle = t.dataset.pickstyle; gal = false; draw(); toast('완료 표시: ' + STYLES.find(x => x[0] === doneStyle)[1]); return; }
   if (t.dataset.unasg) { unassign([...sel]); focusCmd(); return; }
   if (t.dataset.ctab) { closeTab = t.dataset.ctab; ktPop = null; ktEduAsk = ''; if (closeTab === 'att') { KLV = {}; SUBS = {}; }   /* 📋 연차대장은 근태현황 탭을 열 때마다 새로 읽음 (연차 관리에서 바꿨을 수 있음) */ draw(); return; }
+  if (t.dataset.ktgbok) { const m = monOf(day), T = ktLast; if (!T || T.m !== m) return;   // 👥 추정한 구분 그대로 확정 (1/1 소장님: 이미 외주인데 확정할 단추가 없어 헷갈림)
+    const L = (t.dataset.ktgbok === 'out' ? T.ex : T.all).filter(n => T.gb[n].src === '추정'); if (!L.length) return;
+    const K = ktCfg(m); K.gb = K.gb.filter(a => !L.includes(a[0])).concat(L.map(n => [n, T.gb[n].g])); ktSave(m, K, '구분 확정 ' + L.length + '명'); toast('✅ ' + L.length + '명 구분을 확정했어요. 다음 달에도 이어져요'); return; }
   if (t.dataset.ktx) { ktPop = null; draw(); return; }
   if (t.dataset.ktedx) { ktEduAsk = ''; draw(); return; }
   if (t.dataset.ktedn) { const m = monOf(day), T = ktLast, s = t.dataset.ktedn, k = s.lastIndexOf(':'), n = s.slice(0, k), N = +s.slice(k + 1), r = T && T.rows.find(z => z.n === n); ktEduAsk = ''; if (!r) { draw(); return; }   // 🧾 교육 N일 = 입사일부터 N칸 교육 · 나머지 「휴」

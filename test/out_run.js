@@ -31,12 +31,14 @@ for (let d = 1; d <= 30; d++) { const ds = '2026-11-' + String(d).padStart(2, '0
   ok(await p.$eval('[data-ctab="out"]', x => x.classList.contains('on')), '허브 결산 목록 주소(?close=out)로 바로 열림');
   ok((await head()).join() === '린다,마이,소피아,안나,제니', '외주 룸메이드만 (직원 3명 없음, 정비 없는 쿠엔 빠짐) → ' + await head());
   let t = await main(); ok(/그루 인사이트[\s\S]*룸메이드 5명/.test(t) && !/유아이티/.test(t) && !HELP.some(n => t.includes(n)), '그루 인사이트 룸메이드 5명, 정비보조(유아이티)는 안 나옴');
-  ok(/정비 기록이 없는 분: 쿠엔/.test(t) && /외주로 추정한 분이 2명|외주로 추정한 분이 1명/.test(t), '정비 없는 분, 추정 안내'); ok(!/만근 미달/.test(t), '만근, 특근은 안 보임');
+  ok(/정비 기록이 없는 분: 쿠엔/.test(t) && /이 1명이 외주 맞나요\? 제니/.test(t), '정비 없는 분, 추정 안내'); ok(!/만근 미달/.test(t), '만근, 특근은 안 보임');
   const w0 = (await foot('근무일수')).slice(0, 5).map(Number), exp = OUT.slice(0, 5).map(n => Object.keys(SEED).filter(k => /^jbr\/2026-11-/.test(k) && Object.values(SEED[k].r).some(v => v[1] === n)).length);
   ok(w0.join() === exp.join(), '근무일수 = 정비한 날 수 ' + w0);
   const shot = async nm => { for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 1000 }); await sleep(200); await p.evaluate(() => scrollTo(0, scrollY + document.querySelector('.ctabs').getBoundingClientRect().top - 120)); await p.screenshot({ path: SH + '/' + nm + '_' + w + '.png' });
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.outh,.ctabs button')].every(x => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().right <= innerWidth)), nm + ' ' + w + 'px 안 잘림'); } };
   await shot('1_룸메이드');
+  await p.click('[data-ktgbok="out"]'); await sleep(400);
+  ok(!/외주 맞나요/.test(await main()) && await p.evaluate(() => JSON.stringify(window.__seed['jbr/cfg-2026-11'].kt.gb) === '[{"n":"제니","g":"유아이티"}]'), '「모두 맞아요」 → 추정만 확정, 물음 사라짐'); ok((await head()).join() === '린다,마이,소피아,안나,제니', '다른 분은 지난달 구분 그대로');
   const empty = await p.$$eval('table.kt td.kh', L => L[0].dataset.kc), j = +empty.split(':')[0]; await p.click('[data-kc="' + empty + '"]'); await sleep(200);
   ok((await p.$$eval('#ktpop [data-ktset]', L => L.map(x => x.textContent).join())) === '교육,TF팀,휴무,넣기', '칸 단추 = 교육, TF팀, 휴무 (연차 없음)');
   await p.click('#ktpop [data-ktset="교육"]'); await sleep(400);
