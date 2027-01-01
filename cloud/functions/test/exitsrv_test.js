@@ -16,7 +16,7 @@ function win(state) {   // state = { r, xw, late, xwn, xy } 를 고침
   const rooms = Object.keys(state.r), D = { rooms: rooms.map(k => { const a = state.r[k]; return { st: a[0], nm: a[1], m1: a[2], m2: a[3], done: !!a[4], yl: !!a[5] }; }) };
   const load = () => rooms.forEach((k, i) => { const a = state.r[k]; Object.assign(D.rooms[i], { st: a[0], nm: a[1], m1: a[2], m2: a[3], done: !!a[4], yl: !!a[5] }); });
   const mrg = (o, m) => Object.keys(m).forEach(k => { o[k] = m[k] && o[k] ? Object.assign({}, o[k], m[k]) : m[k]; });
-  const window = { JBR: { boardNow: () => state.bd || null, rawRooms: () => state.yr || null, exSrv: () => state.srvLive, sv: { rooms: (ds, ch) => { Object.keys(ch).forEach(k => { state.r[k] = ch[k].a; }); } }, xw: ds => (ds === DAY ? state.xw : state.xy), xwMark: (ds, m) => mrg(state.xw, m),
+  const window = { JBR: { mkRooms: () => state.mk || null, boardNow: () => state.bd || null, rawRooms: () => state.yr || null, exSrv: () => state.srvLive, sv: { rooms: (ds, ch) => { Object.keys(ch).forEach(k => { state.r[k] = ch[k].a; }); } }, xw: ds => (ds === DAY ? state.xw : state.xy), xwMark: (ds, m) => mrg(state.xw, m),
     late: Object.assign(() => state.late, { out: (ds, k, on, au) => { const c = state.late[k] || {}, e = state.xw[k]; state.late[k] = Object.assign({}, c, { out: !!on, outAt: on ? au.at : 0, outHm: on ? au.hm : '', auto: !!(on && au), xa: au ? au.at : (e && e.at) || c.xa || 0 }); } }),
     xwn: { put: (ds, m) => mrg(state.xwn, m), map: () => state.xwn, xwOn: () => true } } };
   const f = new Function('window', 'P', 'TODAY', 'live', 'dayData', 'packX', 'canDone', 'JD', 'toast', 'day', 'drawLive', 'Date', body + '\nreturn { xwAuto, xwCarry };')(window, { rooms, days: { [DAY]: state } }, DAY, () => true, () => D,
@@ -25,7 +25,7 @@ function win(state) {   // state = { r, xw, late, xwn, xy } 를 고침
 }
 // ---- 서버 (같은 자료를 계산으로)
 function srv(state) { let seen = {};
-  return () => { const base = { now: NOW, r: state.r, xw: state.xw, late: state.late, seen, asg: state.asg }, s = X.step(base); seen = s.seen;
+  return () => { const base = { now: NOW, r: state.r, xw: state.xw, late: state.late, seen, asg: state.asg, mk: state.mk }, s = X.step(base); seen = s.seen;
     const mrg = (o, m) => Object.keys(m).forEach(k => { o[k] = m[k] && o[k] ? Object.assign({}, o[k], m[k]) : m[k]; });
     Object.keys(s.ch).forEach(k => { state.r[k] = s.ch[k].a; }); mrg(state.xw, s.mark); mrg(state.xwn, s.nt); Object.assign(state.late, s.late);
     mrg(state.xwn, X.carry({ now: NOW, r: state.r, xt: state.xw, xy: state.xy, cur: state.xwn, board: board(state.bd), yr: state.yr })); };
@@ -48,13 +48,14 @@ function event(s, noAssign) {
   const k = pick(Object.keys(s.r)), e = s.xw[k], q = rnd(10); NOW += 1;   // 감지 시각은 늘 새 값 (진짜 PC 처럼)
   if (q < 4 || !e) return { k, xw: { hm: HM(NOW), at: NOW - rnd(3) * 1000 - rnd(2) * 7, from: rnd(7) ? pick(['재실', '외출']) : '처음' } };
   if (q < 6) return { k, add: { rv: { at: NOW, hm: HM(NOW), to: '재실' } } };
+  if (q < 7 && rnd(2)) return { k, mk: { at: NOW, on: !!rnd(2) } };   // 1/1 청소중 빗자루
   if (q < 7) return { k, add: { cl: { at: NOW, hm: HM(NOW) } } };
   if (q < 8 && e.cl) return { k, add: { uc: { at: NOW, hm: HM(NOW) } } };
   const a = s.r[k].slice(); if (!noAssign && !rnd(3)) { a[1] = a[1] ? '' : '가람'; return { k, r: a }; }   // 12/27 배정 넣기 · 빼기도
   if (!rnd(5)) { a[2] = a[2] ? '' : '당직'; return { k, r: a }; } if (!rnd(5)) return { k, late: { duty: '당직', out: true, outAt: NOW, outHm: HM(NOW) } };   // 12/31 직원 투숙 방: 메모 넣기 · 빼기 · 퇴실 확정
   if (rnd(2)) a[4] = a[4] ? 0 : 1; else a[0] = pick(['1', '2', '3', '4']); return { k, r: a };
 }
-const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.xw[ev.k] = Object.assign({}, s.xw[ev.k], clone(ev.add)); if (ev.r) s.r[ev.k] = ev.r.slice(); if (ev.late) s.late[ev.k] = Object.assign({}, s.late[ev.k], ev.late); };
+const apply = (s, ev) => { if (ev.mk) (s.mk = s.mk || {})[ev.k] = clone(ev.mk); if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.xw[ev.k] = Object.assign({}, s.xw[ev.k], clone(ev.add)); if (ev.r) s.r[ev.k] = ev.r.slice(); if (ev.late) s.late[ev.k] = Object.assign({}, s.late[ev.k], ev.late); };
 
 (async () => {
   console.log('① 창과 같은 계산');
@@ -70,7 +71,7 @@ const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.x
   let T = { same: 0, diff: 0, only: 0, more: 0 }, dl = '';
   for (let t = 0; t < 200; t++) {
     NOW = T0 + t * 1e6; const a = scene(12), w = win(a); let st = null;
-    const sh = () => { st = X.shadow({ now: NOW, day: DAY, r: a.r, xw: a.xw, late: a.late, st, asg: a.asg }).next; };
+    const sh = () => { st = X.shadow({ now: NOW, day: DAY, r: a.r, xw: a.xw, late: a.late, st, asg: a.asg, mk: a.mk }).next; };
     for (let i = 0; i < 6; i++) { const k = String(401 + i * 2); apply(a, { k, xw: { hm: HM(NOW), at: NOW, from: '재실' } });
       if (rnd(2)) { sh(); w(); } else { w(); sh(); } NOW += 21e3; if (rnd(2)) { sh(); w(); } else { w(); sh(); } NOW += 4e3; sh(); w();
       if (rnd(2)) { apply(a, { k, add: rnd(2) ? { rv: { at: NOW, to: '재실' } } : { cl: { at: NOW } } }); if (rnd(2)) { sh(); w(); } else { w(); sh(); } NOW += 5e3; } }
@@ -83,6 +84,11 @@ const apply = (s, ev) => { if (ev.xw) s.xw[ev.k] = clone(ev.xw); if (ev.add) s.x
     a.xw['401'].ap = 'st4'; st = X.shadow({ now: NOW, day: DAY, r: a.r, xw: a.xw, late: a.late, st }).next; ok(st.sum.diff === 1, '결론이 다르면 「다름」으로 잡힘');
     ok(!X.shadow({ now: NOW, day: DAY, r: a.r, xw: a.xw, late: a.late, st }).changed, '바뀐 게 없으면 다시 안 씀'); }
 
+  console.log('②-2 미정비 입실 (1/1)');
+  { const go = (mk, pst, from) => { const e = { hm: '11:00', at: T0, from: from || '재실', ap: '1', pst, rv: { at: T0 + 9e5, hm: '11:15', to: '재실' } }, s = X.step({ now: T0 + 9e5, r: { 401: ['1', '가람', '', '', 0, 0] }, xw: { 401: e }, mk: mk && { 401: mk } }); return s.mark['401'].rap + (s.ch['401'] ? s.ch['401'].a[0] : '-'); };
+    ok(go({ at: T0 + 3e5, on: true }, '4') === 'mi-' && go({ at: T0 + 3e5, on: false, off: T0 + 8e5 }, '4') === 'mi-', '퇴실 뒤 청소중이던 방 → 「1」 그대로');
+    ok(go(null, '4') === '14' && go({ at: T0 - 6e5, on: true }, '4') === '14' && go({ at: T0 + 10e5, on: true }, '4') === '14', '빗자루 없음 · 퇴실 전 · 입실 뒤 빗자루 → 예전처럼 「4」');
+    ok(go({ at: T0 + 3e5, on: true }, '2') === '12', '재실(2)이던 방은 「2」로'); ok(go({ at: T0 - 3e3, on: true }, '4', '처음') === 'mi-', '감시를 켤 때 이미 청소중이던 방'); }
   console.log('③ 서버 함수 통째');
   const DB = {}; let autoId = 0, writes = [], hook = null; const TS = { __ts: 1 };
   const clean = v => JSON.parse(JSON.stringify(v, (k, x) => (x && x.__ts ? NOW : x)));
