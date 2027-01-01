@@ -53,9 +53,9 @@ fs.mkdirSync(OUT, { recursive: true });
 
 
   const t = Date.now(), M = 6e4, sd = JSON.parse(JSON.stringify(SEED)), put = (k, a) => { sd['jbr/' + TODAY].r[k] = a; };
-  put('1312', ['4', '가람', '', '', 0, 0]); put('1214', ['4', '나래', '', '', 0, 0]); put('1313', ['4', '다솜', '린넨 회수', '비품교체', 0, 0]); put('1215', ['2', '라온', '', '', 0, 0]); put('1807', ['4', '마루', '', '', 0, 0]); put('1217', ['1', '바다', '', '', 0, 0]);
+  put('1312', ['4', '가람', '', '', 0, 0]); put('1214', ['4', '나래', '', '', 0, 0]); put('1313', ['4', '다솜', '린넨 회수', '비품교체', 0, 0]); put('1215', ['2', '라온', '', '', 0, 0]); put('1807', ['4', '마루', '', '', 0, 0]); put('1217', ['1', '바다', '', '', 0, 0]); put('1317', ['1', '사랑', '우선', '', 0, 0]); put('1315', ['1', '마루', '우선', '', 0, 0]);
   const ex = a => ({ hm: '13:00', at: t - a * M, from: '재실' });
-  sd['exitw/' + TODAY].rooms = { 1312: ex(40), 1214: ex(5), 1313: ex(40), 1215: ex(40), 1807: ex(40), 1217: ex(40) };
+  sd['exitw/' + TODAY].rooms = { 1312: ex(40), 1214: ex(5), 1313: ex(40), 1215: ex(40), 1807: ex(40), 1217: ex(40), 1317: ex(40) };
   sd['maidpos/now'].rooms = { 1312: { at: t - 20 * M, hm: '13:20', on: true }, 1313: { at: t - 20 * M, hm: '13:20', on: false, off: t - 2 * M }, 1215: { at: t - 20 * M, hm: '13:20', on: true }, 1807: { at: t - 20 * M, hm: '13:20', on: true } };
   const { p } = await open(1288, sd), J = k => p.evaluate(o => window.__seed['jbr/' + o.d].r[o.k], { d: TODAY, k }), XR = k => p.evaluate(o => window.__seed['exitw/' + o.d].rooms[o.k], { d: TODAY, k });
   await sleep(4000); for (const k of ['1312', '1214', '1313', '1215', '1807']) ok((await J(k))[0] === '1', k + ' 퇴실 감지 → 1');
@@ -67,7 +67,9 @@ fs.mkdirSync(OUT, { recursive: true });
   ok((await J('1214'))[0] === '4' && (await XR('1214')).rap === '1' && !L['1214'], '1214 빗자루 없던 방 → 예전처럼 「4」');
   ok((await J('1215'))[0] === '2' && !L['1215'], '1215 재실이던 방 → 「2」로');
   ok((await J('1217'))[0] === '1' && L['1217'], '1217 사람이 1로 둔 방도 「입실」 표시');
-  for (const W of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: W, height: 1100 }); await sleep(500); L = await look(); ok(Object.values(L).length === 4 && Object.values(L).every(x => !x.hit && !x.out), W + 'px: 표시가 번호 · 이름을 안 가림 ' + JSON.stringify(L));
+  const ani = k => p.evaluate(k => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no').textContent.startsWith(k)); const s = getComputedStyle(c); return s.animationName + '|' + s.boxShadow; }, k);
+  ok(/^none\|.*inset/.test(await ani('1317')) && /^glow\|/.test(await ani('1315')), '우선정비 방도 손님이 들면 안 깜빡임, 그냥 우선정비 방은 그대로 ' + (await ani('1317')));
+  for (const W of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: W, height: 1100 }); await sleep(500); L = await look(); ok(Object.values(L).length === 5 && Object.values(L).every(x => !x.hit && !x.out), W + 'px: 표시가 번호 · 이름을 안 가림 ' + JSON.stringify(L));
     await p.evaluate(() => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no').textContent.startsWith('1312')); c.scrollIntoView({ block: 'center' }); }); await sleep(300); await p.screenshot({ path: path.join(OUT, '미정비입실_' + W + 'px.png') }); }
   // 1/1 2502호: 옛 버전 창이 같은 순간 4로 되돌림
   await p.evaluate(o => { window.__seed['jbr/' + o.d].r['1312'][0] = '4'; window.__seed['jbr/' + o.d].r['1807'][0] = '4'; const R = window.__seed['exitw/' + o.d].rooms; R['1312'].rap = '1'; ['1312', '1807'].forEach(k => { R[k].rv.at = Date.now(); }); window.__fsFire(); }, { d: TODAY });
