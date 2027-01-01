@@ -8,7 +8,7 @@
   const S = 1080, K = 2, P = 52, NAVY = '#14284B', INK = '#1F2A3D', MUTE = '#6B7689', LINE = '#E6EAF0', RED = '#C62828', GREEN = '#1E7E45', GOLD = '#96702A', BLUE = '#2F6DB5';
   const F = (w, px) => w + ' ' + px + "px Inter,'Noto Sans KR','Malgun Gothic',sans-serif", DOW = ['일', '월', '화', '수', '목', '금', '토'];
   const LV = [['', GREEN, '#fff', LINE], [' 주의', '#8A5A00', '#FFF7E3', '#F2D49B'], [' 위험', RED, '#FDECEC', '#F3B5B5']];
-  const WORDS = '한화리조트 해운대 객실과 도착 대비 객실 정비 현황 년월일화수목금토 기준 전체 공실 주의 위험 예정 남은 완료 정비율 타입 준비 전산 하비스 배정 중 비율';
+  const WORDS = '실시간 한화리조트 해운대 객실과 도착 대비 객실 정비 현황 년월일화수목금토 기준 전체 공실 주의 위험 예정 남은 완료 정비율 타입 준비 전산 하비스 배정 중 비율';
 
   async function fonts() {   // 글자 모양을 먼저 받아 둠 (못 받아도 2.5초 뒤 컴퓨터 글꼴로)
     if (!document.fonts || !document.fonts.load) return;
@@ -25,7 +25,7 @@
     c.fillStyle = '#F2F5F9'; c.fillRect(0, 0, S, S); c.fillStyle = NAVY; c.fillRect(0, 0, S, 10);
     // 머리: 제목 왼쪽, 날짜와 시각 오른쪽
     const d = new Date(D.day + 'T00:00:00Z');
-    txt('한화리조트 해운대 객실과', P, 62, F(700, 22), GOLD); txt('도착 대비 객실 정비 현황', P - 2, 114, F(900, 48), NAVY);
+    txt('한화리조트 해운대 객실과', P, 62, F(700, 22), GOLD); txt((D.today ? '실시간 ' : '') + '도착 대비 객실 정비 현황', P - 2, 114, F(900, 48), NAVY);
     txt((d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 (' + DOW[d.getUTCDay()] + ')', S - P, D.now ? 68 : 114, F(800, 32), NAVY, 'right');
     if (D.now) txt(D.now + ' 기준', S - P, 114, F(700, 26), MUTE, 'right');
     // 큰 숫자 칸
