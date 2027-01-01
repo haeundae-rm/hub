@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>객실 인스펙션</title>
 <meta name="theme-color" content="#10233F">
@@ -17,7 +19,7 @@
   --navy:#10233F; --brand:#1D3A6E; --gold:#C79A3B; --ok:#1E8E3E; --ok-soft:#E8F5EC; --warn:#B23A48; --warn-soft:#FDEDEF;
   --wait:#8A5A00; --wait-soft:#FDF3DC; --shadow:0 2px 10px rgba(17,24,39,.06);
   --warn-red:#B42318; --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-num:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;   /* 12/6 숫자 글꼴 하나로: 본문 글꼴 + 같은 폭 숫자 */
-  color-scheme:light;
+  color-scheme:only light;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -157,7 +159,7 @@ button.ds-nav.ds-nav:disabled{opacity:.35;cursor:default}
 /* 숫자 글꼴 하나로 (12/6 디자인 작은 부품 5): 본문 글꼴 + 숫자 폭 같게 (표 · 시각 · 수량 줄이 맞음) */
 body{font-variant-numeric:tabular-nums}
 </style>
-<link rel="stylesheet" href="../ui/wide3.css?v=1">
+<link rel="stylesheet" href="../ui/wide3.css?v=2">
 </head>
 <body class="w3 w-insp">
 <header class="top"><div class="top-in"><div class="top-row"><button class="back" id="back" data-w="처음으로" aria-label="뒤로"><b>‹</b><small id="backt">허브</small></button><div class="tt"><h1>🔍 객실 인스펙션</h1><div class="sub" id="who">한화리조트 해운대</div></div><button class="out" id="out">로그아웃</button></div></div></header>

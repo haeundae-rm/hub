@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>하우스맨 근무 스케줄</title>
 <meta name="theme-color" content="#10233F">
@@ -16,7 +18,7 @@
    PICTURE: 근무 코드 색상 칸으로 채워진 31일 그리드가 첫 화면
    COLOUR and TYPE: 딥네이비 배너 + 원본 엑셀의 A/E/C/B 코드 색, Noto Sans KR
    LAYOUT: 상단 조작줄 → 편성판 → 규칙검사·형평성 → 설정 */
-:root{color-scheme:light;
+:root{color-scheme:only light;
 --bg:light-dark(#f6f7f9,#0e1420);--card:light-dark(#fff,#162033);--ink:light-dark(#152033,#e6ebf3);--mut:light-dark(#5d6b80,#9aa6b8);
 --line:light-dark(#dfe4ec,#273349);--navy:#10233F;--gold:#C8A96A;--red:#d03b3b;--amber:light-dark(#b9770e,#e2a646);
 --A:light-dark(#DCE9FB,#21395e);--Af:light-dark(#1B4F91,#a9c8f3);--C:light-dark(#E7E1F6,#3a2f5c);--Cf:light-dark(#5B3E96,#cdbdf5);

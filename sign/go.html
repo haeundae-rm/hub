@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 휴대폰이 다크 모드여도 늘 밝은 화면 (1/1, 크롬 · 삼성 인터넷의 자동 어둡게 막기) -->
+<meta name="color-scheme" content="only light"><style>@media (prefers-color-scheme:dark){:root{color-scheme:only light}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10233F">
 <meta name="robots" content="noindex">
@@ -20,7 +22,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 /* ✍️ 서명하기 (2026-12-13) — 근로자가 링크 · QR · 정비 레포트 알림으로 열고, 이름 고르고 손가락 서명. 40~60대 기준 큰 글씨 · 큰 단추 */
-:root{--navy:#10233F;--brand:#1D3A6E;--gold:#C8A96A;--ink:#111827;--muted:#4B5563;--line:#E0E5EC;--bg:#F4F6F9;--tile:#F2F5FA;--ok:#1E8E3E;--ok-soft:#E8F5EC;--bad:#B23A48;--bad-soft:#FDEDEF;--f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
+:root{--navy:#10233F;--brand:#1D3A6E;--gold:#C8A96A;--ink:#111827;--muted:#4B5563;--line:#E0E5EC;--bg:#F4F6F9;--tile:#F2F5FA;--ok:#1E8E3E;--ok-soft:#E8F5EC;--bad:#B23A48;--bad-soft:#FDEDEF;--f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:only light}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);font:17px/1.55 var(--f);color:var(--ink);-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}

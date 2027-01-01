@@ -3,7 +3,7 @@
 // · 쉬프트로그는 사진 붙여넣기를 안 받고 파일만 받음. 크롬 화면의 사진(<img>)을 엣지로 끌면 파일로 들어감 (12/30 소장님 PC 확인)
 // · 사진 · 글은 이 PC(indexedDB kakao_tidy)에만 보관. 문장을 다듬을 때만 글 한 건을 AI 로 보냄(kkai.js, 사진 X). 규칙 변경 없음. 클립보드는 이 창을 누를 때만 봄
 import { polish } from './kkai.js?v=2026.12.30-5';
-const CSS_TXT = `:root{--navy:#10233F;--brand:#1D3A6E;--ink:#111827;--mut:#4B5563;--line:#DCE2EA;--bg:#F4F6F9;--ok:#1E8E3E;--red:#B23A48;color-scheme:light}
+const CSS_TXT = `:root{--navy:#10233F;--brand:#1D3A6E;--ink:#111827;--mut:#4B5563;--line:#DCE2EA;--bg:#F4F6F9;--ok:#1E8E3E;--red:#B23A48;color-scheme:only light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 "Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo",sans-serif}
