@@ -1965,6 +1965,8 @@ function xwSrvToast() {
 //   하비스는 「잠깐 녹색이던 방(608호)」과 「정비중 입실」이 똑같이 녹색 → 주황. 퇴실 뒤에 청소중 빗자루(maidpos/now)가 켜졌던 방만 진짜 퇴실로 봄. 나머지는 예전처럼 되돌림
 //   ⚠ cloud/functions/exitsrv.js 에도 같은 줄
 const cleanedIn = (e, m) => !!(m && m.at && e.rv && m.at >= (e.at || 0) - (e.from === '처음' ? 60e3 : 0) && m.at <= e.rv.at);
+// 1/1 14:18 2502호: 옛 버전으로 켜 둔 다른 창이 같은 순간 「4」로 되돌림 → 8초 기다렸다 「1」로 바로잡음. rap 'mi2' = 바로잡기 끝 (그 뒤 사람이 누른 4는 그대로 둠)
+const mijFix = (e, x, rap, pst, cl, m, now) => { const t = now - (e.rv ? e.rv.at : 0); return !!x && x.st === '4' && !x.done && pst === '4' && !cl && t >= 8e3 && ((rap === '1' && t < 10 * 60e3) || (rap === 'mi' && t < 90e3)) && cleanedIn(e, m); };
 // 칸 표시: 「1 퇴실」 · 미완료인데 하비스가 퇴실 뒤 다시 재실 · 외출 = 손님이 계신 방 (사람이 1로 누른 방도)
 const mijIn = (room, x) => { const e = x && x.st === '1' && !x.done ? xwMap()[room] : null; return e && e.hm && e.rv && e.rv.at > (e.at || 0) && !(e.cl && e.cl.at > (e.at || 0)) ? e.rv : null; };
 function xwAuto() {
@@ -2001,6 +2003,9 @@ function xwAuto() {
       else if (x && ap === '1' && pst && x.st === '1' && !x.done && !clA) { const b = ch[r] ? ch[r].b : packX(x); x.st = pst.charAt(0); x.yl = pst.charAt(1) === 'y'; ch[r] = { b, a: packX(x) }; back.push(r); mark[r] = Object.assign(mark[r] || {}, { rap: '1' }); }
       else mark[r] = Object.assign(mark[r] || {}, { rap: !x ? 'none' : clA ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0') });
     }
+    const rpN = (mark[r] && mark[r].rap) || e.rap;
+    if (e.rv && e.rv.at > (e.at || 0) && mijFix(e, x, rpN, e.pst, !!(e.cl && e.cl.at > (e.at || 0)), mkR && mkR[r.replace(/^0+/, '')], Date.now())) {
+      const b = ch[r] ? ch[r].b : packX(x); x.st = '1'; x.yl = false; ch[r] = { b, a: packX(x) }; mij.push(r); mark[r] = Object.assign(mark[r] || {}, { rap: rpN === 'mi' ? 'mi2' : 'mi' }); }
     const k2 = r + '#' + (e.cl && e.cl.at);
     if (e.cl && e.cl.at && (!e.cap || e.cap === 'duty') && !XW_SEEN.has(k2)) {
       XW_SEEN.add(k2);
@@ -2047,9 +2052,9 @@ function xwAuto() {
   const ntMsg = [mij.length ? '🟠 미정비 입실 → ' + mij.join(', ') + '호 (「1」 그대로)' : '', ntRooms.length ? '🔔 메이드 알림 → ' + ntRooms.join(', ') + '호' : '', noMaid.length ? '⚠️ 담당 메이드 없음 → ' + noMaid.join(', ') + '호 (알림 못 보냄)' : '',
     ltOut.length ? '🟣 늦은퇴실 퇴실 → ' + ltOut.map(y => y[0]).join(', ') + '호' : '', ltBack.length ? '🟣 늦은퇴실 다시 재실 → ' + ltBack.join(', ') + '호 퇴실 표시 되돌림' : ''].filter(Boolean).join(' · ');
   if (Object.keys(mark).length && window.JBR.xwMark) window.JBR.xwMark(TODAY, mark);
-  if (hit.length || fin.length || back.length || undone.length) {
+  if (Object.keys(ch).length) {
     window.JBR.sv.rooms(TODAY, ch);
-    toast('🟢 하비스 ' + [hit.length ? '퇴실 → ' + hit.join(', ') + '호 「1 퇴실」' : '', fin.length ? '공실 → ' + fin.join(', ') + '호 「정비완료」' : '', back.length ? '다시 재실 → ' + back.join(', ') + '호 「1」 되돌림' : '', undone.length ? '다시 퇴실 → ' + undone.join(', ') + '호 자동 「정비완료」 풂' : '', ntMsg].filter(Boolean).join(' · '));
+    toast((hit.length || fin.length || back.length || undone.length ? '🟢 하비스 ' : '') + [hit.length ? '퇴실 → ' + hit.join(', ') + '호 「1 퇴실」' : '', fin.length ? '공실 → ' + fin.join(', ') + '호 「정비완료」' : '', back.length ? '다시 재실 → ' + back.join(', ') + '호 「1」 되돌림' : '', undone.length ? '다시 퇴실 → ' + undone.join(', ') + '호 자동 「정비완료」 풂' : '', ntMsg].filter(Boolean).join(' · '));
     if (day === TODAY) drawLive();
   } else if (ntMsg) toast(ntMsg);
 }
@@ -2091,7 +2096,7 @@ const xwMap = () => (window.JBR && window.JBR.xw && window.JBR.xw(day)) || {};
 const MK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.8" y="1" width="2.4" height="9.5" rx="1.2"/><path d="M8.2 9.5h7.6a1.2 1.2 0 0 1 1.2 1.2v2H7v-2a1.2 1.2 0 0 1 1.2-1.2z"/><path d="M6.8 14h10.4l2 7.6a1 1 0 0 1-1 1.2H5.8a1 1 0 0 1-1-1.2z"/><path class="w" d="M9.7 17.5l-.6 5.5M14.3 17.5l.6 5.5M12 17.5V23"/></svg>';
 function mkTag(room, x, memo) { if (x.done) return ''; const g = mijIn(room, x); if (g) return memo ? '' : '<span class="mkc gin" title="하비스 ' + esc(g.hm) + ' 입실. 정비가 안 끝난 방에 손님이 계세요">입실 ' + esc(g.hm) + '</span>'; const M = window.JBR && window.JBR.mk ? window.JBR.mk(day) : null, e = M && M[String(room).replace(/^0+/, '')]; if (!e || !e.on) return '';
   return '<span class="mkc' + (memo ? ' up' : '') + '" title="룸메이드 청소중 표시 · ' + esc(e.hm) + (e.pre ? ' 이전부터' : ' 시작') + ' (하비스 인디게이터)">' + MK_SVG + (memo ? '' : esc(e.hm)) + '</span>'; }
-function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + (mijIn(room, x) ? ' gin' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from === '처음' ? ' (감시 켤 때 이미 퇴실)' : e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + (e.rv && e.rv.hm && e.rv.at > (e.at || 0) ? ' · ' + esc(e.rv.hm) + ' 다시 ' + esc(e.rv.to || '재실') + (e.rap === '1' ? ' → 1 되돌림' : e.rap === 'mi' ? ' (정비중 입실, 1 그대로)' : '') : '') + (e.anAt === e.at ? (e.an === '1' ? ' · 메이드 퇴실 알림 보냄' + (e.rvn ? ' (손님 다시 있어 지움)' : '') : e.an === 'nomaid' ? ' · 담당 메이드 없음 (알림 못 보냄)' : '') : '') + (e.cl && e.cl.hm ? ' · ' + esc(e.cl.hm) + ' 공실(정비 끝)' + (e.cap === '1' ? ' → 자동으로 정비완료' : '') : '') + (e.uc && e.uc.hm && e.cl && e.uc.at > e.cl.at ? ' · ' + esc(e.uc.hm) + ' 다시 퇴실' + (e.ucp === '1' ? ' → 자동 정비완료 풂' : '') : '') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
+function xwTag(room, x) { const e = xwMap()[room]; if (!e || !e.hm) return ''; const on = x && x.st === '1'; return '<i class="xwc' + (on ? ' ok' : '') + (mijIn(room, x) ? ' gin' : '') + '" title="하비스 인디게이터 퇴실 감지 ' + esc(e.hm) + (e.from === '처음' ? ' (감시 켤 때 이미 퇴실)' : e.from ? ' (' + esc(e.from) + ' → 퇴실)' : '') + (e.ap === '1' ? ' · 자동으로 1 퇴실 반영' : on ? ' · 정비보고서도 퇴실' : ' · 정비보고서는 퇴실 아님 (예정 · 재실 방만 자동)') + (e.rv && e.rv.hm && e.rv.at > (e.at || 0) ? ' · ' + esc(e.rv.hm) + ' 다시 ' + esc(e.rv.to || '재실') + (e.rap === '1' ? ' → 1 되돌림' : /^mi/.test(e.rap) ? ' (정비중 입실, 1 그대로)' : '') : '') + (e.anAt === e.at ? (e.an === '1' ? ' · 메이드 퇴실 알림 보냄' + (e.rvn ? ' (손님 다시 있어 지움)' : '') : e.an === 'nomaid' ? ' · 담당 메이드 없음 (알림 못 보냄)' : '') : '') + (e.cl && e.cl.hm ? ' · ' + esc(e.cl.hm) + ' 공실(정비 끝)' + (e.cap === '1' ? ' → 자동으로 정비완료' : '') : '') + (e.uc && e.uc.hm && e.cl && e.uc.at > e.cl.at ? ' · ' + esc(e.uc.hm) + ' 다시 퇴실' + (e.ucp === '1' ? ' → 자동 정비완료 풂' : '') : '') + '"></i>'; }   // 칸 오른쪽 위 녹색 모서리 (좁은 화면에서도 번호 · 타입 글자와 안 겹침)
 const lateMap = () => (window.JBR && window.JBR.late && window.JBR.late(day)) || LATE[day] || {};
 const lateOf = r => lateMap()[r];
 function lateHtml(d) {

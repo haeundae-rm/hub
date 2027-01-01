@@ -25,6 +25,8 @@ const clOn = e => !!(e.cl && e.cl.at && e.cl.at > (e.at || 0));
 
 // 🟠 미정비 입실 (1/1): 퇴실 뒤 청소중 빗자루가 켜졌던 방에 손님이 들면 「1」 그대로 — jbr/index.html 과 같게
 const cleanedIn = (e, m) => !!(m && m.at && e.rv && m.at >= (e.at || 0) - (e.from === '처음' ? 60e3 : 0) && m.at <= e.rv.at);
+// 1/1 14:18 2502호: 옛 버전으로 켜 둔 다른 창이 같은 순간 「4」로 되돌림 → 8초 기다렸다 「1」로 바로잡음. rap 'mi2' = 바로잡기 끝 (그 뒤 사람이 누른 4는 그대로 둠)
+const mijFix = (e, x, rap, pst, cl, m, now) => { const t = now - (e.rv ? e.rv.at : 0); return !!x && x.st === '4' && !x.done && pst === '4' && !cl && t >= 8e3 && ((rap === '1' && t < 10 * 60e3) || (rap === 'mi' && t < 90e3)) && cleanedIn(e, m); };
 
 /**
  * 한 번 계산 (xwAuto 와 같은 순서). now, r = jbr 방들 {호실: [6칸]}, xw = exitw/{날}.rooms, late = meta/late_{날}.rooms,
@@ -53,6 +55,7 @@ function step({ now, r, xw, late, seen, asg, mk }) {   // mk = maidpos/now.rooms
       else if (x && ap === '1' && pst && x.st === '1' && !x.done && !cl) { edit(y => { y.st = pst.charAt(0); y.yl = pst.charAt(1) === 'y'; }); m.rap = '1'; }
       else m.rap = !x ? 'none' : cl ? 'cl' : ap !== '1' ? 'noap' : x.done ? 'done' : 'st' + (x.st || '0');
     }
+    { const rp = m.rap || e.rap; if (rv && mijFix(e, x, rp, e.pst, cl, (mk || {})[k.replace(/^0+/, '')], now)) { edit(y => { y.st = '1'; y.yl = false; }); m.rap = rp === 'mi' ? 'mi2' : 'mi'; } }
     if (e.cl && e.cl.at && (!e.cap || e.cap === 'duty')) {
       if (x && x.nm && !x.done && canDone(x)) { edit(y => { y.done = true; }); m.cap = '1'; }
       else m.cap = !x ? 'none' : x.done ? 'done' : !x.nm ? 'nomaid' : 'st' + (x.st || '0');
