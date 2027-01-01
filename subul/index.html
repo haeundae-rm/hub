@@ -106,6 +106,7 @@ details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;f
 </style>
 <div class="dock" id="dock"></div>
 <div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/></svg></i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 대여물품 · 린넨 재고조사</small></button><button id="pSauna" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c2.5 3 13.5 3 16 0M8 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M12 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M16 12c-1-1.5 1-2.5 0-4s1-2.5 0-4"/></svg></i>사우나<small>소모품 · 저장품 · 사우나 결산 · 사우나 구매신청서</small></button></span></div>
+<div class="cboard" id="closeBoard" hidden></div>
 <div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><button class="btn savebtn" id="saveNow" title="고친 내용을 지금 저장">💾 저장</button><span id="who"></span> · <span id="save">저장 대기</span></div><div class="mchips" id="histChips"></div></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
 <div id="roomBox" hidden>
@@ -305,6 +306,16 @@ table.att td.rlogtd{position:relative;padding:0;cursor:default!important}
 /* 12/16 📅 월별 고르기 줄 (이월이 있는 서류 · 수불서 본문) */
 .mchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .mchips b{font-size:13px;color:var(--sub);margin-right:4px}
+.cboard{max-width:760px;margin:6px auto 18px;padding:14px 16px;border:1px solid #E3E9F3;border-radius:16px;background:#fff}
+.cboard h3{margin:0 0 10px;font-size:16px;color:var(--navy,#0F2A5C)}.cboard h3 small{font-weight:600;font-size:13px;color:var(--sub);margin-left:6px}.cboard h3 .bad{color:#C2410C}.cboard h3 .ok{color:#1E7B45}
+.cbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cbl button{display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto;column-gap:8px;text-align:left;padding:9px 12px;border-radius:12px;border:1.5px solid #E3E9F3;background:#FAFCFF;cursor:pointer;font:inherit}
+.cbl i{grid-row:1/3;font-style:normal;font-weight:900;font-size:18px;align-self:center;text-align:center}.cbl b{font-size:14px}.cbl span{font-size:12.5px;color:var(--sub)}
+.cbl .yes i{color:#1E7B45}.cbl .no{border-color:#F2B27A;background:#FFF6EC}.cbl .no i,.cbl .no span{color:#C2410C}
+@media(max-width:560px){.cbl{grid-template-columns:1fr}}
+.lowband{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#FDECEC;border:1.5px solid #E0483E;color:#9B1C1C;font-size:14px}
+#attWrap td.lowstk{color:#D4161B!important;font-weight:900!important;background:#FFE3E3!important}
+.mchips .lowset{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#9B1C1C;margin-left:6px}.mchips .lowset input{width:74px;min-height:32px;padding:0 8px;border:1.5px solid #E5A3A3;border-radius:8px;font:700 14px inherit;text-align:right}
 .mchips button.yearnudge{background:#E07800;border-color:#E07800;color:#fff;box-shadow:0 0 0 3px #FFE2B8}
 .mchips button{min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #c8d3e6;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
 .mchips button[aria-pressed=true]{background:#1F3864;border-color:#1F3864;color:#fff}
@@ -327,7 +338,7 @@ table.sumt small.bad{color:#C00000}table.sumt small.ok{color:#2E7D32}
   <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><button class="btn" id="attPrev" hidden>📅 이전 월</button><button class="btn" id="attYear" hidden>🗓 새해로 넘기기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><button class="btn savebtn" id="attSaveNow" title="고친 내용을 지금 저장">💾 저장</button><span class="muted" id="attSave"></span></div>
   <div class="paint" id="attPal" hidden></div>
   <div class="paint" id="attMgBar" hidden></div>
-  <div class="mchips" id="attMonths" hidden></div>
+  <div class="mchips" id="attMonths" hidden></div><div class="lowband" id="attLow" hidden></div>
   <div class="histbar" id="attHist" hidden></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
@@ -847,15 +858,15 @@ async function attLoad(id, fresh) {
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
-  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {}; bk.hist = (saved && Array.isArray(saved.h)) ? saved.h : []; bk.log = (saved && Array.isArray(saved.l)) ? saved.l : [];
+  const bk = AT.Book(t, saved ? saved.v : {}, saved ? saved.m : {}, saved ? saved.c : {}); bk.mg = (saved && saved.g) || {}; bk.hist = (saved && Array.isArray(saved.h)) ? saved.h : []; bk.log = (saved && Array.isArray(saved.l)) ? saved.l : []; bk.x = (saved && saved.x && typeof saved.x === 'object') ? saved.x : {};
   if (att.pend && att.bk[id]) return att.bk[id];
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
-const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}, bk.hist && bk.hist.length ? { h: bk.hist } : {}, bk.log && bk.log.length ? { l: bk.log } : {}));   // g = 칸 합치기 · 나누기 (12/11) · h = 월 마감 이월 때 남긴 지난달 자료 (12/16)
+const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}, bk.hist && bk.hist.length ? { h: bk.hist } : {}, bk.log && bk.log.length ? { l: bk.log } : {}, bk.x && Object.keys(bk.x).length ? { x: bk.x } : {}));   // x = 서류 설정 (생수 재고 부족 기준 low, 1/1) · g = 칸 합치기 · 나누기 (12/11) · h = 월 마감 이월 때 남긴 지난달 자료 (12/16)
 // 📅 이전 월 보기 중이면 그 달 자료(읽기만), 아니면 지금 자료
 const attBk = () => (att.view && att.view.id === att.id ? att.view.bk : att.bk[att.id]);
-function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {}, h: bk.hist || [], l: bk.log || [] })); bk.pre = rlSnap(bk); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
+function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {}, h: bk.hist || [], l: bk.log || [], x: bk.x || {} })); bk.pre = rlSnap(bk); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
 function attDirty() {
   const id = att.id;
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
@@ -966,7 +977,22 @@ function attRender() {
   const fit = Math.min(1.8, Math.max(1, (wrap.clientWidth - 24) / tb.offsetWidth));
   tb.style.zoom = Math.round(fit * att.zoom * 100) / 100;
   wrap.scrollLeft = sl;
-  mgShow(); attMarkSel();
+  mgShow(); attMarkSel(); waterLow(bk, cur);
+}
+/* ---------- 🔴 생수 재고 부족 (1/1 부소장): 재고량(D열)이 기준 아래면 빨간 칸 · 맨 아래 남은 재고가 기준 아래면 빨간 띠 ---------- */
+const WATER_LOW = 1500;
+const waterLowOf = bk => { const n = Number(bk && bk.x && bk.x.low); return n > 0 ? n : WATER_LOW; };
+function waterLow(bk, cur) {
+  const band = $('#attLow'); if (band) band.hidden = true;
+  if (att.id !== 'water' || !isMonSheet(cur)) return;
+  const low = waterLowOf(att.bk.water), wrap = $('#attWrap'); let last = null;
+  for (let r = 5; r <= 35; r++) {
+    const has = ['B', 'C', 'E', 'F', 'G'].some(c => { const v = bk.raw(cur, c + r); return v !== null && v !== undefined && v !== ''; });
+    const v = bk.get(cur, 'D' + r); if (typeof v !== 'number') continue;
+    if (has) last = { r, v };
+    const td = wrap.querySelector(`td[data-a="D${r}"]`); if (td && has && v < low) td.classList.add('lowstk');
+  }
+  if (band && last && last.v < low && !att.view) { band.hidden = false; band.innerHTML = `🔴 <b>생수 재고 부족</b> — ${cur} ${last.r - 4}일 재고 <b>${last.v.toLocaleString()}</b>개 · 기준 ${low.toLocaleString()}개 아래예요. 입고가 필요해요.`; }
 }
 /* ---------- ⌨ 엑셀처럼 화살표로 칸 옮기기 (12/16): 고르는 칸 = 초록 테두리
    입력 중: ↑↓ · Enter = 적고 위/아래 칸, Tab · Shift+Tab = 오른/왼 칸, ←→ = 글자 끝에서 옆 칸 / Esc = 취소
@@ -1260,6 +1286,7 @@ function attMonthChips() {
   box.innerHTML = '<b>📅 ' + (YEAR_DOCS[att.id] ? '연도별' : '월별') + '</b>' + h.map((x, i) => `<button data-mi="${i}" aria-pressed="${vi === i}">${esc(lab(x.mon))}</button>`).join('')
     + `<button class="now" data-mi="now" aria-pressed="${vi === null}">${esc(lab(attMon(bk)))} (지금)</button>`
     + (bk.tpl.roll && !YEAR_DOCS[att.id] && vi === null && monKey(attMon(bk)) && monKey(attMon(bk)) < monKey(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(/^(\d+)-(\d+).*/, (x, y, m) => `${y}년 ${+m}월`)) ? `<button class="btn pri yearnudge" data-rollnudge="1" title="그 달 기록을 다 넣은 뒤 누르세요">🗓 ${esc(lab(attMon(bk)))} 마감 이월</button>` : '')
+    + (att.id === 'water' && vi === null ? `<label class="lowset" title="재고량이 이 수량보다 적으면 빨간색">🔴 재고 부족 기준 <input id="waterLow" inputmode="numeric" value="${waterLowOf(bk)}">개</label>` : '')
     + (YEAR_DOCS[att.id] && attYearOf(bk) && attYearOf(bk) < kstYear() ? `<button class="btn pri yearnudge" data-newyear="1">🗓 ${attYearOf(bk) + 1}년 새 기록부 시작</button>` : '')
     + (h.length ? '' : '<span class="muted" style="font-size:12px">월 마감 이월을 누르면 그 달 자료가 여기 쌓여요</span>');
 }
@@ -1319,6 +1346,11 @@ $('#attPrev').onclick = () => {
   attHistView(h.length - 1);   // 바로 지난달 → 더 앞 달은 노란 띠의 ◀ 로
 };
 $('#attYear').onclick = () => attYearAsk(att.id);
+$('#attMonths').addEventListener('change', e => {
+  if (e.target.id !== 'waterLow') return; const bk = att.bk.water; if (!bk) return;
+  const n = Math.max(0, Math.min(100000, Math.round(Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0)));
+  attPush(bk); bk.x = Object.assign({}, bk.x, { low: n || WATER_LOW }); attDirty(); attRender(); toast('재고 부족 기준 ' + (n || WATER_LOW).toLocaleString() + '개');
+});
 $('#attRoll').onclick = () => {
   const bk = att.bk[att.id]; const m = attMon(bk);
   dialog('월 마감 이월 — ' + esc(bk.tpl.title), `<p>${bk.tpl.roll.msg ? `지금 <b>${esc(m)}</b> → 다음 달로 넘깁니다. ${esc(bk.tpl.roll.msg)}` : `지금 <b>${esc(m)}</b>의 당월재고를 전월이월로 옮기고, 당월입고 · 당월출고를 비웁니다.${(bk.tpl.roll.memo || []).length ? ' 합계 줄의 당월재고 금액(바뀌기 전)은 오른쪽 메모 칸에 적어 둡니다.' : ''}`}${bk.tpl.roll.title ? ' 제목의 달도 다음 달로 바뀝니다.' : ''}</p><p class="muted">이월 전에 엑셀로 받아 두는 것을 권합니다. 이월 후에도 ‘되돌리기’로 취소할 수 있습니다.</p>`,
@@ -1397,7 +1429,7 @@ $('#attMgBar').addEventListener('click', async e => {
 });
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
-  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.pre = null; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.x = o.x || {}; bk.pre = null; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
 };
 $('#attDl').onclick = async () => {
   const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';
@@ -1835,13 +1867,41 @@ $('#logout').onclick = async () => { await flushNow(); await DB.signOut(); locat
 addEventListener('beforeunload', e => { if (dirty.size || saving || att.pend) { e.preventDefault(); e.returnValue = ''; } });
 // 첫 화면: 객실 · 사우나 큰 버튼 → 객실: 서류 6가지 / 사우나: 소모품 · 저장품
 function pickPlace(k) {
-  $('#place').classList.toggle('big', !k);
+  $('#place').classList.toggle('big', !k); if ($('#closeBoard') && k) $('#closeBoard').hidden = true;
   $('#pRoom').setAttribute('aria-pressed', k === 'room'); $('#pSauna').setAttribute('aria-pressed', k === 'sauna');
   place = k; $('#roomBox').hidden = !k; $('#saunaBox').hidden = true;
   if (k !== 'room') document.querySelector('.bar').hidden = true;
 }
+/* ---------- ✅ 월 마감 현황판 (1/1 부소장): 첫 화면에 서류마다 이번 달(한 해짜리는 올해)로 넘겼는지 ✓ / ✗ — 누르면 그 서류 ---------- */
+const kstYm = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7);
+const ymLab = ym => `${ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
+let cbBusy = false;
+async function closeBoard() {
+  const box = $('#closeBoard'); if (!box) return;
+  const on = !place && !document.body.classList.contains('docmode') && !!book; box.hidden = !on; if (!on || cbBusy) return;
+  cbBusy = true;
+  const now = kstYm(), nowM = ymLab(now), nowY = +now.slice(0, 4);
+  const rows = [{ k: 'subul', nm: '객실/사우나 수불서', lab: ymLab(book.month) + (book.open ? ' 작성 중' : ' 마감본'), ok: book.month >= now, how: '월 마감 이월' }];
+  box.innerHTML = cbHtml(rows, true);
+  for (const [id, nm] of ATT_DOCS) {
+    let bk = null; try { bk = await attLoad(id); } catch (e) {}
+    if (!bk) { rows.push({ k: id, nm, lab: '못 불러옴', ok: null }); continue; }
+    if (YEAR_DOCS[id]) { const y = attYearOf(bk); rows.push({ k: id, nm, lab: y ? y + '년' : '?', ok: y >= nowY, how: '새해로 넘기기' }); continue; }
+    const m = AT.monthOf(bk);
+    if (!m) { rows.push({ k: id, nm, lab: '수불서와 같이', ok: book.month >= now, how: '월 마감 이월' }); continue; }
+    rows.push({ k: id, nm, lab: m, ok: monKey(m) >= monKey(nowM), how: '월 마감 이월' });
+  }
+  box.innerHTML = cbHtml(rows, false); cbBusy = false;
+}
+function cbHtml(rows, loading) {
+  const bad = rows.filter(r => r.ok === false).length;
+  return `<h3>✅ 월 마감 현황 <small>${esc(ymLab(kstYm()))} 기준 · ${loading ? '불러오는 중…' : bad ? `<b class="bad">${bad}개 서류가 아직 지난달(지난해)이에요</b>` : '<b class="ok">모두 이번 달로 넘겼어요</b>'}</small></h3><div class="cbl">` +
+    rows.map(r => `<button data-cb="${r.k}" class="${r.ok === false ? 'no' : r.ok ? 'yes' : ''}"><i>${r.ok === false ? '✗' : r.ok ? '✓' : '…'}</i><b>${esc(r.nm)}</b><span>${esc(r.lab)}${r.ok === false ? ' → ' + esc(r.how) + ' 필요' : ''}</span></button>`).join('') +
+    '</div><p class="muted">사우나 결산 · 구매신청서는 재고조사 회차(월)를 따라가요.</p>';
+}
+$('#closeBoard').addEventListener('click', e => { const b = e.target.closest('[data-cb]'); if (!b) return; const k = b.dataset.cb; if (k === 'subul') { pickPlace('room'); go('subul'); } else go(k); $('#closeBoard').hidden = true; });
 function goPlace(k) {
-  if (!k) { pickPlace(null); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
+  if (!k) { pickPlace(null); closeBoard(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
   pickPlace(k); go('home');
 }
 $('#pRoom').onclick = () => goPlace('room'); $('#pSauna').onclick = () => goPlace('sauna');
