@@ -416,7 +416,7 @@ function stp(k, v, changed, lb){ return '<div class="stp"><label>'+lb+'</label><
 function peopleHtml(){
   var t = D.people.filter(function(p){ return p.target && inG(p); }), o = D.people.filter(function(p){ return !p.target && inG(p); });
   var tOn = t.filter(function(p){ return !gone(p); }), tOff = t.filter(gone);
-  var h = '<div class="row"><h2 class="grow" style="margin:0;font-size:16px">연차 명단 '+tOn.length+'명'+(tOff.length ? ' <span class="muted" style="font-weight:500">(퇴사 '+tOff.length+'명은 아래 접기)</span>' : '')+'</h2><button class="btn pri" id="addp">+ 직접 추가</button></div>';
+  var h = '<div class="row"><h2 class="grow" style="margin:0;font-size:16px">연차 명단 '+tOn.length+'명'+(tOff.length ? ' <span class="muted" style="font-weight:500">(퇴사 '+tOff.length+'명은 아래 접기)</span>' : '')+'</h2><button class="btn" data-paperq="1">📄 종이 사직서 반영</button><button class="btn pri" id="addp">+ 직접 추가</button></div>';
   var th = '<div class="tw"><table class="t"><thead><tr><th>성함</th><th>입사일</th><th>선지급</th>'+(grp === 'hk' ? '<th>연차 현황 비번</th>' : '')+'<th>같은 사람(다른 표기)</th><th>사번</th><th>생년월일</th><th>연락처</th><th>퇴사일</th></tr></thead><tbody>';
   var row = function(p){ return '<tr class="'+(gone(p) ? 'quit' : '')+'" data-p="'+esc(p.name)+'"><td><b>'+esc(p.name)+'</b>'+partBadge(p)+(p.src === 'hr' && !gone(p) ? '<span class="badge b-new" title="입퇴사 서류에서 자동 등록">서류</span>' : '')+soonBadge(p)+'</td><td>'+dot(p.hire)+'</td><td>'+(p.pre ? '<span class="badge b-pre">선지급</span>' : '')+'</td>'+(grp === 'hk' ? '<td>'+(p.hkPin ? '정함' : '<b class="neg">없음</b>')+'</td>' : '')+'<td>'+esc(p.alias.join(', '))+'</td><td>'+esc(p.emp)+'</td><td>'+esc(dot(p.birth))+'</td><td>'+esc(p.phone)+'</td><td>'+dot(p.quit)+'</td></tr>'; };
   h += th+tOn.map(row).join('')+'</tbody></table></div>'+qfold(th+tOff.map(row).join('')+'</tbody></table></div>', tOff.length, '');
@@ -685,6 +685,6 @@ document.addEventListener('change', async function(e){
 // 시작은 app.js (로그인 확인 → load() 또는 gate())
 window.LVP = { load: load, gate: gate, set: set, render: render, toast: toast, run: run, D: function(){ return D; }, tab: function(){ return tab; }, setTab: function(t){ tab = t; render(); }, busy: function(){ return busy; } };
 </script>
-<script type="module" src="app.js?v=2026.12.10-17"></script>
+<script type="module" src="app.js?v=2027.01.01-13"></script>
 </body>
 </html>

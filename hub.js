@@ -20,26 +20,26 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.01-12';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.01-12';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.01-12';
-import { keepVcMax } from './vcmax.js?v=2027.01.01-12';   // 🏨 체크인 전 최대 VC (12/20)
-import * as PIN from './pin.js?v=2027.01.01-12';
-import { setupClose } from './close.js?v=2027.01.01-12';
-import { setupSupAtt } from './supatt.js?v=2027.01.01-12';
-import { setupDaily } from './dailychk.js?v=2027.01.01-12';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.01-12';
-import { setupHand } from './handatt.js?v=2027.01.01-12';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.01-12';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.01-12';
-import { setupMeal } from './meal.js?v=2027.01.01-12';
-import { setupNav } from './mnav.js?v=2027.01.01-12';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.01-12';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.01-12';
-import { noDirty } from './dirtynone.js?v=2027.01.01-12';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.01-13';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.01-13';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.01-13';
+import { keepVcMax } from './vcmax.js?v=2027.01.01-13';   // 🏨 체크인 전 최대 VC (12/20)
+import * as PIN from './pin.js?v=2027.01.01-13';
+import { setupClose } from './close.js?v=2027.01.01-13';
+import { setupSupAtt } from './supatt.js?v=2027.01.01-13';
+import { setupDaily } from './dailychk.js?v=2027.01.01-13';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.01-13';
+import { setupHand } from './handatt.js?v=2027.01.01-13';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.01-13';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.01-13';
+import { setupMeal } from './meal.js?v=2027.01.01-13';
+import { setupNav } from './mnav.js?v=2027.01.01-13';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.01-13';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.01-13';
+import { noDirty } from './dirtynone.js?v=2027.01.01-13';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.01-12';
+const VER = '2027.01.01-13';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -867,7 +867,9 @@ function talkCardHtml() {
 }
 function staffHtml() {
   return '<div class="card lk"><h2>👥 전 파트 직원 명단</h2><p class="note" style="margin:0 0 12px">룸메이드 · 정비보조 · 미화 · 사우나 · 하우스맨 · 오더테이커를 한곳에서 봐요. 입사일 · 근속 · 재직/퇴사.<br>파트별 관리는 각 앱에서 해도 되고, 여기서 고쳐도 같은 명단이에요.</p>' +
-    '<button class="big-btn" data-staff="1">명단 열기</button></div>';
+    '<button class="big-btn" data-staff="1">명단 열기</button></div>' +
+    (isHk() ? '' : '<div class="card lk"><h2>📄 종이 사직서 반영</h2><p class="note" style="margin:0 0 12px">사직서를 종이로 받은 분이에요. 이름과 퇴사일만 붙여 넣으면 연차 대장, 직원 명단, 근태현황, 결산 입퇴사 현황에 한 번에 들어가요.</p>' +
+    '<button class="big-btn" data-paperq="1">이름 · 퇴사일 넣기</button></div>');
 }
 // ---------- 📊 결산 (2026-11-19): close.js — 연차 대장 길 · supatt.js — 📅 정비보조 근태현황(12/1, 예전 월 출역표) · handatt.js — 사우나 · 미화 근태. 하우스키퍼에겐 안 보임 (출퇴근 기록)
 let CL = null, CLG = null, CSA = null, HA = null, DC = null;   // CLG = 결산마감 특이사항 (closing.js · 2026-11-19)
@@ -1613,7 +1615,7 @@ document.addEventListener('click', e => {
       return;
     } }
   if (e.target.closest && e.target.closest('[data-hkleave]')) { import('./hkleave.js?v=' + VER).then(m => m.open()).catch(err => { console.warn(err); UI.say('연차 현황을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); }); return; }
-  const t = e.target.closest && e.target.closest('[data-cmenu],[data-cback],[data-who],[data-login],[data-ref],[data-staff],[data-logout],[data-up],[data-upd],[data-hdist],[data-voc],[data-vclose],[data-act],[data-sup],[data-actclose],[data-actlogin],[data-asg],[data-go],[data-tab],[data-home],[data-rm],[data-rmclose],[data-unlock],[data-pinchg],a[href="./leave/"],a[href="./insp/"],[data-srvgo],[data-srvmode]');
+  const t = e.target.closest && e.target.closest('[data-cmenu],[data-cback],[data-who],[data-login],[data-ref],[data-staff],[data-paperq],[data-logout],[data-up],[data-upd],[data-hdist],[data-voc],[data-vclose],[data-act],[data-sup],[data-actclose],[data-actlogin],[data-asg],[data-go],[data-tab],[data-home],[data-rm],[data-rmclose],[data-unlock],[data-pinchg],a[href="./leave/"],a[href="./insp/"],[data-srvgo],[data-srvmode]');
   if (!t || (t.closest && t.closest('#dz'))) return;
   if (t.matches('a[href="./insp/"]') && !PIN.passed('insp')) { e.preventDefault(); PIN.gate('🔍 인스펙션', 'insp').then(ok => { if (ok) location.href = './insp/'; }); return; }   // 11/28 소장님: 인스펙션도 4자리
   if (t.matches('a[href="./leave/"]') && !PIN.passed()) { e.preventDefault(); PIN.gate('룸메이드 연차 · 근무').then(ok => { if (ok) location.href = './leave/'; }); return; }
@@ -1650,6 +1652,8 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-login')) { doLogin(); return; }
   if (t.hasAttribute('data-ref')) { reload(true); return; }
   if (t.hasAttribute('data-staff')) { openStaff(); return; }
+  if (t.hasAttribute('data-paperq')) { import('./paperq.js?v=' + VER).then(m => m.openPaper({ S, today: ymd(), uid: user.uid, by: admin.label, onSaved: async L => { await supRosterSync(L); reload(true); } }))
+    .catch(err => { console.warn(err); UI.say('창을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); }); return; }   // 📄 1/1 종이 사직서
   if (t.hasAttribute('data-logout')) {
     UI.ask('로그아웃할까요?\n이 기기의 정비 레포트 · 정비 지원 관리자도 같이 로그아웃돼요.', { ok: '로그아웃' }).then(ok => { if (ok) { PIN.forget(); S.signOut(); } }); return;
   }

@@ -2,7 +2,7 @@
 // 나머지 화면(현황 · 신청서 · 월 사용 입력 · 명단 · 대장 출력)은 index.html 안 옛 LeavePage 코드 그대로
 import * as A from './api.js?v=2026.12.10-17';
 
-const VER = '2026.12.10-17';
+const VER = '2027.01.01-13';
 const EMAILS = ['unieshaeundae+admin@gmail.com', 'unieshaeundae+sub@gmail.com'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -16,6 +16,13 @@ window.LV = {
   call: (fn, args) => A.call(fn, args),
   signIn: (w, pw) => A.signIn(EMAILS[w] || EMAILS[0], pw)
 };
+// 📄 종이 사직서 반영 (1/1): 허브 인사와 같은 창. 정비보조 · 하우스맨은 정비 지원 이름 목록도 맞춰야 해서 허브에서
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('[data-paperq]'))) return;
+  const S = A._int.S, u = A.user() || {};
+  import('../paperq.js?v=' + VER).then(m => m.openPaper({ S, today: A._int.L.today(), uid: u.uid, by: '관리자', skip: ['정비보조', '하우스맨'], onSaved: () => P().load() }))
+    .catch(err => { console.warn(err); P().toast('창을 열지 못했어요. 새로 고침 후 다시 해 주세요.'); });
+});
 window.__lv = { ver: VER };   // 시험·점검용
 
 // ---------- 휴대폰 승인
