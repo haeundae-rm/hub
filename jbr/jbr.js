@@ -11,14 +11,14 @@
 //   (12/4: 11/28 전 날짜 「실제 저장 연습 켜기 · 연습 끝내기」는 뺌 — 엑셀 시절 흔적 정리)
 import * as S from '../../rm/app/store.js';
 import { DEF_CFG } from '../assign.js';
-import { setupKK } from '../kk/kk.js?v=2027.01.01-17';
-import { keepVcMax } from '../vcmax.js?v=2027.01.01-17';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
+import { setupKK } from '../kk/kk.js?v=2027.01.01-18';
+import { keepVcMax } from '../vcmax.js?v=2027.01.01-18';   // 🏨 체크인 전 최대 VC (12/20, 판독 PC 숫자를 볼 때마다 더 크면 meta/vcmax_{날})
 import { floorKeys } from '../floorkeys.js?v=2026.12.20-1';   // 🛏 12/20 층별 담당 현황(floors/current)이 으뜸
-import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-17';   // 📱 보내기 전 전체 확인 (12/31)
-import * as DF from './draftfill.js?v=2027.01.01-17';   // 🪄 초안 자동 채우기 (12/30)
-import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-17';   // 🕘 출근 명단 (12/9)
+import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.01-18';   // 📱 보내기 전 전체 확인 (12/31)
+import * as DF from './draftfill.js?v=2027.01.01-18';   // 🪄 초안 자동 채우기 (12/30)
+import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.01-18';   // 🕘 출근 명단 (12/9)
 
-const VER = '2027.01.01-17';
+const VER = '2027.01.01-18';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },
@@ -748,4 +748,4 @@ window.addEventListener('jbr-newday', e => { const o = e.detail.old; TODAY = e.d
 setInterval(() => { if (monReload && rlSafe()) location.reload(); }, 20e3);
 // 12/9: 겹창(🚧 기간 작업 · 🧩 자동 배정 · 📱 보내기 · 📦 미정비 고르기)이 열려 있으면 새로 고치지 않음 — 겹창 안 클릭은 이 창의 「만짐」으로 안 잡혀 2분 뒤 '쉬는 중'으로 보고 창을 닫아 버렸음
 const KK = setupKK(document.getElementById('kkBtn'), S);   // 💬 카톡 신고 정리창
-if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !KK.busy() && !document.getElementById('asgx') && !document.getElementById('cpbar') && !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) });
+if (window.AutoReload) window.AutoReload.start({ key: 'jbr', url: '../version.json', safe: () => !KK.busy() && !document.getElementById('asgx') && !document.getElementById('arrShare') && !document.getElementById('cpbar') && !sv.pend && !(window.JBR && window.JBR.edited()) && !(window.UNIES && window.UNIES.editing()) && !/읽는 중/.test(fill) });
