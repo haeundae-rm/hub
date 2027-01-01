@@ -25,7 +25,7 @@
     c.fillStyle = '#F2F5F9'; c.fillRect(0, 0, S, S); c.fillStyle = NAVY; c.fillRect(0, 0, S, 10);
     // 머리: 제목 왼쪽, 날짜와 시각 오른쪽
     const d = new Date(D.day + 'T00:00:00Z');
-    txt('한화리조트 해운대 객실과', P, 62, F(700, 22), GOLD); txt((D.today ? '실시간 ' : '') + '도착 대비 객실 정비 현황', P - 2, 114, F(900, 48), NAVY);
+    txt('한화리조트 해운대 객실과', P, 62, F(700, 22), GOLD); txt('도착 대비 객실 정비 ' + (D.today ? '실시간 ' : '') + '현황', P - 2, 114, F(900, 48), NAVY);
     txt((d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 (' + DOW[d.getUTCDay()] + ')', S - P, D.now ? 68 : 114, F(800, 32), NAVY, 'right');
     if (D.now) txt(D.now + ' 기준', S - P, 114, F(700, 26), MUTE, 'right');
     // 큰 숫자 칸
