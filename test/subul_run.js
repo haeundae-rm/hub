@@ -151,9 +151,10 @@ async function page(browser, opt = {}) {
   await p.waitForFunction(() => document.querySelector('#month').textContent.includes('11월'));
   ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
   await p.click('#pRoom');
-  ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기린넨 · 고객 대여물품 · 린넨 재고조사');
+  ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 고객 대여물품 · 린넨 재고조사');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok((await p.locator('#attWrap').innerText()).includes('생수 일일 재고관리 기록부'), '생수 누르면 생수 기록부');
+  ok((await p.evaluate(() => /작성 중/.test(document.querySelector('#month').textContent))) === /월이 됐어요 · .*마감 이월/.test(await p.evaluate(() => document.querySelector('#histChips').textContent)), '수불서: 작성 중인데 달이 바뀌었을 때만 ‘N월이 됐어요 · 마감 이월’ 안내 ' + await p.evaluate(() => document.querySelector('#histChips').textContent.slice(0, 80)));
   { // 🗓 새해로 넘기기 (2027-01-01)
     const wc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
     ok(await p.locator('#attMonths .yearnudge').isVisible() && /2026년 \(지금\)/.test(await p.textContent('#attMonths')), '생수 2026년 서류 → ‘2027년 새 기록부 시작’ 단추 ' + await p.textContent('#attMonths'));
@@ -227,6 +228,9 @@ async function page(browser, opt = {}) {
   ok(sv && Object.keys(sv).every(k => ['json', 'by', 'at'].includes(k)) && JSON.parse(sv.json).v['11월'].I24 === 2, 'subul/att_amen 저장 (json · by · at 만 — 규칙 v43)');
   await p.click('#attTabs button:has-text("총괄")');
   ok((await cellTxt('H18')) === '48' && (await cellTxt('I18')) === '3,336,000', '총괄: 출고 합계 48 · 3,336,000');
+  await p.click('#menu button[data-m="rent"]'); await p.waitForSelector('#attWrap table.att');
+  ok(await p.locator('#attMonths [data-rollnudge]').isVisible(), '월별 서류(대여물품)도 지난달이면 ‘마감 이월’ 주황 단추 ' + await p.textContent('#attMonths'));
+  await p.click('#attMonths [data-rollnudge]'); ok(await p.locator('#dlg[open]').count() === 1 && /월 마감 이월/.test(await p.textContent('#dlgT')), '누르면 월 마감 이월 창'); await p.click('#dlgA button:has-text("취소")');
   await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
   ok(await cellTxt('X21') === '417' && await cellTxt('X19') === '370', 'TV 요약 417대 · 65_LG 370');
   await p.click('#attTabs button:has-text("냉장고")');
