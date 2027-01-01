@@ -417,7 +417,7 @@ table.kt td.ksg{background:#FFF8D6;color:#A57A00;font-weight:700;font-size:11px;
 .ktlv{margin:0 0 10px;border-color:#BFD3EE;background:#F6F9FE}.ktlv h3{margin:0 0 6px}.ktlv h3 small{color:var(--mute);font-weight:500}.ktlvst{font-size:13px;color:#9a5200;margin:2px 0 6px}.ktlvst.ok{color:var(--ok);font-weight:700}.ktlvch{font-size:13px;margin:4px 0}.ktlvch>b{margin-right:8px}.ktchip.lv{border-color:#BFD3EE}.ktchip.lv b{color:#1D3A6E}.ktlvw{font-size:12.5px;color:#9a5200;margin:4px 0}.ktlvw.soft{color:var(--mute)}.ktlvb{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;margin-top:6px}.ktlvb>button{font-weight:800}.ktlvb details{flex:1 1 280px;font-size:12.5px}.ktlvb summary{cursor:pointer;color:var(--mute);padding:4px 0}.ktlvb table{margin-top:4px}
 .subb{border:1px solid #C7B8E8;background:#F6F2FF;color:#4B3590;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}.subb.on{background:#4B3590;color:#fff}.subb b{margin-left:5px;padding:1px 7px;border-radius:9px;background:#B45309;color:#fff;font-size:12px}
 .subx{margin:0 0 12px;border-color:#C7B8E8;background:#FBFAFF}.subh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.subh h3,.subh h4,.suba h4{margin:0}.subh .sp{flex:1}.subh button:not(.pri),.subg button:not(.pri),.subx .ktlvst button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer}.subh button.on{background:#4B3590;color:#fff}.subr{margin:6px 0;font-size:13px}.subd{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.subd span{border:1px dashed #C9CED8;border-radius:8px;padding:3px 8px;font-size:12.5px;color:var(--mute)}.subd span.ok{border:1px solid #C7B8E8;background:#fff;color:#26324A}
-.suba{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}.suba .subc{cursor:pointer}.suba .subc.off{opacity:.45;text-decoration:line-through}.subg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.subw{font-size:12.5px;margin-top:6px;color:#4B5563}.subt{margin-top:6px;max-height:420px;overflow:auto}.subt thead th{position:sticky;top:0}.subx button.pri{border:0;background:#4B3590;color:#fff;border-radius:7px;padding:6px 12px;font-weight:700;cursor:pointer}.subx button.pri:disabled{opacity:.45}.subt table{width:auto;min-width:min(100%,720px)}.subx .subt th,.subx .subt td{text-align:center;padding:4px 12px}.subx .subt .n{text-align:left}.subt td button{border:1px dashed #C7B8E8;background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}
+.suba{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}.suba .subc{cursor:pointer}.suba .subc.off{opacity:.45;text-decoration:line-through}.subg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.subw{font-size:12.5px;margin-top:6px;color:#4B5563}.subt{margin-top:6px;max-height:420px;overflow:auto}.subt thead th{position:sticky;top:0}.subx button.pri{border:0;background:#4B3590;color:#fff;border-radius:7px;padding:6px 12px;font-weight:700;cursor:pointer}.subx button.pri:disabled{opacity:.45}.subt table{width:auto;min-width:min(100%,720px)}.subx .subt th,.subx .subt td{text-align:center;padding:4px 12px}.subx .subt .n{text-align:left}.subo span{display:inline-block;margin:2px 10px 2px 0}.subo button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}.subt td button[data-subout]{border:1px solid #F4C7C3;color:#B3261E;font-size:12px}.subt td button{border:1px dashed #C7B8E8;background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}
 .ktm{background:#FFF7F6;border-color:#F4C7C3;margin-bottom:10px}.ktchip{display:inline-block;margin:2px 8px 2px 0;padding:3px 8px;border-radius:8px;background:#fff;border:1px solid #F4C7C3;font-size:12.5px}.ktchip b{color:#B3261E}
 #ktpop{position:fixed;z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0e1e3640;padding:8px;width:290px}#ktpop .kph{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}#ktpop .kph small{color:var(--mute)}#ktpop .kph button{margin-left:auto;border:0;background:none;font-size:15px;cursor:pointer}
 #ktpop .kpb{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#ktpop .kpb button{border:1px solid #F5C58A;background:#FFF8EE;color:#9C5A11;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer}#ktpop .kpb button.on{background:#9C5A11;color:#fff}#ktpop .kpb button.del{border-color:#F4A3A3;background:#FDECEC;color:#B3261E}#ktpop .kpb input{border:1px solid var(--line);border-radius:7px;padding:3px 6px}
@@ -1043,7 +1043,7 @@ function subHtml(T) {
   let h = x0 + (ys.length > 1 ? '<span class="subys">' + ys.map(k => '<button data-suby="' + k + '"' + (k === y ? ' class="on"' : '') + '>' + k + '년</button>').join('') + '</span>' : '') + '<span class="sp"></span>' +
     (C.rows.length ? '<button class="pri" data-sub="xl">⬇ 엑셀</button><button class="pri" data-sub="print">🖨 인쇄, PDF</button>' : '') + '<button data-sub="fresh" title="다시 읽기">↻</button>' + cl;
   h += '<p class="subr">대체공휴일에 출근하면 유급 <b>' + C.rate + '일</b>. 만근 미달인 달에 연차처럼 쓰고, 남은 것은 연말까지 이어지다가 한 번에 정산해요.</p>';
-  h += '<div class="subd">' + X.all.map(d => { const z = X.days.find(q => q.d === d); return '<span class="' + (z ? 'ok' : '') + '">' + H.md(d) + '(' + '일월화수목금토'[ktWd(d)] + ') ' + (z ? '출근 ' + C.rows.filter(r => r.g[d]).length + '명 <small>' + (z.src || '기록 없음') + '</small>' : '<small>예정</small>') + '</span>'; }).join('') + '</div>';
+  h += '<div class="subd">' + X.all.map(d => { const z = X.days.find(q => q.d === d); return '<span class="' + (z ? 'ok' : '') + '">' + H.md(d) + '(' + '일월화수목금토'[ktWd(d)] + ') ' + (z ? '대상 ' + C.rows.filter(r => r.g[d]).length + '명 <small>' + (z.src || '기록 없음') + '</small>' : '<small>예정</small>') + '</span>'; }).join('') + '</div>';
   h += '<div class="awb"><div class="kpi"><small>대상</small><b class="num">' + C.rows.length + '명</b></div><div class="kpi"><small>보유 (쌓인 유급)</small><b class="num">' + C.have + '일</b></div><div class="kpi"><small>소진</small><b class="num" style="color:#1E6B47">' + C.used + '일</b></div><div class="kpi"><small>' + (closed ? '정산 대상' : '잔여') + '</small><b class="num" style="color:' + (C.left ? '#B45309' : 'var(--ok)') + '">' + C.left + '일</b><span class="v" style="color:var(--mute)">' + C.pos.length + '명</span></div></div>';
   if (C.over.length) h += '<div class="warnbox">⚠ 보유보다 많이 넣은 분: ' + C.over.map(r => '<b>' + esc(r.n) + '</b> ' + -r.left + '일').join(', ') + ' (근태현황 「유급」 칸을 확인해 주세요)</div>';
   if (here && C.rows.length) {
@@ -1060,9 +1060,10 @@ function subHtml(T) {
   if (C.rows.length) {
     const o = { days: ds, closed, done: !!C.done };
     h += '<div class="subh"><h4>누적 현황</h4><span class="sp"></span><button data-sub="edit"' + (subEdit ? ' class="on"' : '') + '>' + (subEdit ? '고치기 끝' : '✏ 대상자 고치기') + '</button></div>' + (subEdit ? '<p class="hint">날짜 칸을 누르면 그분 유급을 넣거나 빼요.</p>' : '') +
-      '<div class="scroll subt"><table><thead><tr><th>번호</th><th class="n">성명</th>' + ds.map(d => '<th>' + H.md(d) + '</th>').join('') + '<th>보유</th><th class="n">사용일</th><th>소진</th><th>잔여</th><th class="n">비고</th></tr></thead><tbody>' +
-      C.rows.map((r, k) => '<tr><td>' + (k + 1) + '</td><td class="n b">' + esc(r.n) + '</td>' + ds.map(d => '<td class="num">' + (subEdit ? '<button data-subg="' + esc(r.n) + ':' + d + '">' + (r.g[d] || '없음') + '</button>' : r.g[d] || '') + '</td>').join('') + '<td class="num">' + r.have + '</td><td class="n">' + H.useTx(r) + '</td><td class="num">' + (r.used || '') + '</td><td class="num b" style="color:' + (r.left > 0 ? '#B45309' : r.left < 0 ? '#B3261E' : '#1E6B47') + '">' + r.left + '</td><td class="n">' + esc(H.note(r, o)) + '</td></tr>').join('') +
-      '</tbody><tfoot><tr class="tot"><td colspan="2">합계</td>' + ds.map(d => '<td class="num">' + kr1(C.rows.reduce((a, r) => a + (r.g[d] || 0), 0)) + '</td>').join('') + '<td class="num">' + C.have + '</td><td></td><td class="num">' + C.used + '</td><td class="num b">' + kr1(C.have - C.used) + '</td><td></td></tr></tfoot></table></div>'; }
+      '<div class="scroll subt"><table><thead><tr><th>번호</th><th class="n">성명</th>' + ds.map(d => '<th>' + H.md(d) + '</th>').join('') + '<th>보유</th><th class="n">사용일</th><th>소진</th><th>잔여</th><th class="n">비고</th><th></th></tr></thead><tbody>' +
+      C.rows.map((r, k) => '<tr><td>' + (k + 1) + '</td><td class="n b">' + esc(r.n) + '</td>' + ds.map(d => '<td class="num">' + (subEdit ? '<button data-subg="' + esc(r.n) + ':' + d + '">' + (r.g[d] || '없음') + '</button>' : r.g[d] || '') + '</td>').join('') + '<td class="num">' + r.have + '</td><td class="n">' + H.useTx(r) + '</td><td class="num">' + (r.used || '') + '</td><td class="num b" style="color:' + (r.left > 0 ? '#B45309' : r.left < 0 ? '#B3261E' : '#1E6B47') + '">' + r.left + '</td><td class="n">' + esc(H.note(r, o)) + '</td><td><button data-subout="' + esc(r.n) + '" title="이 명단에서 빼기 (되돌릴 수 있어요)">빼기</button></td></tr>').join('') +
+      '</tbody><tfoot><tr class="tot"><td colspan="2">합계</td>' + ds.map(d => '<td class="num">' + kr1(C.rows.reduce((a, r) => a + (r.g[d] || 0), 0)) + '</td>').join('') + '<td class="num">' + C.have + '</td><td></td><td class="num">' + C.used + '</td><td class="num b">' + kr1(C.have - C.used) + '</td><td></td><td></td></tr></tfoot></table></div>'; }
+  if (C.out.length) h += '<div class="subw subo"><b>명단에서 뺀 분 ' + C.out.length + '명</b> ' + C.out.map(o => '<span>' + esc(o.n) + ' <small>' + (o.have ? o.have + '일, ' : '') + H.md(new Date(o.at + 9 * 3600e3).toISOString().slice(0, 10)) + (o.by ? ' ' + esc(o.by) : '') + '</small> <button data-subback="' + esc(o.n) + '">되돌리기</button></span>').join('') + '</div>';
   if (subEdit && ds.length) { const nn = T.rows.map(r => C.canon(r.n)).filter((n, i, A) => A.indexOf(n) === i && !(C.by[n] && Object.keys(C.by[n].g).length));
     h += '<div class="subg"><select id="subn" class="inp"><option value="">빠진 분 넣기</option>' + nn.map(n => '<option>' + esc(n) + '</option>').join('') + '</select><select id="subnd" class="inp">' + ds.map(d => '<option value="' + d + '">' + H.md(d) + '</option>').join('') + '</select><button data-sub="addp">넣기</button></div>'; }
   if (C.done) h += '<div class="ktlvst ok">✓ ' + y + '년 연말 정산 확정 ' + esc(new Date(C.done.at + 9 * 3600e3).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ')) + ' ' + esc(C.done.by || '') + ', ' + C.done.rows.length + '명 ' + kr1(C.done.rows.reduce((a, r) => a + r.v, 0)) + '일 <button data-sub="undone">정산 취소</button></div>' + (C.drift ? '<div class="warnbox">⚠ 정산을 확정한 뒤 근태현황이나 대상자가 바뀌었어요. 정산을 취소하고 다시 확정해 주세요.</div>' : '');
@@ -1076,7 +1077,7 @@ async function subDo(k, t) {
   if (k === 'edit') { subEdit = !subEdit; draw(); return; }
   const C = subCalc(y); if (!C || !T || subBusy) return;
   const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), o = { days: SUBS[y].days.map(d => d.d), closed: subClosed(y, T), done: !!C.done, now };
-  if (k === 'xl') { const X = await import('../xlsxw.js?v=2027.01.01-6'), a = document.createElement('a'), u = URL.createObjectURL(X.book(H.books(C, Object.assign(o, { col: X.col })))); a.href = u; a.download = '대체공휴일_유급_현황_' + y + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('⬇ 대체공휴일 유급 현황을 저장했어요 (다운로드 폴더)'); return; }
+  if (k === 'xl') { const X = await import('../xlsxw.js?v=2027.01.01-7'), a = document.createElement('a'), u = URL.createObjectURL(X.book(H.books(C, Object.assign(o, { col: X.col })))); a.href = u; a.download = '대체공휴일_유급_현황_' + y + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('⬇ 대체공휴일 유급 현황을 저장했어요 (다운로드 폴더)'); return; }
   if (k === 'print') { const f0 = document.getElementById('subpr'); if (f0) f0.remove(); const f = document.createElement('iframe'), t0 = document.title; f.id = 'subpr'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; f.onload = () => { document.title = y + '년_대체공휴일_유급_현황'; f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => { document.title = t0; }, 1000); }; f.srcdoc = H.printHtml(C, o); document.body.appendChild(f); return; }
   // 아래는 저장 — 잠그고, 끝나면 새로 읽음
   const save = async (what, fn, okMsg) => { subBusy = true; drawLive(); try { const s = await window.JBR.subSave(y, what, fn); SUBS[y].sub = s; if (okMsg) toast(okMsg); return true; } catch (e) { toast('❌ 저장 못 했어요: ' + (e && e.message || e)); return false; } finally { subBusy = false; drawLive(); } };
@@ -1092,7 +1093,11 @@ async function subDo(k, t) {
     await save('자동 소진 되돌림 ' + m + ' ' + L.length + '칸', s => ({ auto: (s.auto || []).filter(a => a.m !== m) }), '↩ 자동으로 넣은 ' + L.length + '칸을 지웠어요'); return; }
   if (k === 'grant' || k === 'addp') { let n, d, v; if (k === 'addp') { n = ($('#subn') || {}).value; d = ($('#subnd') || {}).value; v = C.rate; if (!n) { toast('이름을 골라 주세요'); return; } } else { const j = t.dataset.subg.lastIndexOf(':'); n = t.dataset.subg.slice(0, j); d = t.dataset.subg.slice(j + 1); v = C.by[n] && C.by[n].g[d] ? 0 : C.rate; }
     if (C.done) { toast('연말 정산을 확정한 해예요. 정산을 취소한 뒤 고쳐 주세요'); return; }
-    await save(n + ' ' + d + ' 유급 ' + v, s => ({ ov: (s.ov || []).filter(a => !(a.n === n && a.d === d)).concat([{ d, n, v }]) }), n + ' 님 ' + H.md(d) + ' 유급 ' + (v ? v + '일 넣었어요' : '뺐어요')); return; }
+    await save(n + ' ' + d + ' 유급 ' + v, s => Object.assign({ ov: (s.ov || []).filter(a => !(a.n === n && a.d === d)).concat([{ d, n, v }]) }, v && (s.out || []).some(a => C.canon(a.n) === n) ? { out: s.out.filter(a => C.canon(a.n) !== n) } : {}), n + ' 님 ' + H.md(d) + ' 유급 ' + (v ? v + '일 넣었어요' : '뺐어요')); return; }
+  if (k === 'out') { const n = t.dataset.subout, r = C.by[n]; if (!r) return;   // 명단에서 빼기 (1/1 소장님: 이미 퇴사 처리가 끝나 정산 못 하는 분)
+    if (!(await UI.ask(n + ' 님을 ' + y + '년 대체공휴일 명단에서 뺄까요?\n\n보유 ' + r.have + '일' + (r.used ? ', 소진 ' + r.used + '일' : '') + '이 합계, 정산, 엑셀, 인쇄에서 빠져요.\n표 아래 「되돌리기」로 다시 넣을 수 있어요.'))) return;
+    await save('명단에서 뺌 ' + n + ' 잔여 ' + r.left, s => Object.assign({ out: (s.out || []).filter(a => C.canon(a.n) !== n).concat([{ n, at: Date.now(), by: (window.JBR.who && window.JBR.who()) || '' }]) }, s.done ? { done: Object.assign({}, s.done, { rows: (s.done.rows || []).filter(a => a.n !== n) }) } : {}), n + ' 님을 명단에서 뺐어요'); return; }
+  if (k === 'back') { const n = t.dataset.subback; await save('명단에 되돌림 ' + n, s => ({ out: (s.out || []).filter(a => C.canon(a.n) !== n) }), n + ' 님을 다시 넣었어요'); return; }
   if (k === 'done') { if (!(await UI.ask(y + '년 남은 대체공휴일 유급 ' + C.pos.length + '명 ' + C.left + '일을 정산으로 확정할까요?\n\n' + C.pos.map(r => r.n + ' ' + r.left + '일').join(', ')))) return;
     const rows = C.pos.map(r => ({ n: r.n, v: r.left })); await save('연말 정산 확정 ' + rows.length + '명', () => ({ done: { at: Date.now(), by: (window.JBR.who && window.JBR.who()) || '', rows } }), '✅ ' + y + '년 정산을 확정했어요'); return; }
   if (k === 'undone') { if (await UI.ask(y + '년 연말 정산 확정을 취소할까요?')) await save('연말 정산 취소', () => ({ done: null }), '정산 확정을 취소했어요'); }
@@ -2672,6 +2677,8 @@ document.addEventListener('click', async e => {
     const q = t.dataset.ktqlw ? r.lw : r.e.quit; K.io = K.io.filter(a => a[0] !== n); K.io.push([n, r.e.hire || '', q || '']); ktSave(m, K, n + ' 퇴사일 ' + q); toast(n + ' 님 퇴사일 ' + (+q.slice(5, 7)) + '/' + (+q.slice(8)) + '로 정했어요'); return; }
   if (t.dataset.sub) { subDo(t.dataset.sub, t); return; }
   if (t.dataset.subg) { subDo('grant', t); return; }
+  if (t.dataset.subout) { subDo('out', t); return; }
+  if (t.dataset.subback) { subDo('back', t); return; }
   if (t.dataset.suby) { subY = t.dataset.suby; subSkip.clear(); subLoad(subY); draw(); return; }
   if (t.dataset.subskip) { const n = t.dataset.subskip; subSkip.has(n) ? subSkip.delete(n) : subSkip.add(n); draw(); return; }
   if (t.dataset.klv && !klvBusy) { const m = monOf(day), C = (AWC[m] || {}).ktc;   // 📋 근태현황 확정 → 연차대장 (12/3)
@@ -3350,7 +3357,7 @@ async function xlOut(kind, btn, which) {
   if (kind === 'close' && which === 'exc' && SUPX[monOf(day)] && SUPX[monOf(day)].busy) { toast('정비보조 출근 기록을 읽는 중이에요 — 잠시 뒤 다시 눌러 주세요'); return; }
   const old = btn.textContent; btn.textContent = '만드는 중…'; btn.disabled = true;
   try {
-    const X = X_ = await import('../xlsxw.js?v=2027.01.01-6'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
+    const X = X_ = await import('../xlsxw.js?v=2027.01.01-7'), m = monOf(day), ym = (+m.slice(0, 4)) + '년 ' + (+m.slice(5)) + '월';
     let sheets, fn;
     if (kind === 'day') { sheets = [gridSheet(day, '정비보고서'), listSheet(day), cardSheet(day)]; fn = '정비보고서_' + day + '.xlsx'; }
     else if (kind === 'close') { const R = drawClose({ m }), ks = which === 'all' ? ['room', 'bill', 'ot', 'unit'] : [which]; sheets = [].concat(...ks.map(k => CL_SH[k](R))); fn = (which === 'all' ? '결산4종' : CL_NM[which]) + '_' + m + '.xlsx'; }
@@ -3452,14 +3459,14 @@ window.JBR = {
   sv: null,
   today: () => TODAY, dayTick,
   // 🗄 매달 자동 보관 (12/18): 지난달 결산 엑셀 그대로 만들기
-  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-6'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
+  async monthBook(m) { await ktReady(m); const X = X_ = await import('../xlsxw.js?v=2027.01.01-7'), B = await monthBook(m, X); return { blob: X.book(B.sheets), fn: B.fn }; }
 };
 if (window.__jbrQ) window.JBR.set(window.__jbrQ);
 }
 </script>
-<script src="subhol.js?v=2027.01.01-6"></script>
-<script src="kplt.js?v=2027.01.01-6"></script>
+<script src="subhol.js?v=2027.01.01-7"></script>
+<script src="kplt.js?v=2027.01.01-7"></script>
 <script src="../autoreload.js"></script>
-<script type="module" src="jbr.js?v=2027.01.01-6"></script>
+<script type="module" src="jbr.js?v=2027.01.01-7"></script>
 </body>
 </html>

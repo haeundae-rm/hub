@@ -3,7 +3,7 @@
 //   남은 것은 그해 안에서 달마다 이어지고, 12월 말까지 못 쓴 것은 일괄 정산. 해가 바뀌면 0 부터.
 //   부여 = 그날 출근자에서 저절로 (정비보고서 유닛 → 없으면 룸메이드 국공휴 표) + 손으로 고친 것(ov)
 //   사용 = 근태현황 칸 「유급」(1일) · 「유급0.5」(반일) 그대로 (jbr/cfg-YYYY-MM.kt.mk) — 따로 적는 장부가 없어 어긋나지 않음
-//   저장 rmsched/sub-YYYY (소장 · 부소장만) = { ov:[{d,n,v}], auto:[{m,n,d}] 자동으로 넣은 칸(되돌리기용), done:{at,by,rows:[{n,v}]} 연말 정산 }
+//   저장 rmsched/sub-YYYY (소장 · 부소장만) = { ov:[{d,n,v}], auto:[{m,n,d}] 자동으로 넣은 칸(되돌리기용), out:[{n,at,by}] 명단에서 뺀 분(퇴사 처리가 끝나 정산 못 하는 분 등), done:{at,by,rows:[{n,v}]} 연말 정산 }
 (function () {
   const FIX = { 2026: ['2026-10-05'],   // 올해는 10/5 만 (소장님)
     2027: ['2027-02-09', '2027-05-03', '2027-07-19', '2027-08-16', '2027-10-04', '2027-10-11', '2027-12-27'] };   // sched.js HOLDAY 와 같은 날. 그 뒤 해는 국공휴 표의 「대체공휴일」
@@ -32,9 +32,10 @@
     const order = {}; src.days.forEach(x => x.list.forEach(n => { const k = c(n); if (order[k] == null) order[k] = Object.keys(order).length; }));
     const rows = Object.values(P).filter(p => Object.keys(p.g).length || p.use.length).map(p => { p.use.sort((a, b) => (a.d < b.d ? -1 : 1)); const have = sum(Object.values(p.g), v => v), used = sum(p.use, u => u.v); return Object.assign(p, { have, used, left: r1(have - used), quit: quit[p.n] && quit[p.n] <= src.today ? quit[p.n] : '' }); })
       .sort((a, b) => (order[a.n] == null ? 1e6 : order[a.n]) - (order[b.n] == null ? 1e6 : order[b.n]) || a.n.localeCompare(b.n, 'ko'));
+    const X = new Set((sub.out || []).map(o => c(o.n))), gone = rows.filter(r => X.has(r.n)); for (let i = rows.length - 1; i >= 0; i--) if (X.has(rows[i].n)) rows.splice(i, 1);   // 뺀 분 = 명단, 합계, 자동 소진, 출력에서 모두 빠짐 (되돌리면 그대로)
     const pos = rows.filter(r => r.left > 0), D = sub.done || null;
     const cur = JSON.stringify(pos.map(r => [r.n, r.left]).sort()), old = D ? JSON.stringify((D.rows || []).map(r => [r.n, r.v]).sort()) : '';
-    return { y: src.y, rate: v0, rows, by: Object.fromEntries(rows.map(r => [r.n, r])), canon: c, have: sum(rows, r => r.have), used: sum(rows, r => r.used), left: sum(pos, r => r.left), pos, over: rows.filter(r => r.left < 0), done: D, drift: !!D && cur !== old };
+    return { y: src.y, rate: v0, out: (sub.out || []).map(o => ({ n: c(o.n), at: o.at, by: o.by, have: (gone.find(r => r.n === c(o.n)) || {}).have || 0 })), rows, by: Object.fromEntries(rows.map(r => [r.n, r])), canon: c, have: sum(rows, r => r.have), used: sum(rows, r => r.used), left: sum(pos, r => r.left), pos, over: rows.filter(r => r.left < 0), done: D, drift: !!D && cur !== old };
   }
   // 그날(x) v 일을 써도 되나: 부여일 다음 날부터, 그리고 나중에 이미 쓴 날들도 모자라지 않게
   function can(p, x, v) { const U = p.use, pts = [x].concat(U.map(u => u.d).filter(d => d > x)); return pts.every(t => sum(Object.keys(p.g).filter(d => d < t), d => p.g[d]) - sum(U.filter(u => u.d <= t), u => u.v) >= v - 1e-9); }

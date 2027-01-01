@@ -62,6 +62,12 @@ for (let d = 1; d <= 31; d++) { const ds = '2026-12-' + String(d).padStart(2, '0
   await p.screenshot({ path: SH + '/2_정산뒤.png' });
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-sub="xl"]')]); await dl.saveAs(SH + '/현황_가명.xlsx'); ok(/^(대체공휴일_유급_현황_2026\.xlsx|download)$/.test(dl.suggestedFilename()), '엑셀 → ' + dl.suggestedFilename());
   await p.evaluate(() => { HTMLIFrameElement.prototype.__x = 1; }); await p.click('[data-sub="print"]'); await sleep(600); const html = await p.$eval('#subpr', f => f.srcdoc); ok(/대체공휴일 유급 현황/.test(html) && !/·/.test(html), '인쇄본 (가운뎃점 없음)'); const q = await ctx.newPage(); await q.setContent(html); await q.pdf({ path: SH + '/현황_가명.pdf', preferCSSPageSize: true }); await q.close();
+  console.log('⑥ 명단에서 빼기 · 되돌리기');
+  await p.click('[data-subout="바다"]'); await yes(); await sleep(200); let z = await T('.subx'); ok(/대상 5명/.test(z) && /명단에서 뺀 분 1명 바다 1일, 1\/2 소장/.test(z) && !/바다/.test(await T('.subt')), '정산 확정 뒤에도 빼짐, 누가 언제 뺐는지 남음'); ok((await sub()).done.rows.map(r => r.n).join() === '다솜,사랑' && !/바뀌었어요/.test(z), '정산 명단에서도 같이 빠짐');
+  await p.click('[data-subback="바다"]'); await sleep(400); z = await T('.subx'); ok(/대상 6명/.test(z) && /바뀌었어요/.test(z), '되돌리기, 정산 확정이 달라졌다고 알림');
+  await p.click('[data-sub="undone"]'); await yes(); await p.click('[data-subout="바다"]'); await yes(); await p.click('[data-subout="사랑"]'); await yes(); z = await T('.subx'); ok(/정산 대상 1일 1명/.test(z) && /2026년 남은 1명 1일 정산 확정/.test(z), '두 분 빼면 정산 1명'); ok(!/바다|사랑/.test(await T('.suba')), '자동 소진 까닭 줄에서도 빠짐');
+  for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 1100 }); await sleep(200); ok(!(await p.$eval('.subx', x => x.scrollWidth > x.clientWidth + 1)), w + 'px 넘치지 않음'); await p.evaluate(() => document.querySelector('.ctabs').scrollIntoView()); await p.screenshot({ path: SH + '/4_빼기_' + w + '.png' }); }
+  await p.click('[data-sub="print"]'); await sleep(500); ok(!/바다|사랑/.test(await p.$eval('#subpr', f => f.srcdoc)), '인쇄본에서도 빠짐');
   await p.click('[data-suby="2027"]'); await sleep(600); ok(/유급 1.5일/.test(await T('.subx')) && /12\/27\(월\) 예정/.test(await T('.subx')), '2027년 보기: 1.5일, 일곱 날 예정'); await p.screenshot({ path: SH + '/3_2027년.png' });
   ok(!errs.length, '화면 오류 없음 ' + errs.join(' | ')); console.log('\n' + pass + ' 통과 · ' + fail + ' 실패'); await b.close(); process.exit(fail ? 1 : 0);
 })();
