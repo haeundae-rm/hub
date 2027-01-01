@@ -68,6 +68,11 @@ for (let d = 1; d <= 31; d++) { const ds = '2026-12-' + String(d).padStart(2, '0
   await p.click('[data-sub="undone"]'); await yes(); await p.click('[data-subout="바다"]'); await yes(); await p.click('[data-subout="사랑"]'); await yes(); z = await T('.subx'); ok(/정산 대상 1일 1명/.test(z) && /2026년 남은 1명 1일 정산 확정/.test(z), '두 분 빼면 정산 1명'); ok(!/바다|사랑/.test(await T('.suba')), '자동 소진 까닭 줄에서도 빠짐');
   for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 1100 }); await sleep(200); ok(!(await p.$eval('.subx', x => x.scrollWidth > x.clientWidth + 1)), w + 'px 넘치지 않음'); await p.evaluate(() => document.querySelector('.ctabs').scrollIntoView()); await p.screenshot({ path: SH + '/4_빼기_' + w + '.png' }); }
   await p.click('[data-sub="print"]'); await sleep(500); ok(!/바다|사랑/.test(await p.$eval('#subpr', f => f.srcdoc)), '인쇄본에서도 빠짐');
+  console.log('⑦ 실시간으로 다시 그려도 스크롤 자리 그대로 (1/1 소장님)');
+  await p.setViewportSize({ width: 420, height: 600 }); await sleep(200);
+  const pos = () => p.evaluate(() => { const k = document.querySelector('table.kt').closest('.scroll'), s = document.querySelector('.subt'); return [Math.round(scrollY), k.scrollLeft, s.scrollLeft, s.scrollHeight > s.clientHeight + 1].join(); });
+  await p.evaluate(() => { scrollTo(0, 700); document.querySelector('table.kt').closest('.scroll').scrollLeft = 90; document.querySelector('.subt').scrollLeft = 60; }); await sleep(150); const q0 = await pos(); for (let i = 0; i < 3; i++) { await p.evaluate(() => window.JBR.redraw()); await sleep(250); } ok(await pos() === q0 && /^700,90,60,false$/.test(q0), '화면, 근태표, 누적 표 자리 그대로, 누적 표 안쪽 세로 스크롤 없음 → ' + q0 + ' / ' + await pos());
+  await p.setViewportSize({ width: 1440, height: 950 });
   await p.click('[data-suby="2027"]'); await sleep(600); ok(/유급 1.5일/.test(await T('.subx')) && /12\/27\(월\) 예정/.test(await T('.subx')), '2027년 보기: 1.5일, 일곱 날 예정'); await p.screenshot({ path: SH + '/3_2027년.png' });
   ok(!errs.length, '화면 오류 없음 ' + errs.join(' | ')); console.log('\n' + pass + ' 통과 · ' + fail + ' 실패'); await b.close(); process.exit(fail ? 1 : 0);
 })();
