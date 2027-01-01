@@ -89,6 +89,8 @@ const apply = (s, ev) => { if (ev.mk) (s.mk = s.mk || {})[ev.k] = clone(ev.mk); 
     ok(go({ at: T0 + 3e5, on: true }, '4') === 'mi-' && go({ at: T0 + 3e5, on: false, off: T0 + 8e5 }, '4') === 'mi-', '퇴실 뒤 청소중이던 방 → 「1」 그대로');
     ok(go(null, '4') === '14' && go({ at: T0 - 6e5, on: true }, '4') === '14' && go({ at: T0 + 10e5, on: true }, '4') === '14', '빗자루 없음 · 퇴실 전 · 입실 뒤 빗자루 → 예전처럼 「4」');
     ok(go({ at: T0 + 3e5, on: true }, '2') === '12', '재실(2)이던 방은 「2」로'); ok(go({ at: T0 - 3e3, on: true }, '4', '처음') === 'mi-', '감시를 켤 때 이미 청소중이던 방'); }
+  { const go = (rap, sec, mk, st) => { const e = { hm: '11:00', at: T0, from: '재실', ap: '1', pst: '4', rap, rv: { at: T0 + 9e5, to: '재실' } }, s = X.step({ now: T0 + 9e5 + sec * 1e3, r: { 401: [st || '4', '가람', '', '', 0, 0] }, xw: { 401: e }, mk: mk || { 401: { at: T0 + 3e5, on: true } } }); return ((s.mark['401'] || {}).rap || '') + (s.ch['401'] ? s.ch['401'].a[0] : '-'); };
+    ok(go('mi', 10) === 'mi21' && go('1', 10) === 'mi1' && go('1', 3) === '-', '옛 창이 「4」로 되돌린 방 → 8초 뒤 「1」로 바로잡음'); ok(go('mi2', 10) === '-' && go('mi', 100) === '-' && go('1', 700) === '-' && go('1', 10, { 402: {} }) === '-', '바로잡은 뒤나 시간이 지난 뒤 사람이 누른 「4」, 청소중 아니던 방은 그대로'); }
   console.log('③ 서버 함수 통째');
   const DB = {}; let autoId = 0, writes = [], hook = null; const TS = { __ts: 1 };
   const clean = v => JSON.parse(JSON.stringify(v, (k, x) => (x && x.__ts ? NOW : x)));

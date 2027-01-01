@@ -69,6 +69,9 @@ fs.mkdirSync(OUT, { recursive: true });
   ok((await J('1217'))[0] === '1' && L['1217'], '1217 사람이 1로 둔 방도 「입실」 표시');
   for (const W of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: W, height: 1100 }); await sleep(500); L = await look(); ok(Object.values(L).length === 4 && Object.values(L).every(x => !x.hit && !x.out), W + 'px: 표시가 번호 · 이름을 안 가림 ' + JSON.stringify(L));
     await p.evaluate(() => { const c = [...document.querySelectorAll('.c[data-i]')].find(c => c.querySelector('.no').textContent.startsWith('1312')); c.scrollIntoView({ block: 'center' }); }); await sleep(300); await p.screenshot({ path: path.join(OUT, '미정비입실_' + W + 'px.png') }); }
+  // 1/1 2502호: 옛 버전 창이 같은 순간 4로 되돌림
+  await p.evaluate(o => { window.__seed['jbr/' + o.d].r['1312'][0] = '4'; window.__seed['jbr/' + o.d].r['1807'][0] = '4'; const R = window.__seed['exitw/' + o.d].rooms; R['1312'].rap = '1'; ['1312', '1807'].forEach(k => { R[k].rv.at = Date.now(); }); window.__fsFire(); }, { d: TODAY });
+  await sleep(4000); ok((await J('1312'))[0] === '4', '옛 창이 되돌림 → 잠깐 4'); await sleep(8500); ok((await J('1312'))[0] === '1' && (await J('1807'))[0] === '1' && (await look())['1312'], '몇 초 뒤 「1」과 「입실」로 바로잡음');
   await p.evaluate(o => { const d = window.__seed['jbr/' + o.d]; d.r['1312'] = ['1', '가람', '', '', 1, 0]; window.__fsFire(); }, { d: TODAY }); await sleep(800); ok(!(await look())['1312'], '정비완료하면 표시 사라짐');
   await p.evaluate(o => { const R = window.__seed['exitw/' + o.d].rooms; R['1807'] = { hm: '14:30', at: Date.now(), from: '재실' }; window.__fsFire(); }, { d: TODAY }); await sleep(800); ok(!(await look())['1807'], '그 손님이 다시 퇴실하면 표시 사라짐');
   ok(!p.errs.length, '화면 오류 없음 ' + p.errs.join()); await b.close();
