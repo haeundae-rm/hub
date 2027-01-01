@@ -2579,7 +2579,7 @@ function drawClose(only) {
   AS.ref = {}; AS.un = {}; AS.b0 = (n, k) => C[k].per[n] || 0; AS.order.concat(AS.temps).forEach(n => { const mu = mvOf(n); AS.ref[n] = per(n).map((v, k) => otv(v + mu[k]) - otv(v)); if (AS.order.includes(n)) AS.un[n] = mu.map((x, k) => x - AS.ref[n][k]); });
   const sum0 = a => a.reduce((p, q) => p + q, 0), refOf = n => AS.ref[n] || ds.map(() => 0); AS.refT = ds.map((_, k) => AS.order.concat(AS.temps).reduce((a, n) => a + AS.ref[n][k], 0)); AS.refS = sum0(AS.refT); AS.unS = AS.moved - AS.refS;
   const awRest = n => Math.max(0, ((awByName(m)[n] || {}).u || 0) - (AS.got[n] || 0)) + sum0(AS.un[n] || []);   // '시상' 칸 = 교육생 유닛 모자란 만큼 + 미반영
-  const tabs = [['room', '객실정비현황'], ['bill', '청구금액'], ['ot', '연장근로'], ['unit', '유닛누계'], ['exc', '📈 초과정비수'], ['att', '📅 근태현황'], ['out', '🤝 외주 근태현황'], ['award', '🏆 시상'], ['smell', '🫧 악취']];
+  const tabs = [['room', '객실정비현황'], ['bill', '청구금액'], ['ot', '연장근로'], ['unit', '유닛누계'], ['exc', '📈 초과정비수'], ['att', '📅 근태현황'], ['out', '👥 외주 근태현황'], ['award', '🏆 시상'], ['smell', '🫧 악취']];
   // 네 표를 모두 계산해서 다른 칸 수를 셈 (보이는 건 고른 표 하나)
   const html = {}, badOf = {};
   { let b0 = bad, h = '<table><thead>' + head + '<th>총정비수</th><th>정비일수</th><th>평균</th></tr></thead><tbody>';
