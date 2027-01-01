@@ -39,6 +39,7 @@ button,input,select{font:inherit}
 <style>
 .top{position:sticky;top:0;z-index:30;background:#0F2A5C;color:#fff;padding:10px max(3vw,14px);display:flex;align-items:center;gap:12px}
 .top a.back{color:#fff;text-decoration:none;font-size:26px;line-height:1;padding:0 4px}
+.top button.up{background:none;border:1px solid rgba(255,255,255,.5);border-radius:99px;color:#fff;font:700 14px/1 "Noto Sans KR",sans-serif;padding:6px 12px 6px 9px;cursor:pointer}.top button.up:before{content:"‹ "}.top button.up{font-size:0}.top button.up:before{font-size:16px}.top button.up:after{content:attr(data-w);font-size:14px}
 .top h1{margin:0;font-size:17px;font-weight:800;flex:1}.top h1 small{display:block;font-size:12px;font-weight:500;opacity:.75}
 .top button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:10px;min-height:36px;padding:0 12px;font-weight:500;cursor:pointer}
 .banner{display:none;background:#fff3b0;color:#5a4a10;padding:8px max(3vw,14px);font-size:14px;font-weight:700}.banner.on{display:block}
@@ -48,7 +49,7 @@ button,input,select{font:inherit}
 body.subhist #undo,body.subhist #roll{opacity:.35;pointer-events:none}
 body.docmode #place,body.docmode .bar,body.docmode #tabs,body.docmode #attDocs{display:none!important}   /* 12/16: 하우스키퍼도 서류 버튼 · 사진 · 색칠 · 합치기 · 이월 도구는 같게 */
 </style>
-<header class="top"><a class="back" href="../" aria-label="허브로" data-w="처음으로">‹</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
+<header class="top"><a class="back" href="../" aria-label="허브로" data-w="처음으로">‹</a><button class="back up" id="upBtn" type="button" aria-label="한 단계 뒤로" data-w="뒤로">‹</button><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
 
 <style>
@@ -1900,6 +1901,13 @@ function cbHtml(rows, loading) {
     '</div><p class="muted">사우나 결산 · 구매신청서는 재고조사 회차(월)를 따라가요.</p>';
 }
 $('#closeBoard').addEventListener('click', e => { const b = e.target.closest('[data-cb]'); if (!b) return; const k = b.dataset.cb; if (k === 'subul') { pickPlace('room'); go('subul'); } else go(k); $('#closeBoard').hidden = true; });
+/* ‹ 뒤로 (1/1 부소장): 한 단계 위로 — 서류 → 객실/사우나 메뉴 → 첫 화면(객실 · 사우나 고르기) → 허브 */
+$('#upBtn').addEventListener('click', () => {
+  if (document.body.classList.contains('docmode')) { location.href = $('.top a.back').href; return; }
+  if (place && area !== 'home') { go('home'); return; }
+  if (place) { goPlace(null); return; }
+  location.href = '../';
+});
 function goPlace(k) {
   if (!k) { pickPlace(null); closeBoard(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
   pickPlace(k); go('home');
