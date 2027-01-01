@@ -20,28 +20,28 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.01-23';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.01-23';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.01-23';
-import { keepVcMax } from './vcmax.js?v=2027.01.01-23';   // 🏨 체크인 전 최대 VC (12/20)
-import { clAt, etaOf } from './flowcalc.js?v=2027.01.01-23';   // ⏱ 예상 정비 종료시각 (1/1)
-import * as PIN from './pin.js?v=2027.01.01-23';
-import { setupClose } from './close.js?v=2027.01.01-23';
-import { setupSupAtt } from './supatt.js?v=2027.01.01-23';
-import { setupMgrOt } from './mgrot.js?v=2027.01.01-23';
-import { setupDaily } from './dailychk.js?v=2027.01.01-23';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.01-23';
-import { setupHand } from './handatt.js?v=2027.01.01-23';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.01-23';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.01-23';
-import { setupMeal } from './meal.js?v=2027.01.01-23';
-import { setupNav } from './mnav.js?v=2027.01.01-23';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.01-23';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.01-23';
-import { noDirty } from './dirtynone.js?v=2027.01.01-23';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.01-24';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.01-24';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.01-24';
+import { keepVcMax } from './vcmax.js?v=2027.01.01-24';   // 🏨 체크인 전 최대 VC (12/20)
+import { clAt, etaOf } from './flowcalc.js?v=2027.01.01-24';   // ⏱ 예상 정비 종료시각 (1/1)
+import * as PIN from './pin.js?v=2027.01.01-24';
+import { setupClose } from './close.js?v=2027.01.01-24';
+import { setupSupAtt } from './supatt.js?v=2027.01.01-24';
+import { setupMgrOt } from './mgrot.js?v=2027.01.01-24';
+import { setupDaily } from './dailychk.js?v=2027.01.01-24';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.01-24';
+import { setupHand } from './handatt.js?v=2027.01.01-24';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.01-24';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.01-24';
+import { setupMeal } from './meal.js?v=2027.01.01-24';
+import { setupNav } from './mnav.js?v=2027.01.01-24';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.01-24';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.01-24';
+import { noDirty } from './dirtynone.js?v=2027.01.01-24';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.01-23';
+const VER = '2027.01.01-24';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -655,7 +655,7 @@ function fieldHtml() {
 // 🗂 문서 양식 (12/26 소장님): 자주 출력하는 서류 모음 — hub/forms/. 첫 화면은 한 묶음 5칸을 지키려고 여기에 둠. 하우스키퍼도 열람
 function formsCardHtml() {
   return '<div class="card lk"><h2>🗂 문서 양식 <small>눌러서 바로 출력</small></h2>' +
-    '<p class="note" style="margin:0 0 12px">경위서 · 시말서, 사우나 · 미화 · 외주 일용직 출근부, 사우나 체크리스트, 앵글 라벨을 골라 바로 인쇄해요.</p>' +
+    '<p class="note" style="margin:0 0 12px">경위서 · 시말서, 사우나 · 미화 · 외주 · 정비보조 일용직 출근부, 사우나 체크리스트, 앵글 라벨을 골라 바로 인쇄해요.</p>' +
     '<a class="big-btn" href="./forms/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">문서 양식 열기</a></div>';
 }
 // 🕗 관리자 OT 적기 (1/1 소장님): 게시판 대신 관리자가 직접 — hub/ot/ (휴대폰). 확인 · 이월은 결산 「관리자 대휴, OT」

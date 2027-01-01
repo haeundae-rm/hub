@@ -81,6 +81,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .at .n{font-size:10pt;font-weight:700}.at .no{color:#555}.at .k{font-size:8pt;color:#555;font-weight:400}
 .at .sa{background:#EFF4FB}.at .su{background:#FCF0F1}.at th.sa{color:#1D4ED8}.at th.su{color:#C2313F}.at .x{background:#EEF0F3}
 .at.day td,.at.day th{font-size:10.5pt}
+/* 정비보조 (2027-01-01 소장님): 룸메이드(남색)와 한눈에 구별되게 초록. 제목은 초록 바탕 흰 글자라 흑백으로 뽑아도 다르게 보임 */
+.at.sup{--n:#0F5C47;--l:#BCD0C8;--l2:#7FA396}.at.sup .hd{padding-bottom:0;border-bottom-width:1mm}.at.sup h3{align-self:stretch;display:flex;align-items:center;background:var(--n);color:#fff;padding:0 6mm}.at.sup .hd img{margin-bottom:2mm}
+.at.sup thead th:not(.sa):not(.su):not(.x),.at.sup .no{background:#E3F0EA}.at.sup .no{color:var(--n);font-weight:700}
 /* 룸메이드 린넨 재고조사표 — A4 4등분(한 쪽 105×148.5mm), 가운데 옅은 점선 = 자르는 선 */
 .pg.v.ln{padding:0;display:grid;grid-template:148.5mm 148.5mm/105mm 105mm}
 .ln section{padding:10mm 9mm 9mm;display:flex;flex-direction:column}.ln section:nth-child(odd){border-right:.2mm dashed #B4BCC8}.ln section:nth-child(-n+2){border-bottom:.2mm dashed #B4BCC8}
@@ -131,6 +134,6 @@ dialog .err{color:var(--warn);font-weight:700;margin:0 0 10px}
 <div id="login" hidden></div>
 <div class="wrap" id="app" hidden><nav class="list" id="list" aria-label="문서 목록"></nav><section class="view" id="view"><div class="bar" id="bar"></div><div id="paper"></div></section></div>
 <dialog id="dlg"></dialog>
-<script type="module" src="./app.js?v=5"></script>
+<script type="module" src="./app.js?v=6"></script>
 </body>
 </html>
