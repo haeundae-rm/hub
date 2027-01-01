@@ -22,6 +22,7 @@ const BASE = [
   { k: 'att_mihwa_m', cat: 1, t: '미화 출근부 (남)', s: '년도 · 월 고르기', part: 'mihwa', h: '미화 · 남', n: 7 },
   { k: 'att_mihwa_f', cat: 1, t: '미화 출근부 (여)', s: '년도 · 월 고르기', part: 'mihwa', h: '미화 · 여', n: 6 },
   { k: 'att_day', cat: 1, t: '외주 일용직 출근부', s: '년도 · 월 · 업체 고르기', part: '', n: 10 },
+  { k: 'att_sup', cat: 1, t: '정비보조 일용직 출근부', s: '초록색 · 년도 · 월 · 업체 고르기', part: '', n: 10, h: '정비보조 ', th: 'sup' },   // 2027-01-01 소장님: 룸메이드(남색)와 색으로 구별
   { k: 'chk_p1', cat: 2, t: '여 사우나 일일 체크리스트', s: '온도 · 업무 · 시설 하자', chk: 'p1' },
   { k: 'chk_p3', cat: 2, t: '남 사우나 일일 체크리스트', s: '온도 · 업무 · 시설 하자', chk: 'p3' },
   { k: 'chk_p2', cat: 2, t: '사우나(남,여) 점검 체크리스트', s: '점검 문항 1차 · 2차', chk: 'p2' },
@@ -33,7 +34,7 @@ const MAX = 8 * 1024 * 1024, CHUNK = 900000;   // Firestore 문서 하나 1MB �
 let role = null, files = [], filesErr = false, cur = null, ready = Promise.resolve(), seq = 0;
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString();
 const nextYm = () => { const t = kst(), d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 + (+t.slice(8, 10) >= 20 ? 1 : 0), 1)); return d.toISOString().slice(0, 7); };   // 20일부터는 다음 달 것을 먼저
-const att = { ym: nextYm(), pages: 1, names: true, co: '그루 인사이트' };
+const att = { ym: nextYm(), pages: 1, names: true, co: { att_day: '그루 인사이트', att_sup: '유아이티' } };
 const phone = matchMedia('(pointer:coarse)').matches;
 
 // ---------- 종이 그리기
@@ -57,7 +58,7 @@ function attPaper(f, names) {
   const wd = d => wdOf(att.ym, d), cls = d => d > nd ? 'x' : wd(d) === 0 ? 'su' : wd(d) === 6 ? 'sa' : '';
   const cell = D31.map(d => `<td class="${cls(d)}"></td>`).join(''), h1 = D31.map(d => `<th class="${cls(d)}">${d > nd ? '' : d}</th>`).join(''), h2 = D31.map(d => `<th class="${cls(d)}">${d > nd ? '' : WD[wd(d)]}</th>`).join('');
   const H = day ? 14 : Math.min(7.6, 172 / (2 + 3 * PER)), cols = day ? '<col style="width:13mm"><col style="width:22mm">' : '<col style="width:8mm"><col style="width:17mm"><col style="width:10mm">';
-  const title = `${Y}년 ${M}월 ` + (day ? '일용직 출근부' : '출근부') + (day ? (att.co ? ' (' + esc(att.co) + ')' : '') : ' (' + f.h + ')');
+  const title = `${Y}년 ${M}월 ` + (day ? (f.h || '') + '일용직 출근부' : '출근부') + (day ? (att.co[f.k] ? ' (' + esc(att.co[f.k]) + ')' : '') : ' (' + f.h + ')');
   let h = '';
   for (let p = 0; p < pages; p++) {
     let rows = '';
@@ -66,7 +67,7 @@ function attPaper(f, names) {
       rows += day ? `<tr><td class="f no">${n + 1}</td><td class="n"${ED}>${esc(names[n])}</td>${cell}</tr>`
         : `<tr class="a"><td rowspan="3" class="f no">${n + 1}</td><td rowspan="3" class="n"${ED}>${esc(names[n])}</td><td class="k">출근</td>${cell}</tr><tr><td class="k">퇴근</td>${cell}</tr><tr><td class="k">서명</td>${cell}</tr>`;
     }
-    h += `<div class="pg h at${day ? ' day' : ''}" style="--h:${H.toFixed(2)}mm"><div class="hd"><h3>${title}</h3><img src="../night/unies.png" alt="unies"></div><table><colgroup>${cols}${'<col>'.repeat(31)}</colgroup><thead><tr><th rowspan="2" class="f">${day ? '순번' : 'NO'}</th><th rowspan="2">성명</th>${day ? '' : '<th rowspan="2">구분</th>'}${h1}</tr><tr>${h2}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    h += `<div class="pg h at${day ? ' day' : ''}${f.th ? ' ' + f.th : ''}" style="--h:${H.toFixed(2)}mm"><div class="hd"><h3>${title}</h3><img src="../night/unies.png" alt="unies"></div><table><colgroup>${cols}${'<col>'.repeat(31)}</colgroup><thead><tr><th rowspan="2" class="f">${day ? '순번' : 'NO'}</th><th rowspan="2">성명</th>${day ? '' : '<th rowspan="2">구분</th>'}${h1}</tr><tr>${h2}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   return h;
 }
@@ -125,7 +126,7 @@ function drawBar() {
   $('bar').innerHTML = `<h2>${esc(f.t)}</h2>` + (f.up && role.boss ? '<button class="sub del" data-b="del">지우기</button>' : '') +
     `<button class="pri" data-b="go">${goWord(f)}</button>` +
     ('part' in f ? `<div class="opt"><label>년도 <select id="yy">${Array.from({ length: 10 }, (_, i) => +kst().slice(0, 4) - 1 + i).map(y => `<option value="${y}"${y === +att.ym.slice(0, 4) ? ' selected' : ''}>${y}년</option>`).join('')}</select></label><label>월 <select id="mm">${D31.slice(0, 12).map(m => `<option value="${m}"${m === +att.ym.slice(5) ? ' selected' : ''}>${m}월</option>`).join('')}</select></label>` +
-      (f.part ? '' : `<label>업체 <input type="text" id="co" maxlength="20" value="${esc(att.co)}" style="width:150px"></label><label>장수 <select id="pn">${[1, 2, 3, 4, 5].map(n => `<option${n === att.pages ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`) +
+      (f.part ? '' : `<label>업체 <input type="text" id="co" maxlength="20" value="${esc(att.co[f.k])}" style="width:150px"></label><label>장수 <select id="pn">${[1, 2, 3, 4, 5].map(n => `<option${n === att.pages ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`) +
       `<label><input type="checkbox" id="nm"${att.names ? ' checked' : ''}>이름 넣기</label>` + (role.boss ? '<button class="sub" data-b="names" style="min-height:42px">명단 고치기</button>' : '') + '</div>' : '') +
     (f.label ? '<div class="opt lb" id="lb"></div>' : '') +
     (PAPER[f.k] && !f.blank ? '<div class="opt note" style="margin:0">빈 채로 인쇄해도 되고, 칸을 눌러 적은 뒤 인쇄해도 돼요. 적은 글은 저장되지 않아요.</div>' : '');
@@ -224,7 +225,7 @@ $('bar').addEventListener('click', e => { const b = e.target.closest('[data-b]')
 $('bar').addEventListener('change', e => {
   if (cur.label) return;   // 라벨 칸은 label.js 가 받음
   if (e.target.id === 'yy' || e.target.id === 'mm') att.ym = $('yy').value + '-' + $('mm').value.padStart(2, '0');
-  if (e.target.id === 'co') att.co = e.target.value.trim();
+  if (e.target.id === 'co') att.co[cur.k] = e.target.value.trim();
   if (e.target.id === 'pn') att.pages = +e.target.value; if (e.target.id === 'nm') att.names = e.target.checked;
   ready = render(cur, ++seq);
 });
