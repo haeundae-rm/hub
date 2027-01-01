@@ -47,6 +47,8 @@ const fillE = async (p, d, v, m) => { if (d) await p.fill('#mo-d', d); await p.f
   await p.screenshot({ path: path.join(OUT, '0_처음한번.png') });
   await p.click('[data-mg="setup"]'); await p.waitForSelector('.mg-p'); ok(await p.locator('.mg-p').count() === 3, '세 분 카드');
   for (const [n, v] of [['김소장', 8], ['박부장', 6], ['이파트', 8]]) { await card(p, n).locator('[data-mg="rest"]').click(); await p.fill('.mo-step input', String(v)); if (n === '박부장') { ok(/대휴 3일 생겨요/.test(await p.innerText('.mo-pv')), '쉰 날 6일 → 대휴 3일 미리 보기'); await p.screenshot({ path: path.join(OUT, '2_쉰날.png') }); } await p.click('.mo-pop .mo-go'); await p.waitForSelector('.mo-pbg', { state: 'detached' }); }
+  ok(await p.locator('.hm-sec .hm-ic.ln svg').count() === 1, '제목 아이콘 = 선 아이콘');
+  await p.click('[data-cback]'); await p.waitForSelector('.hm-tile'); ok(await p.evaluate(() => [...document.querySelectorAll('.hm-tile .hm-ic')].every(e => e.querySelector('svg') && e.classList.contains('ln'))), '결산 목록 아이콘이 모두 같은 선 아이콘'); await sleep(200); await p.screenshot({ path: path.join(OUT, '8_결산목록.png') });
   await done(p);
   console.log('② 부소장: 휴대폰에서 OT 적기 → 확인 전');
   p = await open(b, '부소장', '2026-10-31', 'hub/ot/', PH);

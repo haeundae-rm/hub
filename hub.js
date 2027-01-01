@@ -1144,13 +1144,14 @@ const IC = {
   sum: '<path d="M5 20V10M10 20V5M15 20v-7M20 20V8M3 20h18"/>',
   mega: '<path d="M4 10v4h3l7 4V6L7 10H4zM17 9a4 4 0 010 6"/>', moon: '<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
   pen: '<path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 013 3L8 18l-4 2zM13.5 6.5l4 4"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
   trend: '<path d="M3 17l6-6 4 4 7-8M15 7h5v5"/>', folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   bowl: '<path d="M3 12h18a9 9 0 01-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>', card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
   bed: '<path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/>', basket: '<path d="M3 10h18l-2 10H5zM7 10l4-6M17 10l-4-6M9 14v3M12 14v3M15 14v3"/>', screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'
 };
 // 12/6 디자인 작은 부품 5: 안쪽 화면 제목 · 메뉴 칸의 이모지 → 같은 선 아이콘 한 벌 (모르는 이모지는 그대로)
 const EM_IC = { '📣': 'mega', '📝': 'doc', '📋': 'list', '🌙': 'moon', '✏️': 'pen', '🗓️': 'cal', '📅': 'cal', '📑': 'doc', '📈': 'trend', '🗂️': 'folder', '🧖': 'drop', '🧹': 'clean', '💳': 'card', '📲': 'site',
-  '🔍': 'check', '👥': 'people', '📱': 'site', '📊': 'sum', '🍚': 'bowl', '🛎️': 'bell', '🧽': 'drop', '🔗': 'link', '📦': 'box', '🔑': 'key', '🧳': 'bag', '🛏': 'bed', '🧾': 'receipt', '💧': 'drop', '🧺': 'basket', '📺': 'screen' };   // 12/20 하우스키퍼 「매일 기록」 칸도 같은 상자 아이콘 (소장님 제보)
+  '🔍': 'check', '👥': 'people', '📱': 'site', '📊': 'sum', '🍚': 'bowl', '🛎️': 'bell', '🧽': 'drop', '🔗': 'link', '📦': 'box', '🔑': 'key', '🧳': 'bag', '🛏': 'bed', '🧾': 'receipt', '💧': 'drop', '🧺': 'basket', '📺': 'screen', '🕗': 'clock' };   // 12/20 하우스키퍼 「매일 기록」 칸도 같은 상자 아이콘 (소장님 제보)
 const lineIcons = h => h.split('<span class="ic">' + BROOM + '</span>').join('<span class="ic ln">' + icSvg('clean') + '</span>').split('<span class="hm-ic">' + BROOM + '</span>').join('<span class="hm-ic ln">' + icSvg('clean') + '</span>').replace(/<span class="(ic|hm-ic)">([^<]{1,8})<\/span>/g, (m, c, e) => EM_IC[e.trim()] ? '<span class="' + c + ' ln">' + icSvg(EM_IC[e.trim()]) + '</span>' : m);
 const icSvg = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[k] || IC.doc) + '</svg>';
 const tms = x => typeof x === 'number' ? x : x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : Number(x) || 0;
