@@ -6,7 +6,7 @@
 import * as S from '../../rm/app/store.js';
 import * as C from './core.js?v=2026.12.13-6';
 
-const VER = '2026.12.13-6';
+const VER = '2027.01.02-1';
 const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const ID = String(P.get('id') || '').replace(/[^A-Za-z0-9_-]/g, ''), PRE = C.cleanName(P.get('n') || ''), TAB = P.get('t') === '1', FROM = P.get('from') === 'rm' ? 'rm' : '';
@@ -45,16 +45,45 @@ function headHtml() {
   const k = C.KINDS[req.kind] || C.KINDS.notice;
   return (req.kind === 'sign' ? '' : '<span class="kind">' + C.esc(k.t) + '</span>') + '<h2>' + C.esc(req.title) + '</h2>';
 }
+// 이름 찾기: 이름 일부(김, 길동) · 초성(ㄱㄱㄷ) · 치는 중인 글자(「기」 = 김, 「깃」 = 기수)도 맞춤
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const JONG = ['', 'ㄱ', 'ㄲ', 'ㄱㅅ', 'ㄴ', 'ㄴㅈ', 'ㄴㅎ', 'ㄷ', 'ㄹ', 'ㄹㄱ', 'ㄹㅁ', 'ㄹㅂ', 'ㄹㅅ', 'ㄹㅌ', 'ㄹㅍ', 'ㄹㅎ', 'ㅁ', 'ㅂ', 'ㅂㅅ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const PAIR = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };   // 초성을 이어 치면 자판이 겹받침 글자로 묶음
+const syl = c => { const n = (c || '').charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? { c: CHO[Math.floor(n / 588)], v: Math.floor(n / 28) % 21, j: JONG[n % 28] } : null; };
+function chHit(c, n, next, last) {   // 친 글자 c 가 이름 글자 n 에 맞나 (next = 이름의 다음 글자, last = 지금 치는 글자)
+  if (c === n) return true;
+  const b = syl(n); if (!b) return false;
+  if (CHO.indexOf(c) >= 0) return b.c === c;
+  const a = syl(c); if (!last || !a || a.c !== b.c || a.v !== b.v) return false;
+  if (!a.j || (a.j.length === 1 && b.j[0] === a.j)) return true;
+  const nx = syl(next); return !!nx && a.j === b.j + nx.c;   // 받침으로 붙은 글자가 사실은 다음 글자의 첫소리
+}
+function nameHit(name, v) {
+  const t = C.cleanName(v).replace(/[ㄳ-ㅄ]/g, c => PAIR[c] || c).replace(/[ㅏ-ㅣㆍᆞᆢ·‥:]+$/, '').toLowerCase(), n = name.toLowerCase();   // 끝의 모음 · 점 = 천지인 자판에서 아직 덜 친 글자
+  for (let i = 0; i + t.length <= n.length; i++) { let k = 0; while (k < t.length && chHit(t[k], n[i + k], n[i + k + 1], k === t.length - 1)) k++; if (k === t.length) return true; }
+  return false;
+}
 function nameHtml() {
   const names = req.names || [], pm = req.part || {};
   const parts = C.PARTS.filter(p => names.some(n => pm[n] === p)); if (names.some(n => !pm[n])) parts.push('');
-  const qq = C.cleanName(q);
-  const L = names.filter(n => (!part || (pm[n] || '') === (part === '-' ? '' : part)) && (!qq || n.indexOf(qq) >= 0));
-  return '<div class="card">' + headHtml() + '</div><div class="card"><p class="step">1. 본인 이름을 눌러 주세요</p>' +
-    '<input class="srch" id="q" type="search" placeholder="이름 찾기 (예: 김)" autocomplete="off" value="' + C.esc(q) + '">' +
+  return '<div class="card">' + headHtml() + '</div><div class="card"><p class="step">1. 아래에서 본인 이름을 찾아 눌러 주세요</p>' +
+    '<input class="srch" id="q" type="search" placeholder="이름으로 찾기" aria-describedby="qh" autocomplete="off" value="' + C.esc(q) + '">' +
+    '<p class="hint" id="qh">이름이나 초성을 치세요. 예: <b>홍길동</b>, <b>ㅎㄱㄷ</b></p>' +
     (parts.length > 1 ? '<div class="parts"><button data-part="" aria-pressed="' + (!part) + '">전체</button>' + parts.map(p => '<button data-part="' + C.esc(p || '-') + '" aria-pressed="' + (part === (p || '-')) + '">' + C.esc(p || '그 밖') + '</button>').join('') + '</div>' : '') +
-    '<div class="names">' + (L.length ? L.map(n => '<button data-name="' + C.esc(n) + '"' + (signed[n] ? ' disabled' : '') + '>' + C.esc(n) + (signed[n] ? '<small>✓ 서명함</small>' : pm[n] ? '<small>' + C.esc(pm[n]) + '</small>' : '') + '</button>').join('') : '<p class="hint">찾는 이름이 없어요. 명단에 없으면 관리자에게 말씀해 주세요.</p>') + '</div>' +
-    (TAB ? '<p class="hint">서명한 분은 ✓ 로 바뀌어요. ' + Object.keys(signed).length + ' / ' + names.length + '명</p>' : '') + '</div>';
+    '<div id="list">' + listHtml() + '</div></div>';
+}
+function listHtml() {
+  const names = req.names || [], pm = req.part || {};
+  const L = names.filter(n => (!part || (pm[n] || '') === (part === '-' ? '' : part)) && nameHit(n, q));
+  return '<div class="names">' + (L.length ? L.map(n => '<button data-name="' + C.esc(n) + '"' + (signed[n] ? ' disabled' : '') + '>' + C.esc(n) + (signed[n] ? '<small>✓ 서명함</small>' : pm[n] ? '<small>' + C.esc(pm[n]) + '</small>' : '') + '</button>').join('') : '<p class="hint none">찾는 이름이 없어요. 명단에 없으면 관리자에게 말씀해 주세요.</p>') + '</div>' +
+    (TAB ? '<p class="hint">서명한 분은 ✓ 로 바뀌어요. ' + Object.keys(signed).length + ' / ' + names.length + '명</p>' : '');
+}
+// 이름 목록만 다시 그림. 입력 칸은 건드리지 않음 (1/2: 칠 때마다 칸을 새로 만들어 한글 조합이 끊기고 「ㄱㅣㅁ」처럼 흩어졌음)
+//   바뀐 게 없으면 그대로 둠: 이름을 누르는 순간 조합이 끝나며 input 이 한 번 더 와도 누른 단추가 안 사라지게
+let listOld = '';
+function drawList() {
+  const el = $('list'); if (stage !== 'name' || !el) return;
+  const h = listHtml(); if (h !== listOld) { el.innerHTML = h; listOld = h; }
 }
 function signHtml() {
   return '<div class="card">' + headHtml() + '</div>' +
@@ -76,7 +105,7 @@ function draw() {
   if (stage === 'load') m.innerHTML = '<div class="card">여는 중…</div>';
   else if (stage === 'err') m.innerHTML = '<div class="card"><p class="err" style="margin:0">' + C.esc(err) + '</p></div>';
   else if (stage === 'closed') m.innerHTML = '<div class="card">' + headHtml() + '<p class="err">마감된 서명이에요. 서명이 더 필요하면 관리자에게 말씀해 주세요.</p></div>';
-  else if (stage === 'name') m.innerHTML = nameHtml();
+  else if (stage === 'name') { m.innerHTML = nameHtml(); listOld = listHtml(); }
   else if (stage === 'sign') m.innerHTML = signHtml();
   else if (stage === 'done') m.innerHTML = doneHtml();
   m.insertAdjacentHTML('beforeend', '<p class="ver">' + VER + '</p>');
@@ -109,7 +138,7 @@ async function send() {
   stage = 'done'; draw();
   if (TAB) { signed[who] = 1; clearTimeout(backT); backT = setTimeout(next, 5000); }
 }
-function next() { clearTimeout(backT); who = ''; agree = true; msg = ''; q = ''; stage = 'name'; loadSigned().then(draw); draw(); window.scrollTo(0, 0); }
+function next() { clearTimeout(backT); who = ''; agree = true; msg = ''; q = ''; stage = 'name'; loadSigned().then(drawList); draw(); window.scrollTo(0, 0); }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
@@ -123,7 +152,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'agree') { agree = e.target.checked; const l = e.target.closest('.agree'); if (l) l.classList.toggle('on', agree); msg = ''; sync(); } });
 document.addEventListener('input', e => {
-  if (e.target.id === 'q') { q = e.target.value; const pos = e.target.selectionStart; draw(); const i = $('q'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } }
+  if (e.target.id === 'q') { q = e.target.value; drawList(); }
 });
 
 S.onUser(async u => {

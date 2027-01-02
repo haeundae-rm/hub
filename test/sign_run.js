@@ -103,6 +103,19 @@ async function signAs(p, name) {
     await p.screenshot({ path: OUT + '/4_근로자_이름고르기_폰.png', fullPage: true });
     await p.fill('#q', '새'); await sleep(100);
     ok((await p.$$eval('.names button', bs => bs.map(x => x.dataset.name))).join() === '새봄', '이름 찾기');
+    // 1/2 한글 조합: 진짜 자판처럼 조합 중인 글자를 보냄 (칸을 새로 그리면 조합이 끊겨 「ㅅㅐㅂㅗㅁ」)
+    const NM = () => p.$$eval('.names button', bs => bs.map(x => x.dataset.name).join());
+    const ime = await p.context().newCDPSession(p); const comp = t => ime.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length });
+    await p.fill('#q', ''); await p.click('#q'); await p.evaluate(() => { window.__q = document.getElementById('q'); });
+    for (const t of ['ㅅ', '시', '사', '새', '샙']) await comp(t);
+    ok(await p.inputValue('#q') === '샙' && await NM() === '새봄', '조합 중 「샙」 → 새봄: ' + await p.inputValue('#q') + ' / ' + await NM());
+    await ime.send('Input.insertText', { text: '새' }); for (const t of ['ㅂ', 'ㅂㆍ', '보', '봄']) await comp(t); 
+    ok(await p.inputValue('#q') === '새봄' && await NM() === '새봄' && await p.evaluate(() => window.__q === document.getElementById('q')), '한글이 안 흩어짐 · 입력 칸 그대로: ' + await p.inputValue('#q'));
+    await p.screenshot({ path: OUT + '/4b_근로자_이름치기_폰.png', fullPage: true });
+    await ime.send('Input.insertText', { text: '봄' }); ok(await p.inputValue('#q') === '새봄', '조합 끝 = 새봄');
+    for (const [t, want] of [['ㅅㅂ', '새봄'], ['ㄱㄹ', '가람'], ['가ㄹ', '가람'], ['갈', '가람'], ['다소', '다솜'], ['ㅅㆍ', '다솜,새봄'], ['김', ''], ['', '가람,다솜,새봄,아름,하늘']]) { await p.fill('#q', t); const g = await NM(); ok(g === want, '찾기 「' + t + '」 → ' + (g || '없음')); }
+    await p.fill('#q', 'ㅅㅂ'); await p.screenshot({ path: OUT + '/4c_근로자_초성_폰.png', fullPage: true });
+    await p.fill('#q', ''); await p.click('#q'); await comp('새');   // 조합이 안 끝난 채로 이름을 누름
     await p.click('.names button[data-name="새봄"]'); await sleep(150);
     ok(/산업안전/.test(await p.textContent('main')) && !/지하 교육장|미끄럼/.test(await p.textContent('main')) && !(await p.$('#agree')), '제목만 · 장소 · 내용 · 확인 칸 없음 (서명만)');
     await draw(p);
