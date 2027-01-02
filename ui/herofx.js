@@ -23,7 +23,7 @@ export function fxMode(j, now = Date.now()) {
   if (md >= 901) { const d = j.daily && j.daily.sunset, m = /T(\d+):(\d+)/.exec((d && d[0]) || 'T17:30'); if (k.getUTCHours() * 60 + k.getUTCMinutes() >= +m[1] * 60 + +m[2] - 120) return 'sunset'; }
   return 'sun';
 }
-const Q = (location.search.match(/[?&]fx=(\w+)/) || [])[1] || '';
+const Q = ((location.search.match(/[?&]fx=(\w+)/) || [])[1] || '').replace(/^fire$/, '');   // fire = 95% 불꽃(firefx.js)
 const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.55) 0%,#000 40%);mask-image:linear-gradient(90deg,rgba(0,0,0,.55) 0%,#000 40%)}' +
   '.hb7-hero .fx canvas{width:100%;height:100%;display:block}.hb7-hero>:not(.fx){position:relative;z-index:1}';
 let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, ro = null, SN = null;
