@@ -2,19 +2,21 @@
 //   (12~2월은 비 오는 날 · 맑은 밤 빼고 눈)
 //   그날 날씨(weather.js 가 보내는 'wx' 소식)에 따라: 눈 → 눈송이 / 비 · 뇌우 → 빗줄기 / 맑음 · 구름 조금 → 낮엔 햇빛, 밤엔 별 + 초승달 / 흐림 · 안개 → 그림 없음
 //   숫자가 있는 왼쪽은 옅게(mask). 초당 30장만 그리고 다른 창을 보는 동안 · 판이 화면에 없을 때는 멈춤. 움직임 줄이기 설정이면 한 장만.
-//   미리 보기: 주소 끝에 ?fx=snow (rain · sun · night · petal · glint · sunset · off)
+//   미리 보기: 주소 끝에 ?fx=snow (rain · sun · night · petal · glint · sunset · lamp · off)
 // 1/2 소장님 고름: 봄 벚꽃잎(3/20~4/15 낮) · 바다 윤슬(4/16~8/31 맑은 낮) · 가을 노을빛(9~11월 맑은 날 해 지기 2시간 전부터). 비와 눈이 늘 먼저
 import { makeSeason } from './seasonfx.js?v=1';
 import { makeSnow } from './snowfx.js?v=2';
 import { makeSunset } from './sunsetfx.js?v=1';
-const SEASON = { petal: makeSeason, glint: makeSeason, sunset: (...a) => makeSunset(...a) || makeSeason(...a), snow: makeSnow };
+import { makeLamp } from './lampfx.js?v=1';
+const SEASON = { petal: makeSeason, glint: makeSeason, sunset: (...a) => makeSunset(...a) || makeSeason(...a), snow: makeSnow, lamp: makeLamp };
 export function fxMode(j, now = Date.now()) {
   const c = j && j.current; if (!c) return '';
   const w = +c.weather_code, day = c.is_day !== 0;
-  if ((w >= 71 && w <= 77) || w === 85 || w === 86) return 'snow';
   if ((w >= 51 && w <= 67) || (w >= 80 && w <= 82) || w >= 95) return 'rain';
-  // 12/24 소장님: 12~2월은 맑은 날에도 눈 (낮 · 흐린 날 → 눈, 맑은 밤은 별 그대로)
   const k = new Date(now + 9 * 36e5), md = (k.getUTCMonth() + 1) * 100 + k.getUTCDate(), winter = md >= 1201 || md < 301;
+  if (md >= 1229 || md <= 105) return 'lamp';   // 새해 풍등: 12/29~1/5 낮밤 모두, 비 오는 날만 비
+  if ((w >= 71 && w <= 77) || w === 85 || w === 86) return 'snow';
+  // 12/24 소장님: 12~2월은 맑은 날에도 눈 (낮 · 흐린 날 → 눈, 맑은 밤은 별 그대로)
   if (winter) return w <= 2 && !day ? 'night' : 'snow';
   if (!day) return w <= 2 ? 'night' : '';
   if (md >= 320 && md <= 415) return 'petal';   // 벚꽃 철은 흐린 낮에도
