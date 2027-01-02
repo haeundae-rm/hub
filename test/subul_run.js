@@ -31,6 +31,7 @@ async function page(browser, opt = {}) {
         : u.pathname.includes('tesseract.js-core') ? path.join(OCR, 'tesseract.js-core', base) : path.join(OCR, 'tesseract.js/dist', base);
       return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: base.endsWith('.wasm') ? 'application/wasm' : base.endsWith('.js') ? 'text/javascript' : 'application/octet-stream', body: fs.readFileSync(f) }) : r.abort();
     }
+    if (u.hostname === 'cdnjs.cloudflare.com' && /xlsx\.full/.test(u.pathname) && process.env.XLSX) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(process.env.XLSX) });
     if (u.hostname !== 't.local') return r.abort();
     if (u.pathname === '/rm/app/store.js') return r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE });
     let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
@@ -143,7 +144,7 @@ async function attNext(p, opened) {
     const edit = async v => { const c = p.locator('#sheetwrap tr:has(td input), #sheetwrap tr').locator('td[data-k="2"]').first(); await c.click(); const i = p.locator('#sheetwrap td input').first(); if (await i.count()) { await i.fill(v); await i.press('Enter'); } await p.waitForTimeout(1500); };
     await edit('7'); const v0 = await hc(); ok(v0 === 7, '작성 중엔 고쳐짐 (입고 7) ' + v0);
     ok(await p.textContent('#roll') === '1월이 됐어요 · 12월 마감' && await p.locator('#roll.due').count() === 1 && await p.isHidden('#unlock'), '작성 중 단추: ' + await p.textContent('#roll'));
-    await p.click('#roll'); await p.click('#dlgA button:has-text("12월 마감하기")'); await p.waitForTimeout(1600);
+    await p.click('#roll'); await p.click('#dlgA button:has-text("마감하기")'); await p.waitForTimeout(1600);
     ok(/1월 새로 만들기/.test(await p.textContent('#dlgT')), '마감하면 이어서 물어봄: ' + await p.textContent('#dlgT')); await p.click('#dlgA button:has-text("나중에")');
     ok((await p.textContent('#month')) === '2026년 12월 마감본' && (await meta()).month === '2026-12' && (await meta()).open === false && (await p.evaluate(() => window.__DB['subul/hlist'].json)) === '["2026-11","2026-12"]', '12월 마감본 · 보관 · 아직 12월');
     ok(await p.textContent('#roll') === '＋ 1월 새로 만들기' && await p.isVisible('#unlock') && await p.isDisabled('#undo'), '단추: 1월 새로 만들기 · 마감 풀기 · 되돌리기 꺼짐');
@@ -151,11 +152,40 @@ async function attNext(p, opened) {
     await edit('99'); ok(await hc() === 7 && /마감 풀기/.test(await p.textContent('#banner')) && !(await p.locator('#sheetwrap').innerText()).includes('99\t99'), '마감한 달은 안 고쳐짐 ' + await hc());
     await p.click('#unlock'); await p.click('#dlgA button:has-text("마감 풀기")'); await p.waitForTimeout(1500);
     ok((await meta()).open === true, '마감 풀기 → 작성 중'); await edit('8'); ok(await hc() === 8, '풀면 다시 고쳐짐');
-    await p.click('#roll'); await p.click('#dlgA button:has-text("12월 마감하기")'); await p.waitForTimeout(300); await p.click('#dlgA button:has-text("1월 새로 만들기")'); await p.waitForTimeout(1600);
+    await p.click('#roll'); await p.click('#dlgA button:has-text("마감하기")'); await p.waitForTimeout(300); await p.click('#dlgA button:has-text("1월 새로 만들기")'); await p.waitForTimeout(1600);
     ok((await meta()).month === '2027-01' && (await meta()).open === true && !(await hc()), '1월 새로 만들기 → 2027년 1월 작성 중 · 입고 빈칸');
     ok((await p.evaluate(() => JSON.parse(JSON.parse(JSON.stringify(window.__DB['subul/h2026-12'])).json).sheets[0].sections[0].rows[0].v[2])) === 8, '다시 마감한 보관본 = 고친 숫자 8');
     await p.click('#undo'); await p.waitForTimeout(1600); ok((await meta()).month === '2026-12' && (await meta()).open === false && await hc() === 8, '되돌리기 → 12월 마감본');
     await p.evaluate(() => { window.__set = 1; }); await p.click('#unlock'); await p.click('#dlgA button:has-text("마감 풀기")'); await p.waitForTimeout(1500);
+  }
+
+  if (process.env.XLSX) {
+    console.log('6-3) 🔎 마감 전 점검 · 📝 입고 규격 → 비고');
+    const X = require(process.env.XLSX), book = (rows, f) => { const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['상태', '창고명', '자재명', '규격', '구매단위', '입고수량', '입고매입단가', '입고금액'], ...rows]), 'S'); fs.writeFileSync(f, X.write(wb, { type: 'buffer', bookType: 'xlsx' })); return f; };
+    const cx = await page(browser, { init: `window.__DB = { 'inv_rounds/2026-12': { status: '진행' }, 'inv_items/r1': { part: '객실', order: 1, name: '헤어캡', unit: '개', use: true }, 'inv_items/r2': { part: '객실', order: 2, name: '비누', unit: '개', use: true }, 'inv_counts/c1': { round: '2026-12', part: '객실', item: 'r1', qty: 5, clientAt: 1 } };` }), v = cx.p;
+    await v.waitForSelector('#sheetwrap tr[data-id]'); await v.click('#roll'); await v.click('#dlgA button:has-text("12월 새로 만들기")'); await v.waitForTimeout(1500);
+    const s1 = () => v.evaluate(() => JSON.parse(window.__DB['subul/s1'].json)), item = async n => { const b = await s1(); const r = b.sections.flatMap(x => x.rows).find(x => x.name === n); return [r.v[2], (b.memos[r.id] || {})[b.memoCol]?.v ?? '', r.id]; };
+    const f1 = book([['완료', '소모품(객실)', '헤어캡', '100EA(1BOX=10EA)', 'EA', 30, 200, 6000], ['완료', '소모품(객실)', '리조트-면도기set', '면도기/크림', 'EA', 2, 420, 840]], '/tmp/buy1.xlsx');
+    await v.click('#tabs button[data-k="buy"]'); await v.setInputFiles('#xlsxIn', f1); await v.waitForSelector('#lines select'); await v.click('#apply'); await v.waitForTimeout(1500);
+    let hc = await item('헤어캡'); ok(hc[0] === 30 && hc[1] === '100EA(1BOX=10EA)', '입고 30 · 비고에 규격 ' + hc.slice(0, 2)); ok((await item('리조트-면도기set'))[1] === '', '단위 칸에 이미 있는 규격은 비고에 또 안 적음');
+    await v.setInputFiles('#xlsxIn', f1); await v.waitForSelector('#lines select'); ok(await v.locator('#lines input[data-on]:checked').count() === 0 && /이미 반영한/.test(await v.textContent('#readStat')), '같은 파일을 또 올리면 체크 꺼짐'); await v.click('#clearLines');
+    await v.setInputFiles('#xlsxIn', book([['완료', '소모품(객실)', '헤어캡', '신형 50EA', 'EA', 1, 200, 200]], '/tmp/buy2.xlsx')); await v.waitForSelector('#lines select'); await v.click('#apply'); await v.waitForTimeout(1500);
+    hc = await item('헤어캡'); ok(hc[0] === 31 && hc[1] === '100EA(1BOX=10EA) / 신형 50EA', '이미 적힌 비고는 두고 뒤에 붙임: ' + hc[1]);
+    await v.click('#tabs button[data-k="s1"]'); const oc = v.locator(`#sheetwrap tr[data-id="${hc[2]}"] td[data-k="4"]`); await oc.click(); await v.locator('#sheetwrap td input').first().fill('9999'); await v.keyboard.press('Enter'); await v.waitForTimeout(400);
+    await v.click('#roll'); await v.waitForFunction(() => !/맞춰 보는 중/.test(document.querySelector('#preBox').textContent)); const pre = await v.textContent('#preBox');
+    ok(/재고가 마이너스: 헤어캡/.test(pre) && /검수 불일치/.test(pre) && /안 센 품목 1개비누/.test(pre) && /재고조사와 다른 품목 1개헤어캡/.test(pre), '점검: 마이너스 · 검수 · 안 센 품목 · 재고조사와 다름');
+    ok(/그래도 마감하기/.test(await v.textContent('#dlgA')), '이상이 있으면 단추 = 그래도 마감하기'); await v.screenshot({ path: '/tmp/subul_pre.png' });
+    await v.click('#preBox button:has-text("마이너스")'); await v.waitForTimeout(400); ok(!(await v.locator('#dlg').evaluate(d => d.open)) && await v.locator(`#sheetwrap tr.hit[data-id="${hc[2]}"]`).count() === 1, '누르면 그 줄로 감'); ok((await v.evaluate(() => window.__DB['subul/meta'].open)) === true, '점검만 해서는 마감 안 됨');
+    // 사우나
+    await v.evaluate(() => { location.hash = '#att-sso'; }); await v.waitForSelector('#attWrap td[data-a="L6"]'); const cell = a => v.locator(`#attWrap td[data-a="${a}"]`).innerText(); const f0 = +(await cell('F4')) || 0;
+    const fs1 = book([['완료', '소모품(사우나)', '도루코 엠케이 로션', '350ml(1BOX=20EA)', 'BOX', 3, 118000, 354000], ['완료', '소모품(사우나)', '꽃을 든 남자 옴므(로션)', '130ml', 'EA', 5, 3700, 18500], ['완료', '소모품(사우나)', '처음 보는 물건', 'x', 'EA', 5, 1, 5], ['완료', '저장품(사우나)', '롤빗', '대', 'EA', 2, 1000, 2000]], '/tmp/buy3.xlsx');
+    await v.setInputFiles('#attIn', fs1); await v.waitForSelector('#sbBox table'); await v.screenshot({ path: '/tmp/subul_sauna_buy.png' });
+    ok(/줄을 못 찾았어요/.test(await v.textContent('#sbBox')) && /다른 창고 1줄/.test(await v.textContent('#dlgB')), '못 찾은 품목 · 다른 창고 안내'); await v.click('#dlgA button:has-text("반영")'); await v.waitForTimeout(1400);
+    ok(+(await cell('F4')) === f0 + 3 && await cell('L4') === '1박스 20개 / 350ml(1BOX=20EA)' && await cell('F6') === '5' && await cell('L6') === '130ml', '사우나 소모품: 입고 더함 · 비고 규격 ' + [await cell('F4'), await cell('L4'), await cell('F6'), await cell('L6')].join(' | '));
+    await v.setInputFiles('#attIn', fs1); await v.waitForSelector('#sbBox table'); ok(await v.locator('#sbBox input:checked').count() === 0, '사우나도 같은 파일 두 번 막음'); await v.click('#dlgA button:has-text("취소")');
+    await v.click('#attUndo'); await v.waitForTimeout(300); ok(await cell('L6') === '' && (+(await cell('F4')) || 0) === f0, '되돌리기');
+    await v.evaluate(() => { location.hash = '#att-sst'; }); await v.waitForSelector('#attWrap td[data-a="D8"]'); await v.setInputFiles('#attIn', fs1); await v.waitForSelector('#sbBox table'); await v.click('#dlgA button:has-text("반영")'); await v.waitForTimeout(300); ok(await cell('D8') === '2' && await cell('H8') === '대', '사우나 저장품: 롤빗 입고 2 · 비고');
+    ok(!cx.errs.length, '오류 없음 ' + cx.errs.slice(0, 2)); await cx.ctx.close();
   }
 
   console.log('7) 휴대폰 — 카드 보기');
