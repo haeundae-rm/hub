@@ -20,28 +20,28 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.02-16';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.02-16';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.02-16';
-import { keepVcMax } from './vcmax.js?v=2027.01.02-16';   // 🏨 체크인 전 최대 VC (12/20)
-import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-16';   // ⏱ 예상 정비 종료시각 (1/1)
-import * as PIN from './pin.js?v=2027.01.02-16';
-import { setupClose } from './close.js?v=2027.01.02-16';
-import { setupSupAtt } from './supatt.js?v=2027.01.02-16';
-import { setupMgrOt } from './mgrot.js?v=2027.01.02-16';
-import { setupDaily } from './dailychk.js?v=2027.01.02-16';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.02-16';
-import { setupHand } from './handatt.js?v=2027.01.02-16';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.02-16';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.02-16';
-import { setupMeal } from './meal.js?v=2027.01.02-16';
-import { setupNav } from './mnav.js?v=2027.01.02-16';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-16';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.02-16';
-import { noDirty } from './dirtynone.js?v=2027.01.02-16';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.02-17';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.02-17';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.02-17';
+import { keepVcMax } from './vcmax.js?v=2027.01.02-17';   // 🏨 체크인 전 최대 VC (12/20)
+import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-17';   // ⏱ 예상 정비 종료시각 (1/1)
+import * as PIN from './pin.js?v=2027.01.02-17';
+import { setupClose } from './close.js?v=2027.01.02-17';
+import { setupSupAtt } from './supatt.js?v=2027.01.02-17';
+import { setupMgrOt } from './mgrot.js?v=2027.01.02-17';
+import { setupDaily } from './dailychk.js?v=2027.01.02-17';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.02-17';
+import { setupHand } from './handatt.js?v=2027.01.02-17';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.02-17';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.02-17';
+import { setupMeal } from './meal.js?v=2027.01.02-17';
+import { setupNav } from './mnav.js?v=2027.01.02-17';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-17';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.02-17';
+import { noDirty } from './dirtynone.js?v=2027.01.02-17';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.02-16';
+const VER = '2027.01.02-17';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1403,10 +1403,12 @@ function packTl() {
   document.querySelectorAll('.hb-pf .fl-ev').forEach(ev => {
     const W = ev.clientWidth, L = Array.from(ev.querySelectorAll('span')), ends = [];
     if (!W) return;
-    L.forEach(e => { const w = e.offsetWidth, c = parseFloat(e.dataset.p) / 100 * W, x0 = Math.max(0, Math.min(W - w, c - w / 2));
+    L.forEach(e => { const w = e.offsetWidth, c = parseFloat(e.dataset.p) / 100 * W; let x0 = Math.max(0, Math.min(W - w, c - w / 2));
       let ln = ends.findIndex(end => x0 >= end + 4);
-      if (ln < 0) { if (ends.length < 2) { ln = ends.length; ends.push(0); } else ln = ends[0] <= ends[1] ? 0 : 1; }   // 두 줄까지만
-      ends[ln] = Math.max(ends[ln], x0 + w); e.style.transform = 'none'; e.style.left = x0 + 'px'; e.style.top = (ln * 22) + 'px'; });
+      if (ln < 0 && ends.length < 2) { ln = ends.length; ends.push(0); }
+      // 1/2: 두 줄이 다 차면 글자를 덮지 않게 옆으로 살짝 밀어 놓고(28px 까지), 그래도 안 되면 한 줄 더
+      if (ln < 0) { const k = ends.indexOf(Math.min(...ends)), x1 = ends[k] + 4; if (x1 - x0 <= 28 && x1 + w <= W) { ln = k; x0 = x1; } else { ln = ends.length; ends.push(0); } }
+      ends[ln] = x0 + w; e.style.transform = 'none'; e.style.left = x0 + 'px'; e.style.top = (ln * 22) + 'px'; });
     const c = ev.closest('.fl-c'); if (c) c.style.paddingBottom = (26 + ends.length * 22) + 'px';
   });
 }

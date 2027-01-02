@@ -88,5 +88,18 @@ function seed(many) {
     const r = await p.evaluate(() => { const e = document.querySelector('.hb-pf .fl-vc'), R = e.getBoundingClientRect(); return { t: e.innerText.replace(/\s+/g, ' '), fit: [...e.querySelectorAll('b,i,small')].every(x => { const r = x.getBoundingClientRect(); return r.right <= R.right + 1 && r.bottom <= R.bottom + 1; }) }; });
     ok(new RegExp('지금 ' + vc + (word ? ' ' + word : '') + '$').test(r.t.trim()) && r.fit, w + ' ' + r.t); await p.locator('.hb-pf').screenshot({ path: OUT + '/vc_' + w + '_' + vc + (word ? '' : '_오전') + '.png' }); await p.context().close();
   }
+  console.log('⑤ 진행 흐름 꼬리표(우선정비 · 늦은퇴실)가 몰려도 서로 안 가림 (2027-01-02)');
+  for (const w of [390, 1000, 1093, 1288, 1440, 1847]) {
+    p = await open(w, w === 390 ? 844 : 900, false, null, '13:04');
+    const r = await p.evaluate(() => {
+      const ev = document.querySelector('.hb-pf .fl-ev'), X = m => (m - 480) / 7.2;
+      ev.innerHTML = [[720, '우선정비 3'], [720, '3', 1], [780, '3', 1], [810, '우선정비 2'], [840, '우선정비 18'], [840, '1', 1]].map(e => '<span' + (e[2] ? ' class="n"' : '') + ' data-p="' + X(e[0]) + '" style="background:#FFEDD5">' + e[1] + '</span>').join('');
+      window.dispatchEvent(new Event('resize'));
+      const L = [...ev.children].map(x => x.getBoundingClientRect()), c = ev.closest('.fl-c').getBoundingClientRect(); let hit = 0;
+      L.forEach((a, i) => L.slice(i + 1).forEach(q => { if (a.left < q.right - .5 && q.left < a.right - .5 && a.top < q.bottom - .5 && q.top < a.bottom - .5) hit++; }));
+      return { hit, out: L.filter(a => a.right > c.right + 1 || a.left < c.left - 1 || a.bottom > c.bottom + 1).length };
+    });
+    ok(!r.hit && !r.out, w + ' ' + JSON.stringify(r)); await p.locator('.hb-pf').screenshot({ path: OUT + '/tags_' + w + '.png' }); await p.context().close();
+  }
   await b.close(); console.log('\n통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })();
