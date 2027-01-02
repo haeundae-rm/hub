@@ -21,7 +21,7 @@ const M = (name, miss, day = 0) => ({ name, miss, at: now - day * 864e5 - 60e3, 
       return r.fulfill({ status: 200, contentType: ({ '.js': 'application/javascript', '.html': 'text/html', '.css': 'text/css' }[path.extname(file)] || 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) });
     });
     await c.clock.install({ time: now }); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
-    await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .meta', { timeout: 15000 }); await p.clock.runFor(2000); return p;
+    await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .dn', { timeout: 15000 }); await p.clock.runFor(2000); return p;
   };
   const txt = p => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   for (const w of [1000, 1093, 1288, 1440]) {

@@ -26,10 +26,10 @@ function seed(left, iss) {
       return route.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : /\.css$/.test(file) ? 'text/css' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) });
     });
     await c.clock.install({ time: at(D, h) });
-    const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .meta', { timeout: 15000 }); await p.clock.runFor(2000); return p;
+    const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .dn', { timeout: 15000 }); await p.clock.runFor(2000); return p;
   };
-  const hero = p => p.evaluate(() => { const m = document.querySelector('.hb7-hero .meta'); return (m.dataset.tl || '') + ' | ' + document.querySelector('.hb7-hero').innerText.replace(/\s+/g, ' '); });
-  const lost = p => p.evaluate(() => document.querySelector('a[href="./lost/"] .v').innerText.replace(/\s+/g, ' '));
+  const hero = p => p.evaluate(() => { const m = document.querySelector('.hb7-hero .meta'); return ((m && m.dataset.tl) || '') + ' | ' + (document.querySelector('.hb7-hero').innerText + ' ' + document.querySelector('.hb7-k').innerText).replace(/\s+/g, ' '); });
+  const lost = p => p.evaluate(() => (x => x ? x[1] : '0')(/습득물 확인 안 함 (\d+)건/.exec((document.querySelector('.hm-todo') || document.body).innerText)));
   const tick = async (p, m) => { await p.clock.runFor(m * 60e3); await p.clock.runFor(1500); };
   console.log('① 저절로 새로 읽기');
   let p = await open('14:00', 10, 0);
@@ -48,15 +48,15 @@ function seed(left, iss) {
   await p.evaluate(o => { window.__seed['days/' + o + '/recs/new'] = { room: '2606', maid: '메이드1', status: '완료', issues: [], memo: '', at: Date.now() }; window.__fsFire && window.__fsFire(); }, D); await tick(p, 12);
   ok(/51\s*\/\s*60/.test(await hero(p)), '새 완료는 그대로 바로 반영 (' + await hero(p) + ')'); await p.context().close();
   console.log('② 저녁 내일 미리보기');
-  p = await open('17:50', 2, 0); ok(/2 남은 객실/.test(await hero(p)) && !/내일 12/.test(await hero(p)), '17:50 2실 남음 → 남은 객실 · 완료 예상'); 
+  p = await open('17:50', 2, 0); ok(/남은 객실 2 ?실/.test(await hero(p)) && !/내일 12/.test(await hero(p)), '17:50 2실 남음 → 남은 객실 · 완료 예상'); 
   await tick(p, 21); ok(/내일 12\/25 \(금\) · 오늘 2실 남음/.test(await hero(p)) && /134 정비 14 출근/.test(await hero(p)), '18시 지나면 저절로 내일 (' + await hero(p) + ')');
-  await p.evaluate(o => { delete window.__seed['rmsched_hk/' + o]; }, T); await tick(p, 11); ok(/2 남은 객실/.test(await hero(p)), '내일 인계가 없으면 남은 객실 그대로'); await p.context().close();
+  await p.evaluate(o => { delete window.__seed['rmsched_hk/' + o]; }, T); await tick(p, 11); ok(/남은 객실 2 ?실/.test(await hero(p)), '내일 인계가 없으면 남은 객실 그대로'); await p.context().close();
   console.log('③ 이상 보고 호수 · 내용');
   p = await open('15:00', 10, 1); let t = (await p.innerText('.hm-todo')).replace(/\s+/g, ' '); ok(/이상 보고 1실 · 405호/.test(t) && /욕실 · 배수구 물이 늦게 내려가요/.test(t), '1실: ' + t);
   await p.context().close();
   p = await open('19:30', 2, 5); t = (await p.innerText('.hm-todo')).replace(/\s+/g, ' '); ok(/이상 보고 5실/.test(t) && /외 2실/.test(t), '5실: ' + t);
   for (const w of [1000, 1093, 1288, 1440]) { await p.setViewportSize({ width: w, height: 900 }); await p.clock.runFor(500);
-    ok(await p.evaluate(() => { const l = document.querySelector('.hb7-hero').getBoundingClientRect(); return [...document.querySelectorAll('.hb7-hero .meta span')].every(x => x.getBoundingClientRect().right <= document.querySelector('.hb7-ring').getBoundingClientRect().left + 2 && x.getBoundingClientRect().bottom <= l.bottom) && document.documentElement.scrollWidth <= innerWidth; }), w + 'px 안 넘침'); await p.screenshot({ path: OUT + '/' + w + '.png' }); }
+    ok(await p.evaluate(() => { const l = document.querySelector('.hb7-hero').getBoundingClientRect(); return [...document.querySelectorAll('.hb7-hero .meta span')].every(x => x.getBoundingClientRect().right <= document.querySelector('.fl-c').getBoundingClientRect().left + 2 && x.getBoundingClientRect().bottom <= l.bottom) && document.documentElement.scrollWidth <= innerWidth; }), w + 'px 안 넘침'); await p.screenshot({ path: OUT + '/' + w + '.png' }); }
   await p.click('.hm-todo [data-go="work/now"]'); await p.clock.runFor(500); t = (await p.innerText('#main')).replace(/\s+/g, ' ');
   ok(/이상 보고 5실 메이드가 적은 내용/.test(t) && /내용 없음/.test(t) && (t.match(/메이드\d+ · \d+:\d\d/g) || []).length === 5, '누르면 5실 모두 · 메이드 · 시각'); await p.screenshot({ path: OUT + '/list.png' });
   ok(!p.errs.length, '오류 없음 ' + p.errs.join()); await p.context().close();

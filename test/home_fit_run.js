@@ -28,7 +28,7 @@ function seed(many) {
       return route.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : /\.css$/.test(file) ? 'text/css' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) });
     });
     await c.clock.install({ time: at(hm) });
-    const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .meta', { timeout: 15000 }); await p.clock.runFor(2000); return p;
+    const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .dn', { timeout: 15000 }); await p.clock.runFor(2000); return p;
   };
   const todo = p => p.evaluate(() => Array.from(document.querySelectorAll('.hm-todo li b'), x => x.textContent));
   const redraw = async p => { await p.evaluate(() => { location.hash = '#apps'; }); await p.clock.runFor(300); await p.evaluate(() => { location.hash = ''; }); await p.clock.runFor(1000); };
@@ -52,12 +52,11 @@ function seed(many) {
     const r = await p.evaluate(() => {
       const R = e => e.getBoundingClientRect(); let ov = 0;
       document.querySelectorAll('.hb-list').forEach(l => { const L = Array.from(l.querySelectorAll('.hb-tx')); L.forEach((x, i) => { if (R(x).bottom > (L[i + 1] ? R(L[i + 1]).top : R(l).bottom) + 1) ov++; }); });
-      const T = Array.from(document.querySelectorAll('.hb7-tw a')); T.slice(0, 13).forEach((x, i) => { if (R(T[i + 1]).top - R(x).top < 11) ov++; });
-      const c = document.querySelector('.hm-todo'), u = c.querySelector('ul'), s = document.querySelector('.hb-s'), m = document.querySelector('.hb-m'), f = document.querySelector('.foot');
-      const flw = document.querySelector('.hb-pf .fl-w');
-      return { ov, n: c.querySelectorAll('li').length, blank: Math.round(R(s).bottom - R(flw).bottom), hit: innerWidth >= 1100 && (R(c).bottom > R(m).top + 1 || R(m).bottom > R(f).top + 1), sc: u.scrollHeight - u.clientHeight, can: getComputedStyle(u).overflowY, page: document.documentElement.scrollHeight - innerHeight };
+      document.querySelectorAll('.hb-pf *, .hb7-k *').forEach(e => { if (!e.closest('svg') && e.clientWidth && getComputedStyle(e).display !== 'inline' && e.scrollWidth > e.clientWidth + 1) ov++; });
+      const c = document.querySelector('.hm-todo'), u = c.querySelector('ul'), q = x => R(document.querySelector(x)), hero = q('.hb7-hero'), r = q('.hb7-r'), m = q('.hb-m'), l = q('.hb-l'), f = q('.foot'), t = q('.top');
+      return { ov, n: c.querySelectorAll('li').length, hit: r.top < hero.bottom - 1 || m.top < r.bottom - 1 || l.top < r.bottom - 1 || R(c).bottom > l.bottom + 1 || m.bottom > f.top + 1, wide: Math.round(hero.width) === innerWidth && hero.top <= t.top + 1, sc: u.scrollHeight - u.clientHeight, can: getComputedStyle(u).overflowY, page: document.documentElement.scrollHeight - innerHeight };
     });
-    ok(!r.ov && !r.hit && r.blank < 40 && (r.sc < 2 || r.can === 'auto'), w + '×' + h + ' ' + JSON.stringify(r));
+    ok(!r.ov && !r.hit && r.wide && r.page <= 0 && (r.sc < 2 || r.can === 'auto'), w + '×' + h + ' ' + JSON.stringify(r));
     await p.screenshot({ path: OUT + '/' + w + 'x' + h + '.png' }); await p.context().close();
   }
   console.log('③ 최근 소식: 남는 자리에 온전히 들어가는 줄만, 없으면 숨김');
@@ -65,9 +64,9 @@ function seed(many) {
   const look = p => p.evaluate(() => {
     const R = e => e.getBoundingClientRect(), l = document.querySelector('.hb7 .hb-l'), nw = l.querySelector('.hb-n'), vis = nw.offsetHeight > 0, all = Array.from(nw.querySelectorAll('li')), L = all.filter(x => x.offsetHeight), u = l.querySelector('.hm-todo ul');
     const prev = Array.from(l.children).filter(x => x !== nw && x.offsetHeight).pop(), end = L.length ? L[L.length - 1] : nw;
-    return { vis, all: all.length, n: L.length, first: !L.length || L[0] === all[0], cut: vis && R(end).bottom > R(nw).bottom + 1, out: vis && innerWidth >= 1100 && R(nw).bottom > R(l).bottom + 1, left: Math.round(R(l).bottom - R(prev).bottom), scroll: !!u && u.scrollHeight > u.clientHeight + 1 };
+    return { vis, all: all.length, n: L.length, first: !L.length || L[0] === all[0], cut: vis && R(end).bottom > R(nw).bottom + 1, out: vis && innerWidth >= 1000 && R(nw).bottom > R(l).bottom + 1, left: Math.round(R(l).bottom - R(prev).bottom), scroll: !!u && u.scrollHeight > u.clientHeight + 1 };
   });
-  for (const [w, h] of [[1000, 800], [1093, 800], [1288, 800], [1440, 900], [1920, 1032]]) {
+  for (const [w, h] of [[900, 800], [1000, 800], [1093, 800], [1288, 800], [1440, 900], [1920, 1032]]) {
     p = await open(w, h, false); const seq = [];
     for (let k = 1; k <= 9; k++) {
       await p.evaluate(k => { const u = document.querySelector('.hm-todo ul'); while (u.children.length > k) u.lastChild.remove(); while (u.children.length < k) u.appendChild(u.children[0].cloneNode(true)); window.dispatchEvent(new Event('resize')); }, k);
@@ -75,7 +74,7 @@ function seed(many) {
       if ((w === 1440 || w === 1288) && r.vis && r.n < r.all && !seq.shot) { seq.shot = 1; await p.screenshot({ path: OUT + '/news_part_' + w + '.png' }); }
       if (w === 1440 && !r.vis && !seq.hid) { seq.hid = 1; await p.screenshot({ path: OUT + '/news_hide_' + w + '.png' }); }
     }
-    const nn = seq.map(r => r.vis ? r.n : 0), wide = w >= 1100;
+    const nn = seq.map(r => r.vis ? r.n : 0), wide = w >= 1000;
     ok(seq.every(r => !r.cut && !r.out && r.first), w + ' 잘린 줄 없음 · 새 소식부터 · 줄 수 ' + nn.join(','));
     if (wide) { ok(nn.every((n, i) => !i || n <= nn[i - 1]) && nn[8] === 0 && nn.some(n => n > 0 && n < seq[0].all), w + ' 자리가 줄면 줄 수도 줄고 끝에는 숨음');
       ok(seq.every(r => r.vis || r.left < 100), w + ' 숨었을 때 남는 자리는 한 줄도 못 넣을 만큼 ' + seq.filter(r => !r.vis).map(r => r.left)); ok(seq.every(r => !(r.vis && r.scroll)), w + ' 소식 때문에 확인할 것이 눌리지 않음'); }
@@ -85,21 +84,18 @@ function seed(many) {
   console.log('④ VC 단어 (2027-01-02 소장님): 81 이상 여유 · 60~80 보통 · 59 이하 부족, 12시 전에는 숫자만');
   for (const [w, vc, word, hm = '14:30'] of [[1000, 9, '부족'], [1093, 59, '부족'], [1288, 60, '보통'], [1288, 80, '보통'], [1440, 81, '여유'], [1440, 9, '부족'], [390, 134, '여유'], [1288, 9, '', '11:58']]) {
     p = await open(w, w === 390 ? 844 : 900, false, s => Object.assign(s, { 'exitw/hb': { at: at(hm), n: 417, ok: true, vc }, ['meta/vcmax_' + D]: { date: D, vc: 134, at: at('10:20'), from: at('06:10') } }), hm);
-    const r = await p.evaluate(() => { const e = document.querySelector('.hb-pf .fl-vc'), R = e.getBoundingClientRect(); return { t: e.innerText.replace(/\s+/g, ' '), fit: [...e.querySelectorAll('b,i,small')].every(x => { const r = x.getBoundingClientRect(); return r.right <= R.right + 1 && r.bottom <= R.bottom + 1; }) }; });
-    ok(new RegExp('지금 ' + vc + (word ? ' ' + word : '') + '$').test(r.t.trim()) && r.fit, w + ' ' + r.t); await p.locator('.hb-pf').screenshot({ path: OUT + '/vc_' + w + '_' + vc + (word ? '' : '_오전') + '.png' }); await p.context().close();
+    const r = await p.evaluate(() => { const e = document.querySelector('.hb7-k .fl-vc'), R = e.getBoundingClientRect(); return { t: e.innerText.replace(/\s+/g, ' '), fit: [...e.querySelectorAll('b,i,small')].every(x => { const r = x.getBoundingClientRect(); return r.right <= R.right + 1 && r.bottom <= R.bottom + 1; }) }; });
+    ok(new RegExp('^전체 공실 VC ' + vc + (word ? ' ?' + word : '') + ' 체크인 전 최대 134$').test(r.t.trim()) && r.fit, w + ' ' + r.t); await p.locator('.hb7-k').screenshot({ path: OUT + '/vc_' + w + '_' + vc + (word ? '' : '_오전') + '.png' }); await p.context().close();
   }
-  console.log('⑤ 진행 흐름 꼬리표(우선정비 · 늦은퇴실)가 몰려도 서로 안 가림 (2027-01-02)');
-  for (const w of [390, 1000, 1093, 1288, 1440, 1847]) {
-    p = await open(w, w === 390 ? 844 : 900, false, null, '13:04');
-    const r = await p.evaluate(() => {
-      const ev = document.querySelector('.hb-pf .fl-ev'), X = m => (m - 480) / 7.2;
-      ev.innerHTML = [[720, '우선정비 3'], [720, '3', 1], [780, '3', 1], [810, '우선정비 2'], [840, '우선정비 18'], [840, '1', 1]].map(e => '<span' + (e[2] ? ' class="n"' : '') + ' data-p="' + X(e[0]) + '" style="background:#FFEDD5">' + e[1] + '</span>').join('');
-      window.dispatchEvent(new Event('resize'));
-      const L = [...ev.children].map(x => x.getBoundingClientRect()), c = ev.closest('.fl-c').getBoundingClientRect(); let hit = 0;
-      L.forEach((a, i) => L.slice(i + 1).forEach(q => { if (a.left < q.right - .5 && q.left < a.right - .5 && a.top < q.bottom - .5 && q.top < a.bottom - .5) hit++; }));
-      return { hit, out: L.filter(a => a.right > c.right + 1 || a.left < c.left - 1 || a.bottom > c.bottom + 1).length };
-    });
-    ok(!r.hit && !r.out, w + ' ' + JSON.stringify(r)); await p.locator('.hb-pf').screenshot({ path: OUT + '/tags_' + w + '.png' }); await p.context().close();
+  console.log('⑤ 진행 그래프 아래 우선정비 · 늦은퇴실 숫자가 몰려도 서로 안 가림 · 칸 밖으로 안 나감 (2027-01-02)');
+  const many = s => { const P = (t, n) => ({ name: '단체', rooms: Array.from({ length: n }, (_, i) => '' + i), until: t, at: at('09:30') }), L = {}; ['12:00', '12:10', '13:00', '13:30', '14:00', '14:00', '19:50'].forEach((t, i) => { L['60' + i] = { at: t, set: at('09:10') }; });
+    return Object.assign(s, { ['meta/prio_' + D]: { list: [P('08:10', 4), P('12:00', 3), P('12:05', 12), P('12:10', 2), P('13:30', 2), P('14:00', 18), P('19:50', 11), P('20:00', 10)] }, ['meta/late_' + D]: { rooms: L } }); };
+  for (const w of [390, 700, 1000, 1093, 1288, 1440, 1847]) {
+    p = await open(w, w === 390 ? 844 : 900, false, many, '13:04');
+    const r = await p.evaluate(() => { const c = document.querySelector('.fl-c').getBoundingClientRect(), E = [...document.querySelectorAll('.fl-ev')]; let hit = 0, out = 0;
+      E.forEach(ev => { const L = [...ev.children].map(x => x.getBoundingClientRect()); L.forEach((a, i) => { if (a.right > c.right + 1 || a.left < c.left - 1) out++; L.slice(i + 1).forEach(q => { if (a.left < q.right - .5 && q.left < a.right - .5) hit++; }); }); });
+      return { lanes: E.length, n: E.map(x => x.children.length - 1).join(), hit, out }; });
+    ok(r.lanes === 2 && r.n === '8,4' && !r.hit && !r.out, w + ' ' + JSON.stringify(r)); await p.locator('.hb-pf').screenshot({ path: OUT + '/tags_' + w + '.png' }); await p.context().close();
   }
   await b.close(); console.log('\n통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })();

@@ -20,28 +20,28 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.02-17';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.02-17';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.02-17';
-import { keepVcMax } from './vcmax.js?v=2027.01.02-17';   // 🏨 체크인 전 최대 VC (12/20)
-import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-17';   // ⏱ 예상 정비 종료시각 (1/1)
-import * as PIN from './pin.js?v=2027.01.02-17';
-import { setupClose } from './close.js?v=2027.01.02-17';
-import { setupSupAtt } from './supatt.js?v=2027.01.02-17';
-import { setupMgrOt } from './mgrot.js?v=2027.01.02-17';
-import { setupDaily } from './dailychk.js?v=2027.01.02-17';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.02-17';
-import { setupHand } from './handatt.js?v=2027.01.02-17';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.02-17';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.02-17';
-import { setupMeal } from './meal.js?v=2027.01.02-17';
-import { setupNav } from './mnav.js?v=2027.01.02-17';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-17';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.02-17';
-import { noDirty } from './dirtynone.js?v=2027.01.02-17';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.02-18';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.02-18';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.02-18';
+import { keepVcMax } from './vcmax.js?v=2027.01.02-18';   // 🏨 체크인 전 최대 VC (12/20)
+import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-18';   // ⏱ 예상 정비 종료시각 (1/1)
+import * as PIN from './pin.js?v=2027.01.02-18';
+import { setupClose } from './close.js?v=2027.01.02-18';
+import { setupSupAtt } from './supatt.js?v=2027.01.02-18';
+import { setupMgrOt } from './mgrot.js?v=2027.01.02-18';
+import { setupDaily } from './dailychk.js?v=2027.01.02-18';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.02-18';
+import { setupHand } from './handatt.js?v=2027.01.02-18';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.02-18';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.02-18';
+import { setupMeal } from './meal.js?v=2027.01.02-18';
+import { setupNav } from './mnav.js?v=2027.01.02-18';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-18';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.02-18';
+import { noDirty } from './dirtynone.js?v=2027.01.02-18';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.02-17';
+const VER = '2027.01.02-18';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -89,6 +89,7 @@ function head() {
   const t = seoul(), d = ymd();
   $('#calm').textContent = Number(d.slice(5, 7)) + '월 · ' + DAYS[t.getUTCDay()];
   $('#cald').textContent = Number(d.slice(8));
+  $('#dayb').innerHTML = Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8)) + '일 <small>' + DAYS[t.getUTCDay()] + '요일</small>';   // 1/2 첫 화면(넓은 화면) 남색 판 위 날짜
   $('#today').textContent = '한화리조트 해운대' + (admin ? ' · ' + admin.label : '');
   const v = admin && view.st, ring = $('#ring'), line = $('#hline');
   const mb = admin ? finder().btnHtml() + meal().btnHtml() : '';   // 🍚 오늘 식단 버튼 (11/21: 첫 화면 카드 대신 띠에)
@@ -101,11 +102,11 @@ function head() {
     '</svg><b>' + (p.total ? p.pct + '%' : '-') + '</b>';
   ring.title = '오늘 정비 진행';
   // 12/24 소장님: 아래 「모두 정상 · 새로 고침」 칸을 빼고 이 표시를 누르면 새로 고침
-  line.innerHTML = '<span class="hl-st" data-ref="1" role="button" tabindex="0" title="눌러서 새로 고침 (' + hm(view.at) + ' 기준)"><i class="dot' + (nb ? ' bad' : nw ? ' wait' : '') + '"></i>' + (nb ? '확인 필요 ' + nb + '건' : nw ? '주의 ' + nw + '건' : '모두 정상') + '<i class="rf' + (view.busy ? ' on' : '') + '" aria-hidden="true">↻</i></span>' +
+  line.innerHTML = '<span class="hl-st" data-ref="1" role="button" tabindex="0" title="눌러서 새로 고침 (' + hm(view.at) + ' 기준)"><i class="dot' + (nb ? ' bad' : nw ? ' wait' : '') + '"></i><span class="st">' + (nb ? '확인 필요 ' + nb + '건' : nw ? '주의 ' + nw + '건' : '모두 정상') + '</span><span class="at">' + hm(view.at) + '</span><i class="rf' + (view.busy ? ' on' : '') + '" aria-hidden="true">↻</i></span>' +
     // 12/20 소장님: 첫 화면은 아래 큰 칸에 같은 숫자가 있어 메이드 · 남은 실 뺌 (안쪽 화면은 그대로)
     (route.sec && p.maids ? '<span>메이드<b>' + p.maids + '</b></span>' : '') +
     (route.sec && p.total ? '<span>남은 실<b>' + Math.max(0, p.total - p.doneU) + '</b></span>' : '') +
-    (p.issue ? '<span>이상<b style="color:#F3B1B9">' + p.issue + '</b></span>' : '') + mb;
+    (p.issue ? '<span class="is">이상<b style="color:#F3B1B9">' + p.issue + '</b></span>' : '') + mb;
 }
 
 // ---------- 로그인 (소장 · 부소장 — 레포트 앱과 같은 계정)
@@ -1127,7 +1128,7 @@ let ML = null, FD = null, NAV = null;
 function finder() { if (!FD) FD = setupFind({ S, esc, ymd, addDays, md, hm, view: () => view.st, admin: () => admin, isHk, staffOk: () => PIN.passed(), inspOk: () => PIN.passed('insp') }); return FD; }
 function meal() { if (!ML) ML = setupMeal({ S, esc, ymd, addDays, md, draw: () => draw(), go: s => goSec(s, ''), who: () => (admin ? admin.label : ''), uid: () => (user ? user.uid : '') }); return ML; }
 // ---------- 첫 화면 (12/6 소장님 디자인 결정: B 오늘판 + 목록 · 화면 맞춤 · 숫자 5개 · 선 아이콘)
-// 넓은 화면(1100px~): 왼쪽 오늘 숫자 · 지금 확인할 것 · 최근 소식 / 가운데 메뉴 세 묶음 / 아래 오늘 일정 · 층별 진행 — 모니터 높이에 맞춰 꽉 채움
+// 1/2 시안 1 「밤바다 한 판」 (모양은 ui/home.css) — 넓은 화면(1000px~): 위 남색 판(완료율 · 그래프 · 완료 예상) / 숫자 한 줄 + 층 막대 / 왼쪽 지금 확인할 것 · 소식, 오른쪽 메뉴 세 묶음 — 모니터 높이에 맞춰 꽉 채움
 // 휴대폰 · 좁은 화면: 같은 내용을 위에서 아래로 (숫자 → 확인할 것 → 메뉴 묶음 → 소식 · 일정 · 층별)
 const GRP = ['오늘 운영', '사람과 근무', '관리와 결산'];
 const IC = {
@@ -1175,29 +1176,35 @@ function kpiOf(v) {
 }
 function kpiHtml(v) {
   if (!v) return '<div class="card hb-k"><p class="note" style="margin:0">오늘 숫자를 읽는 중…</p></div>';
-  // 12/20 소장님 선택 첫 화면 7번: 남색 주인공 칸(정비 완료 / 총 정비 + 금색 원) + 두 칸씩 숫자 카드 2장 — 숫자 · 누르면 가는 곳은 그대로
-  const k = kpiOf(v), p = k.p, left = Math.max(0, p.total - p.doneU);
-  const R = 58, C = 2 * Math.PI * R, off = C * (1 - (p.total ? p.doneU / p.total : 0));
-  const ring = '<div class="hb7-ring"><svg viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="hb7g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6DFA6"/><stop offset="1" stop-color="#C79A3B"/></linearGradient></defs>' +
-    '<circle cx="70" cy="70" r="' + R + '" stroke="rgba(255,255,255,.10)" stroke-width="11" fill="none"/>' +
-    (p.total ? '<circle cx="70" cy="70" r="' + R + '" stroke="url(#hb7g)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 70 70)"/>' : '') +
-    '</svg><div class="c"><b class="n7">' + (p.total ? p.pct + '<small>%</small>' : '-') + '</b><span>완료</span></div></div>';
-  const kk = (tag, attr, lb, ic, s, c, val, em) => '<' + tag + ' ' + attr + ' style="--s:' + s + ';--c:' + c + '"><span class="lb"><s>' + icSvg(ic) + '</s>' + lb + '</span><span class="v">' + val + '<em>' + em + '</em></span></' + tag + '>';
-  // 12/24 소장님: 초과 정비수 설명은 옆 칸처럼 숫자 옆 한 줄 (「메이드 N명」, 기준 실수 · 이름은 마우스 올리면)
-  const ovT = esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음');
-  return '<div class="hb-k">' +
-    '<button class="hb7-hero" data-go="work" title="오늘 정비 진행"><span class="l"><span class="lb"><i>TODAY</i>정비 완료 / 총 정비</span>' +
-    '<b class="big n7">' + (p.total ? p.doneU + '<small>/ ' + p.total + '</small>' : p.doneU ? p.doneU + '<small>실</small>' : '-') + '</b>' +
-    heroMeta(v, p, left, k.base) + '</span>' + ring + '</button>' +
-    '<div class="card hb7-k a">' +
-    kk('button', 'data-go="work" title="' + ovT + '"', '초과 정비수', 'trend', '#E8EEF8', '#1D3A6E', '<b class="n7' + (k.over > 0 ? ' bad' : '') + '">' + (k.over == null ? '-' : k.over + '<small>실</small>') + '</b>', k.over == null ? '배정 전' : k.over ? '메이드 ' + k.ov.length + '명' : k.base + '실 이하') +
-    kk('button', 'data-go="work"', '출근 메이드', 'people', '#E3F4EA', '#0F7A3A', '<b class="n7">' + (p.maids || '-') + '<small>명</small></b>', p.maids && p.total ? '인당 ' + (p.total / p.maids).toFixed(1) + '실' : '오늘 출근') +
-    '</div><div class="card hb7-k b">' +
-    kk('button', 'data-go="work/dirty"', '정비 보조', 'clean', '#E2F3F0', '#0F766E', '<b class="n7">' + (k.sup || '-') + (k.sup ? '<small>명</small>' : '') + '</b>', k.supTxt) +
-    kk('a', 'href="./lost/"', '습득물 대기', 'bag', '#FFF1D6', '#B7791F', '<b class="n7' + (k.lost ? ' wait' : '') + '">' + k.lost + '<small>건</small></b>', k.lost ? '실물 확인 전' : '모두 확인') +
-    '</div></div>';
+  // 1/2 소장님 선택 시안 1 「밤바다 한 판」: 남색 한 판에 완료율 · 진행 그래프 · 완료 예상, 아래 흰 바탕에 숫자 한 줄 + 층 막대. 같은 숫자는 한 번만
+  const k = kpiOf(v), p = k.p, F = p.total ? flowOf(v) : null;
+  const num = p.total ? '<b class="big">' + p.pct + '<small>%</small></b>' : '<b class="big">' + (p.doneU || '-') + (p.doneU ? '<small>실</small>' : '') + '</b>';
+  return '<section class="hb7-hero' + (F ? '' : ' e') + '"><button class="nb" data-go="work" title="오늘 정비 진행"><span class="lb">오늘 정비</span>' + num +
+    '<span class="dn">' + (p.total ? '<b>' + p.doneU + '</b> / ' + p.total + '실 완료' : '오늘 배정이 올라오면 진행이 보여요') + '</span>' + heroMeta(v, p, Math.max(0, p.total - p.doneU), k.base) + '</button>' +
+    flowHtml(v, F) + '</section>' + stripHtml(v, k, F);
 }
-// 12/24 소장님: 남색 판 아래 줄 — 정비 중 = 남은 객실 · 완료 예상 시각 · 기준 (인당 객실은 아래 「출근 메이드」와 겹쳐 뺌)
+// 흰 바탕 숫자 한 줄: 남은 객실 · 최근 1시간 · 출근 메이드 · 정비 보조 · 초과 정비 · VC (습득물 대기는 「지금 확인할 것」과 겹쳐 뺌) + 층별 진행
+function stripHtml(v, k, F) {
+  const p = k.p, kk = (tag, attr, lb, val, unit, em, cls) => '<' + tag + ' ' + attr + '><span class="lb">' + lb + '</span><span class="v' + (cls ? ' ' + cls : '') + '"><b>' + val + (unit && val !== '-' ? '<small>' + unit + '</small>' : '') + '</b>' + (em ? '<em>' + em + '</em>' : '') + '</span></' + tag + '>';
+  // 12/24 소장님: 초과 정비수 설명은 「메이드 N명」, 기준 실수 · 이름은 마우스 올리면
+  const ovT = esc(k.ov.length ? k.ov.map(x => x.n + ' ' + x.u + '실(+' + x.o + ')').join(' · ') : '기준 ' + k.base + '실 넘는 메이드 없음');
+  return '<div class="hb7-r"><div class="hb7-k">' +
+    kk('button', 'data-go="work"', '남은 객실', p.total ? Math.max(0, p.total - p.doneU) : '-', '실') +
+    kk('button', 'data-go="work"' + (F && F.need ? ' title="17:30까지 끝내려면 시간당 ' + Math.ceil(F.need) + '실"' : ''), '최근 1시간', F ? F.h1 : '-', '실', F && F.need ? '필요 ' + Math.ceil(F.need) + '실' : '') +
+    kk('button', 'data-go="work"', '출근 메이드', p.maids || '-', '명', p.maids && p.total ? '인당 ' + (p.total / p.maids).toFixed(1) + '실' : '') +
+    kk('button', 'data-go="work/dirty"', '정비 보조', k.sup || '-', '명', k.supTxt) +
+    kk('button', 'data-go="work" title="' + ovT + '"', '초과 정비', k.over == null ? '-' : k.over, '실', k.over == null ? '배정 전' : k.over ? '메이드 ' + k.ov.length + '명' : k.base + '실 이하') +
+    vcHtml(v) + '</div>' + floorHtml(v) + '</div>';
+}
+function vcHtml(v) {
+  const xw = v.xw && !v.xw.__err && typeof v.xw.vc === 'number' && Date.now() - Number(v.xw.at || 0) < 3 * 60e3 ? v.xw.vc : null;
+  const vl = xw == null || !vcPm() ? -1 : xw <= 59 ? 2 : xw <= 80 ? 1 : 0;   // 1/2 소장님: VC 여유 · 보통 · 부족 (jbr/index.html VC_WARN 80 · VC_DANGER 59 와 같은 기준) · 12시 전에는 단어 없이 숫자만(-1)
+  const vm = v.vm && !v.vm.__err && typeof v.vm.vc === 'number' ? v.vm.vc : null;
+  const vf = vm != null && Number(v.vm.from) ? seoul(Number(v.vm.from)) : null, vfrom = vf && vf.getUTCHours() * 60 + vf.getUTCMinutes() > 8 * 60 ? hhmm(vf.getUTCHours() * 60 + vf.getUTCMinutes()) : '';   // 늦게 켰으면 「9:40부터 기록」
+  return '<div class="fl-vc"' + (vfrom ? ' title="최대값은 ' + vfrom + '부터 기록"' : '') + '><span class="lb">전체 공실 VC</span><span class="v"><b>' + (xw == null ? '-' : xw) + '</b>' + (vl < 0 ? '' : '<i class="v' + vl + '">' + ['여유', '보통', '부족'][vl] + '</i>') +
+    '<em>' + (xw == null ? '판독기 꺼짐' : vm == null ? '최대 기록 없음' : '체크인 전 최대 ' + vm) + '</em></span></div>';
+}
+// 12/24 소장님: 완료율 아래 줄 —
 //   정비가 다 끝나면 = 내일 미리보기 (rmsched_hk/{내일} = 룸메이드 스케줄의 HK 전파: 정비 수 · 출근 · 인당 · 초과정비 = 메이드별 인계 유닛이 기준(9)을 넘는 만큼의 합)
 export function tmrOf(hk, base) {
   if (!hk || hk.__err || !Array.isArray(hk.rm)) return null;
@@ -1216,10 +1223,7 @@ function heroMeta(v, p, left, base) {
       '<span><b>' + T.jb + '</b>정비</span><span><b>' + T.ppl + '</b>출근</span><span><b>' + T.per.toFixed(1) + '</b>인당</span>' +
       '<span title="' + esc(ovT) + '"><b' + (T.over > 0 ? ' class="ov"' : '') + '>' + (T.hasU ? T.over : '-') + '</b>초과정비</span></span>';
   }
-  let eta = null; if (p.total && left > 0) { try { const F = flowOf(v); if (F.left > 0 && F.eta != null) eta = F.eta; } catch (e) {} }
-  return '<span class="meta"><span><b>' + (p.total ? left : '-') + '</b>남은 객실</span>' +
-    (eta != null ? '<span><b' + (eta > FLOW_END ? ' class="ov"' : '') + '>' + (eta >= 24 * 60 ? '내일' : hhmm(eta)) + '</b>완료 예상</span>' : '') +
-    '<span><b>' + hm(view.at) + '</b>기준</span></span>';
+  return '';   // 낮에는 남은 객실 · 완료 예상이 다른 자리에 한 번만 나옴 (1/2)
 }
 // 최근 소식: 오늘 자료에 시각이 있는 것만 (새로 읽지 않음)
 function newsOf(v) {
@@ -1240,25 +1244,6 @@ function newsOf(v) {
 function newsHtml(v) {
   const N = v ? newsOf(v) : [];
   return '<div class="card hb-n"><h2>최근 소식 <small>오늘</small></h2>' + (N.length ? '<ul>' + N.map(n => '<li><i>' + hm(n.t) + '</i><span>' + esc(n.x) + '</span></li>').join('') + '</ul>' : '<p class="note" style="margin:0">오늘 소식이 아직 없어요.</p>') + '</div>';
-}
-// 오늘 일정 (8시~20시 띠): 배정 보냄 · 우선정비 마감 · 늦은퇴실 시각 + 지금 위치
-function schedHtml(v) {
-  const E = [], u = v && v.up && !v.up.__err && v.up.date === v.d && v.up.state === 'done' ? v.up : null;
-  const mOf = t => { const d = seoul(t); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
-  if (u && tms(u.doneAt)) E.push({ m: mOf(tms(u.doneAt)), x: '배정 보냄', c: '#1D3A6E' });
-  const pr = v && v.pr && !v.pr.__err && Array.isArray(v.pr.list) ? v.pr.list : [];
-  pr.forEach(x => { const m = hmMin(x.until); if (m != null) E.push({ m, x: String(x.name || '우선정비').slice(0, 10) + ' ' + (x.rooms || []).length + '실', c: '#C2410C' }); });
-  const la = v && v.la && !v.la.__err && v.la.rooms ? v.la.rooms : {}, LG = {};
-  Object.keys(la).forEach(k => { const m = hmMin(la[k] && la[k].at); if (m != null) LG[m] = (LG[m] || 0) + 1; });
-  Object.keys(LG).forEach(m => E.push({ m: +m, x: '늦은퇴실 ' + LG[m] + '실', c: '#7C3AED' }));
-  E.sort((a, b) => a.m - b.m);
-  const S0 = 8 * 60, S1 = 20 * 60, pos = m => (Math.max(0, Math.min(1, (m - S0) / (S1 - S0))) * 100).toFixed(2) + '%', now = mOf(Date.now());
-  let h = '<div class="card hb-s"><h2>오늘 일정 <small>우선정비 · 늦은퇴실 시각은 정비보고서에서 넣어요</small></h2><div class="hb-tl' + (E.length ? '' : ' e') + '"><i class="ax"></i>' +
-    [8, 10, 12, 14, 16, 18, 20].filter(x => !(now >= S0 && now <= S1 && Math.abs(now - x * 60) < 50)).map(x => '<span class="h' + (x === 8 ? ' f' : x === 20 ? ' l' : '') + '" style="left:' + pos(x * 60) + '">' + x + '시</span>').join('') +   // 12/6: 「지금」과 겹치는 시각 글자는 숨김
-    E.map((e, i) => '<i class="dt" style="left:' + pos(e.m) + ';background:' + e.c + '"></i><span class="ev" data-p="' + parseFloat(pos(e.m)) + '" style="left:' + pos(e.m) + ';top:' + [54, 74, 94][i % 3] + 'px;color:' + e.c + ';background:' + e.c + '1A">' + esc(e.x) + '</span>').join('') +
-    (now >= S0 && now <= S1 ? '<span class="now" style="left:' + pos(now) + '"><b>지금 ' + Math.floor(now / 60) + ':' + String(now % 60).padStart(2, '0') + '</b></span>' : '') + '</div>';
-  if (!E.length) h += '<p class="note" style="margin:0">오늘 정해진 시각이 아직 없어요.</p>';
-  return h + '</div>';
 }
 // 12/20 소장님: 「오늘 일정」 → 「오늘 진행 흐름」 — 시간마다 누적 완료(남색) · 17:30 마감 속도(금색 점선) · 예상(빨강/초록 점선)
 //   + 95% · 마지막 방 완료 예상 시각 · 가장 늦을 메이드 3명(계산은 flowcalc.js, 1/1) · 체크인 전 최대 VC(meta/vcmax_{날}) · 지금 VC(exitw/hb)
@@ -1291,44 +1276,35 @@ export function flowOf(v, nowMs) {
   return { now: nm, total, doneU, left, pts, h1, eta, most: left > 0 && E.most != null, last, need, late };
 }
 const hhmm = m => { m = Math.round(m); return Math.floor(m / 60) % 24 + ':' + String(m % 60).padStart(2, '0'); };
-function flowHtml(v) {
-  const F = flowOf(v), x = m => ((Math.max(FL0, Math.min(FL1, m)) - FL0) / (FL1 - FL0) * 1000).toFixed(1), H = 110, y = n => (H - (F.total ? Math.min(1, n / F.total) : 0) * H).toFixed(1);
-  let h = '<div class="card hb-s hb-pf"><h2>오늘 진행 흐름 <small>남색 = 실제 완료 · 금색 점선 = 17:30 마감 속도 · 붉은 점선 = 예상 · 보라 숫자 = 늦은퇴실 방 수</small></h2>';
-  if (!F.total) return h + '<p class="note" style="margin:0">오늘 배정이 올라오면 진행 흐름이 보여요.</p></div>';
-  const P = F.pts.map(p => x(p[0]) + ',' + y(p[1])).join(' '), last = F.pts[F.pts.length - 1] || [F.now, F.doneU];
-  const late = F.eta != null && F.eta > FLOW_END, ec = late ? '#B42318' : '#1E8E3E';
-  // 꼬리표: 우선정비 마감 · 늦은퇴실 (오늘 일정 칸에서 옮김)
-  const E = [], pr = v.pr && !v.pr.__err && Array.isArray(v.pr.list) ? v.pr.list : [];
-  pr.forEach(p => { const m = hmMin(p.until); if (m != null) E.push({ m, t: '우선정비 ' + (p.rooms || []).length, b: '#FFEDD5', c: '#C2410C' }); });
-  const la = v.la && !v.la.__err && v.la.rooms ? v.la.rooms : {}, LG = {};
-  Object.keys(la).forEach(k => { const m = hmMin(la[k] && la[k].at); if (m == null) return; const g = LG[Math.floor(m / 60)] = LG[Math.floor(m / 60)] || { m, n: 0 }; g.m = Math.min(g.m, m); g.n++; });   // 한 시간 안은 한 꼬리표로
-  Object.values(LG).forEach(g => E.push({ m: g.m, t: String(g.n), b: '#EDE6FD', c: '#6D28D9', k: 'n' }));
-  E.sort((a, b) => a.m - b.m);
-  const pc = m => (+x(m) / 10).toFixed(2) + '%', py = n => (+y(n) + 8).toFixed(1) + 'px', NS = ' vector-effect="non-scaling-stroke"';
-  // 선 · 면은 SVG(늘어나도 됨), 글자 · 점 · 꼬리표는 HTML(폭이 좁아도 글자가 찌그러지지 않게)
-  const svg = '<svg class="fl-svg" viewBox="0 -8 1000 ' + (H + 8) + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D3A6E" stop-opacity=".26"/><stop offset="1" stop-color="#1D3A6E" stop-opacity=".02"/></linearGradient></defs>' +
-    [8, 10, 12, 14, 16, 18, 20].map(t => '<line x1="' + x(t * 60) + '" x2="' + x(t * 60) + '" y1="0" y2="' + H + '" stroke="#EEF1F6"' + NS + '/>').join('') +
-    '<line x1="0" x2="1000" y1="' + H + '" y2="' + H + '" stroke="#CBD5E1"' + NS + '/>' +
-    '<polyline points="' + x(9 * 60) + ',' + H + ' ' + x(FLOW_END) + ',0" fill="none" stroke="#C8A96A" stroke-width="1.8" stroke-dasharray="6 5"' + NS + '/>' +
-    (P ? '<path d="M' + x(FL0) + ',' + H + ' L' + P.replace(/ /g, ' L') + ' L' + x(last[0]) + ',' + H + ' Z" fill="url(#flg)"/><polyline points="' + P + '" fill="none" stroke="#1D3A6E" stroke-width="2.6" stroke-linejoin="round"' + NS + '/>' : '') +
-    (F.left && F.eta != null ? '<polyline points="' + x(last[0]) + ',' + y(last[1]) + ' ' + (F.most ? x(F.eta) + ',' + y(F.total * .95) + ' ' : '') + x(F.last) + ',0" fill="none" stroke="' + ec + '" stroke-width="2" stroke-dasharray="3 5" opacity=".75"' + NS + '/>' : '') +
-    (F.now >= FL0 && F.now <= FL1 ? '<line x1="' + x(F.now) + '" x2="' + x(F.now) + '" y1="-8" y2="' + H + '" stroke="#1D3A6E"' + NS + '/>' : '') + '</svg>' +
-    '<i class="fl-dot g" style="left:' + pc(FLOW_END) + ';top:' + py(F.total) + '"></i>' +
-    (F.left && F.eta != null ? '<i class="fl-dot" style="left:' + pc(F.eta) + ';top:' + py(F.most ? F.total * .95 : F.total) + ';background:' + ec + '"></i>' : '') +
-    (F.now >= FL0 && F.now <= FL1 ? '<i class="fl-dot now" style="left:' + pc(last[0]) + ';top:' + py(last[1]) + '"></i>' : '') +
-    '<div class="fl-ax">' + [8, 10, 12, 14, 16, 18, 20].map(t => '<span style="left:' + pc(t * 60) + '">' + t + '시</span>').join('') + '</div>' +
-    '<div class="fl-ev">' + E.map(e => '<span' + (e.k ? ' class="' + e.k + '"' : '') + ' data-p="' + (+x(e.m) / 10) + '" style="left:' + pc(e.m) + ';color:' + e.c + ';background:' + e.b + '">' + esc(e.t) + '</span>').join('') + '</div>';
-  const s1 = F.left === 0 ? '<div><span>오늘 정비</span><b>모두 끝</b><em class="ok">' + F.total + '실 완료</em></div>'
-    : '<div><span>' + (F.most ? '거의 끝 <i>95% 완료 예상</i>' : '마지막 방 완료 예상') + '</span><b>' + (F.eta != null ? (F.eta >= 24 * 60 ? '내일' : hhmm(F.eta)) : '-') + '</b><em class="' + (F.eta == null ? '' : late ? 'bad' : 'ok') + '">' + (F.eta == null ? (F.doneU ? '메이드 배정을 못 읽어요' : '아직 완료 기록이 없어요') : late ? '17:30 목표보다 ' + dur(F.eta - FLOW_END) + ' 늦어요' : '17:30 목표보다 ' + dur(FLOW_END - F.eta) + ' 빨라요') + '</em>' + (F.most && F.last != null ? '<em>마지막 방은 ' + (F.last >= 24 * 60 ? '자정 넘음' : hhmm(F.last) + '쯤') + '</em>' : '') + '</div>' +
-      '<div><span>최근 1시간</span><b>' + F.h1 + '<small>실</small></b><em>' + (F.need ? '17:30까지 끝내려면 시간당 ' + Math.ceil(F.need) + '실' : '남은 ' + F.left + '실') + '</em></div>';
-  const xw = v.xw && !v.xw.__err && typeof v.xw.vc === 'number' && Date.now() - Number(v.xw.at || 0) < 3 * 60e3 ? v.xw.vc : null;
-  const vl = xw == null || !vcPm() ? -1 : xw <= 59 ? 2 : xw <= 80 ? 1 : 0;   // 1/2 소장님: VC 여유 · 보통 · 부족 (jbr/index.html VC_WARN 80 · VC_DANGER 59 와 같은 기준) · 12시 전에는 단어 없이 숫자만(-1)
-  const vm = v.vm && !v.vm.__err && typeof v.vm.vc === 'number' ? v.vm.vc : null;
-  const vf = vm != null && Number(v.vm.from) ? seoul(Number(v.vm.from)) : null, vfrom = vf && vf.getUTCHours() * 60 + vf.getUTCMinutes() > 8 * 60 ? hhmm(vf.getUTCHours() * 60 + vf.getUTCMinutes()) : '';   // 늦게 켰으면 「9:40부터 기록」
-  const lt = F.late.length ? '<ol class="fl-lt">' + F.late.map(m => '<li><span>' + esc(m.n) + '</span><small>' + m.rem + '실 남음</small><b class="' + (m.eta != null && m.eta > FLOW_END ? 'bad' : '') + '">' + (m.eta == null ? '-' : m.eta >= 24 * 60 ? '자정 넘음' : hhmm(m.eta)) + '</b></li>').join('') + '</ol>' : F.left ? '<p class="fl-no" style="color:#64748B">아직 계산 전이에요</p>' : '<p class="fl-no">남은 메이드가 없어요</p>';
-  const s2 = '<div><span>가장 늦을 메이드 <i>하비스 공실 포함</i></span>' + lt + '</div>' +
-    '<div class="fl-vc"><span>VC (전체 공실)</span><div class="vr"><p><small>체크인 전 최대</small>' + (vm == null ? '<b class="off">기록 없음</b>' : '<b>' + vm + '</b>') + '</p><p><small>지금</small>' + (xw == null ? '<b class="off">판독기 꺼짐</b>' : '<b class="v' + (vl < 0 ? 'n' : vl) + '">' + xw + '</b>' + (vl < 0 ? '' : '<i class="v' + vl + '">' + ['여유', '보통', '부족'][vl] + '</i>')) + '</p></div>' + (vfrom ? '<em>' + vfrom + '부터 기록</em>' : '') + '</div>';
-  return h + '<div class="fl-w"><div class="fl-c">' + svg + '</div><div class="fl-s s1">' + s1 + '</div><div class="fl-s s2">' + s2 + '</div></div></div>';
+function flowHtml(v, F) {
+  if (!F) return '';
+  const x = m => (Math.max(FL0, Math.min(FL1, m)) - FL0) / (FL1 - FL0) * 1000, y = n => 100 - Math.min(1, n / F.total) * 100, f1 = n => n.toFixed(1), pt = (m, n) => f1(x(m)) + ',' + f1(y(n));
+  const pc = m => (x(m) / 10).toFixed(2) + '%', py = n => y(n).toFixed(1) + '%', NS = ' vector-effect="non-scaling-stroke"', on = F.now >= FL0 && F.now <= FL1;
+  const last = F.pts[F.pts.length - 1] || [F.now, F.doneU], late = F.eta != null && F.eta > FLOW_END, eta = F.left && F.eta != null, ec = late ? '#F0907E' : '#7FD0A6';
+  // 꼬리표는 두 줄로 나눔 (1/2): 우선정비 마감 / 늦은퇴실 — 같은 줄에서 몰리면 packTl 이 옆으로 밀어 놓음
+  const pr = v.pr && !v.pr.__err && Array.isArray(v.pr.list) ? v.pr.list : [], la = v.la && !v.la.__err && v.la.rooms ? v.la.rooms : {}, PG = {}, LG = {};
+  pr.forEach(p => { const m = hmMin(p.until); if (m == null) return; const g = PG[m] = PG[m] || { m, n: 0, t: [] }; g.n += (p.rooms || []).length; g.t.push(String(p.name || '우선정비') + ' ' + (p.rooms || []).length + '실 · ' + p.until + '까지'); });
+  Object.keys(la).forEach(k => { const m = hmMin(la[k] && la[k].at); if (m == null) return; const g = LG[Math.floor(m / 60)] = LG[Math.floor(m / 60)] || { m, n: 0, t: [] }; g.m = Math.min(g.m, m); g.n++; g.t.push(k + '호 ' + la[k].at); });   // 한 시간 안은 한 꼬리표로
+  const lane = (nm, G) => { const E = Object.values(G).sort((a, b) => a.m - b.m); return E.length ? '<div class="fl-ev"><u>' + nm + '</u>' + E.map(e => '<span data-p="' + (x(e.m) / 10) + '" style="left:' + pc(e.m) + '" title="' + esc(e.t.join(', ')) + '">' + e.n + '<small>실</small></span>').join('') + '</div>' : ''; };
+  // 선 · 면은 SVG(늘어나도 됨), 글자 · 점은 HTML(폭이 좁아도 글자가 찌그러지지 않게)
+  let d = ''; F.pts.forEach((p, i) => { if (!i) { d = 'M' + pt(p[0], p[1]); return; } const q = F.pts[i - 1], mx = (p[0] + q[0]) / 2; d += ' C' + pt(mx, q[1]) + ' ' + pt(mx, p[1]) + ' ' + pt(p[0], p[1]); });
+  const svg = '<svg class="fl-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDB970" stop-opacity=".34"/><stop offset="1" stop-color="#DDB970" stop-opacity="0"/></linearGradient></defs>' +
+    '<line x1="0" x2="1000" y1="100" y2="100" stroke="rgba(255,255,255,.16)"' + NS + '/>' +
+    '<line x1="' + f1(x(9 * 60)) + '" y1="100" x2="' + f1(x(FLOW_END)) + '" y2="0" stroke="rgba(255,255,255,.45)" stroke-width="1.3" stroke-dasharray="2 5" stroke-linecap="round"' + NS + '/>' +
+    (d ? '<path d="' + d + ' L' + f1(x(last[0])) + ',100 L0,100 Z" fill="url(#flg)"/>' : '') +
+    (eta ? '<polyline points="' + pt(last[0], last[1]) + ' ' + (F.most ? pt(F.eta, F.total * .95) : pt(F.last, F.total)) + '" fill="none" stroke="' + ec + '" stroke-width="1.7" stroke-dasharray="5 5"' + NS + '/>' : '') +
+    (d ? '<path d="' + d + '" fill="none" stroke="#DDB970" stroke-width="2.6" stroke-linecap="round"' + NS + '/>' : '') +
+    (on ? '<line x1="' + f1(x(last[0])) + '" x2="' + f1(x(last[0])) + '" y1="' + f1(y(last[1])) + '" y2="100" stroke="rgba(221,185,112,.4)"' + NS + '/>' : '') + '</svg>';
+  const ex = F.most ? F.eta : F.last, ey = F.most ? F.total * .95 : F.total;
+  const chart = '<div class="fl-c" title="금색 = 실제 완료 · 흰 점선 = 17:30 마감 속도 · ' + (late ? '붉은' : '초록') + ' 점선 = 예상"><div class="fl-p">' + svg +
+    '<i class="fl-tx g" style="left:' + pc(FLOW_END) + '">목표 17:30</i>' + (on ? '<i class="fl-dot now" style="left:' + pc(last[0]) + ';top:' + py(last[1]) + '"></i>' : '') +
+    (eta ? '<i class="fl-dot" style="left:' + pc(ex) + ';top:' + py(ey) + ';border-color:' + ec + '"></i><i class="fl-tx e' + (!late && FLOW_END - ex < 60 ? ' g2' : '') + '" style="left:' + pc(!late && FLOW_END - ex < 60 ? FLOW_END : ex) + ';top:' + py(ey) + ';color:' + ec + '">예상</i>' : '') + '</div>' +
+    '<div class="fl-ax">' + [8, 10, 12, 14, 16, 18, 20].map(t => '<span style="left:' + pc(t * 60) + '">' + t + '시</span>').join('') + '</div>' + lane('우선정비', PG) + lane('늦은퇴실', LG) + '</div>';
+  const hh = m => m >= 24 * 60 ? '자정 넘음' : hhmm(m);
+  const s1 = F.left === 0 ? '<span class="lb">마지막 방</span><b class="mid">모두 끝</b><em class="ok">' + (F.last >= 24 * 60 ? '' : hhmm(F.last) + '에 마쳤어요') + '</em>'
+    : '<span class="lb">완료 예상' + (F.most ? ' <i>95% 완료 기준</i>' : '') + '</span><b class="mid">' + (F.eta != null ? (F.eta >= 24 * 60 ? '내일' : hhmm(F.eta)) : '-') + '</b><em class="' + (F.eta == null ? '' : late ? 'bad' : 'ok') + '">' + (F.eta == null ? (F.doneU ? '메이드 배정을 못 읽어요' : '아직 완료 기록이 없어요') : '목표보다 ' + dur(Math.abs(F.eta - FLOW_END)) + (late ? ' 늦어요' : ' 빨라요')) + '</em>';
+  const lt = F.late.length ? '<ol class="fl-lt">' + F.late.map(m => '<li><span>' + esc(m.n) + '</span><small>' + m.rem + '실 남음</small><b>' + (m.eta == null ? '-' : hh(m.eta)) + '</b></li>').join('') + '</ol>' : '';
+  return '<div class="hb-pf">' + chart + '<div class="fl-s"><div class="s1"' + (F.left && F.last != null ? ' title="마지막 방은 ' + hh(F.last) + '쯤"' : '') + '>' + s1 + '</div>' + (lt ? '<div class="s2"><span class="lb" title="하비스 공실까지 넣어 계산">가장 늦을 메이드</span>' + lt + '</div>' : '') + '</div></div>';
 }
 const dur = m => { m = Math.round(Math.max(0, m)); return (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60 ? (m % 60) + '분' : (m >= 60 ? '' : '0분')); };
 // 층별 진행: 오늘 배정된 방(정비보고서 저장본) 중 완료 비율 — 누르면 정비보고서
@@ -1348,14 +1324,13 @@ function floorsOf(v) {
 // 층 칩 (12/6 소장님 채택): 31층~4층 모든 층을 한 판에 · 진행률만큼 진한 초록 (배정 없는 층은 회색 「-」) · 누르면 정비보고서 그 층
 const FLOOR_ALL = Array.from({ length: 28 }, (_, i) => 31 - i);
 function floorHtml(v) {
-  // 12/20 첫 화면 7번: 층 칩 → 31층~4층 두 줄 기둥 막대 (완료 / 배정 실 수) · 누르면 정비보고서 그 층 (그대로)
+  // 1/2 시안 1: 넓은 화면은 4층부터 31층까지 세로 막대(완료 / 배정 실 수는 마우스 올리면), 좁은 화면은 두 줄 목록 · 누르면 정비보고서 그 층
   const F = floorsOf(v), M = {}; F.forEach(x => { M[x.f] = x; });
-  const tot = F.reduce((t, x) => t + x.n, 0), dn = F.reduce((t, x) => t + x.d, 0);
-  return '<div class="card hb-f"><h2>층별 진행 <small>' + (tot ? '전체 ' + dn + '/' + tot + '실 · 누르면 그 층' : '누르면 정비보고서') + '</small></h2>' + (F.length ? '<div class="hb7-tw">' +
-    FLOOR_ALL.map(f => { const x = M[f], at = ' href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '"';
-      if (!x) return '<a class="no"' + at + ' title="' + f + '층 배정 없음"><b>' + f + '층</b><span></span><em>-</em></a>';
-      const q = x.n ? x.d / x.n : 0;
-      return '<a' + at + ' title="' + f + '층 ' + x.d + '/' + x.n + '실 완료 (' + Math.round(q * 100) + '%)"><b>' + f + '층</b><span><i style="width:' + Math.round(q * 100) + '%"></i></span><em>' + x.d + '/' + x.n + '</em></a>'; }).join('') + '</div>'
+  return '<div class="hb-f"><span class="lb">층별 진행 <small>누르면 그 층</small></span>' + (F.length ? '<div class="hb7-tw">' +
+    FLOOR_ALL.map(f => { const x = M[f], at = ' href="./jbr/?fl=' + f + '" data-jbrwin="1" data-fl="' + f + '"', c = f % 5 === 0 || f === 4 || f === 31 ? ' t' : '';
+      if (!x) return '<a class="no' + c + '"' + at + ' title="' + f + '층 배정 없음"><b>' + f + '<u>층</u></b><span></span><em>-</em></a>';
+      const q = x.n ? Math.round(x.d / x.n * 100) : 0;
+      return '<a class="' + c.trim() + '"' + at + ' title="' + f + '층 ' + x.d + '/' + x.n + '실 완료 (' + q + '%)"><b>' + f + '<u>층</u></b><span><i style="--q:' + q + '%"></i></span><em>' + x.d + '/' + x.n + '</em></a>'; }).join('') + '</div>'
     : '<p class="note" style="margin:0">오늘 배정이 올라오면 층마다 진행이 보여요.</p>') + '</div>';
 }
 function homeHtml() {
@@ -1373,43 +1348,28 @@ function homeHtml() {
     }   // 12/24 소장님: 확인할 것이 없을 때의 「모두 정상 · 새로 고침」 칸은 뺌 (위 초록 표시와 같은 말 → 그걸 누르면 새로 고침)
   }
   return '<div class="hb hb7">' + kpiHtml(v) + '<div class="hb-l">' + todo + (v && v.bd ? BD.html(v.bd, esc) : '') + newsHtml(v) + '</div>' +
-    '<div class="hb-m">' + groupsHtml(v) + '</div><div class="hb-b">' + (v ? flowHtml(v) + floorHtml(v) : '') + '</div></div>';
+    '<div class="hb-m">' + groupsHtml(v, true) + '</div></div>';
 }
 // 메뉴 세 묶음: 첫 화면 · 휴대폰 「전체 메뉴」 같이 씀
-function groupsHtml(v) {
+// home = 첫 화면: 「지금 확인할 것」에 이미 있는 숫자(확인 · 오류 · 승인 · 키 누락)와 완료율은 메뉴에 또 안 붙임 (1/2)
+function groupsHtml(v, home) {
   const tiles = TILES.filter(t => !(isHk() && (t.go === 'people' || t.go === 'close' || t.href === './leave/' || t.href === './rmsched/' || t.href === './subul/')))
     .map(t => (t.go === 'stock' && isHk() ? Object.assign({}, t, { go: undefined, href: '../inventory/', t: '재고조사', s: '객실 · 사우나 재고' }) : t));   // 12/20 하우스키퍼는 수불서가 없으니 재고조사로 바로
   return GRP.map((g, gi) => { const L = tiles.filter(t => t.g === gi).sort((a, b) => a.o - b.o); if (!L.length) return '';
     return '<section class="hb-g g' + gi + '"><h3>' + g + '</h3><div class="hb-list">' + L.map(t => {
-      const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + badgeOf(t, v) + '<span class="hb-go">›</span>';
+      const inner = '<span class="hb-ic">' + icSvg(t.k) + '</span><span class="hb-tx"><b>' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span>' + (b => home && />(?:(?:확인|오류|승인|미반납|누락) \d+|\d+%)</.test(b) ? '' : b)(badgeOf(t, v)) + '<span class="hb-go">›</span>';
       return t.href ? '<a class="hb-row" href="' + t.href + '"' + (t.win ? ' data-jbrwin="1"' : '') + '>' + inner + '</a>' : '<button class="hb-row" data-go="' + t.go + '">' + inner + '</button>';
     }).join('') + '</div></section>'; }).join('');
 }
-// 화면 맞춤 (넓은 화면만): 모니터 높이에 맞춰 첫 화면을 꽉 채우고, 큰 모니터는 살짝 키움 (1440×900 = 1배 · 1920×1080 ≈ 1.2배)
-// 12/6 소장님: 휴대폰(좁은 폭)에서 「오늘 일정」 꼬리표가 겹침 → 그린 뒤 실제 폭을 재서, 겹치면 다음 줄로 내리고 칸 밖으로 나가지 않게 (줄 수만큼 높이)
+// 진행 그래프 아래 우선정비 · 늦은퇴실 숫자: 그린 뒤 실제 폭을 재서, 같은 줄에서 겹치면 옆으로 밀고 칸 밖으로 안 나가게 (이름표 자리도 비켜 감)
 function packTl() {
-  document.querySelectorAll('.hb-tl:not(.e)').forEach(tl => {
-    const W = tl.clientWidth, ends = [], L = Array.from(tl.querySelectorAll('.ev'));
-    if (!W || !L.length) return;
-    L.forEach(e => { e.style.transform = 'none'; e.style.left = '0px'; });
-    L.forEach(e => {
-      const w = e.offsetWidth, c = parseFloat(e.dataset.p) / 100 * W, x = Math.max(0, Math.min(W - w, c - w / 2));
-      let ln = ends.findIndex(end => x >= end + 6); if (ln < 0) { ln = ends.length; ends.push(0); }
-      ends[ln] = x + w; e.style.left = x + 'px'; e.style.top = (54 + ln * 22) + 'px';
-    });
-    tl.style.height = Math.max(76, 54 + ends.length * 22 + 6) + 'px';
-  });
-  // 12/20 「오늘 진행 흐름」 꼬리표: 시각 글자 아래 따로 한 줄 · 겹치면 아래 줄로 · 그래프 선은 안 가림
+  const el = document.querySelector('.hb-pf .fl-tx.e:not(.g2)'); if (el) { el.classList.remove('l'); el.classList.toggle('l', el.offsetLeft + 12 + el.offsetWidth > el.parentNode.clientWidth); }   // 「예상」 글자가 오른쪽으로 넘치면 점 왼쪽 위로
   document.querySelectorAll('.hb-pf .fl-ev').forEach(ev => {
-    const W = ev.clientWidth, L = Array.from(ev.querySelectorAll('span')), ends = [];
-    if (!W) return;
-    L.forEach(e => { const w = e.offsetWidth, c = parseFloat(e.dataset.p) / 100 * W; let x0 = Math.max(0, Math.min(W - w, c - w / 2));
-      let ln = ends.findIndex(end => x0 >= end + 4);
-      if (ln < 0 && ends.length < 2) { ln = ends.length; ends.push(0); }
-      // 1/2: 두 줄이 다 차면 글자를 덮지 않게 옆으로 살짝 밀어 놓고(28px 까지), 그래도 안 되면 한 줄 더
-      if (ln < 0) { const k = ends.indexOf(Math.min(...ends)), x1 = ends[k] + 4; if (x1 - x0 <= 28 && x1 + w <= W) { ln = k; x0 = x1; } else { ln = ends.length; ends.push(0); } }
-      ends[ln] = x0 + w; e.style.transform = 'none'; e.style.left = x0 + 'px'; e.style.top = (ln * 22) + 'px'; });
-    const c = ev.closest('.fl-c'); if (c) c.style.paddingBottom = (26 + ends.length * 22) + 'px';
+    const W = ev.clientWidth, L = Array.from(ev.querySelectorAll('span')).map(e => ({ e, w: e.offsetWidth })); if (!W || !L.length) return;
+    let end = ev.querySelector('u').offsetWidth + 2;
+    L.forEach(o => { o.x = Math.max(end + 6, parseFloat(o.e.dataset.p) / 100 * W - o.w / 2); end = o.x + o.w; });
+    let r = W; for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.x = Math.min(o.x, r - o.w); r = o.x - 6; }
+    L.forEach(o => { o.e.style.transform = 'none'; o.e.style.left = o.x + 'px'; });
   });
 }
 // 12/27 소장님: 안쪽 화면도 노트북 · PC 에서는 좌우를 넓게, 되도록 한 화면에 (휴대폰 · 1000px 아래는 예전 한 줄 그대로)
@@ -1430,26 +1390,29 @@ function fitSec(m, ti) {
 function fitHome() {
   packTl();
   const m = $('#main'), b = document.body; if (!m) return;
-  const on = !!(admin && !route.sec && window.innerWidth >= 1100 && document.querySelector('.hb'));
-  b.classList.toggle('hw', on);
+  const on = !!(admin && !route.sec && window.innerWidth >= 1000 && document.querySelector('.hb'));
+  b.classList.toggle('hw', on); b.classList.toggle('band', on && !!document.querySelector('.hb7-hero'));
   b.classList.toggle('home', !!(admin && !route.sec && document.querySelector('.hb7')));
   const ti = document.querySelector('.top-in');
   if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; fitSec(m, ti); return; }
   fitSec(null);
-  const top = document.querySelector('.top'), th = top ? top.offsetHeight : 0, room = window.innerHeight - th - 52;
-  // 12/6 소장님: 화면 확대(Ctrl +)를 쓰거나 노트북처럼 낮은 화면이면 아래 「오늘 일정 · 층별 진행」이 잘림 → 높이가 모자라면 내용을 조금 줄여(최소 0.72배) 한 화면에 맞춤
-  const z = room < 720 ? Math.max(0.72, room / 720) : Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));
+  // 1/2 시안 1: 제목 띠가 남색 판 위에 겹쳐 얹힘 → 화면 전체 높이를 씀. 낮은 화면이면 조금 줄이고(최소 0.72배) 큰 모니터는 살짝 키움 (1440×900 = 1배)
+  const top = document.querySelector('.top'), th = top ? top.offsetHeight : 0, IW = document.documentElement.clientWidth, IH = window.innerHeight;
+  // 1000~1119px 는 1120px 배치를 그대로 살짝 줄여 보여 줌
+  const z = Math.min(1, IW / 1120) * (IH < 800 ? Math.max(0.72, IH / 800) : Math.max(1, Math.min(1.25, IW / 1440, IH / 900)));
   m.style.zoom = z === 1 ? '' : String(z);
-  if (ti) ti.style.maxWidth = Math.round(1568 * z) + 'px';   // 제목 띠도 아래 내용과 같은 폭
-  const avail = window.innerHeight - th - 52 * z;
-  if (avail / z >= 700) m.style.setProperty('--hbh', Math.floor(avail / z) + 'px'); else m.style.removeProperty('--hbh');   // 아주 낮은 화면(0.72배로도 모자람)은 아래로 내려 봄
-  // 12/27: 아래 「층별 진행 · 메뉴」 칸이 눌려 글자가 겹치지 않게 — 메뉴 글자가 다 들어갈 높이를 지키고, 모자라면 화면이 조금 아래로 길어짐
-  const flow = document.querySelector('.hb7 .hb-s');
-  if (flow && avail / z >= 700) {
-    const menu = Math.max(0, ...Array.from(document.querySelectorAll('.hb7 .hb-list'), l => Array.from(l.querySelectorAll('.hb-row')).reduce((t, x) => t + Math.max(x.querySelector('.hb-tx').offsetHeight, x.querySelector('.hb-ic').offsetHeight) + 2, 14)));
-    const need = 196 + 32 + flow.offsetHeight + Math.max(230, menu + 28);
-    if (need > avail / z) m.style.setProperty('--hbh', Math.ceil(need) + 'px');
-  }
+  const px = Math.max(IW / z < 1400 ? 28 : 44, (IW / z - 1680) / 2), set = (k, n) => b.style.setProperty(k, n + 'px');
+  set('--px', Math.round(px)); set('--pxz', Math.round(px * z)); set('--th', Math.round(th / z)); set('--thp', th);
+  if (ti) ti.style.maxWidth = '';
+  // 아래 메뉴 글자가 다 들어갈 높이는 지키고, 모자라면 화면이 조금 아래로 길어짐
+  const H = q => { const e = document.querySelector(q); return e ? e.offsetHeight : 0; };
+  const menu = Math.max(0, ...Array.from(document.querySelectorAll('.hb7 .hb-list'), l => Array.from(l.querySelectorAll('.hb-row')).reduce((t, x) => t + x.querySelector('.hb-tx').offsetHeight + 7, 0)));
+  const all = Math.floor(IH / z) - 34, low = Math.max(250, menu + 52), rest = () => all - H('.hb7-hero') - H('.hb7-r');
+  // 높이가 남으면 그래프를 키우고(최대 270) 모자라면 줄임(최소 130)
+  set('--fh', 184); const fh = Math.round(Math.max(130, Math.min(270, 184 + rest() - Math.max(low, 372)))); set('--fh', fh);
+  if (rest() < low) set('--fh', Math.max(130, fh + Math.floor(rest() - low)));
+  m.style.setProperty('--hbh', Math.max(all, all - rest() + low) + 'px');
+  packTl();
   fitTodo();
 }
 // 12/27: 「지금 확인할 것」이 길면 최근 소식이 자리를 내주고, 그래도 넘치면 그 칸 안에서만 내려 봄 (아래 칸은 안 밀림)
