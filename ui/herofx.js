@@ -19,11 +19,33 @@ const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index
 let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, ro = null;
 const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
-function seed() {
-  const k = Math.max(1, Math.min(1.8, W * H / 260000)), R = Math.random, N = M === 'snow' ? Math.round(70 * k) : M === 'rain' ? 90 : M === 'night' ? 75 : 0; P = [];
-  for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: M === 'snow' ? 0.8 + R() * R() * 2.6 : R() * 1.3 + .3, v: M === 'snow' ? .25 + R() * .45 : 7 + R() * 5, s: R() * 6.28, a: .35 + R() * .55 });
+// 1/2 소장님 고름 「바다에 내리는 비」: 굵고 가는 비가 앞뒤로 겹쳐 내리고, 판 아래쪽 바다에 닿으면 잔물결이 퍼짐
+let Q2 = [];
+const seaY = () => H - Math.min(64, H * .17);
+function seedRain() {
+  const R = Math.random, sea = seaY(), n = Math.round(240 * Math.max(.35, Math.min(1.6, W * H / 540000))); Q2 = [];
+  P = Array.from({ length: n }, () => { const z = R(); return { x: R() * (W + 60), y: R() * H, z, v: 6 + z * 11, l: 9 + z * 20, a: .07 + z * z * .3, e: sea + R() * (H - sea) }; });
 }
-function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!w0 || !P.length) seed(); if (still) frame(); }
+function rainFrame() {
+  const R = Math.random, sea = seaY();
+  for (let i = 0; i < 3; i++) { const x = W * (.2 + i * .33) + Math.sin(t * .0016 + i * 2) * W * .07, y = H * (.02 + i * .05), c = g.createRadialGradient(x, y, 0, x, y, W * .26); c.addColorStop(0, 'rgba(150,170,200,.11)'); c.addColorStop(1, 'rgba(150,170,200,0)'); g.fillStyle = c; g.fillRect(0, 0, W, H); }
+  const s = g.createLinearGradient(0, sea - 14, 0, H); s.addColorStop(0, 'rgba(140,168,210,0)'); s.addColorStop(.25, 'rgba(140,168,210,.12)'); s.addColorStop(1, 'rgba(8,20,42,.10)'); g.fillStyle = s; g.fillRect(0, sea - 14, W, H - sea + 14);
+  g.lineCap = 'round';
+  P.forEach(p => {
+    p.y += p.v; p.x -= p.v * .1;
+    if (p.y > p.e) { if (p.z > .35 && Q2.length < 60) Q2.push({ x: p.x, y: p.e, k: 0, m: 5 + (p.e - sea) / (H - sea) * 15 }); p.y = -p.l - R() * 40; p.x = R() * (W + 60); }
+    const x1 = p.x + p.l * .1, y1 = p.y - p.l, l = g.createLinearGradient(x1, y1, p.x, p.y); l.addColorStop(0, 'rgba(200,218,245,0)'); l.addColorStop(1, 'rgba(208,224,248,' + p.a.toFixed(3) + ')');
+    g.strokeStyle = l; g.lineWidth = .6 + p.z * .7; g.beginPath(); g.moveTo(x1, y1); g.lineTo(p.x, p.y); g.stroke();
+  });
+  Q2 = Q2.filter(r => r.k < 1); g.lineWidth = .8;
+  Q2.forEach(r => { r.k += .035; const w = r.m * (1 - (1 - r.k) * (1 - r.k)) + .5; g.strokeStyle = 'rgba(205,222,248,' + (Math.max(0, 1 - r.k) * .4).toFixed(3) + ')'; g.beginPath(); g.ellipse(r.x, r.y, w, w * .28, 0, 0, 7); g.stroke(); });
+}
+function seed() {
+  if (M === 'rain') return seedRain();
+  const k = Math.max(1, Math.min(1.8, W * H / 260000)), R = Math.random, N = M === 'snow' ? Math.round(70 * k) : M === 'night' ? 75 : 0; P = [];
+  for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: M === 'snow' ? 0.8 + R() * R() * 2.6 : R() * 1.3 + .3, v: .25 + R() * .45, s: R() * 6.28, a: .35 + R() * .55 });
+}
+function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!w0 || !P.length || M === 'rain') seed(); if (still) frame(); }
 let NL = null;
 // 밤 정적 층 (크기 바뀔 때만 다시 그림): 하늘빛 · 달
 function nightLayer() {
@@ -61,16 +83,12 @@ function frame() {
       ln.addColorStop(0, 'rgba(255,250,235,' + a.toFixed(2) + ')'); ln.addColorStop(1, 'rgba(255,250,235,0)'); g.strokeStyle = ln; g.lineWidth = .8; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 46, sy - 17); g.stroke(); }
     return;
   }
+  if (M === 'rain') return rainFrame();
   const R = Math.random;
   P.forEach(p => {
-    if (M === 'snow') {
-      p.y += p.v; p.x += Math.sin(p.s + t * .02) * .35 + .12; if (p.y > H + 4) { p.y = -4; p.x = R() * W; } if (p.x > W + 4) p.x = -4;
-      const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); gr.addColorStop(0, 'rgba(255,255,255,' + p.a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 2, 0, 7); g.fill();
-    } else {
-      p.y += p.v; p.x -= p.v * .18; if (p.y > H) { p.y = -20; p.x = R() * (W + 60); }
-      g.strokeStyle = 'rgba(190,210,240,' + (p.a * .45).toFixed(2) + ')'; g.lineWidth = .9; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + 3, p.y - 16); g.stroke();
-    }
+    p.y += p.v; p.x += Math.sin(p.s + t * .02) * .35 + .12; if (p.y > H + 4) { p.y = -4; p.x = R() * W; } if (p.x > W + 4) p.x = -4;
+    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); gr.addColorStop(0, 'rgba(255,255,255,' + p.a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 2, 0, 7); g.fill();
   });
   if (M === 'snow') { const l = g.createLinearGradient(0, H - 26, 0, H); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(255,255,255,.07)'); g.fillStyle = l; g.fillRect(0, H - 26, W, 26); }
 }
