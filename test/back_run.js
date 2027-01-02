@@ -37,7 +37,7 @@ const MT = { '.js': 'application/javascript', '.mjs': 'application/javascript', 
     ['#people', 'a[href="./talk/"]', 'hub/talk/'], ['#quality', 'a[href="./insp/"]', 'hub/insp/'], ['#close', 'a[href="./leave/"]', 'hub/leave/'], ['#stock', 'a[href="./subul/"]', 'hub/subul/'], ['#stock', 'a[href="../inventory/"]', 'inventory/'],
     ['#cs', 'a[href="./misched/?p=mihwa"]', 'hub/misched/'], ['#cs', 'a[href="./misched/cashier.html"]', 'hub/misched/cashier.html'], ['#cs', 'a[href="./misched/checklist.html"]', 'hub/misched/checklist.html'], ['#cs', 'a[href="../inventory/?go=settle"]', 'inventory/'], ['#cs', 'a[href="./cs/"]', 'hub/cs/'],
     ['#apps', 'a[href="./exitw/"]', 'hub/exitw/'], ['#apps', 'a[href="../rm/"]', 'rm/'], ['#apps', 'a[href="../dirty/"]', 'dirty/']];
-  const BTN = 'a.back,a[data-back],#back,#top .back,[data-go=hub],button.hubin,#hubBtn';
+  const BTN = 'a.back,a[data-back],#back,#top .back,[data-go=hub],button.hubin:not([title]),#hubBtn';
   const only = process.env.ONLY, pool = async (L, f) => { const q = L.slice(); await Promise.all([1, 2, 3, 4, 5].map(async () => { while (q.length) await f(q.shift()); })); };
   for (const [nm, w, h, o] of [['노트북', 1288, 800, {}], ['휴대폰', 390, 844, { phone: 1 }]]) {
     console.log('① ' + nm + ': 들어갔다가 ‹ 뒤로 · 기기 뒤로 → 들어오기 전 화면');
@@ -56,6 +56,10 @@ const MT = { '.js': 'application/javascript', '.mjs': 'application/javascript', 
         } else await p.evaluate(() => history.back());
         const x = await settle(p, home); if (x !== home) r.push(how + ' → ' + x);
       }
+      if (!r.length) { const n0 = await p.evaluate(() => history.length); await press(p, sel); for (let i = 0; i < 40 && !(await where(p).catch(() => '')).startsWith(to); i++) await sleep(100); await sleep(1100);   // 🏠 = 두 칸 들어온 화면에만, 누르면 첫 화면. 거기가 진짜 첫 칸
+        const H = '.bk-home,button.hubin[title]', h = await p.evaluate(s => { const e = [...document.querySelectorAll(s)].filter(x => x.getClientRects().length); return e.length + ' ' + (e[0] ? [e[0].getBoundingClientRect().left < 220, document.documentElement.scrollWidth <= innerWidth].join() : ''); }, H);
+        if (h !== (sec ? '1 true,true' : '0 ')) r.push('🏠 ' + h); await shot(p, nm + '_' + to.replace(/\W/g, '_') + sec.slice(1));
+        if (sec) { await press(p, H); const x = await settle(p, 'hub/'); if (x !== 'hub/') r.push('🏠 → ' + x); const tr = await p.evaluate(() => (history.state || {}).ix); if (tr !== 0) r.push('🏠 칸 ' + tr); await p.evaluate(s => { location.hash = s; }, sec); await sleep(400); } }
       if (sec && !r.length) { await p.evaluate(() => history.back()); const x = await settle(p, 'hub/'); if (x !== 'hub/') r.push('한 번 더 → ' + x); } } catch (e) { r.push(String(e).slice(0, 160)); }
       ok(!r.length, (sec || '첫 화면') + ' → ' + sel + (r.length ? ' : ' + r.join(' / ') : '')); await p.context().close();
     });
@@ -94,6 +98,15 @@ const MT = { '.js': 'application/javascript', '.mjs': 'application/javascript', 
       ok(/새 활동.*활동판,허브$/.test(seq.join()) && await where(p) === home, '활동판 ' + how + ': ' + seq.join(' → ')); await p.context().close(); } }
   if (!only || only === 'F') { const p = await open(1288, 800, { at: '#work' }); await press(p, '[data-rm=today]'); await p.waitForSelector('#rmp'); await sleep(400); await press(p, '[data-rmclose]'); await sleep(300);
     await press(p, '.hm-back'); await sleep(500); const a = await where(p); await p.evaluate(() => { location.hash = '#field'; }); await sleep(400); await press(p, '.hm-back'); const z = await settle(p, 'hub/'); ok(a === 'hub/' && z === 'hub/', '#work 로 바로 열어 창을 닫고 처음으로 갔다가 다른 화면 → ‹ 뒤로 = 첫 화면 : ' + z); await p.context().close(); }
+  if (!only || only === 'H') { console.log('🏠 깊은 곳에서 첫 화면으로 한 번에');
+    await pool([['#work', '[data-rm=today]'], ['#people', '[data-staff]'], ['#people', '[data-paperq]'], ['#quality', '[data-voc]'], ['#work/dirty', '[data-act]'], ['#work/dirty', '[data-hdist]'], ['#close', '[data-cmenu=notes]'], ['talk', ''], ['subul', '']], async ([sec, sel]) => {
+      for (const [w, h, o] of [[1288, 800, {}], [390, 844, { phone: 1 }]]) { const p = await open(w, h, o); let x = '';
+        try { if (sel) { await p.evaluate(s => { location.hash = s; }, sec); await sleep(400); await press(p, sel); await sleep(900); }
+          else { await p.evaluate(s => { location.hash = s; }, sec === 'talk' ? '#people' : '#stock'); await sleep(300); await press(p, 'a[href="./' + sec + '/"]'); await p.waitForURL(new RegExp(sec)); await sleep(1800);
+            if (sec === 'talk') await p.evaluate(() => { location.hash = '#r/t1'; }); else { await press(p, '#pRoom'); await sleep(300); await press(p, '#menu [data-m=subul]'); } await sleep(700); }
+          await shot(p, '집_' + w + '_' + sec.replace(/\W/g, '') + sel.replace(/\W/g, '')); const n = await p.evaluate(() => { const v = [...document.querySelectorAll('.bk-home')].filter(e => { const r = e.getBoundingClientRect(); return r.width && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); if (v[0]) v[0].click(); return v.length; });
+          x = n + ' ' + await settle(p, 'hub/') + ' ' + await p.evaluate(() => history.state.ix); } catch (e) { x = String(e).slice(0, 150); }
+        ok(x === '1 hub/ 0', w + ' ' + sec + ' ' + sel + ' → ' + x); await p.context().close(); } }); }
   if (!only) { console.log('③ 허브를 안 거치고 바로 열면'); const c = await open(1288, 800), p = c; await p.goto('about:blank'); await p.goto(BASE + 'hub/forms/'); await sleep(900); await press(p, 'a.back'); ok(await settle(p, 'hub/#field') === 'hub/#field', '문서 양식 바로 열기 → ‹ 뒤로 = 현장 관리'); await p.goto(BASE + 'inventory/'); await sleep(800); ok(!(await p.$('[data-go=hub]')), '재고조사 앱을 바로 열면 허브 단추 없음'); await p.goto(BASE + 'rm/'); await sleep(800); ok(!(await p.$('.hubin')), '정비 레포트를 바로 열면 허브 단추 없음'); await p.goto(BASE + 'hub/cs/'); await sleep(500); ok(await p.evaluate(() => document.querySelector('[data-backinn]').hidden), '근무자 앱을 바로 열면 허브 단추 없음'); await c.context().close(); }
   const E = [...new Set(errs)]; ok(!E.length, '화면 오류 없음 ' + E.slice(0, 6).join(' | '));
   console.log('\n' + pass + ' 통과 · ' + fail + ' 실패'); await b.close(); process.exit(fail ? 1 : 0);
