@@ -7,8 +7,8 @@
 (() => {
   const S = 1080, K = 2, P = 52, NAVY = '#14284B', INK = '#1F2A3D', MUTE = '#6B7689', LINE = '#E6EAF0', RED = '#C62828', GREEN = '#1E7E45', GOLD = '#96702A', BLUE = '#2F6DB5';
   const F = (w, px) => w + ' ' + px + "px Inter,'Noto Sans KR','Malgun Gothic',sans-serif", DOW = ['일', '월', '화', '수', '목', '금', '토'];
-  const LV = [['', GREEN, '#fff', LINE], [' 주의', '#8A5A00', '#FFF7E3', '#F2D49B'], [' 위험', RED, '#FDECEC', '#F3B5B5']];
-  const WORDS = '실시간 한화리조트 해운대 객실과 도착 대비 객실 정비 현황 년월일화수목금토 기준 전체 공실 주의 위험 예정 남은 완료 정비율 타입 준비 전산 하비스 배정 중 비율';
+  const LV = [['여유', GREEN, '#fff', LINE], ['보통', '#8A5A00', '#FFF7E3', '#F2D49B'], ['부족', RED, '#FDECEC', '#F3B5B5']];
+  const WORDS = '실시간 한화리조트 해운대 객실과 도착 대비 객실 정비 현황 년월일화수목금토 기준 전체 공실 진단 여유 보통 부족 예정 남은 완료 정비율 타입 준비 전산 하비스 배정 중 비율';
 
   async function fonts() {   // 글자 모양을 먼저 받아 둠 (못 받아도 2.5초 뒤 컴퓨터 글꼴로)
     if (!document.fonts || !document.fonts.load) return;
@@ -30,10 +30,11 @@
     if (D.now) txt(D.now + ' 기준', S - P, 114, F(700, 26), MUTE, 'right');
     // 큰 숫자 칸
     const T = [['체크인 전 최대 VC'].concat(D.vm ? [String(D.vm.vc), '실', NAVY] : ['—', '', MUTE])];
-    if (D.vc) { const l = LV[D.vc.lv] || LV[0]; T.push(['현재 VC' + l[0], String(D.vc.v), '실', l[1], l[2], l[3]]); } else if (D.today) T.push(['현재 VC', '—', '', MUTE]);
+    if (D.vc && D.vc.lv == null) T.push(['현재 VC', String(D.vc.v), '실', NAVY]);   // 1/2 소장님: 12시 전에는 진단 없이 숫자만
+    else if (D.vc) { const l = LV[D.vc.lv] || LV[0]; T.push(['현재 VC', String(D.vc.v), '실', l[1], l[2], l[3], '(진단 : ' + l[0] + ')']); } else if (D.today) T.push(['현재 VC', '—', '', MUTE]);
     T.push(['도착 예정', String(D.want), '실', NAVY]); T.push(['정비완료', String(D.dn), '실', GREEN]); T.push(['정비율'].concat(D.pct != null ? [String(D.pct), '%', BLUE] : ['—', '', MUTE]));
     const gap = 14, kw = (S - 2 * P - gap * (T.length - 1)) / T.length, ky = 166, kh = 146;
-    T.forEach((t, i) => { const x = P + i * (kw + gap); box(x, ky, kw, kh, 20, t[4] || '#fff', t[5] || LINE); txt(t[0], x + kw / 2, ky + 36, F(700, 20), t[4] && t[4] !== '#fff' ? t[3] : MUTE, 'center'); num(t[1], t[2], x + kw / 2, ky + 94, 58, t[3]); });
+    T.forEach((t, i) => { const x = P + i * (kw + gap); box(x, ky, kw, kh, 20, t[4] || '#fff', t[5] || LINE); txt(t[0], x + kw / 2, ky + 32, F(700, 20), t[4] && t[4] !== '#fff' ? t[3] : MUTE, 'center'); num(t[1], t[2], x + kw / 2, ky + 82, 58, t[3]); if (t[6]) txt(t[6], x + kw / 2, ky + 126, F(700, 17), t[3], 'center'); });
     // 타입별 표: 남은 정비 많은 순. 줄 높이는 타입 수에 맞춰
     const ty = ky + kh + 20, th = S - 92 - ty, hh = 54, n = Math.max(1, D.rows.length), rh = Math.min(104, (th - hh - 10) / n), fs = Math.max(21, Math.min(38, rh * .5)), L = P + 32, Rr = S - P - 32;
     const X = { want: 372, ok: 528, bar: 612, pct: 830 };
