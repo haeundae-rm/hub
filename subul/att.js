@@ -295,7 +295,7 @@
   function setVal(bk, sheet, a, v) { (bk.vals[sheet] = bk.vals[sheet] || {})[a] = v; bk.reset(); }
   function unset(bk, sheet, a) { if (bk.vals[sheet]) delete bk.vals[sheet][a]; bk.reset(); }
 
-  // 월 마감 이월 (틀의 roll): 합계 금액을 메모로 · 당월재고 → 전월이월 · 입고/출고 비우기 · 제목의 'YY년 M월' 다음 달로
+  // 다음 달 새로 만들기 (틀의 roll): 합계 금액을 메모로 · 당월재고 → 전월이월 · 입고/출고 비우기 · 제목의 'YY년 M월' 다음 달로
   function rollover(bk) {
     const R = bk.tpl.roll; if (!R) return null; bk.reset();
     const num = v => (typeof v === 'number' ? v : null);

@@ -73,7 +73,7 @@
     return (k === 3 && row.cI) || (k === 5 && row.cK) || (k === 6 && row.cL) || (k === 7 && !!row.mM);
   }
 
-  /* ---------- 월 마감 이월 ---------- */
+  /* ---------- 다음 달 새로 만들기 ---------- */
   function rollover(book, nextMonth) {
     compute(book);
     for (const sh of book.sheets) {
@@ -414,7 +414,7 @@
           else if (out) warn.push(`저장품 전산재고에 '${r.name}' 같은 줄이 없어요`);
         }
       }
-      // 지난달 출고와 비교 (월 마감 이월 때 남긴 prevOut) — 3배 이상 / 3분의 1 이하면 표시
+      // 지난달 출고와 비교 (새로 만들 때 남긴 prevOut) — 3배 이상 / 3분의 1 이하면 표시
       const outNow = total - g.stock < 0 ? 0 : total - g.stock;
       const prev = g.rows.reduce((s, r) => { const sh = book.sheets.find(x => x.key === r.key); return s + n(sh && sh.prevOut && sh.prevOut[r.row.id]); }, 0);
       const hasPrev = g.rows.some(r => { const sh = book.sheets.find(x => x.key === r.key); return sh && sh.prevOut; });
