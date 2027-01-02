@@ -94,7 +94,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(todo.some(t => /중계 멈춤/.test(t)), '할 일: 시트 중계 멈춤');
   ok(todo.some(t => /더티 지원 필요 1명/.test(t) && /메이드4/.test(t)), '할 일: 방이 늘어 더티 지원 필요 1명 (레포트 방 변경)');
   ok(!(await p.evaluate(() => [...document.querySelectorAll('.hm-todo li')].some(li => /정상/.test(li.innerText)))), '정상 항목은 첫 화면에 안 나옴');
-  ok(/승인 2/.test(await p.locator('.hb-row[href="./leave/"]').innerText()), '연차 버튼에 승인 2 표시');
+  ok(/승인 대기 2/.test(await p.innerText('.hm-todo')) && !/승인 2/.test(await p.locator('.hb-row[href="./leave/"]').innerText()), '연차 승인 2는 「지금 확인할 것」에 한 번만');
   const r0 = await p.evaluate(() => window.__reads);
   ok(!(await p.evaluate(() => /더티/.test(document.querySelector('main').innerText.replace(/더티 배분(?: · 활동판)?|더티 배분이|더티 배분 만들기|더티 지원 필요[^\n]*|더티 배분 전|더티 \d+명|더티 없음/g, '')))), '첫 화면에서 더티 칸 안 그림');
   const bdt = await p.locator('.hm-bday').innerText().catch(() => '');
@@ -196,7 +196,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   await shot(p, '9_현장관리.png');
   await p.click('[data-rmclose]'); await sleep(200);
   await p.click('[data-home]'); await sleep(200);
-  ok(/오류 1/.test(await p.locator('.hb-row[data-go="field"]').innerText()), '현장 관리 버튼에 오류 1');
+  ok(/휴대폰 오류 오늘 1건/.test(await p.innerText('.hm-todo')), '휴대폰 오류 1은 「지금 확인할 것」에 한 번만');
   console.log('⑦ 📢 공지 올리기 (현장 관리)');
   await p.click('[data-go="field"]'); await p.waitForFunction(() => /시험 공지/.test((document.getElementById('ntcard') || {}).innerText || ''), null, { timeout: 4000 }).catch(() => {});
   ok(/시험 공지[\s\S]*기존 앱에서 올림/.test(await p.innerText('#ntcard')), '기존 공지는 보기만 (고치기 버튼 없음)');

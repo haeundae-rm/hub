@@ -246,7 +246,7 @@ const keysOf = p => p.evaluate(d => Object.keys(window.__seed).filter(k => k.sta
   await p.waitForSelector('.hb-row'); await p.waitForFunction(() => /미반납/.test(document.body.textContent), null, { timeout: 8000 }).catch(() => {});
   const home = await p.textContent('main');
   ok(/플로어 키 미반납 1개/.test(home), '첫 화면 「지금 확인할 것」에 미반납');
-  ok(/미반납 1/.test(await p.textContent('a.hb-row[href="./keys/"]')), '🔑 버튼에 「미반납 1」 표시');
+  ok(!/미반납/.test(await p.textContent('a.hb-row[href="./keys/"]')), '🔑 버튼에는 같은 숫자를 또 안 붙임 (1/2 시안 1)');
   await p.screenshot({ path: path.join(OUT, 'h4_허브첫화면.png'), fullPage: true });
   ok(!p.errs.length, '오류 없음 ' + p.errs.join(' | '));
   await p.evaluate(() => sessionStorage.clear());

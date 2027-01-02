@@ -14,13 +14,13 @@ export function fxMode(j) {
   return winter ? 'snow' : '';
 }
 const Q = (location.search.match(/[?&]fx=(\w+)/) || [])[1] || '';
-const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 30%,#000 55%);mask-image:linear-gradient(90deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 30%,#000 55%)}' +
-  '.hb7-hero .fx canvas{width:100%;height:100%;display:block}.hb7-hero>.hb7-ring{z-index:1}';
+const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.55) 0%,#000 40%);mask-image:linear-gradient(90deg,rgba(0,0,0,.55) 0%,#000 40%)}' +
+  '.hb7-hero .fx canvas{width:100%;height:100%;display:block}.hb7-hero>:not(.fx){position:relative;z-index:1}';
 let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, ro = null;
 const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 function seed() {
-  const R = Math.random, N = M === 'snow' ? 70 : M === 'rain' ? 90 : M === 'night' ? 75 : 0; P = [];
+  const k = Math.max(1, Math.min(1.8, W * H / 260000)), R = Math.random, N = M === 'snow' ? Math.round(70 * k) : M === 'rain' ? 90 : M === 'night' ? 75 : 0; P = [];
   for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: M === 'snow' ? 0.8 + R() * R() * 2.6 : R() * 1.3 + .3, v: M === 'snow' ? .25 + R() * .45 : 7 + R() * 5, s: R() * 6.28, a: .35 + R() * .55 });
 }
 function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!w0 || !P.length) seed(); if (still) frame(); }
@@ -30,7 +30,7 @@ function nightLayer() {
   const d = dpr(), c = document.createElement('canvas'); c.width = W * d; c.height = H * d; const q = c.getContext('2d'); q.setTransform(d, 0, 0, d, 0, 0);
   const sky = q.createRadialGradient(W * .8, -H * .2, 0, W * .8, -H * .2, H * 1.4); sky.addColorStop(0, 'rgba(110,140,210,.10)'); sky.addColorStop(1, 'rgba(110,140,210,0)'); q.fillStyle = sky; q.fillRect(0, 0, W, H);
   // 달: 오른쪽 위, 밝은 쪽에만 은은한 빛 (어두운 쪽 원이 비치지 않게)
-  const mx = W * .6, my = H * .24, mr = Math.max(11, Math.min(15, H * .07)), S = 4, m = document.createElement('canvas'); m.width = m.height = mr * 2 * S + 8 * S; const mq = m.getContext('2d'), o = m.width / 2;
+  const mx = W > 900 ? W * .5 : W * .6, my = W > 900 ? H * .085 : H * .05 + 14, mr = Math.max(11, Math.min(15, H * .07)), S = 4, m = document.createElement('canvas'); m.width = m.height = mr * 2 * S + 8 * S; const mq = m.getContext('2d'), o = m.width / 2;
   const lit = mq.createRadialGradient(o - mr * S * .35, o + mr * S * .2, 0, o, o, mr * S); lit.addColorStop(0, 'rgba(252,240,205,.98)'); lit.addColorStop(1, 'rgba(236,214,160,.92)');
   mq.fillStyle = lit; mq.beginPath(); mq.arc(o, o, mr * S, 0, 7); mq.fill();
   mq.globalCompositeOperation = 'destination-out'; mq.fillStyle = '#000'; mq.beginPath(); mq.arc(o + mr * S * .42, o - mr * S * .3, mr * S * .9, 0, 7); mq.fill();
