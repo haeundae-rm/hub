@@ -173,10 +173,14 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, n), fullPage: true })
   ok(/메이드0 님 화면/.test(await fr().locator('main').innerText()), '메이드 화면으로 들어가 대신 처리 가능');
   await fr().locator('[data-back]').first().click(); await sleep(300);
   ok(await fr().locator('[data-view]').count() === 12, '← 전체 현황으로 돌아옴');
+  await fr().locator('[data-view="메이드0"]').click(); await sleep(400); await p.click('[data-rmclose]'); await sleep(400);
+  ok(await p.locator('#rmp').count() === 1 && await fr().locator('[data-view]').count() === 12, '허브 띠 ‹ 뒤로 = 메이드 화면에서 전체 현황으로 한 칸');
   await p.click('[data-rmclose]'); await sleep(300);
-  ok(await p.locator('#rmp').count() === 0, '✕ 로 닫힘');
+  ok(await p.locator('#rmp').count() === 0, '‹ 뒤로 로 닫힘');
   await p.click('[data-rm="today"]'); await fr().locator('[data-view]').first().waitFor({ timeout: 8000 });
   await fr().locator('[data-view="메이드0"]').click(); await sleep(200);
+  await p.goBack(); await sleep(400);
+  ok(await p.locator('#rmp').count() === 1 && await fr().locator('[data-view]').count() === 12, '휴대폰 뒤로 = 메이드 화면에서 전체 현황으로 한 칸');
   await p.goBack(); await sleep(400);
   ok(await p.locator('#rmp').count() === 0 && /#work/.test(p.url()), '휴대폰 뒤로 = 창 닫기 (오늘 정비 화면에 그대로)');
   await p.click('[data-rm="assign"]');

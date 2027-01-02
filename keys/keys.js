@@ -274,7 +274,7 @@ async function doLogin() {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pw') doLogin(); });
 function hashDate() { const m = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash); return m && m[1] <= ymd() ? m[1] : ymd(); }
-function go(d) { if (location.hash !== '#' + d) location.hash = d; else load(d); }
+function go(d) { if (location.hash !== '#' + d) Back.swap('#' + d); else load(d); }
 window.addEventListener('hashchange', () => { if (role) { fix = null; load(hashDate()); } });
 S.onUser(u => {
   user = u || false; role = roleOf(u);

@@ -42,7 +42,7 @@ async function open() {
   catch (e) { err = (e && (e.code || e.message)) || String(e); }
   draw();
 }
-function go(dm) { location.hash = shiftYm(ym, dm); }
+function go(dm) { Back.swap('#' + shiftYm(ym, dm)); }
 window.addEventListener('hashchange', () => { if (role && passed) open(); });
 
 // ---------- 화면

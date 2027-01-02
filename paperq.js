@@ -115,7 +115,7 @@ export function opsOf(list, { SERVER_TIME, uid, by, newId }) {
 // ---------- 창
 const CSS = '.pq-bg{position:fixed;inset:0;z-index:2000;background:rgba(16,35,63,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}' +
   '.pq{background:#fff;color:#111827;border-radius:18px;width:100%;max-width:620px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(16,35,63,.28);text-align:left;word-break:keep-all}' +
-  '.pq-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px}.pq-h h2{margin:0;font-size:19px;font-weight:800}.pq-x{width:44px;height:44px;border:0;border-radius:12px;background:#EEF1F5;font-size:17px;cursor:pointer;color:#111827}' +
+  '.pq-h{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}.pq-h h2{margin:0;font-size:19px;font-weight:800}.pq-x{flex:none;min-height:36px;padding:2px 14px 2px 10px;border:1px solid #D5DDE8;border-radius:99px;background:#fff;font:700 14px/1 inherit;font-family:inherit;cursor:pointer;color:#1D3A6E}' +
   '.pq-b{padding:0 20px 12px;overflow:auto}.pq-b p{margin:0 0 10px;font-size:14px;line-height:1.55;color:#4B5563}' +
   '.pq textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;border:1.5px solid #D9DFE7;border-radius:12px;padding:12px;font-size:16px;line-height:1.6;font-family:inherit;color:#111827;background:#fff;resize:vertical}' +
   '.pq-l{display:grid;gap:8px;margin-top:12px}.pq-c{border:1.5px solid #D9DFE7;border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.6}.pq-c.ok{border-color:#9DB8DF;background:#F6F9FE}.pq-c.same{background:#F4F6F9;color:#4B5563}.pq-c.bad,.pq-c.pick{border-color:#E8C26A;background:#FFF8E6}' +
@@ -133,7 +133,7 @@ export function openPaper(c) {
   const { S, today } = c, F = { D: null, text: '', jobs: {}, rows: [], rec: {}, busy: false, err: '', done: null };
   if (!document.getElementById('pq-css')) { const s = document.createElement('style'); s.id = 'pq-css'; s.textContent = CSS; document.head.appendChild(s); }
   const prev = document.activeElement, box = document.createElement('div'); box.className = 'pq-bg'; box.id = 'pq';
-  box.innerHTML = '<div class="pq" role="dialog" aria-modal="true" aria-label="종이 사직서 반영"><div class="pq-h"><h2>📄 종이 사직서 반영</h2><button class="pq-x" data-pq="x" aria-label="닫기">✕</button></div><div class="pq-b"></div><div class="pq-f"></div></div>';
+  box.innerHTML = '<div class="pq" role="dialog" aria-modal="true" aria-label="종이 사직서 반영"><div class="pq-h"><button class="pq-x" data-pq="x">‹ 뒤로</button><h2>📄 종이 사직서 반영</h2></div><div class="pq-b"></div><div class="pq-f"></div></div>';
   document.body.appendChild(box);
   const B = box.querySelector('.pq-b'), FT = box.querySelector('.pq-f');
   const esckey = e => { if (e.key === 'Escape' && !F.busy) close(); };

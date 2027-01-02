@@ -237,7 +237,7 @@ export function setupPub({ DB, C, S, esc, toast, ask, today, copy, isPh, draftOf
     const ph = isPh(), w = ph ? window.innerWidth : 390, h = ph ? window.innerHeight - 92 : 760, z = ph ? 1 : Math.min(1, (window.innerHeight - 116) / 776);
     const names = [...new Set([].concat(...V.wks.map(([m]) => ((V.pubs[m] && V.pubs[m].rows) || []).map(x => x.n))))];
     el.className = ph ? 'ph' : '';
-    el.innerHTML = `<div class="mp-bar"><b>메이드 화면 미리보기</b><select id="mpvWho" aria-label="근무자">${names.map(n => `<option ${n === V.who ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button data-mp="x">닫기</button><small>메이드님 휴대폰과 같은 화면이에요 · 여기서 봐도 확인 기록에는 안 남아요</small></div>
+    el.innerHTML = `<div class="mp-bar"><button data-mp="x">‹ 뒤로</button><b>메이드 화면 미리보기</b><select id="mpvWho" aria-label="근무자">${names.map(n => `<option ${n === V.who ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><small>메이드님 휴대폰과 같은 화면이에요 · 여기서 봐도 확인 기록에는 안 남아요</small></div>
       <div class="mp-ph" style="width:${w}px;height:${h}px;${z < 1 ? 'zoom:' + z.toFixed(3) : ''}">${V.page === 'home' ? homeHtml() : V.page === 'my' ? myHtml() : allHtml(h)}</div>`;
   }
   window.addEventListener('resize', () => { if (V) drawView(); });

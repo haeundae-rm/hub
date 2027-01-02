@@ -20,28 +20,28 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.02-2';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.02-2';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.02-2';
-import { keepVcMax } from './vcmax.js?v=2027.01.02-2';   // 🏨 체크인 전 최대 VC (12/20)
-import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-2';   // ⏱ 예상 정비 종료시각 (1/1)
-import * as PIN from './pin.js?v=2027.01.02-2';
-import { setupClose } from './close.js?v=2027.01.02-2';
-import { setupSupAtt } from './supatt.js?v=2027.01.02-2';
-import { setupMgrOt } from './mgrot.js?v=2027.01.02-2';
-import { setupDaily } from './dailychk.js?v=2027.01.02-2';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.02-2';
-import { setupHand } from './handatt.js?v=2027.01.02-2';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.02-2';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.02-2';
-import { setupMeal } from './meal.js?v=2027.01.02-2';
-import { setupNav } from './mnav.js?v=2027.01.02-2';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-2';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.02-2';
-import { noDirty } from './dirtynone.js?v=2027.01.02-2';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.02-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.02-3';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.02-3';
+import { keepVcMax } from './vcmax.js?v=2027.01.02-3';   // 🏨 체크인 전 최대 VC (12/20)
+import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-3';   // ⏱ 예상 정비 종료시각 (1/1)
+import * as PIN from './pin.js?v=2027.01.02-3';
+import { setupClose } from './close.js?v=2027.01.02-3';
+import { setupSupAtt } from './supatt.js?v=2027.01.02-3';
+import { setupMgrOt } from './mgrot.js?v=2027.01.02-3';
+import { setupDaily } from './dailychk.js?v=2027.01.02-3';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.02-3';
+import { setupHand } from './handatt.js?v=2027.01.02-3';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.02-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.02-3';
+import { setupMeal } from './meal.js?v=2027.01.02-3';
+import { setupNav } from './mnav.js?v=2027.01.02-3';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-3';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.02-3';
+import { noDirty } from './dirtynone.js?v=2027.01.02-3';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.02-2';
+const VER = '2027.01.02-3';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -609,7 +609,7 @@ function openAct(kind) {
   kind = ACT_T[kind] ? kind : 'act';
   if (!admin || document.getElementById('actp')) return;
   const p = document.createElement('div'); p.className = 'vp'; p.id = 'actp'; p.style.overflow = 'hidden';
-  p.innerHTML = '<div class="act-bar"><b>' + ACT_T[kind] + '</b><span id="actmsg">여는 중…</span><button class="vp-x" data-actclose="1" aria-label="닫기">✕</button></div>' +
+  p.innerHTML = '<div class="act-bar"><button class="vp-x" data-actclose="1">‹ 뒤로</button><b>' + ACT_T[kind] + '</b><span id="actmsg">여는 중…</span></div>' +
     '<iframe id="actf" title="' + ACT_T[kind] + '" src="' + new URL('../dirty/?hub=' + kind, import.meta.url).href + '"></iframe>';
   document.body.appendChild(p); document.body.classList.add('sb-lock');
   const f = p.querySelector('iframe'); f.addEventListener('load', () => { const m = document.getElementById('actmsg'); if (m) m.textContent = ''; });
@@ -627,12 +627,14 @@ function actLogin() {
     }, 500);
   } catch (e) { window.open(new URL('../dirty/', import.meta.url).href, '_blank'); const m = document.getElementById('actmsg'); if (m) m.textContent = '새 창의 정비 지원에서 「관리자로 보기」로 로그인한 뒤, 이 창을 닫고 다시 열어 주세요'; }
 }
+// 끼운 화면(활동판 · 정비 레포트) 안에서 더 들어가 있으면 그 안에서 한 칸만 (안쪽 화면의 hubDepth · hubStep)
+function frameStep(id) { try { const w = document.querySelector('#' + id + ' iframe').contentWindow; if (w.hubDepth && w.hubDepth() > 0) { w.hubStep(); return true; } } catch (e) {} return false; }
 function closeAct() { const p = document.getElementById('actp'); if (!p) return; p.remove(); document.body.classList.remove('sb-lock'); reload(true); }
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || !e.data.hub) return;
   if (e.data.hub === 'close') closeAct();
   if (e.data.hub === 'supok') { const m = document.getElementById('actmsg'); if (m) m.textContent = '정비보조 이름 탭을 누르면 대신 체크해요'; }
-  if (e.data.hub === 'slow') { const m = document.getElementById('actmsg'); if (m) m.textContent = '활동판을 여는 데 오래 걸려요 — 인터넷을 확인하고 ✕ 로 닫았다 다시 열어 주세요'; }
+  if (e.data.hub === 'slow') { const m = document.getElementById('actmsg'); if (m) m.textContent = '활동판을 여는 데 오래 걸려요 — 인터넷을 확인하고 ‹ 뒤로 갔다가 다시 열어 주세요'; }
   if (e.data.hub === 'noadmin') {
     // 12/13: 정비 지원이 허브 안에서는 허브와 같은 로그인을 씀(dirty store.js hubMode) → 이 알림은 허브 로그인 자체가 풀렸을 때만. 이 창 안에서 바로 다시 로그인
     const m = document.getElementById('actmsg');
@@ -699,15 +701,12 @@ function fieldRmHtml() {
 function openRm(tab) {
   if (!admin || document.getElementById('rmp') || !RM_T[tab]) return;
   const p = document.createElement('div'); p.className = 'vp'; p.id = 'rmp'; p.style.overflow = 'hidden';
-  p.innerHTML = '<div class="act-bar"><b>' + RM_T[tab] + '</b><span id="rmmsg">여는 중…</span><button class="vp-x" data-rmclose="1" aria-label="닫기">✕</button></div>' +
+  p.innerHTML = '<div class="act-bar"><button class="vp-x" data-rmclose="1">‹ 뒤로</button><b>' + RM_T[tab] + '</b><span id="rmmsg">여는 중…</span></div>' +
     '<iframe id="rmf" title="' + RM_T[tab] + '" src="' + new URL('../rm/?hub=' + tab, import.meta.url).href + '"></iframe>';
   document.body.appendChild(p); document.body.classList.add('sb-lock');
-  try { history.pushState({ rmp: 1 }, ''); } catch (e) {}   // 휴대폰 '뒤로' = 이 창 닫기
   p.querySelector('iframe').addEventListener('load', () => { const m = document.getElementById('rmmsg'); if (m) m.textContent = ''; });
 }
-function closeRm() { if (history.state && history.state.rmp) { history.back(); return; } closeRmNow(); }   // ✕ = 뒤로와 같게 (기록 한 칸 정리)
-window.addEventListener('popstate', () => { if (document.getElementById('rmp') && !(history.state && history.state.rmp)) closeRmNow(); });
-function closeRmNow() { const p = document.getElementById('rmp'); if (!p) return; p.remove(); document.body.classList.remove('sb-lock'); reload(true); }   // 닫으면 정비 레포트 구독도 같이 끊김
+function closeRm() { const p = document.getElementById('rmp'); if (!p) return; p.remove(); document.body.classList.remove('sb-lock'); reload(true); }   // 닫으면 정비 레포트 구독도 같이 끊김
 // ---------- 📣 고객만족도 VOC (2단계 ③)
 let VOC = null, vocOpen = false, vocToast = null;
 function vocSay(msg) {
@@ -733,7 +732,7 @@ async function openVoc() {
   } catch (e) { UI.say('VOC 화면을 못 불러왔어요: ' + (e && e.message || e)); return; }
   vocOpen = true;
   const p = document.createElement('div'); p.className = 'vp'; p.id = 'vp';
-  p.innerHTML = '<div class="vp-in"><div class="vp-head"><h2>📣 고객만족도 VOC</h2><button class="vp-x" data-vclose="1" aria-label="닫기">✕</button></div><div id="vocin"></div></div>';
+  p.innerHTML = '<div class="vp-in"><div class="vp-head"><button class="vp-x" data-vclose="1">‹ 뒤로</button><h2>📣 고객만족도 VOC</h2></div><div id="vocin"></div></div>';
   document.body.appendChild(p); document.body.classList.add('sb-lock');
   vocDraw();
 }
@@ -910,7 +909,6 @@ const CLOSE_ITEMS = [
   { href: './jbr/?close=exc', win: 1, ic: '📈', t: '초과정비수', s: '정비수 · 룸메이드 · 정비보조 인원 → 일일 적정 · 초과 정비수 · 엑셀' },   // 12/1 소장님 10월 양식 (정비보고서 결산 「📈 초과정비수」 탭으로 바로)
   { href: './leave/', ic: '🗂️', t: '연차 대장', s: '룸메이드 연차 대장 (A4 가로) · 월별 잔여 안내' }
 ];
-let closeFromMenu = false;
 const TILES = [
   { g:0,o:0,k:'clean', go: 'work', ic: BROOM, t: '오늘 정비', s: '메이드 현황 · 더티 배분' },
   { g:0,o:1,k:'doc', href: './jbr/', win: 1, ic: '📑', t: '정비보고서', s: '객실 현황 · 결산 · 엑셀' },   // 11/27 소장님: 하우스키퍼 안 → 메인 큰 버튼 (중요 · 자주 들어감)
@@ -930,7 +928,7 @@ const TILES = [
   { g:2,o:4,k:'link', go: 'apps', ic: '🔗', t: '현장 앱 열기', s: '정비 레포트 · 정비 지원' + (HR_HIDE ? '' : ' · 입퇴사 서류'), wide: 1 }
 ];
 const FIELD = ['../rm/', '../dirty/', '../unies-contract/', './exitw/'];
-let route = { sec: '', tab: '' }, fromHome = false;
+let route = { sec: '', tab: '' };
 // 🧩 정비보고서 창 안에서 여는 허브 (11/27): ?embed=asg | notes | blocks → 로그인되면 그 창을 바로 엶. 자동 배정을 사용자가 닫으면(올리는 중 아니면) 정비보고서 창에 알려서 겹창을 닫음
 const EMBQ = new URLSearchParams(location.search).get('embed') || '';
 let EMBED = EMBQ || (/^#(assign|work\/asg)/.test(location.hash) ? 'asg' : ''), embedDone = false;
@@ -954,12 +952,11 @@ function parseRoute() {
 function goSec(sec, tab) {
   const h = '#' + sec + (tab ? '/' + tab : '');
   if (location.hash === h) return;
-  if (!route.sec) { fromHome = true; location.hash = h; } else location.replace(h);
+  if (!route.sec) location.hash = h; else Back.swap(h);
 }
 function goHome() {
-  if (fromHome) { history.back(); return; }
-  posSave(); history.replaceState(null, '', location.pathname + location.search);
-  route = parseRoute(); draw(); arrive(true);
+  if (Back.home()) return;
+  Back.base(() => { posSave(); history.replaceState(null, '', location.pathname + location.search); route = parseRoute(); draw(); arrive(true); });
 }
 // 👀 보던 자리 기억 (12/27 소장님): 안쪽 화면 · 습득물 같은 다른 쪽에 갔다가 뒤로 오면 보던 자리로. 새로 들어간 화면은 늘 맨 위. 이 창에서 30분 동안만
 let want = null, wantT = 0, navTo = '';
@@ -1483,7 +1480,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { pa
 function secHtml() {
   const S0 = SECS[route.sec], sec = route.sec;
   const CI = sec === 'close' && CLOSE_ITEMS.find(x => x.k && x.k === route.tab);
-  let h = '<div class="hm-sec">' + (CI ? '<button class="hm-back" data-cback="1" aria-label="결산 목록으로">‹</button><b><span class="hm-ic">' + CI.ic + '</span>' + esc(CI.t) + '</b>' : '<button class="hm-back" data-home="1" aria-label="첫 화면으로">‹</button><b><span class="hm-ic">' + S0.ic + '</span>' + esc(S0.t) + '</b>') +
+  let h = '<div class="hm-sec">' + (CI ? '<button class="hm-back" data-cback="1">‹ 뒤로</button><b><span class="hm-ic">' + CI.ic + '</span>' + esc(CI.t) + '</b>' : '<button class="hm-back" data-home="1">‹ 뒤로</button><b><span class="hm-ic">' + S0.ic + '</span>' + esc(S0.t) + '</b>') +
     (sec === 'work' || sec === 'people' ? '<button class="ref" data-ref="1">' + (view.busy || ex.busy ? '읽는 중…' : '↻ 새로 고침') + '</button>' : '') + '</div>';
   if (S0.tabs) h += '<div class="hm-tabs" role="tablist">' + S0.tabs.map(t => '<button role="tab" data-tab="' + t[0] + '" aria-pressed="' + (route.tab === t[0]) + '">' + esc(t[1]) + (t[0] === 'up' && up && !up.sent ? ' •' : '') + '</button>').join('') + '</div>';
   h += '<div class="sg' + (isHk() ? ' hk' : '') + '">';   // 12/27 노트북 · PC 배치 틀 (휴대폰에선 아무 모양 없음)
@@ -1543,7 +1540,6 @@ setTimeout(() => { if (!revealed) { revealed = true; document.body.classList.rem
 window.addEventListener('hashchange', () => {
   if (/^#(assign|work\/asg)/.test(location.hash)) { EMBED = 'asg'; embedDone = false; setTimeout(embedOpen, 0); }   // 예전 자동 배정 주소
   posSave(); route = parseRoute();
-  if (!route.sec) fromHome = false;
   draw(); arrive(!!(history.state && history.state.seen));
   if (route.sec === 'work' && route.tab === 'dirty') loadEx(false);
 });
@@ -1637,18 +1633,18 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-go') && t.getAttribute('data-go').split('/')[0] === 'close' && !PIN.passed('close')) { PIN.gate('📊 결산', 'close').then(ok => { if (ok) goSec('close', ''); }); return; }
   if (t.hasAttribute('data-go') && t.getAttribute('data-go').split('/')[0] === 'people' && !PIN.passed()) { PIN.gate('인사').then(ok => { if (ok) goSec('people', ''); }); return; }
   if (t.hasAttribute('data-rm')) { openRm(t.getAttribute('data-rm')); return; }
-  if (t.hasAttribute('data-rmclose')) { closeRm(); return; }
+  if (t.hasAttribute('data-rmclose')) { if (!frameStep('rmp')) closeRm(); return; }
   if (t.hasAttribute('data-go')) { const g = t.getAttribute('data-go').split('/'); goSec(g[0], g[1] || ''); return; }
   if (t.hasAttribute('data-tab')) { goSec(route.sec, t.getAttribute('data-tab')); return; }
   if (t.hasAttribute('data-home')) { goHome(); return; }
-  if (t.hasAttribute('data-cmenu')) { closeFromMenu = true; location.hash = '#close/' + t.getAttribute('data-cmenu'); return; }   // 12/1 결산 항목 (뒤로 = 목록)
-  if (t.hasAttribute('data-cback')) { if (closeFromMenu) { closeFromMenu = false; history.back(); } else location.replace('#close'); return; }
+  if (t.hasAttribute('data-cmenu')) { location.hash = '#close/' + t.getAttribute('data-cmenu'); return; }   // 12/1 결산 항목 (뒤로 = 목록)
+  if (t.hasAttribute('data-cback')) { Back.to('#close'); return; }
   if (t.hasAttribute('data-voc')) { openVoc(); return; }
   if (t.hasAttribute('data-act')) { openAct('act'); return; }
   if (t.hasAttribute('data-sup')) { openAct('sup'); return; }
   if (t.hasAttribute('data-actlogin')) { actLogin(); return; }
   if (t.hasAttribute('data-asg')) { if (t.getAttribute('data-asg') === 'notes') { openAsgNotes(); return; } openAssignUI(t.getAttribute('data-asg') === 'blocks' ? 'blocks' : ''); return; }
-  if (t.hasAttribute('data-actclose')) { closeAct(); return; }
+  if (t.hasAttribute('data-actclose')) { if (!frameStep('actp')) closeAct(); return; }
   if (t.hasAttribute('data-vclose')) { closeVoc(); load(false); return; }
   if (t.hasAttribute('data-hdist')) { openDist(); return; }
   if (t.hasAttribute('data-up')) {

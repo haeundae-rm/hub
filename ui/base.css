@@ -38,7 +38,7 @@ button,input,select,textarea{font-family:inherit}
 .ds-card{background:#fff;border:1px solid var(--ds-card-line);border-radius:var(--ds-r-card);box-shadow:var(--ds-shadow)}
 .ds-num{font-family:Inter,var(--ds-font);font-feature-settings:"tnum" 1;letter-spacing:-.02em}
 
-/* 제목 띠 — <header class="top ds-top"> (12/20 2단계: 첫 화면처럼 밝은 띠 · 남색 글씨 · 얇은 밑줄, 왼쪽 「‹ 처음으로」, 오른쪽 단추는 흰 알약)
+/* 제목 띠 — <header class="top ds-top"> (12/20 2단계: 첫 화면처럼 밝은 띠 · 남색 글씨 · 얇은 밑줄, 왼쪽 「‹ 뒤로」, 오른쪽 단추는 흰 알약)
    (자리·겹침 순서 position/z-index 는 각 화면 것을 그대로 씀) */
 .ds-top{background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);color:#0F172A;
   border-bottom:1px solid #E2E8F0;box-shadow:0 1px 0 rgba(15,23,42,.02),0 6px 18px -14px rgba(15,23,42,.25);
@@ -46,7 +46,7 @@ button,input,select,textarea{font-family:inherit}
 .ds-top:after{display:none}
 .ds-top>a.back{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;color:#1D3A6E;text-decoration:none;background:#fff;
   border:1px solid #D5DDE8;border-radius:var(--ds-r-pill);min-height:36px;padding:2px 12px 2px 8px;
-  font:700 14px/1 var(--ds-font);white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}   /* 뒤로가기: 언제나 왼쪽 위 「‹ 처음으로」 (12/6 소장님) */
+  font:700 14px/1 var(--ds-font);white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}   /* 뒤로가기: 언제나 왼쪽 위 「‹ 뒤로」 = 한 칸 (1/2 소장님, ui/back.js) */
 .ds-top>a.back i{font-style:normal;font-size:22px;font-weight:400;line-height:1;margin-top:-2px}
 .ds-top>a.back:hover{background:#F2F5FA}
 .ds-top>h1,.ds-top>b{margin:0;flex:1 1 auto;min-width:0;font-size:var(--ds-fs-l);font-weight:900;line-height:1.25;letter-spacing:-.2px;color:#0F172A;

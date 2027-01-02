@@ -491,7 +491,7 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
 
 // 주소 #2026-11-17 = 그 날 밤 보고서
 function hashDate() { const m = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash); return m && m[1] <= defDate() ? m[1] : defDate(); }
-async function go(d) { if (dirty && !(await UI.ask('저장하지 않은 내용이 있어요. 다른 날로 갈까요? (휴대폰에는 남아 있어요)'))) return; if (location.hash !== '#' + d) location.hash = d; else load(d); }
+async function go(d) { if (dirty && !(await UI.ask('저장하지 않은 내용이 있어요. 다른 날로 갈까요? (휴대폰에는 남아 있어요)'))) return; if (location.hash !== '#' + d) Back.swap('#' + d); else load(d); }
 window.addEventListener('hashchange', () => { if (role) load(hashDate()); });
 
 S.onUser(u => {

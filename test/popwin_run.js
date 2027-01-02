@@ -65,7 +65,7 @@ async function login(q) {   // 따로 창 안 로그인 (가짜 저장소)
   await p.click('a.hb-row[href="./lost/"]'); await p.waitForURL(/\/hub\/lost\//); await sleep(500);
   ok(p.context().pages().length === pages0, '새 창 없음 · 같은 화면에서 이동');
   await login(p);
-  ok(/처음으로/.test(await p.innerText('.top a.back')), '「‹ 처음으로」 그대로');
+  ok(/뒤로/.test(await p.innerText('.top a.back')), '「‹ 뒤로」');
   await p.screenshot({ path: path.join(OUT, '3_휴대폰_습득물.png') });
   await p.context().close();
   await b.close();

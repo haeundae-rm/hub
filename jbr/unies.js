@@ -185,7 +185,7 @@ function redrawIn() {
   [mon(day), addD(mon(day), 6), addD(day.slice(0, 7) + '-01', -1)].forEach(d => need(d.slice(0, 7)));
   const ae = document.activeElement, keep = ae && ae.dataset && ae.dataset.k ? { ds: ae.dataset.ds, k: ae.dataset.k, s: ae.selectionStart } : null;
   const isT = day === TODAY;
-  el.innerHTML = '<div class="un-bar"><a class="ub" href="../#field">‹ 허브</a>' +
+  el.innerHTML = '<div class="un-bar"><a class="ub" data-back="1" href="../#field">‹ 뒤로</a>' +
     '<div class="un-nav"><button class="ds-nav ub" data-un="prev" aria-label="전날">‹</button><b>' + md(day) + ' (' + WD[dow(day)] + ')</b><button class="ds-nav ub" data-un="next" aria-label="다음 날"' + (day >= TODAY ? ' disabled' : '') + '>›</button>' + (isT ? '' : '<button class="ub" data-un="today">오늘</button>') + '</div>' +
     '<span class="sp"></span>' + (edit ? '<button class="ub" data-un="cancel">취소</button><button class="ub pri" data-un="save"' + (busy ? ' disabled' : '') + '>' + (busy ? '저장 중…' : '💾 저장') + '</button>'
       : '<button class="ub" data-un="edit">✏ 수정</button><button class="ub pri" data-un="img">🖼 이미지로 저장</button>') + '</div>' +
@@ -267,6 +267,7 @@ body.unies-on{overflow:hidden}body.unies-on header{display:none}
 .un-bar .sp{flex:1}
 .un-nav{display:flex;align-items:center;gap:6px}.un-nav b{min-width:74px;text-align:center;font-size:15px}
 .ub{border:1px solid #ffffff55;background:#ffffff1a;color:#fff;border-radius:9px;padding:6px 12px;font:700 14px inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+.ub[data-back]{border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;padding:8px 15px 9px 11px;line-height:1}
 .ub:disabled{opacity:.35;cursor:default}.ub.pri{background:#B8894A;border-color:#B8894A}
 .un-help{max-width:760px;margin:12px auto 0;padding:10px 14px;border-radius:10px;background:#FFF8EC;border:1px solid #F0D3A6;color:#6B4A12;font-size:13px}
 .un-help .k{display:inline-block;padding:0 6px;border-radius:5px;border:2px solid}.un-help .k.ov{border-color:#E8730C}.un-help .k.set{border-color:#5B8DEF}

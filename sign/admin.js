@@ -212,7 +212,7 @@ async function save() {
       await S.set('sign_req/' + id, Object.assign(data, { open: true, by: role.label, at: S.SERVER_TIME }));
     }
     const r = await S.get('sign_req/' + id); await syncNotice(id, r || data);
-    busy = false; form = null; toast(f.id ? '고쳤어요.' : '만들었어요. 링크 · QR로 서명을 받으세요.'); location.hash = 'r/' + id;
+    busy = false; form = null; toast(f.id ? '고쳤어요.' : '만들었어요. 링크 · QR로 서명을 받으세요.'); Back.to('#r/' + id);
   } catch (e) { busy = false; f.err = '저장하지 못했어요: ' + errOf(e); draw(); }
 }
 async function setOpen(open) {
@@ -226,7 +226,7 @@ async function delReq() {
   const n = Object.keys(cur.by).length;
   if (!(await ask('「' + cur.req.title + '」을 지울까요?\n' + (n ? '받은 서명 ' + n + '명도 같이 지워지고 되돌릴 수 없어요. 먼저 서명부를 PDF로 저장해 두세요.' : '아직 받은 서명은 없어요.'), { danger: true }))) return;
   busy = true; draw();
-  try { for (const k of Object.keys(cur.by)) await S.del('sign_req/' + cur.id + '/by/' + k); await S.del('notices/hub-sign-' + cur.id).catch(() => {}); await S.del('sign_req/' + cur.id); busy = false; cur = null; toast('지웠어요.'); location.hash = ''; }
+  try { for (const k of Object.keys(cur.by)) await S.del('sign_req/' + cur.id + '/by/' + k); await S.del('notices/hub-sign-' + cur.id).catch(() => {}); await S.del('sign_req/' + cur.id); busy = false; cur = null; toast('지웠어요.'); Back.to('#'); }
   catch (e) { busy = false; toast('지우지 못했어요: ' + errOf(e)); draw(); }
 }
 async function delSig(n) {
@@ -249,6 +249,7 @@ async function copy(t, ok) {
 async function go() {
   const h = location.hash.replace(/^#/, ''), m = h.split('/');
   qrBig = false; printMode = ''; msg = '';
+  $('#back').href = h ? '#' : '../';   // 안쪽 화면의 뒤로 = 목록
   if (h === 'new') {
     route = { v: 'form', id: '' }; form = null; draw();
     await loadPool();
