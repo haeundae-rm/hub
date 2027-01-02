@@ -50,27 +50,27 @@ const OUTD = process.env.OUT || '/tmp/vc'; fs.mkdirSync(OUTD, { recursive: true 
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
     const h0 = (await p.locator('.hrow').boundingBox()).height;
     let top = await p.locator('#arrTop').innerText();
-    ok(await p.locator('#arrTop').isVisible() && /VC\s*95/.test(top) && /여유/.test(top), W + 'px 도착 예정 안 넣어도 머리줄에 「VC 95」 (81 넘으면 초록 「여유」): ' + top.replace(/\s+/g, ' '));
+    ok(await p.locator('#arrTop').isVisible() && /VC 여유\s*95/.test(top), W + 'px 도착 예정 안 넣어도 머리줄에 「VC 95」 (81 넘으면 초록 「여유」): ' + top.replace(/\s+/g, ' '));
     await setVc(p, { at: Date.now() + PM, vc: 80 }); await sleep(500);
-    top = await p.locator('#arrTop').innerText(); ok(/VC\s*80\s*보통/.test(top) && await p.locator('#arrTop .vc.l1').count() === 1, '80 → 「VC 80 보통」 (노랑)');
+    top = await p.locator('#arrTop').innerText(); ok(/VC 보통\s*80/.test(top) && await p.locator('#arrTop .vc.l1').count() === 1, '80 → 「VC 80 보통」 (노랑)');
     await p.screenshot({ path: OUTD + '/보통_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: 120 } });
     await setVc(p, { at: Date.now() + PM, vc: 59 }); await sleep(500);
-    top = await p.locator('#arrTop').innerText(); ok(/VC\s*59\s*부족/.test(top) && await p.locator('#arrTop .vc.l2').count() === 1, '59 → 「VC 59 부족」 (빨강)');
+    top = await p.locator('#arrTop').innerText(); ok(/VC 부족\s*59/.test(top) && await p.locator('#arrTop .vc.l2').count() === 1, '59 → 「VC 59 부족」 (빨강)');
     const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox();
     ok(tb.x + tb.width <= W + 1 && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로');
     await p.screenshot({ path: OUTD + '/부족_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: 120 } });
-    await setVc(p, { at: Date.now() + PM, vc: 60 }); await sleep(500); ok(/VC\s*60\s*보통/.test(await p.locator('#arrTop').innerText()), '60 → 아직 「보통」');
+    await setVc(p, { at: Date.now() + PM, vc: 60 }); await sleep(500); ok(/VC 보통\s*60/.test(await p.locator('#arrTop').innerText()), '60 → 아직 「보통」');
     await setVc(p, { at: Date.now() + PM - 4 * 60e3, vc: 60 }); await sleep(500); ok(await p.locator('#arrTop').isHidden(), '4분 전 숫자(판독 PC 멈춤) → VC 안 보임 (옛 숫자로 판단 막기)');
     await setVc(p, { at: Date.now() + PM, vc: 70, ok: false }); await sleep(500); ok(await p.locator('#arrTop').isHidden(), '판독 PC 가 못 읽음(ok:false) → 안 보임');
     await setVc(p, { at: Date.now() + PM, vc: 72, ok: true }); await sleep(500);
     if (W === 1440) { await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200); await p.fill('#arrpaste', 'HTL 60 20 5 / FOR 30 10 3 / FAQ 10 8 1'); await sleep(100); await p.click('[data-arrsave]'); await sleep(500);
       const bar = await p.locator('.arrb').innerText(); top = await p.locator('#arrTop').innerText();
-      ok(/VC\s*72\s*보통/.test(bar) && /🧭 먼저 정비/.test(bar) && /VC\s*72/.test(top) && /먼저/.test(top), '도착 예정 넣으면 띠 맨 앞 · 머리줄에 VC + 「먼저 정비」 내비: ' + bar.replace(/\s+/g, ' ').slice(0, 160));
+      ok(/HTL\s*40/.test(bar) && /평균 \d+%/.test(bar) && /VC 보통\s*72/.test(top) && /HTL[^]*40\s*실/.test(top), '도착 예정 넣으면 머리줄에 VC + 먼저 할 타입, 띠에 정비율 막대그래프: ' + bar.replace(/\s+/g, ' ').slice(0, 160));
       await p.screenshot({ path: OUTD + '/내비_VC_1440.png', clip: { x: 0, y: 0, width: 1440, height: 340 } }); }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   { const am = SHIFT('11:59') + 35e3, { ctx, p } = await open(1288, am); await setVc(p, { at: Date.now() + am, vc: 9 }); await sleep(400); let t = await p.locator('#arrTop').innerText();   // 11:59:35 → 잠시 뒤 12시
     ok(/VC\s*9/.test(t) && !/여유|보통|부족/.test(t) && await p.locator('#arrTop .vc.ln').count() === 1, '12시 전 → 숫자만, 색 없음: ' + t.replace(/\s+/g, ' '));
     await p.screenshot({ path: OUTD + '/오전_1288px.png', clip: { x: 0, y: 0, width: 1288, height: 120 } });
-    await p.waitForSelector('#arrTop .vc.l2', { timeout: 65e3 }); ok(/VC\s*9\s*부족/.test(await p.locator('#arrTop').innerText()), '12시가 지나면 켜 둔 화면도 저절로 「부족」'); await ctx.close(); }
+    await p.waitForSelector('#arrTop .vc.l2', { timeout: 65e3 }); ok(/VC 부족\s*9/.test(await p.locator('#arrTop').innerText()), '12시가 지나면 켜 둔 화면도 저절로 「부족」'); await ctx.close(); }
   await b.close(); console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); process.exit(fail ? 1 : 0);
 })();

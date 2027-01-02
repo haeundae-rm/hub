@@ -51,14 +51,14 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     ok(await p.inputValue('[data-arrt="FAQ"]') === '52' && await p.inputValue('[data-arrt="FOR"]') === '62', '소장님 글 모양 「faq : 52 / for : 62」 붙여 넣으면 칸이 채워짐');
     await p.screenshot({ path: OUT + '/1_입력상자.png', clip: { x: 0, y: 0, width: 1440, height: 520 } });
     await p.click('[data-arrsave]'); await sleep(400);
-    const chips = await p.locator('.arrb .ach').allInnerTexts();
-    ok(/^FOR 부족 18/.test(chips[0]) && /^FAQ 부족 12/.test(chips[1]) && chips.length === 2, '부족 큰 순: FOR 18 (62 − 완료 44) · FAQ 12 (52 − 공실 30 − 완료 10) → ' + chips.join(' | '));
-    ok(/나머지 HTL 여유/.test(await p.locator('.arrb .rest').innerText()), 'HTL 은 「나머지 여유」');
-    ok(/도착 124 · 준비 94/.test(await p.locator('.arrb .who').innerText()), '도착 · 준비 합계');
+    const cols = () => p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim())), chips = await cols();
+    ok(/FOR 18$/.test(chips[0]) && /FAQ 12$/.test(chips[1]) && /HTL 끝$/.test(chips[2]), '부족 큰 순: FOR 18 (62 − 완료 44) · FAQ 12 (52 − 공실 30 − 완료 10) → ' + chips.join(' | '));
+    ok(/평균 \d+%/.test(await p.locator('.achart .av').innerText()) && await p.locator('.acol u').count() === chips.length, '평균 점선');
+    ok(/도착 예정 124실, 준비 94실/.test(await p.locator('.arrb .who').innerText()), '도착 · 준비 합계');
     // 방 하나 완료 → 바로 줄어듦 (FOR 남은 방 = 13층 17호 근처, 상태 4 미완료)
     const forTodo = ROOMS.find(x => +x.slice(0, -2) <= 13 && +x.slice(-2) >= 12 && r[x][0] === '4');
     await p.click('.c[data-i="' + ROOMS.indexOf(forTodo) + '"]'); await sleep(150); await p.keyboard.press('Space'); await sleep(400);
-    ok(/^FOR 부족 17/.test(await p.locator('.arrb .ach').first().innerText()), forTodo + ' 완료 → FOR 부족 17 (바로 다시 셈)');
+    ok(/FOR 17$/.test((await cols())[0]), forTodo + ' 완료 → FOR 부족 17 (바로 다시 셈)');
     // 치는 중 다른 PC 고침으로 다시 그려져도
     await p.click('.arrb [data-arr]'); await sleep(200); await p.click('[data-arrt="HTL"]'); await p.keyboard.press('Control+A'); await p.keyboard.type('8');
     await p.evaluate(() => window.JBR.redraw()); await sleep(200); await p.keyboard.type('0');
@@ -66,7 +66,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.keyboard.press('Enter'); await sleep(150);
     ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.arrt) === 'HTL.v', 'Enter = 다음 칸(HTL 공실)으로 (12/5)');
     await p.click('[data-arrsave]'); await sleep(400);
-    ok(/HTL 부족 10/.test(await p.locator('.arrb').innerText()), '저장 → HTL 80 − 공실 70 = 부족 10');
+    ok((await cols()).some(x => /HTL 10$/.test(x)), '저장 → HTL 80 − 공실 70 = 부족 10');
     ok(await p.locator('.c.sel, .c.cur').count() >= 0 && await p.evaluate(() => document.querySelectorAll('.c[data-i]').length) > 400, 'Backspace · 숫자 치는 동안 격자 단축키 안 먹음 (입력 칸)');
     await p.screenshot({ path: OUT + '/2_띠_1440.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
     await p.click('.cards .arb'); await sleep(200);
@@ -108,28 +108,28 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const ap = await p.locator('.apop').boundingBox(); ok(ap.x >= 0 && ap.x + ap.width <= W + 1, W + 'px 입력 상자가 화면 안');
     await p.screenshot({ path: OUT + '/7_전산3칸_' + W + 'px.png', clip: { x: 0, y: Math.max(0, ap.y - 40), width: Math.min(W, 560), height: Math.min(1000, ap.height + 60) } });
     await p.keyboard.press('Enter'); await sleep(400);
-    const bar = await p.locator('.arrb').innerText(), chips = await p.locator('.arrb .ach').allInnerTexts();
-    ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 530 · 공실 89 \(\+늦게 오른 완료 \d+\) \+ 배정 \d+ · 완료 0\/\d+/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 + 배정 n · 완료 0/n」');
-    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('^\\S+\\s+' + y.t + '\\s+' + y.need + '\\s*실').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 더 끝낼 방 많은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
-    ok(/배정을 다 끝내도/.test(await p.locator('.arrb .ach').nth(0).getAttribute('title')), '칩에 갖다 대면 「… 배정을 다 끝내도 n실 모자람」');
-    { await p.locator('.arrb .ach.nav').first().click(); await sleep(250); const nv = await p.locator('.anav').innerText();
+    const bar = await p.locator('.arrb').innerText(), chips = (await p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).filter(x => !/(끝|-)$/.test(x));
+    ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 예정 530실, 공실 89 \(\+늦게 오른 완료 \d+\), 배정 \d+실 중 완료 0/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 + 배정 n · 완료 0/n」');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.acol')].every(c => { const w = c.getBoundingClientRect(); return [...c.querySelectorAll('.nm b,.more')].every(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right <= w.right + 1; }); })), W + 'px 세 자리 수여도 타입 글자 안 겹침');
+    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 더 끝낼 방 많은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
+    ok(/배정을 다 끝내도/.test(await p.locator('.arrb .acol').nth(0).getAttribute('title')), '칩에 갖다 대면 「… 배정을 다 끝내도 n실 모자람」');
+    { await p.locator('.arrb button.acol').first().click(); await sleep(250); const nv = await p.locator('.anav').innerText();
       ok(new RegExp(EXP[0].t + ' 안 끝난 방').test(nv) && /\d+실/.test(nv), '타입 누르면 안 끝난 방 · 담당 메이드별 목록: ' + nv.replace(/\s+/g, ' ').slice(0, 120));
       const nb = await p.locator('.anav').boundingBox(); ok(nb.x + nb.width <= W + 1, W + 'px 목록이 화면 안');
       await p.screenshot({ path: OUT + '/12_내비목록_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(1000, nb.y + nb.height + 20) } });
-      await p.locator('.arrb .ach.nav').first().click(); await sleep(200); ok(await p.locator('.anav').count() === 0, '다시 누르면 닫힘'); }
+      await p.locator('.arrb button.acol').first().click(); await sleep(200); ok(await p.locator('.anav').count() === 0, '다시 누르면 닫힘'); }
     // 머리줄 요약 (띠 닫아도)
     await p.click('.cards .arb'); await sleep(200);
     const top = await p.locator('#arrTop').innerText();
-    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*' + y.need).test(top)) && /먼저/.test(top) && (nShow => EXP.length <= nShow || new RegExp('\\+' + (EXP.length - nShow) + '(?!\\d)').test(top))(await p.locator('#arrTop .ai').count()), '띠 닫아도 머리줄에 부족 큰 타입(3 + 들어가는 만큼): ' + top.replace(/\s+/g, ' '));
+    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*정비율 \\d+%\\s*' + y.need).test(top)) && new RegExp('그 외 ' + (EXP.length - 3) + '타입\\s*' + EXP.slice(3).reduce((a, y) => a + y.need, 0) + '실').test(top), '띠 닫아도 머리줄에 부족 큰 타입(3 + 들어가는 만큼): ' + top.replace(/\s+/g, ' '));
     ok(await p.evaluate(() => { const q = document.querySelector('#arrTop .ar'); return q.scrollWidth <= q.clientWidth + 1 && !document.querySelector('#tabs [data-t].on').offsetWidth && !document.querySelector('#liveTag').offsetWidth; }), W + 'px 내비 칩 안 잘림 · 보는 탭 · 평소 저장 글자 숨김');
     const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#kkBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
     ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x + tb.width <= ab.x + 1) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
     await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
-    { const lb = await p.locator('#arrTop .al').boundingBox(), rb = await p.locator('#arrTop .ar').boundingBox();
-      ok(lb.y + lb.height <= rb.y + 1 && /정비율 \d+%/.test(await p.locator('#arrTop .al').innerText()), W + 'px 머리줄 요약 2줄 (위 = 시각 · 정비율, 아래 = 부족) 겹침 없음'); }
+    ok(/전산 기준, 정비율 \d+%/.test(await p.locator('#arrTop').getAttribute('title')), '갖다 대면 시각과 전체 정비율');
     await p.click('#arrTop'); await p.click('#arrShare [data-as=more]'); await sleep(200); ok(await p.locator('.arrb').count() === 1, '머리줄 요약 누르면 공유 이미지 창 → 「자세히 보기」 = 띠가 열림');
-    if (W === 1440) { const pl = await p.locator('.arrb .apct').innerText();
-      ok(/정비율\s*\d+%/.test(pl) && /FAQ\s*\d+%/.test(pl) && /FOR\s*\d+%/.test(pl), '띠 아래 타입별 정비율 한 줄: ' + pl.replace(/\s+/g, ' '));
+    if (W === 1440) { const pl = await p.locator('.achart').innerText(), G = await p.evaluate(() => { const av = +document.querySelector('.achart .av').textContent.replace(/\D/g, ''); return [...document.querySelectorAll('.acol')].map(x => { const e = x.querySelector('em').textContent, v = parseInt(e); return isNaN(v) || (x.classList.contains('lo') === (v < av - 10) && Math.abs(x.querySelector('i').offsetHeight - Math.max(v ? 2 : 1, v * .62)) < 1.1); }); });
+      ok(G.length > 10 && G.every(Boolean), '막대 높이 = 정비율, 평균보다 10%p 넘게 뒤처진 타입만 주황: ' + pl.replace(/\s+/g, ' '));
       await p.screenshot({ path: OUT + '/11_정비율_띠.png', clip: { x: 0, y: 0, width: 1440, height: 360 } }); }
     ok(!/RY 부족/.test(bar), 'RY2 가 RY 로 잘못 읽히지 않음');
     if (W === 1440) {
@@ -137,13 +137,13 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
       // 넣은 뒤 앱에서 FOR 방 하나 정비 완료 → 공실 +1 · 지시 −1 → 부족 53
       const forTodo = ROOMS.find(x => +x.slice(0, -2) <= 13 && +x.slice(-2) >= 12 && r[x][0] === '4');
       await p.click('.c[data-i="' + ROOMS.indexOf(forTodo) + '"]'); await sleep(150); await p.keyboard.press('Space'); await sleep(400);
-      const c2 = ((await p.locator('.arrb .ach').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')).find(x => / FOR /.test(x)) || '');
+      const c2 = ((await p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).find(x => /FOR /.test(x)) || '');
       const fe = EXP.find(y => y.t === 'FOR');
-      ok(/완료 1\/\d+/.test(await p.locator('.arrb .who').innerText()) && (!fe || new RegExp('FOR ' + (fe.need - 1) + ' ?실').test(c2)) && (!fe || !fe.s || new RegExp('더 배정 ' + fe.s).test(c2)), forTodo + ' 완료 → FOR 더 끝낼 방 1 줄어듦 · 더 배정 수는 그대로 (' + c2 + ')');
+      ok(/배정 \d+실 중 완료 1/.test(await p.locator('.arrb .who').innerText()) && (!fe || new RegExp('FOR ' + (fe.need - 1) + '( |$)').test(c2)) && (!fe || !fe.s || new RegExp('더 배정 ' + fe.s).test(c2)), forTodo + ' 완료 → FOR 더 끝낼 방 1 줄어듦 · 더 배정 수는 그대로 (' + c2 + ')');
       await p.screenshot({ path: OUT + '/9_완료뒤_띠.png', clip: { x: 0, y: 0, width: 1440, height: 330 } });
       // 넣기 전에 이미 완료였던 방은 안 셈 (전산 공실에 이미 들어 있음)
-      { const fq = EXP.find(y => y.t === 'FAQ'), c3 = ((await p.locator('.arrb .ach').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')).find(x => / FAQ /.test(x)) || '');
-        ok(fq ? new RegExp('FAQ ' + fq.need + ' ?실').test(c3) && (fq.s ? new RegExp('더 배정 ' + fq.s).test(c3) : !/더 배정/.test(c3)) : !c3, '넣기 전 이미 완료된 FAQ 10실은 배정에 안 셈 (' + (c3 || 'FAQ 여유') + ')'); }
+      { const fq = EXP.find(y => y.t === 'FAQ'), c3 = ((await p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).find(x => /FAQ /.test(x)) || '');
+        ok(fq ? new RegExp('FAQ ' + fq.need + '( |$)').test(c3) && (fq.s ? new RegExp('더 배정 ' + fq.s).test(c3) : !/더 배정/.test(c3)) : !c3, '넣기 전 이미 완료된 FAQ 10실은 배정에 안 셈 (' + (c3 || 'FAQ 여유') + ')'); }
     }
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   { const { ctx, p } = await open(390, 844, true); await p.click('[data-mv="m"]'); await sleep(200); await p.click('.cards .arb'); await sleep(200); await p.click('.arrb [data-arr]'); await sleep(200);
@@ -152,9 +152,9 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.screenshot({ path: OUT + '/7_전산3칸_휴대폰.png', clip: { x: 0, y: Math.max(0, ap.y - 20), width: 390, height: ap.height + 40 } });
     await p.click('[data-arrsave]'); await sleep(400); await p.locator('.arrb').scrollIntoViewIfNeeded(); const bx = await p.locator('.arrb').boundingBox();
     await p.screenshot({ path: OUT + '/8_휴대폰_띠.png', clip: { x: 0, y: Math.max(0, bx.y - 20), width: 390, height: bx.height + 40 } });
-    ok(!p.errs.length, '휴대폰 3칸 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
+    ok(await p.evaluate(() => { const q = document.querySelector('#arrTop .ar'); return q.scrollWidth <= q.clientWidth + 1 && [...document.querySelectorAll('.acol')].every(c => { const w = c.getBoundingClientRect(); return [...c.querySelectorAll('.nm b,.more')].every(e => { const g = document.createRange(); g.selectNodeContents(e); const z = g.getBoundingClientRect(); return z.right <= w.right + 1; }); }) && document.documentElement.scrollWidth <= 391; }), '휴대폰 내비, 막대그래프 안 잘림'); ok(!p.errs.length, '휴대폰 3칸 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W); await enter(p);
-    const bx = await p.locator('.arrb').boundingBox(); ok(bx && bx.x >= 0 && bx.x + bx.width <= W + 1, W + 'px 띠가 화면 안');
+    const bx = await p.locator('.arrb').boundingBox(); ok(await p.evaluate(() => [...document.querySelectorAll('.acol')].every(c => { const w = c.getBoundingClientRect(); return [...c.querySelectorAll('.nm b,.more')].every(e => { const g = document.createRange(); g.selectNodeContents(e); const z = g.getBoundingClientRect(); return z.right <= w.right + 1; }); })), W + 'px 타입 글자 안 겹침'); ok(bx && bx.x >= 0 && bx.x + bx.width <= W + 1, W + 'px 띠가 화면 안');
     await p.screenshot({ path: OUT + '/3_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(1000, bx.y + bx.height + 260) } });
     ok(!p.errs.length, W + 'px 오류 없음 ' + (p.errs[0] || '')); await ctx.close(); }
   { const { ctx, p } = await open(390, 844, true); await p.click('[data-mv="m"]'); await sleep(200); await enter(p); await p.locator('.arrb').scrollIntoViewIfNeeded();
