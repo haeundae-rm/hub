@@ -11,15 +11,16 @@ export function makeSnow(g, W, H, mode, line) {
     return c;
   };
   const A = Array.from({ length: 8 }, () => stamp(false)), B = Array.from({ length: 5 }, () => stamp(true));
+  // 송이 수: 요란해 보인다 하셔서 40%쯤 줄임 (먼 210, 가운데 105, 코앞 11 에서). 원근과 움직임은 그대로
   const add = (n, f) => { for (let i = 0; i < Math.round(n * k); i++) P.push(Object.assign({ x: R() * (W + 80) - 40, y: R() * H, f: R() * 6.28, q: .012 + R() * .028, w: (R() - .5) * .05, o: R() * 6.28, i: R() * 8 | 0 }, f())); };
-  add(210, () => { const z = R() * .3; return { l: 0, z, s: .6 + z * 2.2, v: .55 + z * 1.5, a: .28 + z * 1.1 }; });
-  add(105, () => { const z = .35 + R() * .4; return { l: 1, z, s: 2.1 + (z - .35) * 9.5 * (.45 + R() * .55), v: 1.05 + (z - .35) * 2.6 + R() * .3, a: .62 + R() * .36 }; });
-  add(11, () => ({ l: 2, z: 1, s: 12 + R() * 13, v: 2.9 + R() * 1, a: .26 + R() * .18 }));
+  add(130, () => { const z = R() * .3; return { l: 0, z, s: .6 + z * 2.2, v: .55 + z * 1.5, a: .28 + z * 1.1 }; });
+  add(62, () => { const z = .35 + R() * .4; return { l: 1, z, s: 2.1 + (z - .35) * 9.5 * (.45 + R() * .55), v: 1.05 + (z - .35) * 2.6 + R() * .3, a: .62 + R() * .36 }; });
+  add(6, () => ({ l: 2, z: 1, s: 12 + R() * 13, v: 2.9 + R() * 1, a: .26 + R() * .18 }));
   P.sort((a, b) => a.z - b.z); P.forEach(p => { p.e = sea + (.15 + p.z * .85) * R() * (H - sea); });
   const frame = () => {
     g.clearRect(0, 0, W, H); t++;
-    for (let i = 0; i < 3; i++) { const x = W * (.18 + i * .34) + Math.sin(t * .0014 + i * 2) * W * .07, y = H * (i * .05), q = g.createRadialGradient(x, y, 0, x, y, W * .3); q.addColorStop(0, 'rgba(176,194,222,.12)'); q.addColorStop(1, 'rgba(176,194,222,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
-    const s = g.createLinearGradient(0, sea - 18, 0, H); s.addColorStop(0, 'rgba(168,190,222,0)'); s.addColorStop(.3, 'rgba(168,190,222,.14)'); s.addColorStop(1, 'rgba(10,24,50,.12)'); g.fillStyle = s; g.fillRect(0, sea - 18, W, H - sea + 18);
+    // 바탕은 판의 진한 남색 그대로 (2027-01-02 소장님: 「기존의 좀 더 진한 남색이 마음에」 → 뿌연 빛 뺌), 바다만 아주 옅게
+    const s = g.createLinearGradient(0, sea - 18, 0, H); s.addColorStop(0, 'rgba(168,190,222,0)'); s.addColorStop(.3, 'rgba(168,190,222,.05)'); s.addColorStop(1, 'rgba(10,24,50,.12)'); g.fillStyle = s; g.fillRect(0, sea - 18, W, H - sea + 18);
     // 바람: 늘 조금 불다가 가끔 조금 세게 (모든 눈이 같이 쏠리고, 가까울수록 크게)
     const gust = Math.pow(Math.max(0, Math.sin(t * .0052) * .6 + Math.sin(t * .0137 + 1) * .4), 2), wx = -(.22 + gust * .85);
     P.forEach(p => {
