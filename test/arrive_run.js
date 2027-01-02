@@ -52,13 +52,13 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.screenshot({ path: OUT + '/1_입력상자.png', clip: { x: 0, y: 0, width: 1440, height: 520 } });
     await p.click('[data-arrsave]'); await sleep(400);
     const cols = () => p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim())), chips = await cols();
-    ok(/FOR 18$/.test(chips[0]) && /FAQ 12$/.test(chips[1]) && /HTL 끝$/.test(chips[2]), '부족 큰 순: FOR 18 (62 − 완료 44) · FAQ 12 (52 − 공실 30 − 완료 10) → ' + chips.join(' | '));
+    ok(/FAQ 12$/.test(chips[0]) && /FOR 18$/.test(chips[1]) && /HTL 끝$/.test(chips[2]), '정비율 낮은 순(준비 끝난 타입은 뒤): FOR 18 (62 − 완료 44) · FAQ 12 (52 − 공실 30 − 완료 10) → ' + chips.join(' | '));
     ok(/평균 \d+%/.test(await p.locator('.achart .av').innerText()) && await p.locator('.acol u').count() === chips.length, '평균 점선');
     ok(/도착 예정 124실, 준비 94실/.test(await p.locator('.arrb .who').innerText()), '도착 · 준비 합계');
     // 방 하나 완료 → 바로 줄어듦 (FOR 남은 방 = 13층 17호 근처, 상태 4 미완료)
     const forTodo = ROOMS.find(x => +x.slice(0, -2) <= 13 && +x.slice(-2) >= 12 && r[x][0] === '4');
     await p.click('.c[data-i="' + ROOMS.indexOf(forTodo) + '"]'); await sleep(150); await p.keyboard.press('Space'); await sleep(400);
-    ok(/FOR 17$/.test((await cols())[0]), forTodo + ' 완료 → FOR 부족 17 (바로 다시 셈)');
+    ok(/FOR 17$/.test((await cols())[1]), forTodo + ' 완료 → FOR 부족 17 (바로 다시 셈)');
     // 치는 중 다른 PC 고침으로 다시 그려져도
     await p.click('.arrb [data-arr]'); await sleep(200); await p.click('[data-arrt="HTL"]'); await p.keyboard.press('Control+A'); await p.keyboard.type('8');
     await p.evaluate(() => window.JBR.redraw()); await sleep(200); await p.keyboard.type('0');
@@ -91,7 +91,10 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
   const CL = {}, BN = {}; ROOMS.forEach(x => { const v = r[x], t = tyOf(x); if ((/^[134]$/.test(v[0]) && v[4]) || (!v[0] && !v[5])) CL[t] = (CL[t] || 0) + 1; if (/^[134]$/.test(v[0]) && v[4]) BN[t] = (BN[t] || 0) + 1; });
   const LAG = {}; TT.forEach((t, i) => { LAG[t] = Math.max(0, Math.min(BN[t] || 0, (CL[t] || 0) - ROW[i][1])); });
   // 12/20 정비 내비: need = 도착 − (넣을 때 공실 + 늦게 오른 완료) = 더 끝내야 할 방 (많은 순) · s = 배정을 다 끝내도 모자람 (더 배정)
-  const EXP = TT.map((t, i) => ({ t, s: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t] - (ASG[t] || 0)), need: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t]), w: ROW[i][0] })).filter(y => y.need > 0 && y.w > 0).sort((a, b) => b.need - a.need || b.s - a.s || b.w - a.w);
+  const EXP = TT.map((t, i) => ({ t, s: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t] - (ASG[t] || 0)), need: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t]), w: ROW[i][0] })).filter(y => y.need > 0 && y.w > 0);
+  // 1/2 소장님: 먼저 할 순서 = 정비율 낮은 순 (같으면 많이 남은 순)
+  const PCT = t => { const L = ROOMS.filter(x => tyOf(x) === t && r[x][1]); return L.length ? Math.round(L.filter(x => r[x][4]).length / L.length * 100) : 0; };
+  EXP.sort((a, b) => PCT(a.t) - PCT(b.t) || b.need - a.need || b.s - a.s || b.w - a.w);
   console.log('  기대 먼저 정비: ' + EXP.map(y => y.t + ' ' + y.need + (y.s ? '(+더 배정 ' + y.s + ')' : '')).join(' · ') + ' (배정 ' + JSON.stringify(ASG) + ' · 늦게 오른 완료 ' + JSON.stringify(LAG) + ')');
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
     const h0 = (await p.locator('.hrow').boundingBox()).height;
@@ -111,7 +114,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const bar = await p.locator('.arrb').innerText(), chips = (await p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).filter(x => !/(끝|-)$/.test(x));
     ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 예정 530실, 공실 89 \(\+늦게 오른 완료 \d+\), 배정 \d+실 중 완료 0/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 + 배정 n · 완료 0/n」');
     ok(await p.evaluate(() => [...document.querySelectorAll('.acol')].every(c => { const w = c.getBoundingClientRect(); return [...c.querySelectorAll('.nm b,.more')].every(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right <= w.right + 1; }); })), W + 'px 세 자리 수여도 타입 글자 안 겹침');
-    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 더 끝낼 방 많은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
+    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 정비율 낮은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
     ok(/배정을 다 끝내도/.test(await p.locator('.arrb .acol').nth(0).getAttribute('title')), '칩에 갖다 대면 「… 배정을 다 끝내도 n실 모자람」');
     { await p.locator('.arrb button.acol').first().click(); await sleep(250); const nv = await p.locator('.anav').innerText();
       ok(new RegExp(EXP[0].t + ' 안 끝난 방').test(nv) && /\d+실/.test(nv), '타입 누르면 안 끝난 방 · 담당 메이드별 목록: ' + nv.replace(/\s+/g, ' ').slice(0, 120));
@@ -128,7 +131,8 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
     ok(/전산 기준, 정비율 \d+%/.test(await p.locator('#arrTop').getAttribute('title')), '갖다 대면 시각과 전체 정비율');
     await p.click('#arrTop'); await p.click('#arrShare [data-as=more]'); await sleep(200); ok(await p.locator('.arrb').count() === 1, '머리줄 요약 누르면 공유 이미지 창 → 「자세히 보기」 = 띠가 열림');
-    if (W === 1440) { const pl = await p.locator('.achart').innerText(), G = await p.evaluate(() => { const av = +document.querySelector('.achart .av').textContent.replace(/\D/g, ''); return [...document.querySelectorAll('.acol')].map(x => { const e = x.querySelector('em').textContent, v = parseInt(e); return isNaN(v) || (x.classList.contains('lo') === (v < av - 10) && Math.abs(x.querySelector('i').offsetHeight - Math.max(v ? 2 : 1, v * .62)) < 1.1); }); });
+    if (W === 1440) { const pl = await p.locator('.achart').innerText(), G = await p.evaluate(() => { const av = +document.querySelector('.achart .av').textContent.replace(/\D/g, ''); return [...document.querySelectorAll('.acol')].map(x => { const e = x.querySelector('em').textContent, v = parseInt(e); return isNaN(v) || (x.classList.contains('lo') === (v < av - 10) && Math.abs(x.querySelector('i').offsetHeight - Math.max(v ? 2 : 1, v * .62)) < 1.1); }); }), low = await p.evaluate(() => ({ h: document.querySelector('.acol .pl').offsetHeight, mx: Math.max(...[...document.querySelectorAll('.acol em')].map(e => parseInt(e.textContent) || 0)), one: [...document.querySelectorAll('.acol.one')].map(x => x.dataset.ty).join(), top: document.querySelector('#arrTop .ai.one').innerText }));
+      ok(Math.abs(low.h - (Math.round(low.mx * .62) + 17)) <= 1, '그래프 칸 높이 = 가장 높은 막대만큼 (' + low.mx + '% → ' + low.h + 'px)'); ok(low.one === EXP[0].t && low.top.startsWith(EXP[0].t), '파란 강조 = 정비율 가장 낮은 타입 하나, 위아래 같음: ' + low.one);
       ok(G.length > 10 && G.every(Boolean), '막대 높이 = 정비율, 평균보다 10%p 넘게 뒤처진 타입만 주황: ' + pl.replace(/\s+/g, ' '));
       await p.screenshot({ path: OUT + '/11_정비율_띠.png', clip: { x: 0, y: 0, width: 1440, height: 360 } }); }
     ok(!/RY 부족/.test(bar), 'RY2 가 RY 로 잘못 읽히지 않음');
