@@ -1,0 +1,35 @@
+/* 허브 세부 화면 공통 모양 — 첫 화면 「밤바다 한 판」(ui/home.css) · 메뉴 화면(ui/inner.css)과 같은 한 벌 (2027-01-02 소장님: 나머지 화면도 첫 화면 기준으로)
+   각 화면 <head> 맨 끝에 넣음 (그 화면 모양 · base.css · wide*.css 를 덮음). 전부 @media screen 안 → 인쇄물은 하나도 안 바뀜
+   원칙: 글꼴 Pretendard · 남색 띠 · 그림자 없이 얇은 선 · 업무 뜻이 있는 색(객실 태그 · 근무조 · 담당표)은 그대로 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@media screen{
+  :root:root{--nt-font:"Pretendard Variable",Pretendard,Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    --ds-font:var(--nt-font);--f:var(--nt-font);--f-body:var(--nt-font);--f-num:var(--nt-font);--sans:var(--nt-font);--ds-shadow:none;--ds-card-line:#E4E7EC;--ds-r-card:16px;--ds-page:#F6F7F9;--nt-sub:#6B7688;--sh:none}
+  html:root:root:root body{font-family:var(--nt-font);letter-spacing:-.01em;background:#F6F7F9!important}
+  html:root{background:#F6F7F9!important}
+  /* 남색 띠 */
+  html:root:root:root body .top:not([hidden]){background:radial-gradient(900px 420px at 78% -10%,#2A4674 0,transparent 70%),linear-gradient(180deg,#0A1830,#132A4C);color:#fff;border-bottom:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html:root:root:root body .top:after{display:none}
+  html:root:root:root body .top h1,html:root:root:root body .top.ds-top>b{font-family:inherit;font-weight:600;color:#fff;letter-spacing:-.03em}
+  html:root:root:root body .top h1 svg,html:root:root:root body .top>b svg{color:rgba(255,255,255,.75)}
+  html:root:root:root body .top small,html:root:root:root body .top .sub,html:root:root:root body .top .sv,html:root:root:root body .top .sync{color:rgba(255,255,255,.66);font-weight:400;opacity:1}
+  html:root:root:root body .top:not([hidden]) :is(#out,#logout):not([hidden]),html:root:root:root body .top :is(a,button,[data-w]):not([aria-pressed]):not([role=tab]){background:rgba(255,255,255,.1);border-color:transparent;color:#fff;font-weight:500;box-shadow:none}
+  html:root:root:root body .top :is(a,button,[data-w]):not([aria-pressed]):not([role=tab]):hover{background:rgba(255,255,255,.18)}
+  html:root:root:root body .top [data-w]:after,html:root:root:root body .top [data-w]:before{font-family:inherit;font-weight:500}
+  html:root:root:root body .top :focus-visible{outline:2px solid #DDB970;outline-offset:2px}
+  /* 칸 · 제목 */
+  html:root:root:root body .card{box-shadow:none;border:1px solid #E4E7EC;border-radius:16px}
+  html:root:root:root body .card .card{border-radius:12px}
+  html:root:root:root body :is(h1,h2,h3){font-weight:600;letter-spacing:-.02em}
+  html:root:root:root body main svg.li{stroke-width:1.5}
+  /* 화면마다 */
+  html:root:root.nt-blue{--blue:#1D3A6E;--acc:#1D3A6E;--band:#17305A;--ink:#161F2E;--sub:#6B7688;--line:#E0E4EA;--soft:#F2F4F8}   /* 층별 담당 · 수불서 · 퇴실 감지: 밝은 파랑 → 남색 */
+  html:root:root.nt-bg{--bg:#F6F7F9}
+  html:root:root:root body.w-leave :is(.tabs,.grpsw) button{color:rgba(255,255,255,.75);font-weight:500}html:root:root:root body.w-leave .tabs button:hover{background:rgba(255,255,255,.1)}
+  html:root:root:root body.w-leave :is(.tabs,.grpsw) button[aria-pressed="true"]{background:#fff;color:#10233F;font-weight:600}html:root:root:root body.w-leave .grpsw{border:0;background:rgba(255,255,255,.1)}
+  html:root:root:root body.w-leave .asof{color:rgba(255,255,255,.66)}html:root:root:root body.w-leave .asof input{background:rgba(255,255,255,.1);border-color:transparent;color:#fff;color-scheme:dark}
+  html:root:root:root body.w-leave :is(.tw,.kpi){box-shadow:none;border-color:#E4E7EC}
+  html:root:root:root body.w-subul .top :is(.tr,#who,#today){color:rgba(255,255,255,.66)}
+  html:root.nt-bg body :is(.stk,.wkhead){background:#F6F7F9!important}   /* 룸메이드 스케줄: 위에 붙어 있는 제목 묶음도 바탕과 같은 색 */
+  html:root body.p-exitw .card{background:#fff}
+}
