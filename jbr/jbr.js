@@ -18,7 +18,7 @@ import { sendCheck, words as sendWords } from './sendcheck.js?v=2027.01.02-26'; 
 import * as DF from './draftfill.js?v=2027.01.02-26';   // 🪄 초안 자동 채우기 (12/30)
 import { rosterOp, joinNew, joinGrid } from '../clkroster.js?v=2027.01.02-26';   // 🕘 출근 명단 (12/9)
 
-const VER = '2027.01.02-26';
+const VER = '2027.01.02-32';
 const ROSTER_FROM = '2026-12';     // 스케줄표 명단은 12월부터 — 11월은 엑셀 설정 시트 명단 그대로 (11/27 소장님 '11월 명단 유지')
 const ROLES = [
   { label: '하우스키퍼', email: 'unieshaeundae+hk@gmail.com', uid: 'nBL2QYezEmRNRmBRMXN6LNPJO2s2' },

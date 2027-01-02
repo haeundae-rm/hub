@@ -99,6 +99,8 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
   const specN = n => W[n].rooms.filter(r => TX[r] && (TX[r].floor === 23 || TX[r].floor === 24)).length;
   const SV_ON = opts.specVip !== false, SPEC_VIP = opts.specVipPen != null ? opts.specVipPen : 120;
   // 12/11 (하우스키퍼 의견): 특화(23·24F)는 가능자가 더 있으면 한 분이 두 층 다 받지 않게 (SPEC_BOTH) · 특화 받은 분은 다른 층 1개까지 (3개 층이면 SPEC_3F 더)
+  // 1/2 소장님: 특화(23·24F) 맡은 분은 키즈(1807~1811) 안 받게 — 1실마다 SPEC_KID (사람이 도저히 없을 때만, stats.specKid 경고)
+  const SK_ON = opts.specKid !== false, SPEC_KID = opts.specKidPen != null ? opts.specKidPen : 500;
   const SPEC_BOTH = opts.specBoth != null ? opts.specBoth : 200, SPEC_3F = opts.spec3f != null ? opts.spec3f : 200;
   const grpOf = n => { let t = 0, g = 0, h = 99; W[n].rooms.forEach(r => { const x = TX[r]; if (!x || r === '2901') return; t++; if (x.grp) { g++; h = Math.min(h, x.grp); } }); return { t, g, h }; };
   const grpShort = n => { const o = grpOf(n); if (o.g < 3) return 0; return Math.max(0, Math.ceil(o.t * GRP_RATIO - 1e-9) - (o.t - o.g)); };
@@ -153,6 +155,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     if (isTr(n)) { const f = floors(n); if (!f.has(x.floor) && f.size >= trMax(n)) return false; if (x.late || x.vip || x.early) return false; }
     if (x.late && lateN(n) >= LATE_MAX) return false;
     if (FAK.includes(x.room) && fakN(n) >= (n === A_KEY[18] ? FAK_OWNER_MAX : 1)) return false;
+    if (SK_ON && ((FAK.includes(x.room) && specN(n)) || (isSpecF(x.floor) && fakN(n)))) return false;
     const f = floors(n); if (!f.has(x.floor) && f.size >= FLOOR_MAX) return false;
     return true;
   }
@@ -380,6 +383,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     if (SPEC_ON) c += W[n].rooms.filter(r => TX[r] && !specOk(n, TX[r].floor)).length * 300;
     // 11/25 소장: 특화(23·24F)도 VIP 도 14시까지 우선정비 → 특화 맡은 분은 VIP 를 가급적 안 받음. 사람이 없거나 동선이 크게 나빠질 때(3번째 층 등)만
     if (SV_ON && specN(n)) c += vipN(n) * SPEC_VIP;
+    if (SK_ON && specN(n)) c += fakN(n) * SPEC_KID;
     if (RQ_COOK != null) { const e = cookN(n) - RQ_COOK; if (e > 0) c += e * 60 + e * e * 40; }
     // 12/3 소장님: 담당층(A·B키) 메이드가 본인 층을 하나도 못 받는 일은 없게 — 그 층에 내 구역 방이 있는데 0실이면 OWN_NONE (B키 옮기기로 정한 분은 뺌)
     if (OWN_ON && OWNF[n] && !BMOVED.has(n) && !isTr(n)) { const mine = OWNF[n].filter(f => OWN_AV[n + '|' + f]); if (mine.length && !W[n].rooms.some(r => TX[r] && mine.includes(TX[r].floor) && keyOf(TX[r]) === n) && !(m && W[m].rooms.some(r => TX[r] && mine.includes(TX[r].floor) && keyOf(TX[r]) === n))) c += OWN_NONE; }
@@ -551,7 +555,7 @@ export function runAssign(rooms, ho, cfg0, prev2901, hist, opts) {
     handover: Object.values(HO).reduce((a, b) => a + b, 0), left: left.length, avgFloors: fl.length ? fl.reduce((a, b) => a + b, 0) / fl.length : 0,
     three: names.filter(n => workers[n].floors.length >= 3), plt: owner['2901'] ? owner['2901'].split(', ') : [],
     vip2: names.filter(n => workers[n].vip >= 2), vipNew: names.filter(n => workers[n].vip && VIP_NO.has(n)), vipNo: names.filter(n => VIP_NO.has(n)), vipTotal: T.filter(x => x.vip).length, grpTotal: T.filter(x => x.grp).length,
-    royal2f: names.filter(n => new Set(W[n].rooms.filter(r => ROYAL.includes(r) && TX[r]).map(r => TX[r].floor)).size > 1), royal3: names.filter(n => royalN(n) >= 3).map(n => n + ' ' + royalN(n) + '실'), royalExt: names.filter(n => royalN(n) && !royOk(n)), fixed,
+    specKid: names.filter(n => specN(n) && fakN(n)), royal2f: names.filter(n => new Set(W[n].rooms.filter(r => ROYAL.includes(r) && TX[r]).map(r => TX[r].floor)).size > 1), royal3: names.filter(n => royalN(n) >= 3).map(n => n + ' ' + royalN(n) + '실'), royalExt: names.filter(n => royalN(n) && !royOk(n)), fixed,
     ownNone: OWN_ON ? names.filter(n => OWNF[n] && !BMOVED.has(n) && !isTr(n) && OWNF[n].some(f => OWN_AV[n + '|' + f]) && !W[n].rooms.some(r => TX[r] && OWNF[n].includes(TX[r].floor) && keyOf(TX[r]) === n)) : [], cookN: Object.fromEntries(names.map(n => [n, cookN(n)])), req: reqCheck(), royPri: names.filter(n => royalN(n) && W[n].rooms.some(r => !ROYAL.includes(r) && TX[r] && TX[r].late)).map(n => n + ' ' + W[n].rooms.filter(r => !ROYAL.includes(r) && TX[r] && TX[r].late).join('·')),
     wallBed: WB_ON ? names.map(n => [n, W[n].rooms.filter(r => WB.has(r))]).filter(([, rs]) => rs.length).map(([n, rs]) => n + ' ' + rs.length) : [],
     forks: FORKS.map(k => Object.assign(k, { moved: bMoves.some(m => m.b === k.b) })),
