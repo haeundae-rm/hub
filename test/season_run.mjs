@@ -1,7 +1,7 @@
 // 첫 화면 날씨 그림이 날짜와 날씨에 맞게 바뀌는지 (2027-01-02) — node test/season_run.mjs
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 const U = path.join(path.dirname(fileURLToPath(import.meta.url)), '../ui/'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'fx')) + '/';
-['seasonfx', 'snowfx'].forEach(f => fs.writeFileSync(T + f + '.mjs', fs.readFileSync(U + f + '.js'))); fs.writeFileSync(T + 'herofx.mjs', fs.readFileSync(U + 'herofx.js', 'utf8').replace(/\.\/(season|snow)fx\.js\?v=\d+/g, './$1fx.mjs'));
+['seasonfx', 'snowfx', 'sunsetfx'].forEach(f => fs.writeFileSync(T + f + '.mjs', fs.readFileSync(U + f + '.js'))); fs.writeFileSync(T + 'herofx.mjs', fs.readFileSync(U + 'herofx.js', 'utf8').replace(/\.\/(season|snow|sunset)fx\.js\?v=\d+/g, './$1fx.mjs'));
 globalThis.location = { search: '' }; globalThis.window = {};
 const { fxMode } = await import(T + 'herofx.mjs'); let bad = 0;
 const t = (at, code, day, want) => { const g = fxMode({ current: { weather_code: code, is_day: day }, daily: { sunset: ['2027-10-15T17:43'] } }, Date.parse(at + ':00+09:00')); if (g !== want) bad++; console.log((g === want ? '  ✅ ' : '  ❌ ') + at + ' 날씨 ' + code + (day ? ' 낮' : ' 밤') + ' → ' + (g || '없음') + (g === want ? '' : ' (맞는 값 ' + want + ')')); };
