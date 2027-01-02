@@ -992,8 +992,16 @@ const attBk = () => (att.view && att.view.id === att.id ? att.view.bk : att.bk[a
 function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {}, h: bk.hist || [], l: bk.log || [], x: bk.x || {} })); bk.pre = rlSnap(bk); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
 // ✅ 마감한 달이면 잠금 (1/2): x.closed = 지금 달. 마감 풀기 · 새로 만들기 · 되돌리기만 force 로 저장
 const attLocked = bk => !!(bk && bk.x && bk.x.closed);
+// 한 해짜리 서류(생수 · 어메니티 · 폐기)는 달 시트마다 마감 (1/2 부소장 「마감 버튼이 없는데」): x.mc = { y: 해, l: ['1월', …] } → 그 달 시트만 잠김
+const yDone = (bk, s) => !!(bk && YEAR_DOCS[bk.tpl.id] && bk.x && bk.x.mc && bk.x.mc.y === attYearOf(bk) && bk.x.mc.l.includes(s));
+function yTarget(bk) {   // 마감할 달 = 지금 보는 달 시트, 총괄이면 가장 가까운 지난달
+  const s = att.sheet[bk.tpl.id]; if (isMonSheet(s)) return s;
+  const y = attYearOf(bk), m = y && y < kstYear() ? 12 : +kstYm().slice(5) - 1; return Math.max(1, m) + '월';
+}
+const yLast = bk => { const y = attYearOf(bk), m = y < kstYear() ? 12 : +kstYm().slice(5) - 1; return y && m ? m + '월' : ''; };   // 이미 끝난 달 중 마지막
+const attShut = bk => attLocked(bk) || (!!bk && yDone(bk, att.sheet[bk.tpl.id]));   // 지금 보는 것이 잠겼는가
 function attRestore(bk, x) { const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.x = o.x || {}; bk.pre = null; bk.reset(); }
-const attLockMsg = () => banner('마감한 달이에요. 고치려면 ‘마감 풀기’를 누르세요.');
+const attLockMsg = () => banner(DOC ? '마감한 달이에요. 고칠 게 있으면 부소장님께 말씀해 주세요.' : '마감한 달이에요. 고치려면 ‘마감 풀기’를 누르세요.');
 function attDirty(force) {
   const id = att.id;
   if (force !== true && attLocked(att.bk[id])) { const x = att.undo[id].pop(); if (x) attRestore(att.bk[id], x); attLockMsg(); return; }
@@ -1092,7 +1100,7 @@ function attRender() {
   $('#attTabs').hidden = t.sheets.length < 2 && !(t.roll && t.roll.sum);
   // 탭은 바뀔 때만 다시 그림 — 입력 중에 탭을 누르면 저장하며 다시 그리느라 누른 단추가 사라지던 것 (12/16)
   const sum = t.roll && t.roll.sum;   // 12/16 📈 월별 누적 탭 (린넨 재고조사)
-  const tabsH = t.sheets.length > 1 || sum ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}</button>`).join('')
+  const tabsH = t.sheets.length > 1 || sum ? t.sheets.map(s => `<button role="tab" data-s="${esc(s.name)}" aria-selected="${s.name === cur}">${esc(s.label)}${!att.view && yDone(bk, s.name) ? ' ✓' : ''}</button>`).join('')
     + (sum ? `<button role="tab" data-s="__sum" aria-selected="${cur === '__sum'}">📈 ${esc(sum.label)}</button>` : '') : '';
   if (att.tabsH !== tabsH || !$('#attTabs').firstChild !== !tabsH) { $('#attTabs').innerHTML = tabsH; att.tabsH = tabsH; }
   const fl = (t.flags || []).filter(f => f.sheet === cur);
@@ -1156,7 +1164,7 @@ function attGo(a, dir, edit) {
   if (edit && cell && cell.e !== 's') td.click();
 }
 addEventListener('keydown', e => {
-  if (!$('#v-att').classList.contains('on') || $('#dlg').open || paint.att.on || mgm.on || att.view || attLocked(att.bk[att.id]) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('#v-att').classList.contains('on') || $('#dlg').open || paint.att.on || mgm.on || att.view || attShut(att.bk[att.id]) || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   if (!att.sel || att.sel.k !== attSelKey()) return;
   const a = att.sel.a, td = $(`#attWrap td[data-a="${a}"]`); if (!td) return;
@@ -1225,7 +1233,7 @@ $('#attWrap').addEventListener('pointerdown', e => {
 $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || !td.isConnected || td.querySelector('input')) return;
   if (att.view) { banner('지난달 자료는 보기만 할 수 있어요. 고치려면 ‘이번 달로’를 누르세요.'); return; }
-  if (attLocked(att.bk[att.id])) { attLockMsg(); return; }
+  if (attShut(att.bk[att.id])) { attLockMsg(); return; }
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
   if (!mgm.on) attSelect(a);
@@ -1462,14 +1470,20 @@ function attHistBar() {
   attMonthChips();
   $('#v-att').classList.toggle('histview', on); bar.hidden = !on;
   chipsEnd($('#attMonths'));
-  const lb = att.bk[att.id], lk = attLocked(lb);
-  $('#v-att').classList.toggle('attlock', lk); document.body.classList.toggle('attlock', lk); document.body.classList.toggle('atthist', on); $('#attUnlock').hidden = !lk;
+  const lb = att.bk[att.id], lk = attShut(lb), yr = !!(lb && YEAR_DOCS[att.id]);
+  if (lk && (mgm.on || paint.att.on)) { mgm.on = false; mgClear(); paintOff('att'); }
+  $('#v-att').classList.toggle('attlock', lk); document.body.classList.toggle('attlock', lk); document.body.classList.toggle('atthist', on); $('#attUnlock').hidden = !lk || (yr && !!DOC);
   if (lb && lb.tpl.roll) {
     const due = !on && !!monKey(attMon(lb)) && monKey(attMon(lb)) < monKey(ymLab(kstYm()));
     $('#attRoll').textContent = lk ? `＋ ${monShort(nextMon(attMon(lb)))} 새로 만들기` : (due ? `${+kstYm().slice(5)}월이 됐어요 · ` : '') + `${monShort(attMon(lb))} 마감`; $('#attRoll').classList.toggle('due', due);
   }
-  if (lb && YEAR_DOCS[att.id]) { const y = attYearOf(lb), due = !on && !!y && y < kstYear(); $('#attYear').textContent = y ? `＋ ${y + 1}년 새로 만들기` : '새해 새로 만들기'; $('#attYear').classList.toggle('due', due); $('#attYear').classList.toggle('pri', due); }
-  if (lb && !DOC) $('#month').textContent = on ? att.view.mon + ' 마감본' : attMon(lb) + (lk ? ' 마감본' : ' 작성 중');   // 위 빨간 표시도 지금 연 서류의 달로 (예전엔 늘 객실 수불서 달)
+  if (yr) {
+    const y = attYearOf(lb), s = yTarget(lb), done = yDone(lb, s), last = yLast(lb), dec = yDone(lb, '12월');
+    $('#attRoll').hidden = done || !!DOC; $('#attRoll').textContent = s + ' 마감'; $('#attRoll').classList.toggle('due', !on && s === last && !done);
+    const due = !on && !!y && y < kstYear() && dec;   // 12월까지 마감했으면 이제 새해 차례
+    $('#attYear').hidden = !!y && y >= kstYear() && s !== '12월'; $('#attYear').textContent = y ? `＋ ${y + 1}년 새로 만들기` : '새해 새로 만들기'; $('#attYear').classList.toggle('due', due); $('#attYear').classList.toggle('pri', due);
+  }
+  if (lb && !DOC) $('#month').textContent = on ? att.view.mon + ' 마감본' : attMon(lb) + (yr && lk ? ' ' + att.sheet[att.id] : '') + (lk ? ' 마감본' : ' 작성 중');   // 위 빨간 표시도 지금 연 서류의 달로 (예전엔 늘 객실 수불서 달)
   $('#attUndo').disabled = on || lk || !(att.undo[att.id] || []).length;
   if (!on) return;
   const h = attHistList(att.bk[att.id]), i = att.view.i;
@@ -1503,7 +1517,24 @@ function attAskNew() {
       attPush(bk); AT.rollover(bk); bk.x = Object.assign({}, bk.x); delete bk.x.closed; banner(''); attDirty(true); attRender(); toast(`${monShort(n)} 서류를 새로 만들었어요`);
     }]]);
 }
+// 한 해짜리 서류: 달 시트 하나만 마감 · 풀기
+function yClose(bk) {
+  const id = bk.tpl.id, s = yTarget(bk), y = attYearOf(bk); if (yDone(bk, s)) return;
+  if (att.sheet[id] !== s) { att.sheet[id] = s; attRender(); }
+  dialog(`${s} 마감 — ${bk.tpl.title}`, `<p><b>${y}년 ${esc(s)}</b> 시트를 지금 내용 그대로 마감합니다.</p><ul><li>${esc(s)} 시트만 잠가요. 다른 달은 그대로 쓸 수 있어요.</li><li>고칠 게 생기면 ‘마감 풀기’를 누르면 돼요.</li></ul>${s === '12월' ? `<p class="muted">12월을 마감한 뒤 ‘＋ ${y + 1}년 새로 만들기’로 새해를 시작해요.</p>` : ''}`,
+    [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], [`${s} 마감하기`, 'pri', () => {
+      const l = bk.x.mc && bk.x.mc.y === y ? bk.x.mc.l : []; bk.x = Object.assign({}, bk.x, { mc: { y, l: l.concat(s) } });
+      att.undo[id] = []; attDirty(true); attRender(); toast(`${s}을 마감했어요`);
+      if (s === '12월') setTimeout(() => { if (att.id === id) attYearAsk(id); }, 0);
+    }]]);
+}
+function yOpen(bk) {
+  const s = att.sheet[bk.tpl.id]; if (!yDone(bk, s)) return;
+  dialog('마감 풀기 — ' + bk.tpl.title, `<p><b>${attYearOf(bk)}년 ${esc(s)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘${esc(s)} 마감’을 한 번 더 눌러 주세요.</p>`,
+    [['취소', ''], ['마감 풀기', 'pri', () => { bk.x = Object.assign({}, bk.x, { mc: { y: bk.x.mc.y, l: bk.x.mc.l.filter(x => x !== s) } }); banner(''); attDirty(true); attRender(); }]]);
+}
 $('#attRoll').onclick = () => {
+  if (YEAR_DOCS[att.id]) { yClose(att.bk[att.id]); return; }
   const id = att.id, bk = att.bk[id]; if (attLocked(bk)) { attAskNew(); return; }
   const m = attMon(bk), M = esc(monShort(m));
   dialog(`${M} 마감 — ${esc(bk.tpl.title)}`, `<div id="preBox" class="pre"></div><p><b>${esc(m)}</b> 자료를 지금 내용 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${esc(monShort(nextMon(m)))} 새로 만들기’로 시작해요.</p>`,
@@ -1515,6 +1546,7 @@ $('#attRoll').onclick = () => {
   const L = attChecks(bk); if (L.length || (bk.tpl.roll.copy || []).length || bk.tpl.id === 'buy' || bk.tpl.id === 'lnv') preDraw(L, '', `${monShort(m)} 마감하기`); else $('#preBox').remove();
 };
 $('#attUnlock').onclick = () => {
+  if (YEAR_DOCS[att.id]) { yOpen(att.bk[att.id]); return; }
   const bk = att.bk[att.id]; if (!attLocked(bk)) return; const m = bk.x.closed;
   dialog('마감 풀기 — ' + esc(bk.tpl.title), `<p><b>${esc(m)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘${esc(monShort(m))} 마감’을 한 번 더 눌러 주세요.</p>`,
     [['취소', ''], ['마감 풀기', 'pri', () => {
@@ -1652,7 +1684,10 @@ $('#attIn').onchange = async e => {
   try {
     if (!window.ExcelJS) await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
     attPush(bk);
+    const shut = bk.tpl.sheets.map(s => s.name).filter(s => yDone(bk, s)), was = JSON.parse(att.undo[att.id][att.undo[att.id].length - 1]);
     const r = await AT.importXlsx(window.ExcelJS, bk, await f.arrayBuffer());
+    for (const s of shut) { for (const [o, k] of [['vals', 'v'], ['marks', 'm'], ['fills', 'c']]) { if (was[k] && was[k][s]) bk[o][s] = was[k][s]; else if (bk[o]) delete bk[o][s]; } }
+    if (shut.length) bk.reset();
     if (!r.sheets) { att.undo[att.id].pop(); dialog('엑셀 올리기', `<p>‘${esc(f.name)}’ 에서 ${esc(bk.tpl.title)} 시트를 찾지 못했어요.</p><p class="muted">이 화면에서 ‘이 서류 엑셀 받기’로 받은 파일을 고쳐서 올리면 칸이 정확히 맞습니다.</p>`, [['닫기', 'pri']]); return; }
     attDirty(); attRender();
     dialog('엑셀 올리기 완료', `<p>‘${esc(f.name)}’ 에서 <b>${r.changed}칸</b>을 바꿨어요 (시트 ${r.sheets}개).</p>${r.miss.length ? `<p class="muted">못 찾은 시트: ${r.miss.map(esc).join(', ')}</p>` : ''}<p class="muted">잘못 올렸으면 ‘되돌리기’를 누르세요.</p>`, [['확인', 'pri']]);
@@ -2181,7 +2216,8 @@ async function closeBoard() {
   for (const [id, nm] of ATT_DOCS) {
     let bk = null; try { bk = await attLoad(id); } catch (e) {}
     if (!bk) { rows.push({ k: id, nm, lab: '못 불러옴', ok: null }); continue; }
-    if (YEAR_DOCS[id]) { const y = attYearOf(bk); rows.push({ k: id, nm, lab: y ? y + '년' : '?', ok: y >= nowY, how: '새해 새로 만들기' }); continue; }
+    if (YEAR_DOCS[id]) { const y = attYearOf(bk), last = y ? yLast(bk) : '', open = !!last && !yDone(bk, last);
+      rows.push({ k: id, nm, lab: y ? y + '년' : '?', ok: y >= nowY && !open, how: open ? last + ' 마감' : '새해 새로 만들기' }); continue; }
     const m = AT.monthOf(bk) || attOwnMon(bk), lk = attLocked(bk);
     rows.push({ k: id, nm, lab: m + (lk ? ' 마감본' : ''), ok: monKey(m) >= monKey(nowM), how: lk ? monShort(nextMon(m)) + ' 새로 만들기' : '월 마감' });
   }
