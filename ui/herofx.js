@@ -5,7 +5,8 @@
 //   미리 보기: 주소 끝에 ?fx=snow (rain · sun · night · petal · glint · sunset · off)
 // 1/2 소장님 고름: 봄 벚꽃잎(3/20~4/15 낮) · 바다 윤슬(4/16~8/31 맑은 낮) · 가을 노을빛(9~11월 맑은 날 해 지기 2시간 전부터). 비와 눈이 늘 먼저
 import { makeSeason } from './seasonfx.js?v=1';
-const SEASON = { petal: 1, glint: 1, sunset: 1 };
+import { makeSnow } from './snowfx.js?v=1';
+const SEASON = { petal: makeSeason, glint: makeSeason, sunset: makeSeason, snow: makeSnow };
 export function fxMode(j, now = Date.now()) {
   const c = j && j.current; if (!c) return '';
   const w = +c.weather_code, day = c.is_day !== 0;
@@ -50,11 +51,11 @@ function rainFrame() {
 }
 function seed() {
   if (M === 'rain') return seedRain();
-  const k = Math.max(1, Math.min(1.8, W * H / 260000)), R = Math.random, N = M === 'snow' ? Math.round(70 * k) : M === 'night' ? 75 : 0; P = [];
-  for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: M === 'snow' ? 0.8 + R() * R() * 2.6 : R() * 1.3 + .3, v: .25 + R() * .45, s: R() * 6.28, a: .35 + R() * .55 });
+  const R = Math.random, N = M === 'night' ? 75 : 0; P = [];
+  for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: R() * 1.3 + .3, s: R() * 6.28, a: .35 + R() * .55 });
 }
 function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W, h0 = H; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); 
-  if (SEASON[M]) { const s = seaLine(h); if (!SN || SN.W !== W || SN.H !== H || Math.abs(SN.sea - s) > 1) SN = makeSeason(g, W, H, M, s); }
+  if (SEASON[M]) { const s = seaLine(h); if (!SN || SN.W !== W || SN.H !== H || Math.abs(SN.sea - s) > 1) SN = SEASON[M](g, W, H, M, s); }
   else if (!w0 || !P.length || (M === 'rain' && (W !== w0 || H !== h0))) seed();
   if (still) frame(); }
 // 수평선 = 그래프 바닥선(넓은 화면), 좁은 화면은 「완료 예상」 바로 위
@@ -100,14 +101,7 @@ function frame() {
       ln.addColorStop(0, 'rgba(255,250,235,' + a.toFixed(2) + ')'); ln.addColorStop(1, 'rgba(255,250,235,0)'); g.strokeStyle = ln; g.lineWidth = .8; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 46, sy - 17); g.stroke(); }
     return;
   }
-  if (M === 'rain') return rainFrame();
-  const R = Math.random;
-  P.forEach(p => {
-    p.y += p.v; p.x += Math.sin(p.s + t * .02) * .35 + .12; if (p.y > H + 4) { p.y = -4; p.x = R() * W; } if (p.x > W + 4) p.x = -4;
-    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); gr.addColorStop(0, 'rgba(255,255,255,' + p.a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 2, 0, 7); g.fill();
-  });
-  if (M === 'snow') { const l = g.createLinearGradient(0, H - 26, 0, H); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(255,255,255,.07)'); g.fillStyle = l; g.fillRect(0, H - 26, W, 26); }
+  if (M === 'rain') rainFrame();
 }
 function loop(now) {
   raf = 0; if (!M || !box || !box.isConnected) return;
