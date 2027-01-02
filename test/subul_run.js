@@ -124,6 +124,11 @@ async function attNext(p, opened) {
   ok(tr.includes('33,584,852'), '전월이월 = 지난달 당월재고');
   const memo = await p.evaluate(() => JSON.parse(window.__DB['subul/s1'].json).memos);
   ok(Object.values(memo).some(m => m.O && m.O.v === 33584852), '변경 전 금액 메모 자동 기록');
+  { const hs = await p.evaluate(() => { const j = JSON.parse(window.__DB['subul/s1'].json); const h = j.hist || {}; const ids = Object.keys(h); return { n: ids.length, m: ids.length ? Object.keys(h[ids[0]]) : [], col: document.querySelectorAll('#sheetwrap td.hs[data-hs]').length }; });
+    ok(hs.n > 50 && hs.m.includes('2026-11') && hs.col > 50, '📈 이월 때 11월 수량이 달별 기록으로 쌓이고 표에 월평균 출고 칸 (' + hs.n + '줄 · ' + hs.col + '칸)');
+    await p.evaluate(() => document.querySelectorAll('#sheetwrap td.hs[data-hs]')[5].click()); await p.waitForTimeout(300);
+    ok(/월평균|평균 출고/.test(await p.textContent('#dlgB')) && /26년 11월/.test(await p.textContent('#dlgB')), '📈 칸 누르면 달별 기록 창');
+    await p.click('#dlgA button'); }
   { // 12/16 📅 수불서 월별: 이월 때 11월 마감본 보관 → 월별 줄에서 다시 보기 (보기만)
     const hm = await p.evaluate(() => [!!window.__DB['subul/h2026-11'], window.__DB['subul/hlist'] && window.__DB['subul/hlist'].json]);
     ok(hm[0] && hm[1] === '["2026-11"]', '11월 마감본 보관 (subul/h2026-11 · hlist)');
