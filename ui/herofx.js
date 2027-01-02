@@ -2,21 +2,29 @@
 //   (12~2월은 비 오는 날 · 맑은 밤 빼고 눈)
 //   그날 날씨(weather.js 가 보내는 'wx' 소식)에 따라: 눈 → 눈송이 / 비 · 뇌우 → 빗줄기 / 맑음 · 구름 조금 → 낮엔 햇빛, 밤엔 별 + 초승달 / 흐림 · 안개 → 그림 없음
 //   숫자가 있는 왼쪽은 옅게(mask). 초당 30장만 그리고 다른 창을 보는 동안 · 판이 화면에 없을 때는 멈춤. 움직임 줄이기 설정이면 한 장만.
-//   미리 보기: 주소 끝에 ?fx=snow (rain · sun · night · off)
-export function fxMode(j) {
+//   미리 보기: 주소 끝에 ?fx=snow (rain · sun · night · petal · glint · sunset · off)
+// 1/2 소장님 고름: 봄 벚꽃잎(3/20~4/15 낮) · 바다 윤슬(4/16~8/31 맑은 낮) · 가을 노을빛(9~11월 맑은 날 해 지기 2시간 전부터). 비와 눈이 늘 먼저
+import { makeSeason } from './seasonfx.js?v=1';
+const SEASON = { petal: 1, glint: 1, sunset: 1 };
+export function fxMode(j, now = Date.now()) {
   const c = j && j.current; if (!c) return '';
   const w = +c.weather_code, day = c.is_day !== 0;
   if ((w >= 71 && w <= 77) || w === 85 || w === 86) return 'snow';
   if ((w >= 51 && w <= 67) || (w >= 80 && w <= 82) || w >= 95) return 'rain';
   // 12/24 소장님: 12~2월은 맑은 날에도 눈 (낮 · 흐린 날 → 눈, 맑은 밤은 별 그대로)
-  const mo = new Date(Date.now() + 9 * 36e5).getUTCMonth() + 1, winter = mo === 12 || mo <= 2;
-  if (w <= 2) return day ? (winter ? 'snow' : 'sun') : 'night';
-  return winter ? 'snow' : '';
+  const k = new Date(now + 9 * 36e5), md = (k.getUTCMonth() + 1) * 100 + k.getUTCDate(), winter = md >= 1201 || md < 301;
+  if (winter) return w <= 2 && !day ? 'night' : 'snow';
+  if (!day) return w <= 2 ? 'night' : '';
+  if (md >= 320 && md <= 415) return 'petal';   // 벚꽃 철은 흐린 낮에도
+  if (w > 2) return '';
+  if (md >= 416 && md <= 831) return 'glint';
+  if (md >= 901) { const d = j.daily && j.daily.sunset, m = /T(\d+):(\d+)/.exec((d && d[0]) || 'T17:30'); if (k.getUTCHours() * 60 + k.getUTCMinutes() >= +m[1] * 60 + +m[2] - 120) return 'sunset'; }
+  return 'sun';
 }
 const Q = (location.search.match(/[?&]fx=(\w+)/) || [])[1] || '';
 const CSS = '.hb7-hero .fx{position:absolute;inset:0;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.55) 0%,#000 40%);mask-image:linear-gradient(90deg,rgba(0,0,0,.55) 0%,#000 40%)}' +
   '.hb7-hero .fx canvas{width:100%;height:100%;display:block}.hb7-hero>:not(.fx){position:relative;z-index:1}';
-let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, ro = null;
+let M = '', box = null, cv = null, g = null, W = 0, H = 0, P = [], t = 0, last = 0, raf = 0, ro = null, SN = null;
 const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 // 1/2 소장님 고름 「바다에 내리는 비」: 굵고 가는 비가 앞뒤로 겹쳐 내리고, 판 아래쪽 바다에 닿으면 잔물결이 퍼짐
@@ -45,7 +53,15 @@ function seed() {
   const k = Math.max(1, Math.min(1.8, W * H / 260000)), R = Math.random, N = M === 'snow' ? Math.round(70 * k) : M === 'night' ? 75 : 0; P = [];
   for (let i = 0; i < N; i++) P.push({ x: R() * W, y: R() * H, r: M === 'snow' ? 0.8 + R() * R() * 2.6 : R() * 1.3 + .3, v: .25 + R() * .45, s: R() * 6.28, a: .35 + R() * .55 });
 }
-function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!w0 || !P.length || M === 'rain') seed(); if (still) frame(); }
+function fit() { const h = box && box.parentNode; if (!h) return; const w0 = W, h0 = H; W = h.clientWidth; H = h.clientHeight; const d = dpr(); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); 
+  if (SEASON[M]) { const s = seaLine(h); if (!SN || SN.W !== W || SN.H !== H || Math.abs(SN.sea - s) > 1) SN = makeSeason(g, W, H, M, s); }
+  else if (!w0 || !P.length || (M === 'rain' && (W !== w0 || H !== h0))) seed();
+  if (still) frame(); }
+// 수평선 = 그래프 바닥선(넓은 화면), 좁은 화면은 「완료 예상」 바로 위
+function seaLine(h) {
+  const wide = innerWidth >= 640, e = h.querySelector(wide ? '.fl-p' : '.fl-s'), a = h.getBoundingClientRect(); if (!e || !a.height) return H * .76;
+  const b = e.getBoundingClientRect(), y = ((wide ? b.bottom : b.top) - a.top) / a.height * H; return Math.max(H * .4, Math.min(H - 24, wide ? y : y - 10));
+}
 let NL = null;
 // 밤 정적 층 (크기 바뀔 때만 다시 그림): 하늘빛 · 달
 function nightLayer() {
@@ -61,6 +77,7 @@ function nightLayer() {
   return { c, w: W, h: H };
 }
 function frame() {
+  if (SEASON[M]) { if (SN) SN.frame(); return; }
   g.clearRect(0, 0, W, H); t++;
   if (M === 'sun') {
     const cx = W * .78, cy = -H * .25, gr = g.createRadialGradient(cx, cy, 0, cx, cy, H * 1.3);
@@ -114,13 +131,14 @@ function attach() {
 function set(m) {
   m = Q ? (Q === 'off' ? '' : Q) : m;
   if (m === M) return attach();
-  M = m; P = []; t = 0; W = 0; NL = null;
+  M = m; P = []; t = 0; W = 0; NL = null; SN = null;
   if (!M) { if (box && box.isConnected) box.remove(); return; }
   attach(); if (box && box.isConnected) fit();
 }
 export function mountHeroFx() {
   window.addEventListener('wx', e => set(fxMode(e.detail)));
   if (window.__wx) set(fxMode(window.__wx)); else if (Q) set('');
+  setInterval(() => { if (window.__wx) set(fxMode(window.__wx)); }, 5 * 60e3);   // 노을 시각 · 날짜가 바뀌면 저절로
   const main = document.getElementById('main') || document.body;
   new MutationObserver(() => { if (M) attach(); }).observe(main, { childList: true, subtree: false });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
