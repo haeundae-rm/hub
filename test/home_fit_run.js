@@ -17,7 +17,7 @@ function seed(many) {
 }
 (async () => {
   const b = await chromium.launch();
-  const open = async (w, h, many, tweak) => {
+  const open = async (w, h, many, tweak, hm = '10:23') => {
     const c = await b.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', viewport: { width: w, height: h } });
     await c.addInitScript(s => { window.__seed = s; window.__live = 1; window.__hubFast = 1; sessionStorage.setItem('fu', JSON.stringify({ uid: 'iw2orXgIgPgTbLUQa0b41XJ9Dvd2', anon: false, email: 'unieshaeundae+admin@gmail.com' })); }, tweak ? tweak(seed(many)) : seed(many));
     await c.route('**/*', route => {
@@ -27,7 +27,7 @@ function seed(many) {
       if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ status: 200, contentType: (/\.js$/.test(file) ? 'application/javascript' : /\.html$/.test(file) ? 'text/html' : /\.css$/.test(file) ? 'text/css' : 'application/json') + '; charset=utf-8', body: fs.readFileSync(file) });
     });
-    await c.clock.install({ time: at('10:23') });
+    await c.clock.install({ time: at(hm) });
     const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); await p.goto(BASE + 'hub/'); await p.clock.runFor(4000); await p.waitForSelector('.hb7-hero .meta', { timeout: 15000 }); await p.clock.runFor(2000); return p;
   };
   const todo = p => p.evaluate(() => Array.from(document.querySelectorAll('.hm-todo li b'), x => x.textContent));
@@ -81,6 +81,12 @@ function seed(many) {
       ok(seq.every(r => r.vis || r.left < 100), w + ' 숨었을 때 남는 자리는 한 줄도 못 넣을 만큼 ' + seq.filter(r => !r.vis).map(r => r.left)); ok(seq.every(r => !(r.vis && r.scroll)), w + ' 소식 때문에 확인할 것이 눌리지 않음'); }
     else ok(nn.every(n => n === seq[0].all), w + ' 한 줄 배치에서는 소식 전부');
     ok(!p.errs.length, '오류 없음 ' + p.errs.join()); await p.context().close();
+  }
+  console.log('④ VC 단어 (2027-01-02 소장님): 81 이상 여유 · 60~80 보통 · 59 이하 부족, 12시 전에는 숫자만');
+  for (const [w, vc, word, hm = '14:30'] of [[1000, 9, '부족'], [1093, 59, '부족'], [1288, 60, '보통'], [1288, 80, '보통'], [1440, 81, '여유'], [1440, 9, '부족'], [390, 134, '여유'], [1288, 9, '', '11:58']]) {
+    p = await open(w, w === 390 ? 844 : 900, false, s => Object.assign(s, { 'exitw/hb': { at: at(hm), n: 417, ok: true, vc }, ['meta/vcmax_' + D]: { date: D, vc: 134, at: at('10:20'), from: at('06:10') } }), hm);
+    const r = await p.evaluate(() => { const e = document.querySelector('.hb-pf .fl-vc'), R = e.getBoundingClientRect(); return { t: e.innerText.replace(/\s+/g, ' '), fit: [...e.querySelectorAll('b,i,small')].every(x => { const r = x.getBoundingClientRect(); return r.right <= R.right + 1 && r.bottom <= R.bottom + 1; }) }; });
+    ok(new RegExp('지금 ' + vc + (word ? ' ' + word : '') + '$').test(r.t.trim()) && r.fit, w + ' ' + r.t); await p.locator('.hb-pf').screenshot({ path: OUT + '/vc_' + w + '_' + vc + (word ? '' : '_오전') + '.png' }); await p.context().close();
   }
   await b.close(); console.log('\n통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })();
