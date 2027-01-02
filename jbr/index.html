@@ -71,7 +71,7 @@ main{padding:10px max(2vw,12px) 40px}
 .anav{background:#fff;border:1px solid #F2C9A0;border-radius:10px;padding:6px 10px;margin:-6px 0 10px;font-size:13px;color:#3a2a1a}.anav .anh{display:flex;align-items:baseline;gap:8px;border-bottom:1px dashed #F2C9A0;padding-bottom:4px;margin-bottom:4px}.anav .anh b{color:#8A4B0F}.anav .anh small{color:#9a8a7a}.anav .anh button{margin-left:auto;border:0;background:none;cursor:pointer;color:#8A4B0F;font:inherit}
 .anav .anr{display:flex;gap:10px;align-items:baseline;padding:2px 0}.anav .anr b{min-width:4.5em}.anav .ann{color:#A65A00;font-weight:700;min-width:2.5em}.anav .anl{color:#5b4a3a;letter-spacing:.02em}.anav .anr.none b,.anav .anr.none .ann{color:#B71C1C}
 .hrow .arrtop .ai.lt b{color:#FFD27A}
-.vc{flex:none;display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:1px 9px;font-weight:700;white-space:nowrap;background:#E3F4E8;color:#1E7A45;border:1px solid #B9E2C6}.vc b{font-weight:800}.vc.l1{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.vc.l2{background:#C62828;color:#fff;border-color:#C62828}
+.vc{flex:none;display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:1px 9px;font-weight:700;white-space:nowrap;background:#E3F4E8;color:#1E7A45;border:1px solid #B9E2C6}.vc b{font-weight:800}.vc.l1{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.vc.l2{background:#C62828;color:#fff;border-color:#C62828}.vc.ln{background:#F1F5F9;color:#334155;border-color:#CBD5E1}
 .hrow .arrtop .vc{background:#ffffff1f;color:#8FD9A8;border-color:#ffffff33;padding:0 8px}.hrow .arrtop .vc.l1{background:#FFB74D33;color:#FFD27A;border-color:#FFB74D88}.hrow .arrtop .vc.l2{background:#E53935;color:#fff;border-color:#E53935}
 .arrb.empty{background:#fff;border-style:dashed}.arrb.empty .ab{margin-left:0}
 .apop{border-color:#F2C9A0;max-width:620px}.apop .ap1{display:flex;gap:6px;margin:2px 0 8px}.apop .ap1 input{flex:1;font:inherit;padding:6px 8px;border:1px solid #ccd;border-radius:8px;min-width:0}
@@ -580,7 +580,7 @@ header .tag{background:#EEF2F7;color:#334155}
 .hrow .arrtop{border-left-color:#E2E8F0}
 .hrow .arrtop .al{color:#64748B}.hrow .arrtop .al i{color:#475569}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#334155}
 .hrow .arrtop .ai{color:#334155}.hrow .arrtop .ai b{color:#C62828}.hrow .arrtop .ai u{color:#94A3B8}.hrow .arrtop .ai.ok{color:#1E8E3E}.hrow .arrtop .ai.lt b{color:#B7791F}.hrow .arrtop .am{color:#94A3B8}
-.hrow .arrtop .vc{background:#E8F5EC;color:#1E8E3E;border-color:#BFE3CC}.hrow .arrtop .vc.l1{background:#FDF3DC;color:#8A5A00;border-color:#F2D49B}
+.hrow .arrtop .vc{background:#E8F5EC;color:#1E8E3E;border-color:#BFE3CC}.hrow .arrtop .vc.l1{background:#FDF3DC;color:#8A5A00;border-color:#F2D49B}.hrow .arrtop .vc.ln{background:#F1F5F9;color:#334155;border-color:#CBD5E1}
 .tile{border-color:rgba(226,232,240,.95);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px rgba(15,23,42,.05)}
 .tile b{font-weight:700;letter-spacing:-.02em}
 .tile small{color:#64748B;font-weight:600}
@@ -1546,11 +1546,12 @@ function arrCalc(ds) {
 }
 // 12/5 소장님: 띠를 닫아도 머리줄(전체 화면 ↔ 자동 배정 사이)에 덜어낸 요약 — 부족 큰 3타입만, 도착 예정 안 넣은 날은 안 보임. 누르면 띠 열고 닫기
 // 12/20 소장님: VC(전체 공실 = 인디게이터 흰색 칸) 50 아래면 미정비 입실 → 지금 VC 실시간, 80 이하 주의 · 59 이하 위험. 3분 넘게 소식 없으면 안 보임(옛 숫자로 판단 막기)
-const VC_WARN = 80, VC_DANGER = 59;
+const VC_WARN = 80, VC_DANGER = 59, VC_WORD = ['여유', '보통', '부족'];   // 1/2 소장님: 오전은 정비 전이라 적은 게 당연 → 12시부터만 진단 · 위험, 주의 → 부족, 보통, 그 위는 여유 (허브 첫 화면 hub.js 와 같은 기준 · 단어)
 setInterval(() => { if (window.JBR && window.JBR.hb && window.JBR.hb()) arrTop(); }, 30e3);   // 판독 PC 가 멈추면 3분 뒤 VC 숨김
+const vcPm = () => new Date(Date.now() + 9 * 36e5).getUTCHours() >= 12;
 function vcNow() { if (day !== TODAY || !(window.JBR && window.JBR.hb)) return null; const h = window.JBR.hb();
-  if (!h || h.vc == null || h.ok === false || !(Date.now() - (+h.at || 0) < 3 * 60e3)) return null; const v = +h.vc; return { v, lv: v <= VC_DANGER ? 2 : v <= VC_WARN ? 1 : 0, at: +h.at }; }
-const vcTag = V => '<span class="vc l' + V.lv + '" title="지금 전체 공실(VC) — 인디게이터 흰색 칸 수, ' + hmOf(V.at) + ' 판독 PC · ' + VC_WARN + ' 이하 주의 · ' + VC_DANGER + ' 이하 위험">VC <b>' + V.v + '</b>' + (V.lv ? ' ' + (V.lv === 2 ? '위험' : '주의') : '') + '</span>';
+  if (!h || h.vc == null || h.ok === false || !(Date.now() - (+h.at || 0) < 3 * 60e3)) return null; const v = +h.vc; return { v, lv: !vcPm() ? null : v <= VC_DANGER ? 2 : v <= VC_WARN ? 1 : 0, at: +h.at }; }   // lv null = 오전 (진단 없이 숫자만)
+const vcTag = V => '<span class="vc ' + (V.lv == null ? 'ln' : 'l' + V.lv) + '" title="지금 전체 공실(VC) — 인디게이터 흰색 칸 수, ' + hmOf(V.at) + ' 판독 PC · ' + VC_WARN + ' 이하 보통 · ' + VC_DANGER + ' 이하 부족 (12시부터)">VC <b>' + V.v + '</b>' + (V.lv == null ? '' : ' ' + VC_WORD[V.lv]) + '</span>';
 function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { arrDraw = null; if (V) { el.innerHTML = '<span class="al"><s>실시간 </s>공실 · 인디게이터</span><span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }
   const bad = C.L.filter(y => C.cs ? y.need > 0 : y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
   const chips = (n, pct) => !bad.length ? '<span class="ai ok">' + (C.cs ? '모든 타입 준비 끝' : '모두 여유') + '</span>' : (C.cs ? '<span class="am">먼저</span>' : '') + bad.slice(0, n).map(y => '<span class="ai' + (C.cs && !y.short ? ' lt' : '') + '">' + y.t + '<b>' + (C.cs ? y.need : '−' + y.short) + '</b>' + (pct && y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > n ? '<span class="am">+' + (bad.length - n) + '</span>' : '');

@@ -20,28 +20,28 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.02-1';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.02-1';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.02-1';
-import { keepVcMax } from './vcmax.js?v=2027.01.02-1';   // 🏨 체크인 전 최대 VC (12/20)
-import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-1';   // ⏱ 예상 정비 종료시각 (1/1)
-import * as PIN from './pin.js?v=2027.01.02-1';
-import { setupClose } from './close.js?v=2027.01.02-1';
-import { setupSupAtt } from './supatt.js?v=2027.01.02-1';
-import { setupMgrOt } from './mgrot.js?v=2027.01.02-1';
-import { setupDaily } from './dailychk.js?v=2027.01.02-1';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.02-1';
-import { setupHand } from './handatt.js?v=2027.01.02-1';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.02-1';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.02-1';
-import { setupMeal } from './meal.js?v=2027.01.02-1';
-import { setupNav } from './mnav.js?v=2027.01.02-1';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-1';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.02-1';
-import { noDirty } from './dirtynone.js?v=2027.01.02-1';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.02-3';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.02-3';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.02-3';
+import { keepVcMax } from './vcmax.js?v=2027.01.02-3';   // 🏨 체크인 전 최대 VC (12/20)
+import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-3';   // ⏱ 예상 정비 종료시각 (1/1)
+import * as PIN from './pin.js?v=2027.01.02-3';
+import { setupClose } from './close.js?v=2027.01.02-3';
+import { setupSupAtt } from './supatt.js?v=2027.01.02-3';
+import { setupMgrOt } from './mgrot.js?v=2027.01.02-3';
+import { setupDaily } from './dailychk.js?v=2027.01.02-3';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.02-3';
+import { setupHand } from './handatt.js?v=2027.01.02-3';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.02-3';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.02-3';
+import { setupMeal } from './meal.js?v=2027.01.02-3';
+import { setupNav } from './mnav.js?v=2027.01.02-3';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-3';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.02-3';
+import { noDirty } from './dirtynone.js?v=2027.01.02-3';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.02-1';
+const VER = '2027.01.02-3';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -1327,11 +1327,12 @@ function flowHtml(v) {
     : '<div><span>' + (F.most ? '거의 끝 <i>95% 완료 예상</i>' : '마지막 방 완료 예상') + '</span><b>' + (F.eta != null ? (F.eta >= 24 * 60 ? '내일' : hhmm(F.eta)) : '-') + '</b><em class="' + (F.eta == null ? '' : late ? 'bad' : 'ok') + '">' + (F.eta == null ? (F.doneU ? '메이드 배정을 못 읽어요' : '아직 완료 기록이 없어요') : late ? '17:30 목표보다 ' + dur(F.eta - FLOW_END) + ' 늦어요' : '17:30 목표보다 ' + dur(FLOW_END - F.eta) + ' 빨라요') + '</em>' + (F.most && F.last != null ? '<em>마지막 방은 ' + (F.last >= 24 * 60 ? '자정 넘음' : hhmm(F.last) + '쯤') + '</em>' : '') + '</div>' +
       '<div><span>최근 1시간</span><b>' + F.h1 + '<small>실</small></b><em>' + (F.need ? '17:30까지 끝내려면 시간당 ' + Math.ceil(F.need) + '실' : '남은 ' + F.left + '실') + '</em></div>';
   const xw = v.xw && !v.xw.__err && typeof v.xw.vc === 'number' && Date.now() - Number(v.xw.at || 0) < 3 * 60e3 ? v.xw.vc : null;
+  const vl = xw == null || !vcPm() ? -1 : xw <= 59 ? 2 : xw <= 80 ? 1 : 0;   // 1/2 소장님: VC 여유 · 보통 · 부족 (jbr/index.html VC_WARN 80 · VC_DANGER 59 와 같은 기준) · 12시 전에는 단어 없이 숫자만(-1)
   const vm = v.vm && !v.vm.__err && typeof v.vm.vc === 'number' ? v.vm.vc : null;
   const vf = vm != null && Number(v.vm.from) ? seoul(Number(v.vm.from)) : null, vfrom = vf && vf.getUTCHours() * 60 + vf.getUTCMinutes() > 8 * 60 ? hhmm(vf.getUTCHours() * 60 + vf.getUTCMinutes()) : '';   // 늦게 켰으면 「9:40부터 기록」
   const lt = F.late.length ? '<ol class="fl-lt">' + F.late.map(m => '<li><span>' + esc(m.n) + '</span><small>' + m.rem + '실 남음</small><b class="' + (m.eta != null && m.eta > FLOW_END ? 'bad' : '') + '">' + (m.eta == null ? '-' : m.eta >= 24 * 60 ? '자정 넘음' : hhmm(m.eta)) + '</b></li>').join('') + '</ol>' : F.left ? '<p class="fl-no" style="color:#64748B">아직 계산 전이에요</p>' : '<p class="fl-no">남은 메이드가 없어요</p>';
   const s2 = '<div><span>가장 늦을 메이드 <i>하비스 공실 포함</i></span>' + lt + '</div>' +
-    '<div class="fl-vc"><span>VC (전체 공실)</span><div class="vr"><p><small>체크인 전 최대</small>' + (vm == null ? '<b class="off">기록 없음</b>' : '<b>' + vm + '</b>') + '</p><p><small>지금</small>' + (xw == null ? '<b class="off">판독기 꺼짐</b>' : '<b class="w">' + xw + '</b>') + '</p></div>' + (vfrom ? '<em>' + vfrom + '부터 기록</em>' : '') + '</div>';
+    '<div class="fl-vc"><span>VC (전체 공실)</span><div class="vr"><p><small>체크인 전 최대</small>' + (vm == null ? '<b class="off">기록 없음</b>' : '<b>' + vm + '</b>') + '</p><p><small>지금</small>' + (xw == null ? '<b class="off">판독기 꺼짐</b>' : '<b class="v' + (vl < 0 ? 'n' : vl) + '">' + xw + '</b>' + (vl < 0 ? '' : '<i class="v' + vl + '">' + ['여유', '보통', '부족'][vl] + '</i>')) + '</p></div>' + (vfrom ? '<em>' + vfrom + '부터 기록</em>' : '') + '</div>';
   return h + '<div class="fl-w"><div class="fl-c">' + svg + '</div><div class="fl-s s1">' + s1 + '</div><div class="fl-s s2">' + s2 + '</div></div></div>';
 }
 const dur = m => { m = Math.round(Math.max(0, m)); return (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60 ? (m % 60) + '분' : (m >= 60 ? '' : '0분')); };
@@ -1699,7 +1700,8 @@ function stale() {
 //   → 퇴실 감지 살아있음(exitw/hb, 1분에 한 번 바뀜)만 실시간으로 듣고, 경고가 바뀌면 첫 화면만 다시 그림 (3분 끊김은 1분 타이머로)
 let xwUnsub = null, xwSig = '';
 // 12/20: 「오늘 진행 흐름」 칸의 VC · 최대 VC 도 바뀌면 다시 그림
-function xwSigOf(v) { return JSON.stringify([xwTodo(v), v.xw && v.xw.vc, v.vm && v.vm.vc]); }
+const vcPm = () => seoul(Date.now()).getUTCHours() >= 12;   // VC 진단은 12시부터 (1/2 소장님)
+function xwSigOf(v) { return JSON.stringify([vcPm(), xwTodo(v), v.xw && v.xw.vc, v.vm && v.vm.vc]); }
 // 12/20 「가장 늦을 메이드」 실시간: 오늘 메이드 완료 기록(recs)을 들어서, 첫 화면이면 20초에 한 번까지 다시 그림
 let rcUnsub = null, rcDay = '', rcT = 0;
 function recsListen(d) {
