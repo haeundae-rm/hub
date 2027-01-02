@@ -20,28 +20,28 @@
 // 📢 공지 올리기 (2026-11-18-6): 현장 관리 안 — notice.js. 옛 구글 앱 공지목록.csv 대신 허브에서 바로 notices 에 씀 (id 'hub-…')
 // 2단계 ③ (2026-11-13): 📣 고객만족도 VOC — 정비 레포트 voc.js 를 그대로 불러와 허브 전체 화면에서 씀 (같은 voc/{id} 문서). 열려 있는 동안만 voc 구독
 import * as S from '../rm/app/store.js';
-import * as K from '../rm/app/keys.js?v=2027.01.02-20';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
-import * as KS from './keys/skip.js?v=2027.01.02-20';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
-import { setupNotice } from './notice.js?v=2027.01.02-20';
-import { keepVcMax } from './vcmax.js?v=2027.01.02-20';   // 🏨 체크인 전 최대 VC (12/20)
-import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-20';   // ⏱ 예상 정비 종료시각 (1/1)
-import * as PIN from './pin.js?v=2027.01.02-20';
-import { setupClose } from './close.js?v=2027.01.02-20';
-import { setupSupAtt } from './supatt.js?v=2027.01.02-20';
-import { setupMgrOt } from './mgrot.js?v=2027.01.02-20';
-import { setupDaily } from './dailychk.js?v=2027.01.02-20';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
-import { setupClosing } from './closing.js?v=2027.01.02-20';
-import { setupHand } from './handatt.js?v=2027.01.02-20';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
-import { supProgress } from './supcalc.js?v=2027.01.02-20';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
-import * as XW from './xlsxw.js?v=2027.01.02-20';
-import { setupMeal } from './meal.js?v=2027.01.02-20';
-import { setupNav } from './mnav.js?v=2027.01.02-20';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
-import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-20';   // 🔎 찾기 한 칸 (12/27)
-import * as BD from './bday.js?v=2027.01.02-20';
-import { noDirty } from './dirtynone.js?v=2027.01.02-20';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
+import * as K from '../rm/app/keys.js?v=2027.01.02-21';   // 🔑 플로어키 셈 (정비 레포트와 같은 부품, 2026-11-19)
+import * as KS from './keys/skip.js?v=2027.01.02-21';   // 🔑 키 서명 누락에서 노쇼 · 배정 0개 빼기 (12/6)
+import { setupNotice } from './notice.js?v=2027.01.02-21';
+import { keepVcMax } from './vcmax.js?v=2027.01.02-21';   // 🏨 체크인 전 최대 VC (12/20)
+import { clAt, etaOf } from './flowcalc.js?v=2027.01.02-21';   // ⏱ 예상 정비 종료시각 (1/1)
+import * as PIN from './pin.js?v=2027.01.02-21';
+import { setupClose } from './close.js?v=2027.01.02-21';
+import { setupSupAtt } from './supatt.js?v=2027.01.02-21';
+import { setupMgrOt } from './mgrot.js?v=2027.01.02-21';
+import { setupDaily } from './dailychk.js?v=2027.01.02-21';   // 📝 매일 기록 빠짐 · 🔴 생수 재고 부족 (1/1)   // 📅 정비보조 근태현황 (12/1)
+import { setupClosing } from './closing.js?v=2027.01.02-21';
+import { setupHand } from './handatt.js?v=2027.01.02-21';   // 🧖 사우나 · 🧹 미화 근태현황 (2026-11-30): 수기 출근부 사진 → AI 판독 → 확인 · 다시 검수 → 엑셀
+import { supProgress } from './supcalc.js?v=2027.01.02-21';   // 더티 % = 정비 지원 앱과 같은 셈 (2026-11-21)
+import * as XW from './xlsxw.js?v=2027.01.02-21';
+import { setupMeal } from './meal.js?v=2027.01.02-21';
+import { setupNav } from './mnav.js?v=2027.01.02-21';   // 📱 휴대폰 아래 메뉴 줄 (12/27)
+import { setupFind, backLayer, pressAs } from './find.js?v=2027.01.02-21';   // 🔎 찾기 한 칸 (12/27)
+import * as BD from './bday.js?v=2027.01.02-21';
+import { noDirty } from './dirtynone.js?v=2027.01.02-21';   // 🧹 전원 기본 유닛 이하 → 더티 지원 없음 안내 (12/9)   // 🎂 이번 주 생일 (2026-11-22)
 // 🧹 하우스키퍼 카드 (2026-11-21): 첫 화면 '야간 보고서' 칸 → '하우스키퍼' 카드 (야간 업무 보고서 + 📅 연차 현황 · 본인 4자리). hkleave.js 는 누를 때만 불러옴   // 🍚 주간 식단 (2026-11-21): 식단표 사진 → AI 표 → meta/meals · 첫 화면 오늘 식단 · 메이드 오늘 점심
 
-const VER = '2027.01.02-20';
+const VER = '2027.01.02-21';
 const HK_UID = 'nBL2QYezEmRNRmBRMXN6LNPJO2s2';
 const isHk = () => !!(admin && admin.hk);
 const ADMINS = [
@@ -862,7 +862,7 @@ function hkSecHtml() {
 }
 function linksHtml() {
   return '<div class="card"><h2>현장 앱 <small>같은 로그인으로 열려요</small></h2><div class="go-grid">' +
-    LINKS.filter(l => FIELD.indexOf(l.href) >= 0 && !((isHk() || HR_HIDE) && l.href === '../unies-contract/')).map(l => '<a class="go" href="' + l.href + '"' + (l.tab ? ' target="_blank" rel="noopener"' : '') + '><span class="ic">' + l.ic + '</span><b>' + esc(l.t) + '</b><span>' + esc(l.s) + '</span></a>').join('') + '</div></div>';
+    LINKS.filter(l => FIELD.indexOf(l.href) >= 0 && !((isHk() || HR_HIDE) && l.href === '../unies-contract/')).map(l => '<a class="go" href="' + l.href + '"' + (l.tab ? ' target="_blank" rel="noopener"' : '') + '>' + (l.href === './exitw/' ? '<span class="ic ln">' + icSvg('screen') + '</span>' : '<span class="ic">' + l.ic + '</span>') + '<b>' + esc(l.t) + '</b><span>' + esc(l.s) + '</span></a>').join('') + '</div></div>';
 }
 // 면담 기록 (12/26 소장님: 2027년부터 근로자 면담을 기록으로) — hub/talk/ (talks · 규칙 v60, 소장 · 부소장만). 인사 화면 4자리 뒤에 둠
 function talkCardHtml() {
@@ -1385,6 +1385,7 @@ function fitSec(m, ti) {
   const z = Math.max(1, Math.min(1.25, window.innerWidth / 1440, window.innerHeight / 900));   // 첫 화면과 같은 비율로 큰 모니터는 살짝 키움
   m.style.zoom = z === 1 ? '' : String(z);
   if (ti) ti.style.maxWidth = Math.round((window.innerWidth >= 1600 ? 1768 : 1568) * z) + 'px';
+  const tp = document.querySelector('.top'), hs = m.querySelector('.hm-sec'); if (tp && hs) b.style.setProperty('--inb', Math.round(hs.getBoundingClientRect().bottom - tp.getBoundingClientRect().bottom) + 'px');   // 남색 띠가 제목 줄까지
   const foot = m.querySelector('.foot'), top = sg.getBoundingClientRect().top + window.scrollY;
   m.style.setProperty('--sh', Math.max(0, Math.floor((window.innerHeight - top - (foot ? foot.getBoundingClientRect().height : 0) - 14 * z) / z)) + 'px');
 }
@@ -1394,6 +1395,7 @@ function fitHome() {
   const on = !!(admin && !route.sec && window.innerWidth >= 1000 && document.querySelector('.hb'));
   b.classList.toggle('hw', on); b.classList.toggle('band', on && !!document.querySelector('.hb7-hero'));
   b.classList.toggle('home', !!(admin && !route.sec && document.querySelector('.hb7')));
+  b.classList.toggle('inn', !!(admin && route.sec && m.querySelector('.hm-sec')));   // 안쪽 메뉴 화면도 첫 화면과 같은 모양 (ui/inner.css)
   const ti = document.querySelector('.top-in');
   if (!on) { m.style.zoom = ''; m.style.removeProperty('--hbh'); if (ti) ti.style.maxWidth = ''; fitSec(m, ti); return; }
   fitSec(null);

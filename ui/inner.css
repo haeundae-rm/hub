@@ -1,0 +1,71 @@
+/* 허브 안쪽 메뉴 화면 (결산 · 현장 관리 · 인사 · 하우스키퍼 · 오늘 정비 …) — 첫 화면 「밤바다 한 판」과 같은 한 벌 (2027-01-02 소장님: 나머지 화면도 첫 화면 기준으로)
+   body.inn = hub.js fitHome 이 제목 줄(.hm-sec)이 있는 화면에 붙임. 남색 띠 높이 --inb 는 fitSec 이 잼
+   원칙: 글꼴 Pretendard · 색은 남색과 금색, 붉은색 · 주황은 문제가 있을 때만 · 그림자 없이 얇은 선 · 아이콘은 칸 없이 선만 */
+body.inn.inn{--f-body:"Pretendard Variable",Pretendard,Inter,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-num:var(--f-body);--sub:#6B7688;--ln:#E4E7EC;--a:#5A6679;--a1:#F6F7F9;--a2:#D5DAE2;
+  font-family:var(--f-body);letter-spacing:-.01em;background:#F6F7F9}
+body.inn .n7,body.inn .top .wx .wx-t,body.inn .top .wx .wx-n{font-family:inherit}
+/* 남색 띠: 날짜 · 찾기 줄 + 「‹ 뒤로」 · 화면 이름 줄 */
+body.inn.lite .top{position:relative;background:linear-gradient(180deg,#0A1830,#132A4C);color:#fff;padding-bottom:10px}
+body.inn.lite .top:after{display:none}
+body.inn .top .cal,body.inn .top .tt,body.inn .top .ring{display:none}
+body.inn .top .dayb{display:block;font-size:19px;font-weight:700;letter-spacing:-.02em}body.inn .dayb small{font-size:14px;font-weight:400;opacity:.66;margin-left:3px}
+body.inn .top .wx{color:rgba(255,255,255,.85);margin:0;padding:0;border:0;gap:8px}body.inn .top .wx svg{width:20px;height:20px}body.inn .top .wx [stroke="#64748B"]{stroke:#B9C6DA}body.inn .top .wx [stroke="#2F6FD0"]{stroke:#8DB8F5}
+body.inn .top .wx .wx-t{font-size:15px;font-weight:500;letter-spacing:0}body.inn .top .wx .wx-d{flex-direction:row;gap:10px;font-size:13px;color:rgba(255,255,255,.6)}body.inn .top .wx .wx-d b{font-size:14px;font-weight:500;color:rgba(255,255,255,.85)}body.inn .top .wx .wx-n{font-weight:400}body.inn .top .wx .wx-r{color:rgba(255,255,255,.6)}
+body.inn.lite .top .line{color:#fff;opacity:1}body.inn.lite .top .line b{color:#fff}
+body.inn .top .line .fd-top{border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff}body.inn .fd-top svg,body.inn .fd-top small{color:rgba(255,255,255,.72)}body.inn .fd-top kbd{background:rgba(255,255,255,.12);color:rgba(255,255,255,.72)}
+body.inn.lite .top .line .ml-top{background:none;border:0;padding:6px 0;color:rgba(255,255,255,.88);font-size:14px;font-weight:500}body.inn .top .ml-ic{color:rgba(255,255,255,.75)}
+body.inn.lite .top .line>span.hl-st.hl-st{background:none;color:rgba(255,255,255,.88);padding:6px 0;font-weight:500;white-space:nowrap}
+body.inn.lite .hm-sec{background:#132A4C;box-shadow:0 0 0 100vmax #132A4C;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;margin-bottom:16px}
+body.inn .hm-sec b{font-size:22px;font-weight:500;letter-spacing:-.03em}body.inn .hm-sec b .hm-ic{display:none}
+body.inn .hm-sec .hm-back,body.inn .hm-sec .ref{background:rgba(255,255,255,.1);border:0;color:#fff;font-weight:500;box-shadow:none}
+body.inn .top :focus-visible,body.inn .hm-sec :focus-visible{outline:2px solid #DDB970;outline-offset:2px}
+/* 칸 */
+body.inn.lite .card,body.inn .hm-tile{box-shadow:none;border:1px solid var(--ln);border-radius:16px;background:#fff}
+body.inn .card .card{border-radius:12px}
+body.inn #main .card h2{font-weight:600;letter-spacing:-.02em}body.inn #main .card h2 small{font-weight:400;color:var(--sub)}
+body.inn #main .note{color:var(--sub)}
+body.inn #main svg.li,body.inn #main .ln svg{stroke-width:1.5}
+body.inn #main .hm-tile .hm-ic,body.inn #main .go .ic{background:none;color:var(--a);width:26px;height:26px;border-radius:0;padding:0}body.inn #main .hm-tile .hm-ic svg,body.inn #main .go .ic svg{width:24px;height:24px}
+body.inn #main .hm-tile b,body.inn #main .go b{font-weight:600;letter-spacing:-.02em;color:var(--ink)}body.inn #main .hm-tile small,body.inn #main .go span:not(.ic){color:var(--sub)}
+body.inn #main .go{box-shadow:none;border:1px solid var(--ln);border-radius:12px;background:#fff}
+@media (hover:hover){body.inn #main .hm-tile:hover b,body.inn #main .go:hover b,body.inn #main .lk:hover h2{color:#8A6726}}
+@media (min-width:1000px){
+  body.inn.sw .top:before{content:"";position:absolute;inset:0 0 calc(-1*var(--inb,60px)) 0;background:radial-gradient(900px 420px at 78% -10%,#2A4674 0,transparent 70%),linear-gradient(180deg,#0A1830,#132A4C);pointer-events:none}
+  body.inn.sw .top{background:none;z-index:1;padding:12px 16px 4px}body.inn.sw .top-in{position:relative;gap:22px}body.inn .top-row{gap:22px}
+  body.inn.sw main{position:relative;z-index:2}
+  body.inn .top .line{gap:10px 18px;flex-wrap:nowrap}body.inn .top .line .fd-top{min-width:250px;height:38px}
+  body.inn.sw .hm-sec{background:none;box-shadow:none;margin:0 0 20px;padding:4px 0 16px}body.inn.sw .hm-sec b{font-size:25px}
+  body.inn.sw .lk:hover,body.inn.sw .hm-tile:hover,body.inn.sw .go:hover{transform:none;box-shadow:none;border-color:#C9B383!important}
+  body.inn.sw .lk h2{font-size:17px;padding-left:40px;min-height:44px}body.inn.sw #main .lk h2 svg.li{width:24px;height:24px;padding:0;border-radius:0;background:none;color:var(--a)}
+  /* 메뉴 칸: 첫 화면 메뉴처럼 아이콘 왼쪽 · 글 오른쪽 */
+  body.inn.sw #main .hm-tile{flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:16px;min-height:112px;padding:22px 22px}
+  body.inn.sw #main .hm-tile b{font-size:17px}body.inn.sw #main .hm-tile small{font-size:13.5px}
+  body.inn.sw .go{grid-template-columns:26px minmax(0,1fr)}body.inn.sw #main .go b{font-size:16px}
+  body.inn.sw #main .hr-now .kv b{font-weight:400;color:var(--ink);letter-spacing:-.04em}
+}
+/* 탭 (상황 · 보고서 올리기 · 더티): 남색 띠 위 */
+body.inn #main .card.hero:before{display:none}
+body.inn #main .card.hero h2{color:var(--ink);font-size:16px}body.inn #main .hero .big{color:var(--ink);font-weight:300;letter-spacing:-.05em}body.inn #main .hero .big small{color:#8A6726;letter-spacing:0;font-weight:400}body.inn #main .hero h2 small{color:var(--sub)}
+body.inn #main .hero .bar{background:#E6E9EE}body.inn #main .hero .bar i{background:#1D3A6E!important}
+body.inn #main .hero .kv div{background:#F6F7F9}body.inn #main .hero .kv b{color:var(--ink);font-weight:500}body.inn #main .hero .kv span{color:var(--sub)}
+body.inn #main .hero .big-btn:not(.sec){background:#1D3A6E;color:#fff}body.inn #main .hero .big-btn.sec{background:#fff;color:var(--ink);border-color:#D5DAE2}
+body.inn #main .cs-kpi div.wide{background:#F6F1E6;color:var(--ink)}body.inn #main .cs-kpi div.wide>span{color:#6B5A36}body.inn #main .cs-kpi div.wide>span b{color:#B5342B!important}
+body.inn #main .hm-grid+.card:has([data-pinchg]){border:0;background:none;padding:0}
+body.inn #main .hm-tile:first-child,body.inn #main .go:first-child{background:#fff;border-color:var(--ln)}body.inn #main .hm-tile:first-child svg,body.inn #main .go:first-child .ic svg{color:inherit}
+@media (min-width:1000px){
+  body.inn.sw .hm-tabs{margin:-73px 0 33px 200px;background:rgba(255,255,255,.1)}
+  body.inn.sw .hm-tabs button{min-height:34px;font-weight:500;color:rgba(255,255,255,.8)}body.inn.sw .hm-tabs button[aria-pressed="true"]{background:#fff;color:#10233F;font-weight:600;box-shadow:none}
+  body.inn.s-cs .hm-grid{grid-auto-rows:minmax(max-content,112px)}
+  body.inn.sw #main .lk h2:not(:has(small)){min-height:24px;line-height:24px}
+}
+/* 매일 기록 칸 딱지 (새해로 넘기기 · 재고 부족): 글을 가리지 않게 칸 오른쪽 위 */
+body.inn #main .go .dc-bds{grid-area:1/1/-1/-1;top:8px;right:8px;margin:0}body.inn #main .dc-bd{font-weight:600}
+body.inn #main .dc-bd.warn{background:#FDF3DC;color:#8A5A00}body.inn #main .dc-bd.bad{background:#FBEAE8;color:#B5342B}
+/* 오늘 한눈에 · 정비 진행 목록: 느낌표 · 모래시계 그림 대신 첫 화면 「지금 확인할 것」과 같은 점 */
+body.inn #main .card:not(.lk) .st li.bad>span:first-child,body.inn #main .card:not(.lk) .st li.wait>span:first-child{font-size:0!important}
+body.inn #main .card:not(.lk) .st li.bad>span:first-child:before,body.inn #main .card:not(.lk) .st li.wait>span:first-child:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#C0392B;margin:8px 5px 0}body.inn #main .card:not(.lk) .st li.wait>span:first-child:before{background:#D79A32}
+@media (max-width:999px){   /* 휴대폰: 남색 띠가 끊기지 않게, 오늘 식단은 날짜 줄 오른쪽 끝 */
+  body.inn .top-in{position:relative}body.inn.lite .top .line .ml-top{position:absolute;right:0;top:-2px}body.inn .top .wx{margin-left:auto;margin-right:96px}
+  body.inn.lite .hm-sec{clip-path:inset(-20px -100vmax 0)}
+}
+@media (min-width:1000px){body.inn.sw .sg .hero{padding:18px 20px}}
