@@ -14,7 +14,7 @@ export function fxMode(j, now = Date.now()) {
   const w = +c.weather_code, day = c.is_day !== 0;
   if ((w >= 51 && w <= 67) || (w >= 80 && w <= 82) || w >= 95) return 'rain';
   const k = new Date(now + 9 * 36e5), md = (k.getUTCMonth() + 1) * 100 + k.getUTCDate(), winter = md >= 1201 || md < 301;
-  if (md >= 1229 || md <= 105) return 'lamp';   // 새해 풍등: 12/29~1/5 낮밤 모두, 비 오는 날만 비
+  // 1/2 저녁 소장님: 새해 풍등(12/29~1/5)은 「상조 분위기」 → 끄고 눈으로. 그림은 ?fx=lamp 로만 남겨 둠
   if ((w >= 71 && w <= 77) || w === 85 || w === 86) return 'snow';
   // 12/24 소장님: 12~2월은 맑은 날에도 눈 (낮 · 흐린 날 → 눈, 맑은 밤은 별 그대로)
   if (winter) return w <= 2 && !day ? 'night' : 'snow';
