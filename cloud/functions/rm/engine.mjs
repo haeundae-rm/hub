@@ -156,7 +156,7 @@ function extractDay(ssXml, stylesXml, sheetXml) {
 
 // ---------- 객실 → 꼬리표·전달사항 (make_rm_rows.py)
 const SETUP = /과도|케틀|캐틀|칼|가위|인덕션/u;
-const SETUP_WORDS = /과도|케틀|캐틀|칼|가위|인덕션\s*(?:on|off)?|(?<!린넨)회수|해제|복구/giu;
+const SETUP_WORDS = /과도|케틀|캐틀|칼|가위|인덕션\s*(?:on|off)?|(?<!린넨\s*)회수|해제|복구/giu;
 const ITEMS = [['과도', /과도/u], ['칼', /칼/u], ['가위', /가위/u], ['케틀', /케틀|캐틀/u]];
 const TYPE_CODE = new RegExp('(?<!' + W + ')(?!VIP(?!' + W + '))[A-Z]{3}(?!' + W + ')', 'gu');
 const DONE_WORDS = /악취\s*(해제|탈취\s*완료)|시설\s*작업\s*완료/gu;   // 11/28 정비보고서 「해제 · 탈취완료 · 완료」 단추
@@ -172,7 +172,9 @@ const ORDER = ['14시까지', '마감', '테마', '재실', '연박·재입', '�
 const memoOf = r => [r.m1, r.m2].filter(x => x).map(String).join(' ');
 // ❗ 중요 메모 (12/5 소장님): 정비보고서 메모를 「*」로 시작하면 메이드 휴대폰 안내 줄 맨 앞에 「❗내용」 (붉은 굵은 글씨)
 const IMP = /^\s*[*＊]\s*/u;
-const impOf = r => [r.m1, r.m2].flatMap(x => String(x || '').split('\n')).filter(l => IMP.test(l)).map(l => l.replace(IMP, '').replace(/\s*·\s*/gu, ', ').trim()).filter(Boolean);
+// 🧺 VIP 린넨 별도 회수 (1/2 소장님): 야간 방배정 메모 「린넨 회수」 「린넨회수」 = 단추 「회수(VIP린넨)」과 같은 뜻 → 안내 줄에 「회수 VIP린넨」. 「린넨회수 완료」처럼 끝난 일은 아님
+const LINEN = /(?:VIP\s*)?린넨\s*회수(?!\s*(?:완료|끝|했|됨|함|안\s|없))/iu;
+const impOf = r => [r.m1, r.m2].flatMap(x => String(x || '').split('\n')).filter(l => IMP.test(l)).map(l => l.replace(IMP, '').replace(LINEN, '').replace(/\s*·\s*/gu, ', ').trim()).filter(Boolean);
 // 🏷 주의 내용 (12/9 소장님 「주의라는 칩을 언급한 내용으로」): 정비보고서 단추 메모 → 메이드 휴대폰에 내용 칩
 //   악취(담배) → 「악취 담배」 · 시설(샤워기·비데) → 「시설 샤워기·비데」 · 회수(다리미) → 「회수 다리미」 (전엔 회수는 아무것도 안 떴음)
 //   단추 없이 직접 쓴 주의 글(고장 · 누수 등) → 「주의 에어컨 고장」. 끝난 일(악취해제 · 탈취완료 · 시설작업완료)은 빼고, 「*」 중요 메모 줄은 ❗로 이미 나가니 뺌
@@ -181,15 +183,16 @@ const CARE_BTN = /^(악취|시설|회수)\s*(?:\((.*)\)\s*$|(.*)$)/u, CARE_DONE 
 const careOf = r => {
   const out = [];
   for (const line of [r.m1, r.m2].flatMap(x => String(x || '').split('\n'))) {
+    if (LINEN.test(line)) out.push('회수 VIP린넨');
     if (IMP.test(line)) continue;
-    const l = line.replace(/\s+/gu, ' ').trim(); if (!l || CARE_DONE.test(l)) continue;
+    const l = line.replace(LINEN, ' ').replace(/\s+/gu, ' ').trim(); if (!l || CARE_DONE.test(l)) continue;
     const m = CARE_BTN.exec(l);
     if (m) { const body = String(m[2] != null ? m[2] : m[3] || '').split(/\s*[·,]\s*/u).map(t => t.trim()).filter(Boolean).join('·'); out.push(m[1] + (body ? ' ' + body : '')); continue; }
     if (CAUTION.test(l.replace(DONE_WORDS, ''))) out.push('주의 ' + l.replace(/\s*·\s*/gu, ', ').slice(0, 20));
   }
   return [...new Set(out)];
 };
-const setupKind = m => (/(?<!린넨)회수|해제|off/iu.test(m) ? '학단 회수' : /복구|인덕션\s*on/iu.test(m) ? '학단 복구' : '학단');
+const setupKind = m => (/(?<!린넨\s*)회수|해제|off/iu.test(m) ? '학단 회수' : /복구|인덕션\s*on/iu.test(m) ? '학단 복구' : '학단');
 const setupItems = m => ITEMS.filter(([, rx]) => rx.test(m)).map(([k]) => k).join('·');
 
 function makeRows(d, day) {
