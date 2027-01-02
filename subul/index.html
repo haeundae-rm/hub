@@ -47,7 +47,7 @@ button,input,select{font:inherit}
 </style>
 <style>
 /* 12/14 하우스키퍼용 한 서류 화면 (?doc=water|tvfr) — 재고조사 앱에서 엶 */
-body.subhist #undo,body.subhist #roll{opacity:.35;pointer-events:none}
+body.subhist #undo,body.subhist #roll,body.subhist #unlock{opacity:.35;pointer-events:none}
 body.docmode #place,body.docmode .bar,body.docmode #tabs,body.docmode #attDocs{display:none!important}   /* 12/16: 하우스키퍼도 서류 버튼 · 사진 · 색칠 · 합치기 · 이월 도구는 같게 */
 </style>
 <header class="top"><a class="back bkp" href="../#stock" aria-label="뒤로" data-w="뒤로">‹ 뒤로</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
@@ -109,7 +109,7 @@ details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;f
 <div class="dock" id="dock"></div>
 <div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/></svg></i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 대여물품 · 린넨 재고조사</small></button><button id="pSauna" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c2.5 3 13.5 3 16 0M8 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M12 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M16 12c-1-1.5 1-2.5 0-4s1-2.5 0-4"/></svg></i>사우나<small>소모품 · 저장품 · 사우나 결산 · 사우나 구매신청서</small></button></span></div>
 <div class="cboard" id="closeBoard" hidden></div>
-<div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감 이월</button><div class="st"><button class="btn savebtn" id="saveNow" title="고친 내용을 지금 저장">💾 저장</button><span id="who"></span> · <span id="save">저장 대기</span></div><div class="mchips" id="histChips"></div></div>
+<div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감</button><button class="btn" id="unlock" hidden>🔓 마감 풀기</button><div class="st"><button class="btn savebtn" id="saveNow" title="고친 내용을 지금 저장">💾 저장</button><span id="who"></span> · <span id="save">저장 대기</span></div><div class="mchips" id="histChips"></div></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
 <div id="roomBox" hidden>
 <style>
@@ -282,8 +282,8 @@ table.att td input{width:100%;font:inherit;text-align:inherit;border:0;outline:2
 /* 12/16 📅 이전 월 보기: 지난달 자료는 읽기만 */
 .histbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#FFF4D6;border:1.5px solid #F2C14E;color:#6B4E00;font-weight:800}
 .histbar .btn{min-height:36px}
-#v-att.histview #attUp,#v-att.histview #attUndo,#v-att.histview #attPaint,#v-att.histview #attMg,#v-att.histview #attRoll{opacity:.35;pointer-events:none}
-#v-att.histview #attWrap td{cursor:default!important}
+body.atthist #attUp,body.atthist #attUndo,body.atthist #attPaint,body.atthist #attMg,body.atthist #attRoll,body.atthist #attUnlock,body.attlock #attUp,body.attlock #attPaint,body.attlock #attMg{opacity:.35;pointer-events:none}
+#v-att.histview #attWrap td,#v-att.attlock #attWrap td{cursor:default!important}
 table.sumt{border-collapse:collapse;font-size:14px;background:#fff}
 /* 12/16 화면에서만 쓰는 열 (구매신청서 입고 확인) — 인쇄 때 숨김 */
 table.att td.scr{cursor:pointer}
@@ -337,7 +337,7 @@ table.sumt small.bad{color:#C00000}table.sumt small.ok{color:#2E7D32}
 </style>
   <details class="help muted"><summary>ⓘ 입력 안내</summary>파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</details>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감 이월</button><button class="btn" id="attPrev" hidden>📅 이전 월</button><button class="btn" id="attYear" hidden>🗓 새해로 넘기기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><button class="btn savebtn" id="attSaveNow" title="고친 내용을 지금 저장">💾 저장</button><span class="muted" id="attSave"></span></div>
+  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감</button><button class="btn" id="attUnlock" hidden>🔓 마감 풀기</button><button class="btn" id="attPrev" hidden>📅 이전 월</button><button class="btn" id="attYear" hidden>🗓 새해 새로 만들기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><button class="btn savebtn" id="attSaveNow" title="고친 내용을 지금 저장">💾 저장</button><span class="muted" id="attSave"></span></div>
   <div class="paint" id="attPal" hidden></div>
   <div class="paint" id="attMgBar" hidden></div>
   <div class="mchips" id="attMonths" hidden></div><div class="lowband" id="attLow" hidden></div>
@@ -352,7 +352,7 @@ table.sumt small.bad{color:#C00000}table.sumt small.ok{color:#2E7D32}
 </section>
 
 <section class="view" id="v-flag">
-  <p class="muted">원본 PDF 숫자가 계산과 맞지 않아 원본 숫자를 그대로 둔 칸입니다. 월 마감 이월을 하면 모두 계산식으로 바뀝니다.</p>
+  <p class="muted">원본 PDF 숫자가 계산과 맞지 않아 원본 숫자를 그대로 둔 칸입니다. 다음 달을 새로 만들면 모두 계산식으로 바뀝니다.</p>
   <div class="scroll"><table class="checks" id="flags"></table></div>
 </section>
 </main>
@@ -373,8 +373,8 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="tool" id="dlgA"></div></dialog>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="core.js?v=2026.12.11-3"></script>
-<script src="att.js?v=2026.12.28-1"></script>
+<script src="core.js?v=2027.01.02-1"></script>
+<script src="att.js?v=2027.01.02-1"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
 <script type="module">
 import * as DB from '../../rm/app/store.js';
@@ -389,6 +389,18 @@ let book = null, db = null, cur = 's1', undoStack = [], dirty = new Set(), savin
 const TABS = [['sum','요약·검수'],['s1','소모품'],['s2','저장품 실재고'],['s3','저장품관리 실재고'],['s4','저장품 전산재고'],['s5','저장품관리 전산재고'],['buy','구매 입고 반영'],['flag','확인필요']];
 const sheetOf = k => book.sheets.find(s => s.key === k);
 const monthLabel = m => { const [y, mo] = m.split('-'); return `${y}년 ${+mo}월 ${book && book.open ? '작성 중' : '마감본'}`; };
+/* 1/2 부소장: 「월 마감 이월」 한 번 → ① 월 마감(그 달을 보관하고 잠금) ② 다음 달 새로 만들기 두 단계로
+   잠긴 달 = open 이 false 이고 월별 보관(subul/hlist)에 있는 달. 고치려면 ‘마감 풀기’ */
+const nextYm = ym => { const [y, m] = ym.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
+const bookLocked = () => !!book && !hist.view && !book.open && (hist.list || []).includes(book.month);
+let lockSnap = null;
+function rollBtns() {
+  const b = hist.view ? hist.view.live : book, lk = bookLocked();
+  if (!lk) { if (!hist.view) lockSnap = null; } else if (!lockSnap) lockSnap = snapshot();
+  $('#roll').textContent = b.open ? `✅ ${+b.month.slice(5)}월 마감` : `＋ ${+nextYm(b.month).slice(5)}월 새로 만들기`;
+  $('#unlock').hidden = !lk; $('#undo').disabled = lk || !undoStack.length;
+}
+function lockGuard() { dirty.clear(); undoStack.pop(); book = JSON.parse(lockSnap); S.compute(book); show(cur); banner(`${+book.month.slice(5)}월은 마감했어요. 고치려면 ‘🔓 마감 풀기’를 누르세요.`); }
 const updMonth = () => { $('#month').textContent = monthLabel(book.month); if (typeof histChips === 'function') histChips(); };
 const banner = t => { const b = $('#banner'); b.textContent = t || ''; b.classList.toggle('on', !!t); };
 const toast = t => { let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); } el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); };
@@ -401,6 +413,10 @@ function snapshot() { return JSON.stringify(book, strip); }
 function pushUndo() { if (hist.view) return; undoStack.push(snapshot()); if (undoStack.length > 30) undoStack.shift(); $('#undo').disabled = false; }
 function markDirty(...keys) {
   if (hist.view) { histGuard(); return; }
+  if (bookLocked() && lockSnap) { lockGuard(); return; }
+  markLive(...keys);
+}
+function markLive(...keys) {
   if (loadFailed) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
   keys.forEach(k => dirty.add(k)); dirty.add('meta'); $('#save').textContent = '저장 중…'; $('#saveNow').classList.add('need'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1200);
 }
@@ -856,7 +872,7 @@ function attDefaultSheet(t) {
 async function attLoad(id, fresh) {
   if (att.bk[id] && (!fresh || att.pend || att.fail[id])) return att.bk[id];
   if (!att.bk[id]) $('#attWrap').innerHTML = '<div class="empty">불러오는 중…</div>';
-  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2026.12.16-5`)).json());
+  const t = att.tpl[id] || (att.tpl[id] = await (await fetch(`att/${id}.json?v=2027.01.02-1`)).json());
   let saved = null;
   try { const d = await DB.get('subul/att_' + id); saved = d && d.json ? JSON.parse(d.json) : null; }
   catch (e) { if (att.bk[id]) return att.bk[id]; att.fail[id] = true; banner(DOC && /permission/i.test(String(e && (e.code || e.message))) ? '아직 하우스키퍼 계정에 이 서류 권한이 없어요 (보안 규칙 v48 게시 전). 부소장님께 알려 주세요.' : '첨부 서류를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (지금 화면은 저장되지 않아요)'); }
@@ -865,12 +881,17 @@ async function attLoad(id, fresh) {
   att.bk[id] = bk; att.sheet[id] = att.sheet[id] || attDefaultSheet(t); att.undo[id] = [];
   return bk;
 }
-const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}, bk.hist && bk.hist.length ? { h: bk.hist } : {}, bk.log && bk.log.length ? { l: bk.log } : {}, bk.x && Object.keys(bk.x).length ? { x: bk.x } : {}));   // x = 서류 설정 (생수 재고 부족 기준 low, 1/1) · g = 칸 합치기 · 나누기 (12/11) · h = 월 마감 이월 때 남긴 지난달 자료 (12/16)
+const attSnap = bk => JSON.stringify(Object.assign({ v: AT.diff(bk), m: bk.marks, c: bk.fills }, bk.mg && Object.keys(bk.mg).length ? { g: bk.mg } : {}, bk.hist && bk.hist.length ? { h: bk.hist } : {}, bk.log && bk.log.length ? { l: bk.log } : {}, bk.x && Object.keys(bk.x).length ? { x: bk.x } : {}));   // x = 서류 설정 (생수 재고 부족 기준 low, 1/1) · g = 칸 합치기 · 나누기 (12/11) · h = 월 마감 때 남긴 지난달 자료 (12/16) · x.closed = 마감한 달 (1/2)
 // 📅 이전 월 보기 중이면 그 달 자료(읽기만), 아니면 지금 자료
 const attBk = () => (att.view && att.view.id === att.id ? att.view.bk : att.bk[att.id]);
 function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk.vals, m: bk.marks, c: bk.fills, g: bk.mg || {}, h: bk.hist || [], l: bk.log || [], x: bk.x || {} })); bk.pre = rlSnap(bk); if (u.length > 40) u.shift(); $('#attUndo').disabled = false; }
-function attDirty() {
+// ✅ 마감한 달이면 잠금 (1/2): x.closed = 지금 달. 마감 풀기 · 새로 만들기 · 되돌리기만 force 로 저장
+const attLocked = bk => !!(bk && bk.x && bk.x.closed);
+function attRestore(bk, x) { const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.x = o.x || {}; bk.pre = null; bk.reset(); }
+const attLockMsg = () => banner('마감한 달이에요. 고치려면 ‘🔓 마감 풀기’를 누르세요.');
+function attDirty(force) {
   const id = att.id;
+  if (force !== true && attLocked(att.bk[id])) { const x = att.undo[id].pop(); if (x) attRestore(att.bk[id], x); attLockMsg(); return; }
   if (att.fail[id]) { banner('저장된 내용을 불러오지 못한 상태라 저장하지 않아요. 새로고침해 주세요.'); return; }
   rlAuto(att.bk[id]);
   $('#attSave').textContent = '저장 중…'; $('#attSaveNow').classList.add('need'); clearTimeout(att.timer); att.pend = true; att.pendId = id;
@@ -935,7 +956,7 @@ function rlAuto(bk) {
 }
 function rlPanel(sheet) {
   if (att.id !== 'tvfr' || !RL_POS[sheet]) return null;
-  const bk = att.bk.tvfr, cm = bk.sh[sheet].cmap || {}, ro = !!att.view;
+  const bk = att.bk.tvfr, cm = bk.sh[sheet].cmap || {}, ro = !!att.view || attLocked(bk);
   const chip = v => { const c = cm[v]; return v ? `<i style="background:${c ? c.f : '#eee'};color:${c && c.fc ? c.fc : '#111'}">${esc(v)}</i>` : '-'; };
   const L = (bk.log || []).map((x, i) => [x, i]).filter(([x]) => x.s === sheet).sort(([p, i], [q, j]) => (q.d + q.t).localeCompare(p.d + p.t) || j - i);
   return Object.assign({ html: `<div class="rlog"><div>교체 이력 ${L.length}건<span>파일에는 안 나와요</span>${ro ? '' : '<button data-rladd>＋ 직접 추가</button>'}</div><div class="rls">`
@@ -956,7 +977,7 @@ function rlEdit(i) {
     }]]));
 }
 $('#attWrap').addEventListener('click', e => {
-  if (att.id !== 'tvfr' || att.view || !e.target.closest('.rlog')) return;
+  if (att.id !== 'tvfr' || att.view || attLocked(att.bk.tvfr) || !e.target.closest('.rlog')) return;
   if (e.target.closest('[data-rladd]')) { rlEdit(null); return; }
   const tr = e.target.closest('tr[data-rl]'); if (tr) rlEdit(+tr.dataset.rl);
 });
@@ -1030,7 +1051,7 @@ function attGo(a, dir, edit) {
   if (edit && cell && cell.e !== 's') td.click();
 }
 addEventListener('keydown', e => {
-  if (!$('#v-att').classList.contains('on') || $('#dlg').open || paint.att.on || mgm.on || att.view || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('#v-att').classList.contains('on') || $('#dlg').open || paint.att.on || mgm.on || att.view || attLocked(att.bk[att.id]) || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   if (!att.sel || att.sel.k !== attSelKey()) return;
   const a = att.sel.a, td = $(`#attWrap td[data-a="${a}"]`); if (!td) return;
@@ -1099,6 +1120,7 @@ $('#attWrap').addEventListener('pointerdown', e => {
 $('#attWrap').addEventListener('click', e => {
   const td = e.target.closest('td[data-a]'); if (!td || !td.isConnected || td.querySelector('input')) return;
   if (att.view) { banner('지난달 자료는 보기만 할 수 있어요. 고치려면 ‘이번 달로’를 누르세요.'); return; }
+  if (attLocked(att.bk[att.id])) { attLockMsg(); return; }
   const [bk, s, a, cell] = attCell(td); if (!cell) return;
   if (paint.att.on) return;   // 🎨 색칠은 누르기 · 끌기(paintDrag)에서
   if (!mgm.on) attSelect(a);
@@ -1205,13 +1227,13 @@ function attPick(bk, s, a, cell) {
     if (!cell.mk) { const ap = [...document.querySelectorAll('#dlgA button')].find(x => x.textContent === '적용'); if (ap) ap.click(); }   // 12/16: 고르면 바로 적용 (교체완료 표시가 없는 칸)
   });
 }
-/* ---------- 📅 이전 월 보기 (12/16 파트장 요청): 월 마감 이월 때 지난달 자료를 그 서류 저장(json 의 h)에 남김 → 읽기만, 엑셀로 받기 가능 ---------- */
+/* ---------- 📅 이전 월 보기 (12/16 파트장 요청): 월 마감 때 그 달 자료를 그 서류 저장(json 의 h)에 남김 → 읽기만, 엑셀로 받기 가능 ---------- */
 const HIST_MAX = 24;
 const monKey = m => { const x = /(\d+)년 (\d+)월/.exec(m || ''); return x ? (+x[1] < 100 ? 2000 + +x[1] : +x[1]) * 12 + +x[2] : 0; };   // '27년 1월'(제목 두 자리) = '2027년 1월'
-// 지난달 목록 = 틀에 넣어 둔 예전 자료(roll.seed, 앱 전 엑셀) + 이월 때 남긴 것 → 달 순서 (같은 달은 남긴 것이 우선)
+// 지난달 목록 = 틀에 넣어 둔 예전 자료(roll.seed, 앱 전 엑셀) + 마감 때 남긴 것 → 달 순서 (같은 달은 남긴 것이 우선). 막 마감한 지금 달은 '(지금)'으로 보이므로 뺌
 function attHistList(bk) {
   const own = bk.hist || [], have = new Set(own.map(x => x.mon));
-  return ((bk.tpl.roll && bk.tpl.roll.seed) || []).filter(x => !have.has(x.mon)).map(x => Object.assign({ seed: 1 }, x)).concat(own).sort((a, b) => monKey(a.mon) - monKey(b.mon));
+  return ((bk.tpl.roll && bk.tpl.roll.seed) || []).filter(x => !have.has(x.mon)).map(x => Object.assign({ seed: 1 }, x)).concat(own).filter(x => !attLocked(bk) || x.mon !== bk.x.closed).sort((a, b) => monKey(a.mon) - monKey(b.mon));
 }
 function attKeepMonth(bk, mon) {
   const h = (bk.hist = (bk.hist || []).filter(x => x.mon !== mon));
@@ -1270,13 +1292,21 @@ function attNewYear(bk, id) {
 function attYearAsk(id) {
   const bk = att.bk[id], oy = attYearOf(bk); if (!oy) return;
   const Y = YEAR_DOCS[id];
-  dialog('🗓 ' + (oy + 1) + '년으로 넘기기 — ' + esc(bk.tpl.title), `<p><b>${oy}년</b> 자료는 그대로 남겨 두고(📅 연도별에서 보기 · 엑셀 받기), <b>${oy + 1}년 1월</b>부터 새로 씁니다.</p><ul><li>제목 · 날짜의 해가 ${oy + 1}년으로 바뀌어요.</li><li>1~12월의 적는 칸은 모두 비워요.</li>${Y.carry.length ? `<li>${oy}년 12월 마지막 재고 <b>${Y.carry.map(([, , fs, fa]) => (bk.get(fs, fa) ?? 0).toLocaleString()).join(' · ')}</b> → ${oy + 1}년 1월 전월이월</li>` : ''}</ul><p class="muted">넘긴 뒤에도 ‘되돌리기’로 취소할 수 있어요. 12월 31일 기록을 다 넣은 뒤 넘기세요.</p>`,
-    [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], [(oy + 1) + '년으로 넘기기', 'pri', () => {
+  dialog('🗓 ' + (oy + 1) + '년 새로 만들기 — ' + esc(bk.tpl.title), `<p><b>${oy}년</b> 자료는 그대로 남겨 두고(📅 연도별에서 보기 · 엑셀 받기), <b>${oy + 1}년 1월</b>부터 새로 씁니다.</p><ul><li>제목 · 날짜의 해가 ${oy + 1}년으로 바뀌어요.</li><li>1~12월의 적는 칸은 모두 비워요.</li>${Y.carry.length ? `<li>${oy}년 12월 마지막 재고 <b>${Y.carry.map(([, , fs, fa]) => (bk.get(fs, fa) ?? 0).toLocaleString()).join(' · ')}</b> → ${oy + 1}년 1월 전월이월</li>` : ''}</ul><p class="muted">만든 뒤에도 ‘되돌리기’로 취소할 수 있어요. 12월 31일 기록을 다 넣은 뒤 만드세요.</p>`,
+    [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], [(oy + 1) + '년 새로 만들기', 'pri', () => {
       if (attNewYear(bk, id)) { att.view = null; att.sheet[id] = '1월'; attDirty(); attRender(); toast((oy + 1) + '년 1월부터 새로 씁니다 · ' + oy + '년 자료는 📅 연도별에'); }
     }]]);
 }
 function attMon(bk) { if (YEAR_DOCS[att.id] && bk === att.bk[att.id]) { const y = attYearOf(bk); if (y) return y + '년'; }
-  return AT.monthOf(bk) || (book && book.month ? `${book.month.split('-')[0]}년 ${+book.month.split('-')[1]}월` : '이번 달'); }
+  return AT.monthOf(bk) || attOwnMon(bk); }
+const nextMon = m => m.replace(/(\d+)년 (\d+)월/, (x, y, mo) => +mo === 12 ? `${+y + 1}년 1월` : `${y}년 ${+mo + 1}월`);
+// 제목에 달이 없는 서류(냉장고 · TV)의 달: 마감한 달 → 마지막으로 남긴 달의 다음 달 → 처음이면 수불서 본문 달
+function attOwnMon(bk) {
+  if (attLocked(bk)) return bk.x.closed;
+  const h = (bk.hist || []).filter(x => monKey(x.mon)); if (h.length) return nextMon(h[h.length - 1].mon);
+  return ymLab(book && book.month ? book.month : kstYm());
+}
+const monShort = m => m.replace(/^\d+년 /, '');
 // 📅 월별 고르기 줄: 지난달(남긴 것) · 지금 — 누르면 그 달 자료 (지난달은 보기만)
 function attMonthChips() {
   const box = $('#attMonths'), bk = att.bk[att.id];
@@ -1286,11 +1316,11 @@ function attMonthChips() {
   const lab = m => yrs ? m : m.replace(/^\d+년 /, '');
   box.hidden = false;
   box.innerHTML = '<b>📅 ' + (YEAR_DOCS[att.id] ? '연도별' : '월별') + '</b>' + h.map((x, i) => `<button data-mi="${i}" aria-pressed="${vi === i}">${esc(lab(x.mon))}</button>`).join('')
-    + `<button class="now" data-mi="now" aria-pressed="${vi === null}">${esc(lab(attMon(bk)))} (지금)</button>`
-    + (bk.tpl.roll && !YEAR_DOCS[att.id] && vi === null && monKey(attMon(bk)) && monKey(attMon(bk)) < monKey(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(/^(\d+)-(\d+).*/, (x, y, m) => `${y}년 ${+m}월`)) ? `<button class="btn pri yearnudge" data-rollnudge="1" title="그 달 기록을 다 넣은 뒤 누르세요">🗓 ${esc(lab(attMon(bk)))} 마감 이월</button>` : '')
+    + `<button class="now" data-mi="now" aria-pressed="${vi === null}">${esc(lab(attMon(bk)))}${attLocked(bk) ? ' 마감본' : ''} (지금)</button>`
+    + (bk.tpl.roll && !YEAR_DOCS[att.id] && vi === null && monKey(attMon(bk)) && monKey(attMon(bk)) < monKey(ymLab(kstYm())) ? (attLocked(bk) ? `<button class="btn pri yearnudge" data-rollnudge="1">＋ ${esc(lab(nextMon(attMon(bk))))} 새로 만들기</button>` : `<button class="btn pri yearnudge" data-rollnudge="1" title="그 달 기록을 다 넣은 뒤 누르세요">🗓 ${esc(lab(attMon(bk)))} 마감하기</button>`) : '')
     + (att.id === 'water' && vi === null ? `<label class="lowset" title="재고량이 이 수량보다 적으면 빨간색">🔴 재고 부족 기준 <input id="waterLow" inputmode="numeric" value="${waterLowOf(bk)}">개</label>` : '')
-    + (YEAR_DOCS[att.id] && attYearOf(bk) && attYearOf(bk) < kstYear() ? `<button class="btn pri yearnudge" data-newyear="1">🗓 ${attYearOf(bk) + 1}년 새 기록부 시작</button>` : '')
-    + (h.length ? '' : '<span class="muted" style="font-size:12px">월 마감 이월을 누르면 그 달 자료가 여기 쌓여요</span>');
+    + (YEAR_DOCS[att.id] && attYearOf(bk) && attYearOf(bk) < kstYear() ? `<button class="btn pri yearnudge" data-newyear="1">🗓 ${attYearOf(bk) + 1}년 새로 만들기</button>` : '')
+    + (h.length ? '' : '<span class="muted" style="font-size:12px">' + (YEAR_DOCS[att.id] ? '새해 새로 만들기를 누르면 지난해' : '월 마감을 누르면 그 달') + ' 자료가 여기 쌓여요</span>');
 }
 $('#attMonths').addEventListener('click', e => {
   if (e.target.closest('[data-newyear]')) { attYearAsk(att.id); return; }
@@ -1310,7 +1340,7 @@ function attSumHtml() {
   rows.forEach((r, k) => {
     const prev = k ? rows[k - 1].b : null; const on = att.view && att.view.id === att.id ? att.view.i === r.i : r.now;
     const dt = r.b.get(S.sheet, S.date) ?? '';
-    h += `<tr data-hm="${r.i}" class="${r.now ? 'now' : ''}${on ? ' on' : ''}" title="눌러서 이 달 재고조사표 보기"><th>${esc(r.mon)}${r.now ? '<small>작성 중</small>' : ''}</th><td>${esc(dt)}</td>`;
+    h += `<tr data-hm="${r.i}" class="${r.now ? 'now' : ''}${on ? ' on' : ''}" title="눌러서 이 달 재고조사표 보기"><th>${esc(r.mon)}${r.now ? `<small>${attLocked(bk) ? '마감본' : '작성 중'}</small>` : ''}</th><td>${esc(dt)}</td>`;
     if (r.now && dt === '') { h += `<td colspan="${S.cols.length}" class="muted">아직 조사 전 — 조사일과 린넨실 · 캐쳐스 숫자를 넣으면 여기에 나와요</td></tr>`; return; }
     for (const [, tot, rot, tgt] of S.cols) {
       const v = num(r.b, tot), q = num(r.b, rot), p = prev ? num(prev, tot) : null, d = v !== null && p !== null ? v - p : null;
@@ -1319,7 +1349,7 @@ function attSumHtml() {
     }
     h += '</tr>';
   });
-  return h + `</tbody></table><p class="muted sumnote">줄을 누르면 그 달 재고조사표가 열려요 (지난달은 보기만). ▲▼ = 지난달보다 늘고 준 수량 · 회전량 빨강 = 목표 미달. 월 마감 이월을 누를 때마다 한 줄씩 쌓여요.${list.some(x => x.seed) ? ' 앱 전 자료(엑셀)는 원본 파일 숫자 그대로 넣어 두었어요.' : ''}</p>`;
+  return h + `</tbody></table><p class="muted sumnote">줄을 누르면 그 달 재고조사표가 열려요 (지난달은 보기만). ▲▼ = 지난달보다 늘고 준 수량 · 회전량 빨강 = 목표 미달. 월 마감을 누를 때마다 한 줄씩 쌓여요.${list.some(x => x.seed) ? ' 앱 전 자료(엑셀)는 원본 파일 숫자 그대로 넣어 두었어요.' : ''}</p>`;
 }
 $('#attWrap').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-hm]'); if (!tr) return;
@@ -1330,8 +1360,12 @@ function attHistBar() {
   const on = !!(att.view && att.view.id === att.id); const bar = $('#attHist');
   attMonthChips();
   $('#v-att').classList.toggle('histview', on); bar.hidden = !on;
+  const lb = att.bk[att.id], lk = attLocked(lb);
+  $('#v-att').classList.toggle('attlock', lk); document.body.classList.toggle('attlock', lk); document.body.classList.toggle('atthist', on); $('#attUnlock').hidden = !lk;
+  if (lb && lb.tpl.roll) $('#attRoll').textContent = lk ? `＋ ${monShort(nextMon(attMon(lb)))} 새로 만들기` : `✅ ${monShort(attMon(lb))} 마감`;
+  if (lb && !DOC) $('#month').textContent = on ? att.view.mon + ' 마감본' : attMon(lb) + (lk ? ' 마감본' : ' 작성 중');   // 위 빨간 표시도 지금 연 서류의 달로 (예전엔 늘 객실 수불서 달)
   $('#attPrev').textContent = on ? '↩ 이번 달로' : '📅 이전 월';
-  $('#attUndo').disabled = on || !(att.undo[att.id] || []).length;
+  $('#attUndo').disabled = on || lk || !(att.undo[att.id] || []).length;
   if (!on) return;
   const h = attHistList(att.bk[att.id]), i = att.view.i;
   bar.innerHTML = `<span>📅 ${esc(att.view.mon)} 자료 (마감 전 마지막 상태 · 보기만)</span>` +
@@ -1343,7 +1377,7 @@ $('#attHist').addEventListener('click', e => { const b = e.target.closest('butto
 $('#attPrev').onclick = () => {
   if (att.view) { attHistOff(); return; }
   const h = att.bk[att.id] ? attHistList(att.bk[att.id]) : [];
-  if (!h.length) { dialog('이전 월', '<p>아직 남겨 둔 지난달 자료가 없어요.</p><p class="muted">오늘부터는 ‘월 마감 이월’을 누를 때 그 달 자료가 저절로 남아서, 여기서 다시 볼 수 있어요 (최근 24달).</p>', [['확인', 'pri']]); return; }
+  if (!h.length) { dialog('이전 월', '<p>아직 남겨 둔 지난달 자료가 없어요.</p><p class="muted">오늘부터는 ‘월 마감’을 누를 때 그 달 자료가 저절로 남아서, 여기서 다시 볼 수 있어요 (최근 24달).</p>', [['확인', 'pri']]); return; }
   if (att.sheet[att.id] === '__sum') att.sheet[att.id] = att.bk[att.id].tpl.roll.sum.sheet;
   attHistView(h.length - 1);   // 바로 지난달 → 더 앞 달은 노란 띠의 ◀ 로
 };
@@ -1353,11 +1387,31 @@ $('#attMonths').addEventListener('change', e => {
   const n = Math.max(0, Math.min(100000, Math.round(Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0)));
   attPush(bk); bk.x = Object.assign({}, bk.x, { low: n || WATER_LOW }); attDirty(); attRender(); toast('재고 부족 기준 ' + (n || WATER_LOW).toLocaleString() + '개');
 });
+// ① 월 마감 ② 다음 달 새로 만들기 (1/2 부소장, 수불서 본문과 같은 순서)
+function attAskNew() {
+  const bk = att.bk[att.id], R = bk.tpl.roll, m = attMon(bk), n = nextMon(m), M = esc(monShort(m)), N = esc(monShort(n));
+  dialog(`＋ ${N} 새로 만들기 — ${esc(bk.tpl.title)}`, `<p><b>${esc(n)}</b> 서류를 새로 만듭니다.</p><ul>${R.msg ? `<li>${esc(R.msg)}</li>` : (R.copy || []).length ? `<li>${M} 당월재고가 ${N} 전월이월로 들어가요.</li><li>당월입고 · 당월출고는 빈칸으로 시작해요.</li>${(R.memo || []).length ? `<li>합계 줄의 ${M} 재고 금액은 오른쪽 메모 칸에 적어 둬요.</li>` : ''}` : '<li>내용은 그대로 이어서 써요.</li>'}${R.title ? `<li>제목의 달이 ${N}로 바뀌어요.</li>` : ''}</ul><p class="muted">${M} 마감본은 ‘📅 월별’에서 언제든 다시 볼 수 있어요. 만든 뒤에도 ‘되돌리기’로 취소할 수 있어요.</p>`,
+    [['나중에', ''], [`${N} 새로 만들기`, 'pri', () => {
+      if (!attLocked(bk)) return;
+      attPush(bk); AT.rollover(bk); bk.x = Object.assign({}, bk.x); delete bk.x.closed; banner(''); attDirty(true); attRender(); toast(`${monShort(n)} 서류를 새로 만들었어요`);
+    }]]);
+}
 $('#attRoll').onclick = () => {
-  const bk = att.bk[att.id]; const m = attMon(bk);
-  dialog('월 마감 이월 — ' + esc(bk.tpl.title), `<p>${bk.tpl.roll.msg ? `지금 <b>${esc(m)}</b> → 다음 달로 넘깁니다. ${esc(bk.tpl.roll.msg)}` : `지금 <b>${esc(m)}</b>의 당월재고를 전월이월로 옮기고, 당월입고 · 당월출고를 비웁니다.${(bk.tpl.roll.memo || []).length ? ' 합계 줄의 당월재고 금액(바뀌기 전)은 오른쪽 메모 칸에 적어 둡니다.' : ''}`}${bk.tpl.roll.title ? ' 제목의 달도 다음 달로 바뀝니다.' : ''}</p><p class="muted">이월 전에 엑셀로 받아 두는 것을 권합니다. 이월 후에도 ‘되돌리기’로 취소할 수 있습니다.</p>`,
-    [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], ['이월하기', 'pri', () => {
-      attPush(bk); attKeepMonth(bk, m); AT.rollover(bk); attDirty(); attRender();
+  const id = att.id, bk = att.bk[id]; if (attLocked(bk)) { attAskNew(); return; }
+  const m = attMon(bk), M = esc(monShort(m));
+  dialog(`✅ ${M} 마감 — ${esc(bk.tpl.title)}`, `<p><b>${esc(m)}</b> 자료를 지금 내용 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘🔓 마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${esc(monShort(nextMon(m)))} 새로 만들기’로 시작해요.</p>`,
+    [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], [`${M} 마감하기`, 'pri', () => {
+      if (attLocked(bk)) return;
+      attKeepMonth(bk, m); bk.x = Object.assign({}, bk.x, { closed: m }); mgm.on = false; mgClear(); paintOff('att'); attDirty(true); attRender(); toast(`${monShort(m)}을 마감했어요`);
+      setTimeout(() => { if (att.id === id) attAskNew(); }, 0);
+    }]]);
+};
+$('#attUnlock').onclick = () => {
+  const bk = att.bk[att.id]; if (!attLocked(bk)) return; const m = bk.x.closed;
+  dialog('🔓 마감 풀기 — ' + esc(bk.tpl.title), `<p><b>${esc(m)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘✅ ${esc(monShort(m))} 마감’을 한 번 더 눌러 주세요.</p>`,
+    [['취소', ''], ['마감 풀기', 'pri', () => {
+      bk.hist = (bk.hist || []).filter(x => x.mon !== m); bk.x = Object.assign({}, bk.x); delete bk.x.closed;   // 지금 화면이 곧 그 달 자료 — 다시 마감할 때 새로 보관
+      banner(''); attDirty(true); attRender();
     }]]);
 };
 // Ctrl+Z (맥은 ⌘+Z): 엑셀처럼 되돌리기 — 칸에 입력하는 중이면 그 칸 안의 글자만 되돌림 (브라우저 기본)
@@ -1431,7 +1485,7 @@ $('#attMgBar').addEventListener('click', async e => {
 });
 $('#attUndo').onclick = () => {
   const bk = att.bk[att.id]; const u = att.undo[att.id]; const x = u.pop(); if (!x) return;
-  const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.x = o.x || {}; bk.pre = null; bk.reset(); mgClear(); $('#attUndo').disabled = !u.length; attDirty(); attRender();
+  attRestore(bk, x); mgClear(); $('#attUndo').disabled = !u.length; attDirty(true); attRender();
 };
 $('#attDl').onclick = async () => {
   const btn = $('#attDl'); btn.disabled = true; btn.textContent = '만드는 중…';
@@ -1463,7 +1517,7 @@ $('#attIn').onchange = async e => {
 /* ---------- 되돌리기 ---------- */
 $('#undo').addEventListener('click', () => {
   const s = undoStack.pop(); if (!s) return; book = JSON.parse(s); $('#undo').disabled = !undoStack.length;
-  book.sheets.forEach(x => dirty.add(x.key)); markDirty(); show(cur);
+  lockSnap = null; book.sheets.forEach(x => dirty.add(x.key)); markLive(); show(cur);
 });
 
 /* ---------- 📥 재고조사 불러오기 (2026-12-11) ----------
@@ -1547,7 +1601,7 @@ function invApplyNow() {
   const r = invCalc(), plan = r.plan.filter((p, i) => inv.keep[i] !== undefined ? inv.keep[i] : !p.invs.some(it => it.unitCheck));
   pushUndo();
   // 직접 고른 짝만 저장 → 다음 달에도 같은 줄로 (자동으로 찾은 짝은 매달 새로 찾음)
-  // 소모품 시트 문서(subul/s1 json) 안에 둠 — 저장 규칙(v46)을 안 바꿔도 되고, 월 마감 이월에도 그대로 남음
+  // 소모품 시트 문서(subul/s1 json) 안에 둠 — 저장 규칙(v46)을 안 바꿔도 되고, 다음 달을 새로 만들어도 그대로 남음
   sheetOf('s1').invMap = inv.map;
   const n = S.invApply(book, plan);
   markDirty('s1', 's2', 's4');
@@ -1671,20 +1725,22 @@ async function downloadXlsx() {
 }
 $('#dl').addEventListener('click', downloadXlsx);
 
-/* ---------- 📅 수불서 월별 (12/16 파트장 요청): 월 마감 이월 때 그 달 마감본 전체를 subul/h{YYYY-MM} 에 남김 (규칙 v52)
+/* ---------- 📅 수불서 월별 (12/16 파트장 요청): 월 마감 때 그 달 마감본 전체를 subul/h{YYYY-MM} 에 남김 (규칙 v52)
    위 '월별' 줄에서 달을 누르면 그 달 마감본을 보기만 · 엑셀 받기. 고치려 하면 막고 원래대로 */
 async function histLoad() {
   if (hist.list) return hist.list;
-  try { const d = await DB.get('subul/hlist'); hist.list = d && d.json ? JSON.parse(d.json) : []; } catch (e) { hist.list = []; }
-  return hist.list;
+  try { const d = await DB.get('subul/hlist'); hist.list = d && d.json ? JSON.parse(d.json) : []; } catch (e) {}
+  return hist.list || [];
 }
+// 보관이 됐을 때만 true (안 되면 마감 · 새로 만들기를 멈춤)
 async function histKeep(month, json) {
   try {
     await DB.set('subul/h' + month, { json, by: who, at: DB.SERVER_TIME });
-    const l = await histLoad(); if (!l.includes(month)) { l.push(month); l.sort(); }
+    const d = await DB.get('subul/hlist'), l = d && d.json ? JSON.parse(d.json) : [];   // 목록은 늘 서버 것에 더함
+    if (!l.includes(month)) { l.push(month); l.sort(); }
     await DB.set('subul/hlist', { json: JSON.stringify(l), by: who, at: DB.SERVER_TIME });
-    hist.cache[month] = json; histChips();
-  } catch (e) { banner('지난달 마감본을 월별 보관에 남기지 못했어요 (이월은 됐어요). 엑셀로 받아 두세요.'); }
+    hist.list = l; hist.cache[month] = json; return true;
+  } catch (e) { banner('그 달 마감본을 보관하지 못해서 멈췄어요. 자료는 그대로예요. 인터넷을 확인하고 다시 눌러 주세요.'); return false; }
 }
 function histChips() {
   const box = $('#histChips'); if (!box || !book) return;
@@ -1692,10 +1748,12 @@ function histChips() {
   const yrs = new Set(l.concat([live.month]).map(m => m.slice(0, 4))).size > 1;   // 해가 섞이면 '26년 12월' 처럼
   const lab = m => (yrs ? m.slice(2, 4) + '년 ' : '') + `${+m.split('-')[1]}월`;
   const kn = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7);
-  const nudge = !v && book.open && book.month < kn ? `<button class="yearnudge" data-hm="roll" title="${lab(book.month)} 입출고를 다 넣은 뒤 누르세요">🗓 ${+kn.slice(5)}월이 됐어요 · ${lab(book.month)} 마감 이월</button>` : '';   // 1/1 부소장: 달이 바뀐 게 보이게
+  const nudge = v || book.month >= kn ? '' : book.open ? `<button class="yearnudge" data-hm="roll" title="${lab(book.month)} 입출고를 다 넣은 뒤 누르세요">🗓 ${+kn.slice(5)}월이 됐어요 · ${lab(book.month)} 마감하기</button>`   // 1/1 부소장: 달이 바뀐 게 보이게
+    : `<button class="yearnudge" data-hm="roll">＋ ${lab(nextYm(book.month))} 새로 만들기</button>`;
   box.innerHTML = '<b>📅 월별</b>' + l.filter(m => m !== live.month).map(m => `<button data-hm="${m}" aria-pressed="${!!v && v.month === m}">${lab(m)} 마감본</button>`).join('')
-    + `<button class="now" data-hm="now" aria-pressed="${!v}">${lab(live.month)} (지금)</button>`
-    + nudge + (l.length ? '' : '<span class="muted" style="font-size:12px">월 마감 이월을 누르면 그 달 마감본이 여기 쌓여요</span>');
+    + `<button class="now" data-hm="now" aria-pressed="${!v}">${lab(live.month)}${live.open ? '' : ' 마감본'} (지금)</button>`
+    + nudge + (l.length ? '' : '<span class="muted" style="font-size:12px">월 마감을 누르면 그 달 마감본이 여기 쌓여요</span>');
+  rollBtns();
 }
 function histUse(json) { book = JSON.parse(json); book.open = false; book.erp = book.erp || {}; book.log = book.log || []; book.flags = book.flags || []; }
 async function histOpen(m) {
@@ -1711,15 +1769,33 @@ async function histOpen(m) {
 function histGuard() { histUse(hist.view.json); show(cur); banner('지난달 마감본은 보기만 할 수 있어요. 고치려면 ‘(지금)’을 눌러 이번 달로 돌아가세요.'); }
 $('#histChips').addEventListener('click', e => { const b = e.target.closest('button[data-hm]'); if (!b) return; if (b.dataset.hm === 'roll') { $('#roll').click(); return; } histOpen(b.dataset.hm); });
 
-/* ---------- 월 마감 이월 ---------- */
+/* ---------- ① 월 마감 ② 다음 달 새로 만들기 (1/2 부소장) ---------- */
+let rolling = false;
+const once = fn => async () => { if (rolling) return; rolling = true; try { await fn(); } finally { rolling = false; } };
+function askNewMonth() {
+  const nm = nextYm(book.month), N = +nm.slice(5), M = +book.month.slice(5);
+  dialog(`＋ ${N}월 새로 만들기`, `<p><b>${ymLab(nm)}</b> 수불서를 새로 만듭니다.</p><ul><li>${M}월 당월재고가 ${N}월 전월이월로 들어가요.</li><li>입고 · 출고 수량은 빈칸으로 시작해요.</li><li>계 · 합계 · TOTAL 의 ${M}월 금액은 메모 칸에 적어 둬요.</li></ul><p class="muted">${M}월 마감본은 위 ‘📅 월별’에서 언제든 다시 볼 수 있어요. 만든 뒤에도 ‘되돌리기’로 취소할 수 있어요.</p>`,
+    [['나중에', ''], [`${N}월 새로 만들기`, 'pri', once(async () => {
+      if (!(await histKeep(book.month, snapshot()))) return;
+      pushUndo(); S.rollover(book, nm); book.erp = {}; book.open = true; lockSnap = null; book.sheets.forEach(s => dirty.add(s.key)); markLive(); show(cur); toast(`${N}월 수불서를 새로 만들었어요`);
+    })]]);
+}
 $('#roll').addEventListener('click', () => {
   if (hist.view) { histGuard(); return; }
-  const [y, m] = book.month.split('-').map(Number); const nm = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-  dialog(`${+nm.split('-')[1]}월 마감 시작`, `<p>지금 ${monthLabel(book.month)}의 당월재고를 전월이월로 옮기고, 입고·출고 수량을 비웁니다. 계·합계·TOTAL의 변경 전 금액은 메모 칸에 자동으로 적어 둡니다.</p><p class="muted">이월 전에 지금 상태를 엑셀로 받아 두는 것을 권합니다. 이월 후에도 ‘되돌리기’로 취소할 수 있습니다.</p>`,
-    [['엑셀 먼저 받기', '', async () => { await downloadXlsx(); return false; }], ['취소', ''], ['이월하기', 'pri', () => {
-      histKeep(book.month, snapshot());   // 12/16 📅 마감본을 subul/h{YYYY-MM} 에 남김 (월별에서 다시 봄)
-      pushUndo(); S.rollover(book, nm); book.erp = {}; book.open = true; book.sheets.forEach(s => dirty.add(s.key)); markDirty(); show(cur);
-    }]]);
+  if (loadFailed) { banner('저장된 내용을 불러오지 못한 상태예요. 새로고침해 주세요.'); return; }
+  if (!book.open) { askNewMonth(); return; }
+  const M = +book.month.slice(5);
+  dialog(`✅ ${M}월 마감`, `<p><b>${ymLab(book.month)}</b> 수불서를 지금 숫자 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘🔓 마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${+nextYm(book.month).slice(5)}월 새로 만들기’로 시작해요.</p>`,
+    [['엑셀 먼저 받기', '', async () => { await downloadXlsx(); return false; }], ['취소', ''], [`${M}월 마감하기`, 'pri', once(async () => {
+      book.open = false;
+      if (!(await histKeep(book.month, snapshot()))) { book.open = true; return; }
+      lockSnap = null; markLive(); show(cur); toast(`${M}월을 마감했어요`); setTimeout(askNewMonth, 0);
+    })]]);
+});
+$('#unlock').addEventListener('click', () => {
+  if (!bookLocked()) return; const M = +book.month.slice(5);
+  dialog('🔓 마감 풀기', `<p><b>${ymLab(book.month)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘✅ ${M}월 마감’을 한 번 더 눌러 주세요. 마감본도 고친 숫자로 바뀌어요.</p>`,
+    [['취소', ''], ['마감 풀기', 'pri', () => { book.open = true; lockSnap = null; banner(''); markLive(); show(cur); }]]);
 });
 
 /* ---------- 구매 입고 ---------- */
@@ -1831,7 +1907,7 @@ $('#bkIn').addEventListener('change', async e => {
     [['취소', ''], ['불러오기', 'pri', () => {
       pushUndo();
       book = { sheets: b.sheets, month: b.month, open: !!b.open, nextId: b.nextId || 100000, erp: Object.assign({}, b.erp || {}), log: Array.isArray(b.log) ? b.log : [], flags: Array.isArray(b.flags) ? b.flags : [] };
-      book.sheets.forEach(s => dirty.add(s.key)); markDirty(); S.compute(book); show(cur);
+      lockSnap = null; book.sheets.forEach(s => dirty.add(s.key)); markLive(); S.compute(book); show(cur);
       $('#bkStat').textContent = '백업 파일을 불러왔어요.';
     }]]);
 });
@@ -1874,7 +1950,7 @@ function pickPlace(k) {
   place = k; $('#roomBox').hidden = !k; $('#saunaBox').hidden = true;
   if (k !== 'room') document.querySelector('.bar').hidden = true;
 }
-/* ---------- ✅ 월 마감 현황판 (1/1 부소장): 첫 화면에 서류마다 이번 달(한 해짜리는 올해)로 넘겼는지 ✓ / ✗ — 누르면 그 서류 ---------- */
+/* ---------- ✅ 월 마감 현황판 (1/1 부소장): 첫 화면에 서류마다 이번 달(한 해짜리는 올해)로 새로 만들었는지 ✓ / ✗ — 누르면 그 서류 ---------- */
 const kstYm = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7);
 const ymLab = ym => `${ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
 let cbBusy = false;
@@ -1883,21 +1959,21 @@ async function closeBoard() {
   const on = !place && !document.body.classList.contains('docmode') && !!book; box.hidden = !on; if (!on || cbBusy) return;
   cbBusy = true;
   const now = kstYm(), nowM = ymLab(now), nowY = +now.slice(0, 4);
-  const rows = [{ k: 'subul', nm: '객실/사우나 수불서', lab: ymLab(book.month) + (book.open ? ' 작성 중' : ' 마감본'), ok: book.month >= now, how: '월 마감 이월' }];
+  const bookHow = () => (book.open ? '월 마감' : `${+nextYm(book.month).slice(5)}월 새로 만들기`);
+  const rows = [{ k: 'subul', nm: '객실/사우나 수불서', lab: ymLab(book.month) + (book.open ? ' 작성 중' : ' 마감본'), ok: book.month >= now, how: bookHow() }];
   box.innerHTML = cbHtml(rows, true);
   for (const [id, nm] of ATT_DOCS) {
     let bk = null; try { bk = await attLoad(id); } catch (e) {}
     if (!bk) { rows.push({ k: id, nm, lab: '못 불러옴', ok: null }); continue; }
-    if (YEAR_DOCS[id]) { const y = attYearOf(bk); rows.push({ k: id, nm, lab: y ? y + '년' : '?', ok: y >= nowY, how: '새해로 넘기기' }); continue; }
-    const m = AT.monthOf(bk);
-    if (!m) { rows.push({ k: id, nm, lab: '수불서와 같이', ok: book.month >= now, how: '월 마감 이월' }); continue; }
-    rows.push({ k: id, nm, lab: m, ok: monKey(m) >= monKey(nowM), how: '월 마감 이월' });
+    if (YEAR_DOCS[id]) { const y = attYearOf(bk); rows.push({ k: id, nm, lab: y ? y + '년' : '?', ok: y >= nowY, how: '새해 새로 만들기' }); continue; }
+    const m = AT.monthOf(bk) || attOwnMon(bk), lk = attLocked(bk);
+    rows.push({ k: id, nm, lab: m + (lk ? ' 마감본' : ''), ok: monKey(m) >= monKey(nowM), how: lk ? monShort(nextMon(m)) + ' 새로 만들기' : '월 마감' });
   }
   box.innerHTML = cbHtml(rows, false); cbBusy = false;
 }
 function cbHtml(rows, loading) {
   const bad = rows.filter(r => r.ok === false).length;
-  return `<h3>✅ 월 마감 현황 <small>${esc(ymLab(kstYm()))} 기준 · ${loading ? '불러오는 중…' : bad ? `<b class="bad">${bad}개 서류가 아직 지난달(지난해)이에요</b>` : '<b class="ok">모두 이번 달로 넘겼어요</b>'}</small></h3><div class="cbl">` +
+  return `<h3>✅ 월 마감 현황 <small>${esc(ymLab(kstYm()))} 기준 · ${loading ? '불러오는 중…' : bad ? `<b class="bad">${bad}개 서류가 아직 지난달(지난해)이에요</b>` : '<b class="ok">모두 이번 달 서류예요</b>'}</small></h3><div class="cbl">` +
     rows.map(r => `<button data-cb="${r.k}" class="${r.ok === false ? 'no' : r.ok ? 'yes' : ''}"><i>${r.ok === false ? '✗' : r.ok ? '✓' : '…'}</i><b>${esc(r.nm)}</b><span>${esc(r.lab)}${r.ok === false ? ' → ' + esc(r.how) + ' 필요' : ''}</span></button>`).join('') +
     '</div><p class="muted">사우나 결산 · 구매신청서는 재고조사 회차(월)를 따라가요.</p>';
 }
