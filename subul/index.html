@@ -50,7 +50,7 @@ button,input,select{font:inherit}
 body.subhist #undo,body.subhist #roll,body.subhist #unlock{opacity:.35;pointer-events:none}
 body.docmode #place,body.docmode .bar,body.docmode #tabs,body.docmode #attDocs{display:none!important}   /* 12/16: 하우스키퍼도 서류 버튼 · 사진 · 색칠 · 합치기 · 이월 도구는 같게 */
 </style>
-<header class="top"><a class="back bkp" href="../#stock" aria-label="뒤로" data-w="뒤로">‹ 뒤로</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
+<header class="top"><a class="back bkp" href="../#stock" aria-label="뒤로" data-w="뒤로">‹ 뒤로</a><h1>객실/사우나 수불서<small id="crumb">객실 통합 관리</small></h1><span class="per" id="month">불러오는 중</span><span class="tr"><span id="who"></span><span id="today"></span></span><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
 
 <style>
@@ -68,10 +68,6 @@ main{padding:0}
 .login .lseg{display:flex;gap:6px;margin-bottom:10px}.login .lseg button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-weight:700;cursor:pointer}.login .lseg button.on{background:var(--acc);color:#fff}
 .login input{display:block;width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;margin-bottom:10px;font-size:16px;background:#fff;color:var(--ink)}
 .login .err{color:var(--warn);font-weight:700;margin:0 0 8px}
-.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
-.hd b{font-size:22px;font-weight:900}.hd small{font-size:13px;color:var(--sub);margin-left:6px;font-weight:500}.hd .r{font-size:13px;color:var(--sub)}
-.ttl{text-align:center;margin:22px 0 4px}.ttl h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.1;font-weight:900}.ttl p{margin:6px 0 0;color:var(--sub);font-size:14px}
-.ttl .per{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;background:#fdecef;color:var(--warn);font-weight:700;font-size:15px}
 .place{display:flex;justify-content:center;margin:14px 0 6px}.place .seg button{min-width:96px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0 16px}.bar .st{font-size:13px;color:var(--sub);width:100%;text-align:center}
 .empty2{text-align:center;padding:44px 20px;color:var(--sub)}.empty2 b{display:block;font-size:20px;color:var(--ink);margin-bottom:6px}
@@ -79,26 +75,9 @@ main{padding:0}
 </style>
 <section class="login" id="loginBox" hidden></section>
 <style>
-/* 12/16 상단 고정: 서류를 열면 객실/사우나 · 서류 고르기 · 도구 · 시트 탭이 화면 위에 붙어 있음 + 머리 줄임 */
 .dock{display:contents}
-body.docopen .dock{display:block;position:sticky;top:var(--topH,0px);z-index:25;background:#fff;margin:0 calc(-1 * clamp(12px,1.5vw,30px));padding:6px clamp(12px,1.5vw,30px) 2px;border-bottom:1px solid var(--line);box-shadow:0 6px 10px -8px #0f2a5c40}
-body.docopen .hd{padding-bottom:6px}body.docopen .hd b{font-size:17px}body.docopen .hd small,body.docopen .hd .r{font-size:12px}
-body.docopen .ttl{margin:6px 0 4px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
-body.docopen .ttl h1{font-size:22px}body.docopen .ttl p{display:none}body.docopen .ttl .per{margin:0;padding:3px 10px;font-size:13px}
-body.docopen .dock{display:flex!important;flex-wrap:wrap;align-items:center;column-gap:10px}body.docopen .dock>*{flex:1 1 100%;min-width:0}body.docopen .dock>.place{flex:none;margin:0 0 6px}body.docopen .dock>#menu{flex:1 1 300px}body.docopen .dock .place .seg button{min-height:34px;font-size:14px}
-body.docopen .dock .menu{margin:0 0 6px}
-body.docopen .dock .menu.small button{min-height:34px;padding:0 11px;font-size:14px}
-body.docopen .dock .tool{gap:6px;margin-bottom:6px}
-body.docopen .dock .btn{min-height:36px;padding:0 11px;font-size:14px;border-radius:9px}
-body.docopen .dock .tabs{margin:0 0 6px}body.docopen .dock .tabs button,body.docopen .dock #attTabs button{min-height:32px}
-body.docopen .dock .paint{margin:0 0 6px;padding:6px 10px}
-body.docopen .dock .bar{margin:0 0 6px}
-@media(max-width:700px){body.docopen .dock .menu.small,body.docopen .dock .tool{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.docopen .dock .menu.small button,body.docopen .dock .tool>*{flex:none}}
-details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;font-weight:700;color:var(--acc);width:max-content}
 </style>
 <div class="wrap" id="appBox" hidden>
-<header class="hd"><div><b>객실팀</b><small>HOUSEKEEPING</small></div><div class="r">수불 마감 | <span id="today"></span></div></header>
-<div class="ttl"><h1>객실/사우나 수불서</h1><p>월 마감 입출고 · 검수 · 엑셀</p><span class="per" id="month">불러오는 중</span></div>
 <style>
 .place.big .seg{display:grid;grid-template-columns:1fr 1fr;gap:14px;border:0;overflow:visible;width:min(100%,640px)}
 .place.big .seg button{min-height:150px;border-radius:20px;border:1.5px solid #d5e2f3;background:#fff;color:var(--ink);font-size:30px;font-weight:900;box-shadow:0 2px 12px #0f2a5c14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
@@ -109,7 +88,7 @@ details.help{margin:0 0 8px;font-size:13px}details.help summary{cursor:pointer;f
 <div class="dock" id="dock"></div>
 <div class="place big" id="place"><span class="seg" role="group" aria-label="객실 · 사우나 고르기"><button id="pRoom" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01"/></svg></i>객실<small>수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 대여물품 · 린넨 재고조사</small></button><button id="pSauna" aria-pressed="false"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16c2.5 3 13.5 3 16 0M8 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M12 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M16 12c-1-1.5 1-2.5 0-4s1-2.5 0-4"/></svg></i>사우나<small>소모품 · 저장품 · 사우나 결산 · 사우나 구매신청서</small></button></span></div>
 <div class="cboard" id="closeBoard" hidden></div>
-<div class="bar"><button class="btn" id="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl">엑셀 받기</button><button class="btn pri" id="roll">월 마감</button><button class="btn" id="unlock" hidden>🔓 마감 풀기</button><div class="st"><button class="btn savebtn" id="saveNow" title="고친 내용을 지금 저장">💾 저장</button><span id="who"></span> · <span id="save">저장 대기</span></div><div class="mchips" id="histChips"></div></div>
+<div class="bar"><div class="mchips" id="histChips"></div><button class="btn pri" id="roll">월 마감</button><button class="btn" id="unlock" hidden>마감 풀기</button><span class="tr"><button class="btn" id="undo" data-ic="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="dl" data-ic="down">엑셀 받기</button><button class="btn savebtn" id="saveNow" data-ic="save" title="고친 내용을 지금 저장">저장</button><span class="sv" id="save">저장 대기</span></span></div>
 <div id="saunaBox" class="empty2" hidden><b>사우나 수불서 준비 중</b>사우나 수불 마감 자료(PDF 또는 엑셀)를 Claude 에게 주시면 객실과 같은 방식으로 채워 드려요.</div>
 <div id="roomBox" hidden>
 <style>
@@ -164,8 +143,8 @@ h2{font-size:20px;margin:24px 0 8px}
 .sheetwrap.fit table.sh{width:100%}
 table.sh{border-collapse:collapse;font-size:13px;font-weight:700;color:#10131a;background:#fff;font-variant-numeric:tabular-nums}
 table.sh td,table.sh th{border:2px solid #000;padding:2px 4px;height:22px;white-space:nowrap}
-table.sh th{position:sticky;top:var(--topH,0px);z-index:2}
-table.sh tr.h2 th{top:calc(var(--topH,0px) + 24px)}
+table.sh th{position:sticky;top:calc(var(--topH,0px) + var(--dockH,0px));z-index:2}
+table.sh tr.h2 th{top:calc(var(--topH,0px) + var(--dockH,0px) + 24px)}
 table.sh td.t{text-align:center}table.sh td.n{text-align:right;min-width:56px}
 table.sh td.e{cursor:text;box-shadow:inset 0 0 0 1px #8fb4dd}
 table.sh td.e:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
@@ -193,14 +172,14 @@ table.sh td.gap{border:0;height:10px}
 </style>
 <section class="view" id="v-sheet">
   <div class="tool">
-    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto">📷 사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" aria-pressed="false">🎨 칸 색칠</button><button class="btn" id="invLoad">📥 재고조사 불러오기</button><button class="btn" id="mgmtFill">🔁 저장품관리 채우기</button>
+    <input type="search" id="find" placeholder="품목 찾기 (예: 냄비)" aria-label="품목 찾기"><button class="btn" id="shPhoto" data-ic="cam">사진으로 채우기</button><input type="file" id="shPhotoIn" accept="image/*" multiple hidden><button class="btn" id="shPaint" data-ic="paint" aria-pressed="false">칸 색칠</button><button class="btn" id="invLoad" data-ic="box">재고조사 불러오기</button><button class="btn" id="mgmtFill" data-ic="sync">저장품관리 채우기</button>
     <span class="seg" role="group" aria-label="보기 방식"><button id="vTable" aria-pressed="false">표</button><button id="vCard" aria-pressed="false">카드</button></span>
     <label id="onlyMoveL"><input type="checkbox" id="onlyMove"> 수량 있는 품목만</label>
     <label><input type="radio" name="mode" value="out" checked> 출고수량 직접 입력</label>
     <label><input type="radio" name="mode" value="stock"> 현재고로 출고 계산</label>
+    <details class="help"><summary>입력 안내</summary><p id="sheetHelp">파란 테두리 칸을 눌러 고칩니다. 금액·재고·계는 자동 계산됩니다. ‘현재고로 출고 계산’을 고르면 재고 수량 칸에 조사한 현재고를 넣고, 출고는 전월+입고−현재고로 채워집니다.</p></details>
   </div>
   <div class="paint" id="shPal" hidden></div>
-  <p class="muted" id="sheetHelp">파란 테두리 칸을 눌러 고칩니다. 금액·재고·계는 자동 계산됩니다. ‘현재고로 출고 계산’을 고르면 재고 수량 칸에 조사한 현재고를 넣고, 출고는 전월+입고−현재고로 채워집니다.</p>
   <div class="sheetwrap" id="sheetwrap"></div>
   <div id="cardwrap" hidden></div>
 </section>
@@ -230,7 +209,7 @@ table.sh td.gap{border:0;height:10px}
   <p class="muted">전자구매시스템 ‘업장입고현황’에서 받은 엑셀 파일(또는 그 화면 · 거래명세서 사진)을 올리세요. 줄마다 맞는 품목을 확인한 뒤 반영하면 입고 수량이 들어갑니다. 저장품은 실재고·전산재고 두 시트에 같이 들어갑니다.</p>
   <div class="drop" id="drop">
     <div class="tool" style="justify-content:center">
-      <button class="btn pri" id="addXlsx">전산 엑셀 파일 추가</button><button class="btn" id="addPhoto">📷 사진 추가</button><input type="file" id="photoIn" accept="image/*" multiple hidden>
+      <button class="btn pri" id="addXlsx">전산 엑셀 파일 추가</button><button class="btn" id="addPhoto" data-ic="cam">사진 추가</button><input type="file" id="photoIn" accept="image/*" multiple hidden>
       <input type="file" id="xlsxIn" accept=".xlsx,.xls,.csv" hidden>
     </div>
     <div class="muted">여기로 파일을 끌어다 놓아도 됩니다.</div>
@@ -318,7 +297,6 @@ table.att td.rlogtd{position:relative;padding:0;cursor:default!important}
 .lowband{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#FDECEC;border:1.5px solid #E0483E;color:#9B1C1C;font-size:14px}
 #attWrap td.lowstk{color:#D4161B!important;font-weight:900!important;background:#FFE3E3!important}
 .mchips .lowset{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#9B1C1C;margin-left:6px}.mchips .lowset input{width:74px;min-height:32px;padding:0 8px;border:1.5px solid #E5A3A3;border-radius:8px;font:700 14px inherit;text-align:right}
-.mchips button.yearnudge{background:#E07800;border-color:#E07800;color:#fff;box-shadow:0 0 0 3px #FFE2B8}
 .mchips button{min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid #c8d3e6;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
 .mchips button[aria-pressed=true]{background:#1F3864;border-color:#1F3864;color:#fff}
 .mchips button.now{border-color:#1F5FD0;color:#1F5FD0}.mchips button.now[aria-pressed=true]{background:#1F5FD0;color:#fff}
@@ -335,12 +313,11 @@ table.sumt i{display:block;font-style:normal;font-size:11px;font-weight:700}tabl
 table.sumt small.bad{color:#C00000}table.sumt small.ok{color:#2E7D32}
 .sumnote{text-align:center;margin-top:10px}
 </style>
-  <details class="help muted"><summary>ⓘ 입력 안내</summary>파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요 — 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</details>
   <div class="attdocs" id="attDocs" role="group" aria-label="서류 고르기" hidden></div>
-  <div class="tool"><button class="btn pri" id="attDl">이 서류 엑셀 받기</button><button class="btn" id="attUp">📷 사진·엑셀 올려서 바꾸기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attUndo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attPaint" aria-pressed="false" hidden>🎨 칸 색칠</button><button class="btn" id="attMg" aria-pressed="false">⊞ 칸 합치기·나누기</button><button class="btn pri" id="attRoll" hidden>월 마감</button><button class="btn" id="attUnlock" hidden>🔓 마감 풀기</button><button class="btn" id="attPrev" hidden>📅 이전 월</button><button class="btn" id="attYear" hidden>🗓 새해 새로 만들기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><button class="btn savebtn" id="attSaveNow" title="고친 내용을 지금 저장">💾 저장</button><span class="muted" id="attSave"></span></div>
+  <div class="tool"><div class="mchips" id="attMonths" hidden></div><button class="btn pri" id="attRoll" hidden>월 마감</button><button class="btn" id="attUnlock" hidden>마감 풀기</button><button class="btn" id="attYear" hidden>새해 새로 만들기</button><span class="tr"><button class="btn" id="attUndo" data-ic="undo" disabled title="Ctrl+Z">되돌리기</button><button class="btn" id="attUp" data-ic="cam" title="사진 · 엑셀을 올려서 바꾸기">사진·엑셀 올리기</button><input type="file" id="attIn" accept="image/*,.xlsx" multiple hidden><button class="btn" id="attPaint" data-ic="paint" aria-pressed="false" hidden>칸 색칠</button><button class="btn" id="attMg" data-ic="merge" aria-pressed="false" title="칸 합치기 · 나누기">칸 합치기</button><button class="btn" id="attDl" data-ic="down">엑셀 받기</button><span class="zoom"><button class="btn" id="attZo" aria-label="작게">－</button><button class="btn" id="attZi" aria-label="크게">＋</button></span><details class="help"><summary>입력 안내</summary><p>파란 테두리 칸은 입력 칸입니다. 다른 칸(합계·재고·금액·품목명 등)도 눌러서 직접 고칠 수 있어요. 계산 칸을 고치면 오른쪽 위에 <b style="color:#e07800">주황 표시</b>가 생기고, 그 칸을 비우면 다시 자동 계산됩니다. 모두 바로 저장되고 Ctrl+Z 로 되돌릴 수 있어요.</p></details><button class="btn savebtn" id="attSaveNow" data-ic="save" title="고친 내용을 지금 저장">저장</button><span class="sv" id="attSave"></span></span></div>
   <div class="paint" id="attPal" hidden></div>
   <div class="paint" id="attMgBar" hidden></div>
-  <div class="mchips" id="attMonths" hidden></div><div class="lowband" id="attLow" hidden></div>
+  <div class="lowband" id="attLow" hidden></div>
   <div class="histbar" id="attHist" hidden></div>
   <nav class="tabs scroll" id="attTabs" role="tablist"></nav>
   <div class="attflags" id="attFlags" hidden></div>
@@ -373,6 +350,86 @@ dialog input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="tool" id="dlgA"></div></dialog>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+/* ===== 1/2 부소장 「통합관리 앱 메인처럼 깔끔하게, 모든 항목 통일」 =====
+   바탕 · 흰 카드 · 남색 강조 · 얇은 선은 허브 첫 화면(ui/base.css)과 같게. 어느 서류를 열어도 같은 순서:
+   ① 머리띠(이름 · 지금 자리 · 달) ② 객실/사우나 + 서류 고르기 ③ 왼쪽 달 · 마감, 오른쪽 도구 · 저장 ④ 시트 탭 ⑤ 표 */
+@media screen{
+html,body{background:none!important}html{background:#EEF1F6!important}
+body{background:radial-gradient(1200px 600px at -10% -10%,#DCE6F6 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#F4E9D3 0,transparent 55%),#EEF1F6!important;background-attachment:fixed!important}
+}
+:root{--nv:#1D3A6E;--ln:#D5DDE8;--sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.wrap{padding:14px 18px 60px}
+/* 머리띠 */
+.top .per{flex:none;padding:5px 12px;border-radius:99px;background:#FDEDEF;color:#B23A48;font-weight:700;font-size:13px;white-space:nowrap}
+.top .tr{margin-left:auto;display:flex;gap:10px;font-size:13px;color:#64748B;white-space:nowrap}.top h1{flex:none}
+/* 단추 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--ln);border-radius:12px;color:var(--nv);font-weight:600}
+.btn:hover:not(:disabled){background:#F2F6FC;border-color:#B9C6DA}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.pri,.btn.pri:hover:not(:disabled),.btn[aria-pressed=true],.btn[aria-pressed=true]:hover{background:var(--nv);border-color:var(--nv);color:#fff}
+.btn.due,.btn.due:hover:not(:disabled){background:#D97706;border-color:#D97706;color:#fff}
+.btn.savebtn,.btn.savebtn:hover:not(:disabled){background:#1E7B45;border-color:#1E7B45;color:#fff}
+.btn.savebtn.need,.btn.savebtn.need:hover:not(:disabled){background:#D97706;border-color:#D97706;box-shadow:none}
+.seg{border:1px solid var(--ln);border-radius:12px;background:#fff}.seg button{color:#475569;background:none;font-weight:600}.seg button[aria-pressed=true]{background:#E3EBF8;color:var(--nv);font-weight:700}
+/* 상단 묶음 */
+.tabs:empty{display:none}
+body.docopen .dock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;position:sticky;top:var(--topH,0px);z-index:25;margin:-14px -18px 12px;padding:10px 18px;background:rgba(241,245,251,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #E2E8F0}
+body.docopen .dock>*{flex:1 1 100%;min-width:0;margin:0}
+body.docopen .dock>#tabs{flex:0 1 auto}body.docopen .dock>.place{flex:none}body.docopen .dock>#menu{flex:1 1 300px}
+.dock .btn{min-height:36px;padding:0 12px;font-size:14px}
+body.docopen .place .seg button{min-width:72px;min-height:36px;font-size:14px}
+.menu.small button{min-height:36px;padding:0 13px;border:1px solid var(--ln);font-size:14px;font-weight:600;color:#334155}
+.menu.small button:hover{background:#F2F6FC}.menu.small button[aria-pressed=true]{background:var(--nv);border-color:var(--nv);color:#fff;font-weight:700}
+.dock .bar,.dock .tool{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;margin:0}
+.dock .tr{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+.dock .sv{font-size:12.5px;color:#64748B;white-space:nowrap}.dock .sv:empty{display:none}
+.dock .mchips{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;width:auto;justify-content:flex-start}
+.mchips b{flex:none;font-weight:600;color:#64748B}.mchips button{flex:none;min-height:36px;border:1px solid var(--ln);font-size:14px;font-weight:600;color:#334155}
+.mchips button.now,.mchips button.now[aria-pressed=true]{border-color:#9DB4DC;color:var(--nv)}.mchips button[aria-pressed=true],.mchips button.now[aria-pressed=true]{background:#E3EBF8;border-color:#9DB4DC;color:var(--nv);font-weight:700}
+.mchips .lowset{flex:none;color:#B23A48;font-weight:600}.mchips .lowset input{border:1px solid #E5A3A3}
+.dock .tabs{margin:0;padding:3px;gap:2px;border-radius:12px;background:#E3E9F3;width:max-content;max-width:100%;flex:0 1 auto;scrollbar-width:none}
+#dockAtt{display:flex;flex-direction:column;align-items:flex-start;gap:8px}#dockAtt[hidden]{display:none}#dockAtt>*{max-width:100%}#dockAtt>.tool,#dockAtt>.paint{width:100%}
+.dock .tabs button,.dock #attTabs button{min-height:34px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:600;color:#475569}.dock .tabs button[aria-selected=true]{color:var(--nv);font-weight:700}
+.paint{margin:0;padding:8px 12px;border:1px solid #9DB4DC;background:#fff}
+/* 입력 안내: 누르면 뜨는 작은 설명 (자리를 안 차지함) */
+details.help{position:relative;font-size:13px}details.help summary{display:flex;align-items:center;min-height:36px;padding:0 6px;cursor:pointer;font-weight:600;color:#64748B;list-style:none;white-space:nowrap}details.help summary::-webkit-details-marker{display:none}
+details.help p{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(420px,86vw);margin:0;padding:14px 16px;border:1px solid #E2E8F0;border-radius:14px;background:#fff;color:#334155;box-shadow:0 12px 32px rgba(15,23,42,.16);white-space:normal;line-height:1.6}
+/* 표 · 카드 */
+#v-sheet>.tool{gap:8px;margin:0 0 10px}#v-sheet>.tool .btn,#v-sheet>.tool .seg button,#v-sheet>.tool input[type=search]{min-height:36px;font-size:14px}#v-sheet>.tool .btn{padding:0 12px}#v-sheet>.tool input[type=search]{width:220px;border:1px solid var(--ln);border-radius:12px;background:#fff}#v-sheet>.tool .help{margin-left:auto}
+.sheetwrap,.attwrap{border:1px solid rgba(226,232,240,.9);border-radius:16px;box-shadow:var(--sh)}.sheetwrap{padding:10px}.attwrap{padding:14px}
+#v-sum .card,#cardwrap .ic{background:#fff;border-color:#E2E8F0;box-shadow:var(--sh)}#v-sum .card{border:1px solid rgba(226,232,240,.9);border-radius:20px;padding:16px 18px}#v-sum .card h3{color:#334155}
+#v-sum .scroll,#v-buy .scroll,#v-flag .scroll,#v-inv iframe{background:#fff;border:1px solid rgba(226,232,240,.9)!important;border-radius:16px;box-shadow:var(--sh);padding:4px 14px}#v-inv iframe{padding:0}
+.view h2{font-size:17px;margin:20px 0 8px}.view>p.muted{margin:0 0 10px}
+.drop{background:#fff;border:1.5px dashed #B9C6DA;border-radius:16px}
+.empty2{display:none}
+/* 첫 화면 · 서류 고르기 */
+.place.big{display:block;margin:0 0 14px}.place.big .seg{width:100%;gap:14px;background:none}
+.place.big .seg button,.place.big .seg button[aria-pressed]{display:grid;grid-template-columns:52px 1fr;align-items:center;column-gap:18px;row-gap:2px;min-height:112px;padding:18px 24px;text-align:left;font-size:21px;font-weight:800;color:#0F172A;border:1px solid rgba(226,232,240,.9);background:#fff;box-shadow:var(--sh)}
+.place.big .seg button i{grid-row:1/3;width:52px;height:52px;border-radius:14px;margin:0;background:#E6EDF8;color:var(--nv)}.place.big .seg button i svg{width:26px;height:26px}
+.place.big .seg button{align-content:center}.place.big .seg button small{font-size:14px;color:#64748B}
+#pSauna i{background:#F7EFD9!important;color:#94671A!important}
+.menu.big{max-width:none;margin:12px 0 0;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.menu.big button{min-height:104px;border:1px solid rgba(226,232,240,.9);border-radius:20px;box-shadow:var(--sh);font-size:18px;font-weight:800;color:#0F172A;padding:16px 20px}.menu.big button i{background:#E6EDF8;color:var(--nv)}.menu.big button small{color:#64748B}
+.menu.big button:hover,.place.big .seg button:hover{border-color:#B9C6DA;background:#F8FAFD}
+body:not(.docopen) .place:not(.big){justify-content:flex-start;margin:0}
+.cboard{max-width:none;margin:0;padding:18px 20px;border:1px solid rgba(226,232,240,.9);border-radius:20px;box-shadow:var(--sh)}
+.cbl{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}.cbl button{border:1px solid #E2E8F0;border-radius:14px}.cbl .no{border-color:#F0D9B8;background:#FFFAF2}.cbl .no i,.cbl .no span{color:#B45309}.cboard h3 .bad{color:#B45309}
+.histbar,.lowband{border-width:1px;border-radius:14px}
+@media(min-width:1200px){.dock .bar,.dock .tool{flex-wrap:nowrap}.dock .bar>.btn,.dock .tool>.btn,.dock .tr{flex:none}}   /* 달이 많이 쌓이면 달 줄만 안에서 밀어 봄 */
+@media(min-width:1000px){.menu.big{grid-template-columns:repeat(4,1fr)}.cbl{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:701px) and (max-width:1500px){.dock .tool .btn svg,.dock .bar .btn svg{display:none}.dock .btn{padding:0 10px;font-size:13.5px}.dock .tr{gap:5px}.dock details.help summary{padding:0 3px}.mchips .lowset input{width:62px}#v-sheet>.tool input[type=search]{width:170px}#v-sheet>.tool label{font-size:13px}#v-sheet>.tool .btn{padding:0 10px;font-size:13.5px}}
+@media(max-width:999px){.top{padding:8px 12px;gap:8px}.top h1{font-size:16px;line-height:1.25;flex:1 1 auto}.top h1 small{font-size:11.5px}.top .tr{display:none}.top .per{font-size:12px;padding:4px 9px}.top #logout{display:none}}
+@media(max-width:700px){
+.top h1{font-size:15px;white-space:nowrap}.top .hubin svg{width:16px}#v-sheet>.tool{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#v-sheet>.tool>*{flex:none}#v-sheet>.tool input[type=search]{width:170px!important}#v-sheet>.tool .help{display:none}
+.wrap{padding:10px 10px 80px}body.docopen .dock{margin:-10px -10px 10px;padding:8px 10px;gap:6px 8px}
+body.docopen .dock>.place,body.docopen .dock>#menu{flex:1 1 100%}body.docopen .place .seg{display:flex;width:100%}body.docopen .place .seg button{flex:1;min-height:34px}
+.dock .menu.small,.dock .bar,.dock .tool,.dock .tr{flex-wrap:nowrap}.dock .menu.small,.dock .bar,.dock .tool{overflow-x:auto;scrollbar-width:none}.dock .menu.small button,.dock .bar>*,.dock .tool>*,.dock .tr>*{flex:none}.dock .tr{margin-left:0}
+.dock .bar,.dock .tool{display:flex}.dock details.help{display:none}
+.place.big .seg{grid-template-columns:1fr}.place.big .seg button,.place.big .seg button[aria-pressed]{min-height:96px;padding:14px 16px;column-gap:14px}
+.menu.big{grid-template-columns:1fr 1fr;gap:10px}.menu.big button{min-height:88px;padding:12px;gap:10px;font-size:16px}.menu.big button i{width:40px;height:40px}.menu.big button small{font-size:12px}
+.attwrap,.sheetwrap{padding:8px}#v-sheet>.tool input[type=search]{width:100%}#v-sheet>.tool .help p{right:auto;left:0}#v-sheet>.tool .help{margin-left:0}}
+</style>
 <script src="core.js?v=2027.01.02-1"></script>
 <script src="att.js?v=2027.01.02-1"></script>
 <script src="vision.js?v=2026.12.10-2"></script>
@@ -394,13 +451,16 @@ const monthLabel = m => { const [y, mo] = m.split('-'); return `${y}년 ${+mo}�
 const nextYm = ym => { const [y, m] = ym.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 const bookLocked = () => !!book && !hist.view && !book.open && (hist.list || []).includes(book.month);
 let lockSnap = null;
+const chipsEnd = box => { const on = box.querySelector('[aria-pressed=true]'); if (on) box.scrollLeft = on.classList.contains('now') ? box.scrollWidth : on.offsetLeft - box.offsetLeft - 60; };
 function rollBtns() {
+  chipsEnd($('#histChips'));
   const b = hist.view ? hist.view.live : book, lk = bookLocked();
   if (!lk) { if (!hist.view) lockSnap = null; } else if (!lockSnap) lockSnap = snapshot();
-  $('#roll').textContent = b.open ? `✅ ${+b.month.slice(5)}월 마감` : `＋ ${+nextYm(b.month).slice(5)}월 새로 만들기`;
+  const due = !hist.view && b.month < kstYm();   // 달이 바뀌었으면 주황으로 (1/1 부소장 「달이 바뀐 게 보이게」)
+  $('#roll').textContent = b.open ? (due ? `${+kstYm().slice(5)}월이 됐어요 · ` : '') + `${+b.month.slice(5)}월 마감` : `＋ ${+nextYm(b.month).slice(5)}월 새로 만들기`; $('#roll').classList.toggle('due', due);
   $('#unlock').hidden = !lk; $('#undo').disabled = lk || !undoStack.length;
 }
-function lockGuard() { dirty.clear(); undoStack.pop(); book = JSON.parse(lockSnap); S.compute(book); show(cur); banner(`${+book.month.slice(5)}월은 마감했어요. 고치려면 ‘🔓 마감 풀기’를 누르세요.`); }
+function lockGuard() { dirty.clear(); undoStack.pop(); book = JSON.parse(lockSnap); S.compute(book); show(cur); banner(`${+book.month.slice(5)}월은 마감했어요. 고치려면 ‘마감 풀기’를 누르세요.`); }
 const updMonth = () => { $('#month').textContent = monthLabel(book.month); if (typeof histChips === 'function') histChips(); };
 const banner = t => { const b = $('#banner'); b.textContent = t || ''; b.classList.toggle('on', !!t); };
 const toast = t => { let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); } el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); };
@@ -474,7 +534,9 @@ addEventListener('message', e => {
 let place = null;
 // 12/20 소장님 「아이콘이 촌스러움 → 허브 메인과 어울리게」: 컬러 이모지 대신 허브와 같은 선 아이콘 (연한 파랑 바탕 · 남색 선)
 const SIC = {"bed": "<path d=\"M3 18V7M3 13h18v5M21 18v-5a3 3 0 00-3-3h-7v3M7 11.5a1.5 1.5 0 100-.01\"/>", "sauna": "<path d=\"M4 16c2.5 3 13.5 3 16 0M8 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M12 12c-1-1.5 1-2.5 0-4s1-2.5 0-4M16 12c-1-1.5 1-2.5 0-4s1-2.5 0-4\"/>", "subul": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M4 9h16M4 14h16M10 9v11M15 9v11\"/>", "bottle": "<path d=\"M10 3h4v3h-4zM9 6h6l1 3v10a2 2 0 01-2 2h-4a2 2 0 01-2-2V9zM8 13h8\"/>", "cart": "<path d=\"M3 4h2l2.4 11h10.2L20 7H6.3\"/><circle cx=\"9\" cy=\"19\" r=\"1.5\"/><circle cx=\"17\" cy=\"19\" r=\"1.5\"/>", "drop": "<path d=\"M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z\"/>", "tv": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 21h8M9 3l3 3 3-3\"/>", "basket": "<path d=\"M4 10h16l-2 10H6zM8 10l2-6M16 10l-2-6M9 14v3M12 14v3M15 14v3\"/>", "bag": "<rect x=\"5\" y=\"7\" width=\"14\" height=\"13\" rx=\"2\"/><path d=\"M9 7V5h6v2M9 11v5M15 11v5\"/>", "stack": "<path d=\"M4 7h16v4H4zM4 11h16v4H4zM4 15h16v4H4z\"/>", "box": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10\"/>", "sum": "<path d=\"M5 20V10M10 20V5M15 20v-7M20 20V8M3 20h18\"/>"};
+Object.assign(SIC, { undo: '<path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', paint: '<path d="M14 4l6 6-9 9H5v-6zM12 6l6 6"/>', merge: '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 12h16M12 12v7"/>', sync: '<path d="M4 11a8 8 0 0114-4l2 2M20 5v4h-4M20 13a8 8 0 01-14 4l-2-2M4 19v-4h4"/>' });
 const sic = k => SIC[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SIC[k] + '</svg>' : k;
+document.querySelectorAll('[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', sic(b.dataset.ic)));
 const MENU = [['subul', 'subul', '수불서', '소모품 · 저장품 · 검수'], ['amen', 'bottle', '어메니티', '샴푸 · 린스 · 바디워시'], ['buy', 'cart', '구매신청서', '객실 구매 신청'], ['water', 'drop', '생수', '일일 입출고 · 재고'], ['tvfr', 'tv', '냉장고 · TV', '객실별 기종 현황'], ['linen', 'basket', '폐기 체크리스트', '훼손 · 오염'], ['rent', 'bag', '고객 대여물품', '전수조사 · 운영 현황'], ['lnv', 'stack', '린넨 재고조사', '회전량 · 필요 수량']];
 let area = 'home', lastTab = 's1';
 function renderMenu() {
@@ -483,6 +545,7 @@ function renderMenu() {
   m.innerHTML = list.map(([k, ic, t, sub]) => `<button data-m="${k}" aria-pressed="${k === area}"><i>${sic(ic)}</i><span>${t}<small>${sub}</small></span></button>`).join('');
   const sub = area === 'subul';
   $('#tabs').hidden = !sub; document.querySelector('.bar').hidden = !sub;
+  const it = list.find(x => x[0] === area); if ($('#crumb')) $('#crumb').textContent = (place === 'sauna' ? '사우나' : '객실') + (it ? ' · ' + it[2] : '');
 }
 function go(k) {
   if (k === 'home') {
@@ -888,7 +951,7 @@ function attPush(bk) { const u = att.undo[att.id]; u.push(JSON.stringify({ v: bk
 // ✅ 마감한 달이면 잠금 (1/2): x.closed = 지금 달. 마감 풀기 · 새로 만들기 · 되돌리기만 force 로 저장
 const attLocked = bk => !!(bk && bk.x && bk.x.closed);
 function attRestore(bk, x) { const o = JSON.parse(x); bk.vals = o.v; bk.marks = o.m; bk.fills = o.c || {}; bk.mg = o.g || {}; if (o.h) bk.hist = o.h; bk.log = o.l || []; bk.x = o.x || {}; bk.pre = null; bk.reset(); }
-const attLockMsg = () => banner('마감한 달이에요. 고치려면 ‘🔓 마감 풀기’를 누르세요.');
+const attLockMsg = () => banner('마감한 달이에요. 고치려면 ‘마감 풀기’를 누르세요.');
 function attDirty(force) {
   const id = att.id;
   if (force !== true && attLocked(att.bk[id])) { const x = att.undo[id].pop(); if (x) attRestore(att.bk[id], x); attLockMsg(); return; }
@@ -927,7 +990,7 @@ async function attOpen(id) {
   const bk = await attLoad(id, true);
   if (att.id !== id) return;
   $('#attUndo').disabled = !att.undo[id].length;
-  $('#attRoll').hidden = !bk.tpl.roll; $('#attPrev').hidden = !bk.tpl.roll; $('#attYear').hidden = !YEAR_DOCS[id];
+  $('#attRoll').hidden = !bk.tpl.roll; $('#attYear').hidden = !YEAR_DOCS[id];
   if (att.view && att.view.id !== id) att.view = null;
   $('#attPaint').hidden = !PAINT_DOCS.includes(id); if (!PAINT_DOCS.includes(id)) paintOff('att');
   attRender();
@@ -1292,7 +1355,7 @@ function attNewYear(bk, id) {
 function attYearAsk(id) {
   const bk = att.bk[id], oy = attYearOf(bk); if (!oy) return;
   const Y = YEAR_DOCS[id];
-  dialog('🗓 ' + (oy + 1) + '년 새로 만들기 — ' + esc(bk.tpl.title), `<p><b>${oy}년</b> 자료는 그대로 남겨 두고(📅 연도별에서 보기 · 엑셀 받기), <b>${oy + 1}년 1월</b>부터 새로 씁니다.</p><ul><li>제목 · 날짜의 해가 ${oy + 1}년으로 바뀌어요.</li><li>1~12월의 적는 칸은 모두 비워요.</li>${Y.carry.length ? `<li>${oy}년 12월 마지막 재고 <b>${Y.carry.map(([, , fs, fa]) => (bk.get(fs, fa) ?? 0).toLocaleString()).join(' · ')}</b> → ${oy + 1}년 1월 전월이월</li>` : ''}</ul><p class="muted">만든 뒤에도 ‘되돌리기’로 취소할 수 있어요. 12월 31일 기록을 다 넣은 뒤 만드세요.</p>`,
+  dialog((oy + 1) + '년 새로 만들기 — ' + esc(bk.tpl.title), `<p><b>${oy}년</b> 자료는 그대로 남겨 두고(📅 연도별에서 보기 · 엑셀 받기), <b>${oy + 1}년 1월</b>부터 새로 씁니다.</p><ul><li>제목 · 날짜의 해가 ${oy + 1}년으로 바뀌어요.</li><li>1~12월의 적는 칸은 모두 비워요.</li>${Y.carry.length ? `<li>${oy}년 12월 마지막 재고 <b>${Y.carry.map(([, , fs, fa]) => (bk.get(fs, fa) ?? 0).toLocaleString()).join(' · ')}</b> → ${oy + 1}년 1월 전월이월</li>` : ''}</ul><p class="muted">만든 뒤에도 ‘되돌리기’로 취소할 수 있어요. 12월 31일 기록을 다 넣은 뒤 만드세요.</p>`,
     [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], [(oy + 1) + '년 새로 만들기', 'pri', () => {
       if (attNewYear(bk, id)) { att.view = null; att.sheet[id] = '1월'; attDirty(); attRender(); toast((oy + 1) + '년 1월부터 새로 씁니다 · ' + oy + '년 자료는 📅 연도별에'); }
     }]]);
@@ -1315,16 +1378,12 @@ function attMonthChips() {
   const yrs = new Set(h.map(x => x.mon.slice(0, 5)).concat([attMon(bk).slice(0, 5)])).size > 1;   // 해가 섞이면 '2026년' 까지
   const lab = m => yrs ? m : m.replace(/^\d+년 /, '');
   box.hidden = false;
-  box.innerHTML = '<b>📅 ' + (YEAR_DOCS[att.id] ? '연도별' : '월별') + '</b>' + h.map((x, i) => `<button data-mi="${i}" aria-pressed="${vi === i}">${esc(lab(x.mon))}</button>`).join('')
+  box.innerHTML = '<b>' + (YEAR_DOCS[att.id] ? '연도별' : '월별') + '</b>' + h.map((x, i) => `<button data-mi="${i}" aria-pressed="${vi === i}">${esc(lab(x.mon))}</button>`).join('')
     + `<button class="now" data-mi="now" aria-pressed="${vi === null}">${esc(lab(attMon(bk)))}${attLocked(bk) ? ' 마감본' : ''} (지금)</button>`
-    + (bk.tpl.roll && !YEAR_DOCS[att.id] && vi === null && monKey(attMon(bk)) && monKey(attMon(bk)) < monKey(ymLab(kstYm())) ? (attLocked(bk) ? `<button class="btn pri yearnudge" data-rollnudge="1">＋ ${esc(lab(nextMon(attMon(bk))))} 새로 만들기</button>` : `<button class="btn pri yearnudge" data-rollnudge="1" title="그 달 기록을 다 넣은 뒤 누르세요">🗓 ${esc(lab(attMon(bk)))} 마감하기</button>`) : '')
-    + (att.id === 'water' && vi === null ? `<label class="lowset" title="재고량이 이 수량보다 적으면 빨간색">🔴 재고 부족 기준 <input id="waterLow" inputmode="numeric" value="${waterLowOf(bk)}">개</label>` : '')
-    + (YEAR_DOCS[att.id] && attYearOf(bk) && attYearOf(bk) < kstYear() ? `<button class="btn pri yearnudge" data-newyear="1">🗓 ${attYearOf(bk) + 1}년 새로 만들기</button>` : '')
-    + (h.length ? '' : '<span class="muted" style="font-size:12px">' + (YEAR_DOCS[att.id] ? '새해 새로 만들기를 누르면 지난해' : '월 마감을 누르면 그 달') + ' 자료가 여기 쌓여요</span>');
+    + (att.id === 'water' && vi === null ? `<label class="lowset" title="재고량이 이 수량보다 적으면 빨간색">재고 부족 기준 <input id="waterLow" inputmode="numeric" value="${waterLowOf(bk)}">개</label>` : '')
+    + '';
 }
 $('#attMonths').addEventListener('click', e => {
-  if (e.target.closest('[data-newyear]')) { attYearAsk(att.id); return; }
-  if (e.target.closest('[data-rollnudge]')) { $('#attRoll').click(); return; }
   const b = e.target.closest('button[data-mi]'); if (!b) return;
   const S = (att.bk[att.id].tpl.roll || {}).sum; if (S && att.sheet[att.id] === '__sum') att.sheet[att.id] = S.sheet;
   if (b.dataset.mi === 'now') attHistOff(); else attHistView(+b.dataset.mi);
@@ -1360,11 +1419,15 @@ function attHistBar() {
   const on = !!(att.view && att.view.id === att.id); const bar = $('#attHist');
   attMonthChips();
   $('#v-att').classList.toggle('histview', on); bar.hidden = !on;
+  chipsEnd($('#attMonths'));
   const lb = att.bk[att.id], lk = attLocked(lb);
   $('#v-att').classList.toggle('attlock', lk); document.body.classList.toggle('attlock', lk); document.body.classList.toggle('atthist', on); $('#attUnlock').hidden = !lk;
-  if (lb && lb.tpl.roll) $('#attRoll').textContent = lk ? `＋ ${monShort(nextMon(attMon(lb)))} 새로 만들기` : `✅ ${monShort(attMon(lb))} 마감`;
+  if (lb && lb.tpl.roll) {
+    const due = !on && !!monKey(attMon(lb)) && monKey(attMon(lb)) < monKey(ymLab(kstYm()));
+    $('#attRoll').textContent = lk ? `＋ ${monShort(nextMon(attMon(lb)))} 새로 만들기` : (due ? `${+kstYm().slice(5)}월이 됐어요 · ` : '') + `${monShort(attMon(lb))} 마감`; $('#attRoll').classList.toggle('due', due);
+  }
+  if (lb && YEAR_DOCS[att.id]) { const y = attYearOf(lb), due = !on && !!y && y < kstYear(); $('#attYear').textContent = y ? `＋ ${y + 1}년 새로 만들기` : '새해 새로 만들기'; $('#attYear').classList.toggle('due', due); $('#attYear').classList.toggle('pri', due); }
   if (lb && !DOC) $('#month').textContent = on ? att.view.mon + ' 마감본' : attMon(lb) + (lk ? ' 마감본' : ' 작성 중');   // 위 빨간 표시도 지금 연 서류의 달로 (예전엔 늘 객실 수불서 달)
-  $('#attPrev').textContent = on ? '↩ 이번 달로' : '📅 이전 월';
   $('#attUndo').disabled = on || lk || !(att.undo[att.id] || []).length;
   if (!on) return;
   const h = attHistList(att.bk[att.id]), i = att.view.i;
@@ -1374,13 +1437,6 @@ function attHistBar() {
     '<button class="btn pri" data-h="now">이번 달로 돌아가기</button>';
 }
 $('#attHist').addEventListener('click', e => { const b = e.target.closest('button[data-h]'); if (!b) return; if (b.dataset.h === 'now') attHistOff(); else attHistView(+b.dataset.h); });
-$('#attPrev').onclick = () => {
-  if (att.view) { attHistOff(); return; }
-  const h = att.bk[att.id] ? attHistList(att.bk[att.id]) : [];
-  if (!h.length) { dialog('이전 월', '<p>아직 남겨 둔 지난달 자료가 없어요.</p><p class="muted">오늘부터는 ‘월 마감’을 누를 때 그 달 자료가 저절로 남아서, 여기서 다시 볼 수 있어요 (최근 24달).</p>', [['확인', 'pri']]); return; }
-  if (att.sheet[att.id] === '__sum') att.sheet[att.id] = att.bk[att.id].tpl.roll.sum.sheet;
-  attHistView(h.length - 1);   // 바로 지난달 → 더 앞 달은 노란 띠의 ◀ 로
-};
 $('#attYear').onclick = () => attYearAsk(att.id);
 $('#attMonths').addEventListener('change', e => {
   if (e.target.id !== 'waterLow') return; const bk = att.bk.water; if (!bk) return;
@@ -1399,7 +1455,7 @@ function attAskNew() {
 $('#attRoll').onclick = () => {
   const id = att.id, bk = att.bk[id]; if (attLocked(bk)) { attAskNew(); return; }
   const m = attMon(bk), M = esc(monShort(m));
-  dialog(`✅ ${M} 마감 — ${esc(bk.tpl.title)}`, `<p><b>${esc(m)}</b> 자료를 지금 내용 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘🔓 마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${esc(monShort(nextMon(m)))} 새로 만들기’로 시작해요.</p>`,
+  dialog(`${M} 마감 — ${esc(bk.tpl.title)}`, `<p><b>${esc(m)}</b> 자료를 지금 내용 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${esc(monShort(nextMon(m)))} 새로 만들기’로 시작해요.</p>`,
     [['엑셀 먼저 받기', '', async () => { $('#attDl').click(); return false; }], ['취소', ''], [`${M} 마감하기`, 'pri', () => {
       if (attLocked(bk)) return;
       attKeepMonth(bk, m); bk.x = Object.assign({}, bk.x, { closed: m }); mgm.on = false; mgClear(); paintOff('att'); attDirty(true); attRender(); toast(`${monShort(m)}을 마감했어요`);
@@ -1408,7 +1464,7 @@ $('#attRoll').onclick = () => {
 };
 $('#attUnlock').onclick = () => {
   const bk = att.bk[att.id]; if (!attLocked(bk)) return; const m = bk.x.closed;
-  dialog('🔓 마감 풀기 — ' + esc(bk.tpl.title), `<p><b>${esc(m)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘✅ ${esc(monShort(m))} 마감’을 한 번 더 눌러 주세요.</p>`,
+  dialog('마감 풀기 — ' + esc(bk.tpl.title), `<p><b>${esc(m)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘${esc(monShort(m))} 마감’을 한 번 더 눌러 주세요.</p>`,
     [['취소', ''], ['마감 풀기', 'pri', () => {
       bk.hist = (bk.hist || []).filter(x => x.mon !== m); bk.x = Object.assign({}, bk.x); delete bk.x.closed;   // 지금 화면이 곧 그 달 자료 — 다시 마감할 때 새로 보관
       banner(''); attDirty(true); attRender();
@@ -1649,7 +1705,7 @@ $('#invLoad').addEventListener('click', invLoad);
   const d = $('#dock'); if (!d) return;
   const att = document.createElement('div'); att.id = 'dockAtt';
   ['#v-att > .tool', '#attPal', '#attMgBar', '#attTabs'].forEach(q => { const e = document.querySelector(q); if (e) att.appendChild(e); });
-  ['#place', '.bar', '#menu', '#tabs'].forEach(q => { const e = document.querySelector(q); if (e) d.appendChild(e); });
+  ['#place', '#menu', '.bar', '#tabs'].forEach(q => { const e = document.querySelector(q); if (e) d.appendChild(e); });
   d.appendChild(att);
   const sync = () => {
     const vAtt = $('#v-att'), menu = $('#menu'), rb = $('#roomBox');
@@ -1663,6 +1719,9 @@ $('#invLoad').addEventListener('click', invLoad);
   document.querySelectorAll('.view').forEach(v => mo.observe(v, { attributes: true, attributeFilter: ['class'] }));
   [$('#menu'), $('#roomBox'), document.body].forEach(e => e && mo.observe(e, { attributes: true, attributeFilter: ['class', 'hidden'] }));
   addEventListener('resize', sync); sync();
+  // 표 머리줄이 상단 묶음 바로 밑에 붙게 (묶음 높이는 서류마다 다름)
+  new ResizeObserver(() => document.documentElement.style.setProperty('--dockH', (document.body.classList.contains('docopen') ? d.offsetHeight : 0) + 'px')).observe(d);
+  new ResizeObserver(sync).observe(document.querySelector('.top'));
 })();
 function dialog(title, bodyHtml, actions) {
   const d = $('#dlg'); $('#dlgT').textContent = title; $('#dlgB').innerHTML = bodyHtml;
@@ -1747,12 +1806,9 @@ function histChips() {
   const l = hist.list || [], v = hist.view, live = v ? v.live : book;
   const yrs = new Set(l.concat([live.month]).map(m => m.slice(0, 4))).size > 1;   // 해가 섞이면 '26년 12월' 처럼
   const lab = m => (yrs ? m.slice(2, 4) + '년 ' : '') + `${+m.split('-')[1]}월`;
-  const kn = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7);
-  const nudge = v || book.month >= kn ? '' : book.open ? `<button class="yearnudge" data-hm="roll" title="${lab(book.month)} 입출고를 다 넣은 뒤 누르세요">🗓 ${+kn.slice(5)}월이 됐어요 · ${lab(book.month)} 마감하기</button>`   // 1/1 부소장: 달이 바뀐 게 보이게
-    : `<button class="yearnudge" data-hm="roll">＋ ${lab(nextYm(book.month))} 새로 만들기</button>`;
-  box.innerHTML = '<b>📅 월별</b>' + l.filter(m => m !== live.month).map(m => `<button data-hm="${m}" aria-pressed="${!!v && v.month === m}">${lab(m)} 마감본</button>`).join('')
+  box.innerHTML = '<b>월별</b>' + l.filter(m => m !== live.month).map(m => `<button data-hm="${m}" aria-pressed="${!!v && v.month === m}">${lab(m)} 마감본</button>`).join('')
     + `<button class="now" data-hm="now" aria-pressed="${!v}">${lab(live.month)}${live.open ? '' : ' 마감본'} (지금)</button>`
-    + nudge + (l.length ? '' : '<span class="muted" style="font-size:12px">월 마감을 누르면 그 달 마감본이 여기 쌓여요</span>');
+    + '';
   rollBtns();
 }
 function histUse(json) { book = JSON.parse(json); book.open = false; book.erp = book.erp || {}; book.log = book.log || []; book.flags = book.flags || []; }
@@ -1767,7 +1823,7 @@ async function histOpen(m) {
   document.body.classList.add('subhist'); show(cur);
 }
 function histGuard() { histUse(hist.view.json); show(cur); banner('지난달 마감본은 보기만 할 수 있어요. 고치려면 ‘(지금)’을 눌러 이번 달로 돌아가세요.'); }
-$('#histChips').addEventListener('click', e => { const b = e.target.closest('button[data-hm]'); if (!b) return; if (b.dataset.hm === 'roll') { $('#roll').click(); return; } histOpen(b.dataset.hm); });
+$('#histChips').addEventListener('click', e => { const b = e.target.closest('button[data-hm]'); if (!b) return; histOpen(b.dataset.hm); });
 
 /* ---------- ① 월 마감 ② 다음 달 새로 만들기 (1/2 부소장) ---------- */
 let rolling = false;
@@ -1785,7 +1841,7 @@ $('#roll').addEventListener('click', () => {
   if (loadFailed) { banner('저장된 내용을 불러오지 못한 상태예요. 새로고침해 주세요.'); return; }
   if (!book.open) { askNewMonth(); return; }
   const M = +book.month.slice(5);
-  dialog(`✅ ${M}월 마감`, `<p><b>${ymLab(book.month)}</b> 수불서를 지금 숫자 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘🔓 마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${+nextYm(book.month).slice(5)}월 새로 만들기’로 시작해요.</p>`,
+  dialog(`${M}월 마감`, `<p><b>${ymLab(book.month)}</b> 수불서를 지금 숫자 그대로 마감합니다.</p><ul><li>마감본으로 보관하고, 더 고쳐지지 않게 잠가요.</li><li>고칠 게 생기면 ‘마감 풀기’를 누르면 돼요.</li></ul><p class="muted">다음 달은 마감한 뒤 ‘＋ ${+nextYm(book.month).slice(5)}월 새로 만들기’로 시작해요.</p>`,
     [['엑셀 먼저 받기', '', async () => { await downloadXlsx(); return false; }], ['취소', ''], [`${M}월 마감하기`, 'pri', once(async () => {
       book.open = false;
       if (!(await histKeep(book.month, snapshot()))) { book.open = true; return; }
@@ -1794,7 +1850,7 @@ $('#roll').addEventListener('click', () => {
 });
 $('#unlock').addEventListener('click', () => {
   if (!bookLocked()) return; const M = +book.month.slice(5);
-  dialog('🔓 마감 풀기', `<p><b>${ymLab(book.month)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘✅ ${M}월 마감’을 한 번 더 눌러 주세요. 마감본도 고친 숫자로 바뀌어요.</p>`,
+  dialog('마감 풀기', `<p><b>${ymLab(book.month)}</b> 마감을 풀고 다시 고칠 수 있게 합니다.</p><p class="muted">다 고친 뒤 ‘${M}월 마감’을 한 번 더 눌러 주세요. 마감본도 고친 숫자로 바뀌어요.</p>`,
     [['취소', ''], ['마감 풀기', 'pri', () => { book.open = true; lockSnap = null; banner(''); markLive(); show(cur); }]]);
 });
 
@@ -1945,7 +2001,7 @@ $('#logout').onclick = async () => { await flushNow(); await DB.signOut(); locat
 addEventListener('beforeunload', e => { if (dirty.size || saving || att.pend) { e.preventDefault(); e.returnValue = ''; } });
 // 첫 화면: 객실 · 사우나 큰 버튼 → 객실: 서류 6가지 / 사우나: 소모품 · 저장품
 function pickPlace(k) {
-  $('#place').classList.toggle('big', !k); if ($('#closeBoard') && k) $('#closeBoard').hidden = true;
+  $('#place').classList.toggle('big', !k); if (!k && $('#crumb')) $('#crumb').textContent = '객실 통합 관리'; if ($('#closeBoard') && k) $('#closeBoard').hidden = true;
   $('#pRoom').setAttribute('aria-pressed', k === 'room'); $('#pSauna').setAttribute('aria-pressed', k === 'sauna');
   place = k; $('#roomBox').hidden = !k; $('#saunaBox').hidden = true;
   if (k !== 'room') document.querySelector('.bar').hidden = true;
@@ -1973,7 +2029,7 @@ async function closeBoard() {
 }
 function cbHtml(rows, loading) {
   const bad = rows.filter(r => r.ok === false).length;
-  return `<h3>✅ 월 마감 현황 <small>${esc(ymLab(kstYm()))} 기준 · ${loading ? '불러오는 중…' : bad ? `<b class="bad">${bad}개 서류가 아직 지난달(지난해)이에요</b>` : '<b class="ok">모두 이번 달 서류예요</b>'}</small></h3><div class="cbl">` +
+  return `<h3>월 마감 현황 <small>${esc(ymLab(kstYm()))} 기준 · ${loading ? '불러오는 중…' : bad ? `<b class="bad">${bad}개 서류가 아직 지난달(지난해)이에요</b>` : '<b class="ok">모두 이번 달 서류예요</b>'}</small></h3><div class="cbl">` +
     rows.map(r => `<button data-cb="${r.k}" class="${r.ok === false ? 'no' : r.ok ? 'yes' : ''}"><i>${r.ok === false ? '✗' : r.ok ? '✓' : '…'}</i><b>${esc(r.nm)}</b><span>${esc(r.lab)}${r.ok === false ? ' → ' + esc(r.how) + ' 필요' : ''}</span></button>`).join('') +
     '</div><p class="muted">사우나 결산 · 구매신청서는 재고조사 회차(월)를 따라가요.</p>';
 }
@@ -2016,7 +2072,6 @@ function docSwitch(k) {
   const d = HK_DOCS.find(x => x[0] === k); if (!d) return; docCur = k;
   const nm = d[3]; document.title = nm;   // 폐기 린넨은 하우스키퍼 쪽에서 '폐기 체크리스트' (12/14 오염린넨에서 바꿈)
   $('.top h1').innerHTML = esc(nm) + '<small>하우스키퍼 매일 기록 · 수불서와 같은 자료</small>';
-  $('.ttl h1').textContent = nm;
   const m = $('#menu'); m.className = 'menu small';
   m.innerHTML = HK_DOCS.map(([id, ic, t]) => `<button data-m="${id}" aria-pressed="${id === k}"><i>${sic(ic)}</i><span>${t}</span></button>`).join('');
   if (new URLSearchParams(location.search).get('doc') !== k) history.replaceState(null, '', '?doc=' + k);
@@ -2026,7 +2081,6 @@ function startDoc() {
   if (started) return; started = true;
   document.body.classList.add('docmode');
   $('#logout').hidden = true; $('.top a.back').href = '../#hk';   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
-  $('.ttl p').textContent = '여기서 적은 내용은 객실/사우나 수불서에 바로 같이 들어가요';
   const d = new Date(); $('#month').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
   $('#roomBox').hidden = false;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
