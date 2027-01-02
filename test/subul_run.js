@@ -42,6 +42,12 @@ async function page(browser, opt = {}) {
   return { p, ctx, errs };
 }
 
+// ① 마감하기 → ② 이어서 뜨는 창에서 새로 만들기
+async function attNext(p, opened) {
+  if (!opened) await p.click('#attRoll');
+  await p.click('#dlgA button:has-text("마감하기")'); await p.waitForFunction(() => document.querySelector('#dlg').open && /새로 만들기/.test(document.querySelector('#dlgT').textContent));
+  await p.click('#dlgA button:has-text("새로 만들기")');
+}
 (async () => {
   const browser = await chromium.launch();
   console.log('1) 부소장 로그인 → 처음 자료(11월 마감)');
@@ -109,7 +115,8 @@ async function page(browser, opt = {}) {
   } else console.log('  (ExcelJS 없음 — 건너뜀)');
 
   console.log('6) 월 마감 이월');
-  await p.click('#roll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(1600);
+  ok(await p.textContent('#roll') === '＋ 12월 새로 만들기', '마감본(11월)이면 단추 = ' + await p.textContent('#roll'));
+  await p.click('#roll'); await p.click('#dlgA button:has-text("12월 새로 만들기")'); await p.waitForTimeout(1600);
   ok((await p.textContent('#month')).includes('12월 작성 중'), '달: ' + await p.textContent('#month'));
   await p.click('#tabs button[data-k="s1"]');
   const tr = await p.locator('#sheetwrap tr', { hasText: '소모품TOTAL' }).innerText();
@@ -128,6 +135,27 @@ async function page(browser, opt = {}) {
     ok(!(await p.locator('#dlg').evaluate(d => d.open)) && (await p.evaluate(() => window.__writes || 0)) === w0, '지난달 보기 중엔 이월 · 저장 안 됨');
     await p.click('#histChips button[data-hm="now"]'); await p.waitForTimeout(300);
     ok((await p.textContent('#month')).includes('12월 작성 중'), '(지금) → 12월 작성 중');
+  }
+
+  console.log('6-2) ① 12월 마감 → 잠금 · 마감 풀기 → ② 1월 새로 만들기 → 되돌리기');
+  {
+    const meta = () => p.evaluate(() => window.__DB['subul/meta']), hc = () => p.evaluate(() => JSON.parse(window.__DB['subul/s1'].json).sections[0].rows[0].v[2]);
+    const edit = async v => { const c = p.locator('#sheetwrap tr:has(td input), #sheetwrap tr').locator('td[data-k="2"]').first(); await c.click(); const i = p.locator('#sheetwrap td input').first(); if (await i.count()) { await i.fill(v); await i.press('Enter'); } await p.waitForTimeout(1500); };
+    await edit('7'); const v0 = await hc(); ok(v0 === 7, '작성 중엔 고쳐짐 (입고 7) ' + v0);
+    ok(await p.textContent('#roll') === '✅ 12월 마감' && await p.isHidden('#unlock'), '작성 중 단추: ' + await p.textContent('#roll'));
+    await p.click('#roll'); await p.click('#dlgA button:has-text("12월 마감하기")'); await p.waitForTimeout(1600);
+    ok(/1월 새로 만들기/.test(await p.textContent('#dlgT')), '마감하면 이어서 물어봄: ' + await p.textContent('#dlgT')); await p.click('#dlgA button:has-text("나중에")');
+    ok((await p.textContent('#month')) === '2026년 12월 마감본' && (await meta()).month === '2026-12' && (await meta()).open === false && (await p.evaluate(() => window.__DB['subul/hlist'].json)) === '["2026-11","2026-12"]', '12월 마감본 · 보관 · 아직 12월');
+    ok(await p.textContent('#roll') === '＋ 1월 새로 만들기' && await p.isVisible('#unlock') && await p.isDisabled('#undo'), '단추: 1월 새로 만들기 · 마감 풀기 · 되돌리기 꺼짐');
+    await p.screenshot({ path: '/tmp/subul_closed.png' });
+    await edit('99'); ok(await hc() === 7 && /마감 풀기/.test(await p.textContent('#banner')) && !(await p.locator('#sheetwrap').innerText()).includes('99\t99'), '마감한 달은 안 고쳐짐 ' + await hc());
+    await p.click('#unlock'); await p.click('#dlgA button:has-text("마감 풀기")'); await p.waitForTimeout(1500);
+    ok((await meta()).open === true, '마감 풀기 → 작성 중'); await edit('8'); ok(await hc() === 8, '풀면 다시 고쳐짐');
+    await p.click('#roll'); await p.click('#dlgA button:has-text("12월 마감하기")'); await p.waitForTimeout(300); await p.click('#dlgA button:has-text("1월 새로 만들기")'); await p.waitForTimeout(1600);
+    ok((await meta()).month === '2027-01' && (await meta()).open === true && !(await hc()), '1월 새로 만들기 → 2027년 1월 작성 중 · 입고 빈칸');
+    ok((await p.evaluate(() => JSON.parse(JSON.parse(JSON.stringify(window.__DB['subul/h2026-12'])).json).sheets[0].sections[0].rows[0].v[2])) === 8, '다시 마감한 보관본 = 고친 숫자 8');
+    await p.click('#undo'); await p.waitForTimeout(1600); ok((await meta()).month === '2026-12' && (await meta()).open === false && await hc() === 8, '되돌리기 → 12월 마감본');
+    await p.evaluate(() => { window.__set = 1; }); await p.click('#unlock'); await p.click('#dlgA button:has-text("마감 풀기")'); await p.waitForTimeout(1500);
   }
 
   console.log('7) 휴대폰 — 카드 보기');
@@ -152,20 +180,20 @@ async function page(browser, opt = {}) {
   ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
   await p.waitForFunction(() => !/불러오는 중/.test(document.querySelector('#closeBoard').textContent), null, { timeout: 20000 });
   { const cb = await p.textContent('#closeBoard');
-    ok(await p.locator('#closeBoard').isVisible() && await p.locator('#closeBoard [data-cb]').count() === 10 && /✗생수 입출고 현황2026년 → 새해로 넘기기 필요/.test(cb) && /객실\/사우나 수불서/.test(cb), '✅ 월 마감 현황판: 수불서 + 서류 9개 · 생수 2026년 ✗ ' + cb.slice(0, 160)); }
-  ok(!/2027년 1월 → 월 마감 이월 필요|27년 1월 → 월 마감 이월 필요/.test(await p.textContent('#closeBoard')), '두 자리 해(27년 1월)도 이번 달로 맞게 봄');
+    ok(await p.locator('#closeBoard').isVisible() && await p.locator('#closeBoard [data-cb]').count() === 10 && /✗생수 입출고 현황2026년 → 새해 새로 만들기 필요/.test(cb) && /객실\/사우나 수불서/.test(cb), '✅ 월 마감 현황판: 수불서 + 서류 9개 · 생수 2026년 ✗ ' + cb.slice(0, 160)); }
+  ok(!/2027년 1월 → 월 마감 필요|27년 1월 → 월 마감 필요/.test(await p.textContent('#closeBoard')), '두 자리 해(27년 1월)도 이번 달로 맞게 봄');
   await p.click('#pRoom');
   ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 고객 대여물품 · 린넨 재고조사');
   await p.click('#menu button[data-m="water"]'); await p.waitForSelector('#attWrap table.att');
   ok((await p.locator('#attWrap').innerText()).includes('생수 일일 재고관리 기록부'), '생수 누르면 생수 기록부');
-  ok((await p.evaluate(() => /작성 중/.test(document.querySelector('#month').textContent))) === /월이 됐어요 · .*마감 이월/.test(await p.evaluate(() => document.querySelector('#histChips').textContent)), '수불서: 작성 중인데 달이 바뀌었을 때만 ‘N월이 됐어요 · 마감 이월’ 안내 ' + await p.evaluate(() => document.querySelector('#histChips').textContent.slice(0, 80)));
+  ok((await p.evaluate(() => /✅/.test(document.querySelector('#roll').textContent))) === /월이 됐어요 · .*마감하기/.test(await p.evaluate(() => document.querySelector('#histChips').textContent)), '수불서: 작성 중인데 달이 바뀌었을 때만 ‘N월이 됐어요 · 마감 이월’ 안내 ' + await p.evaluate(() => document.querySelector('#histChips').textContent.slice(0, 80)));
   { // 🗓 새해로 넘기기 (2027-01-01)
     const wc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
-    ok(await p.locator('#attMonths .yearnudge').isVisible() && /2026년 \(지금\)/.test(await p.textContent('#attMonths')), '생수 2026년 서류 → ‘2027년 새 기록부 시작’ 단추 ' + await p.textContent('#attMonths'));
+    ok(await p.locator('#attMonths .yearnudge').isVisible() && /2026년 \(지금\)/.test(await p.textContent('#attMonths')), '생수 2026년 서류 → ‘2027년 새로 만들기’ 단추 ' + await p.textContent('#attMonths'));
     await p.click('#attTabs button:has-text("12월")'); const d12 = await wc('D35');
     await p.click('#attMonths .yearnudge'); await p.waitForSelector('#dlg[open]');
     ok(/12월 마지막 재고/.test(await p.textContent('#dlgB')), '넘기기 안내 (12월 마지막 재고 → 1월 전월이월) ' + d12);
-    await p.click('#dlgA button:has-text("2027년으로 넘기기")'); await p.waitForTimeout(400);
+    await p.click('#dlgA button:has-text("2027년 새로 만들기")'); await p.waitForTimeout(400);
     ok(await p.locator('#attTabs button[aria-selected=true]').innerText() === '1월', '넘기면 1월 시트');
     ok(/^2027년 생수/.test(await wc('A1')) && await wc('D3') === d12 && await wc('C5') === '' && await wc('E5') === '', '1월: 제목 2027년 · 전월이월 = 12월 재고 ' + d12 + ' · 적는 칸 비움 (' + [await wc('A1'), await wc('D3'), await wc('C5')].join('|') + ')');
     ok(/2026년/.test(await p.textContent('#attMonths')) && /2027년 \(지금\)/.test(await p.textContent('#attMonths')) && !(await p.locator('#attMonths .yearnudge').count()), '📅 연도별: 2026년 · 2027년(지금)');
@@ -209,7 +237,7 @@ async function page(browser, opt = {}) {
   await p.click('#menu button[data-m="sso"]'); await p.waitForSelector('#attWrap table.att');
   const sc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
   ok(await sc('E52') === '4,986,660' && await sc('K52') === '3,848,130' && await sc('J52') === '1,370', '사우나 소모품 합계 = PDF (전월 4,986,660 · 재고 3,848,130)');
-  await p.click('#attRoll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(1400);
+  await attNext(p); await p.waitForTimeout(1400);
   ok((await sc('A1')).startsWith('26년 12월') && await sc('E52') === '3,848,130' && await sc('L52') === '3,848,130' && await sc('F52') === '-' && await sc('H52') === '-', '사우나 소모품 월 마감 이월: 12월 · 재고→전월 · 메모 3,848,130 · 입출고 비움');
   const sso = await p.evaluate(() => window.__DB['subul/att_sso']);
   ok(sso && JSON.parse(sso.json).v['소모품'].D4 === 1, 'subul/att_sso 저장');
@@ -252,7 +280,7 @@ async function page(browser, opt = {}) {
   ok((await cellTxt('H18')) === '48' && (await cellTxt('I18')) === '3,336,000', '총괄: 출고 합계 48 · 3,336,000');
   await p.click('#menu button[data-m="rent"]'); await p.waitForSelector('#attWrap table.att');
   ok(await p.locator('#attMonths [data-rollnudge]').isVisible(), '월별 서류(대여물품)도 지난달이면 ‘마감 이월’ 주황 단추 ' + await p.textContent('#attMonths'));
-  await p.click('#attMonths [data-rollnudge]'); ok(await p.locator('#dlg[open]').count() === 1 && /월 마감 이월/.test(await p.textContent('#dlgT')), '누르면 월 마감 이월 창'); await p.click('#dlgA button:has-text("취소")');
+  await p.click('#attMonths [data-rollnudge]'); ok(await p.locator('#dlg[open]').count() === 1 && /월 마감/.test(await p.textContent('#dlgT')), '누르면 월 마감 이월 창'); await p.click('#dlgA button:has-text("취소")');
   await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attTabs button:has-text("냉장고")');
   ok(await cellTxt('X21') === '417' && await cellTxt('X19') === '370', 'TV 요약 417대 · 65_LG 370');
   await p.click('#attTabs button:has-text("냉장고")');
@@ -302,7 +330,7 @@ async function page(browser, opt = {}) {
   console.log('7-7) 📅 구매신청서 · 냉장고TV 월별 — 월 마감 이월 → 월별 줄에서 지난달 보기');
   await p.click('#menu button[data-m="buy"]'); await p.waitForSelector('#attWrap td[data-a="A2"]');
   ok(await p.isVisible('#attRoll') && (await p.textContent('#attMonths')).includes('9월 (지금)'), '구매신청서: 월 마감 이월 · 월별 줄 (9월 지금)');
-  await p.click('#attRoll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(400);
+  await attNext(p); await p.waitForTimeout(400);
   ok((await p.locator('#attWrap td[data-a="A2"]').innerText()).includes('2026년 10월') && (await p.textContent('#attMonths')).includes('10월 (지금)'), '이월 → 신청일자 10월 · 월별 줄에 9월');
   await p.click('#attMonths button[data-mi="0"]'); await p.waitForTimeout(300);
   ok((await p.locator('#attWrap td[data-a="A2"]').innerText()).includes('9월') && await p.isVisible('#attHist'), '9월 누르면 9월 구매신청서 (보기만)');
@@ -324,15 +352,25 @@ async function page(browser, opt = {}) {
       await p.setInputFiles('#attIn', f); await p.waitForSelector('#dlg[open]'); await p.click('#dlgA button'); await p.waitForTimeout(300);
       ok(await bq('I25') === '✔', '받은 엑셀을 다시 올려도 입고 확인은 그대로');
     }
-    await p.click('#attRoll'); await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(300);
+    await attNext(p); await p.waitForTimeout(300);
     ok(await bq('I25') === '', '월 마감 이월하면 입고 확인 지워짐');
     await p.click('#attUndo'); await p.waitForTimeout(200);
+    // 1/2 되돌리기 → 마감한 달(잠김) → 마감 풀기
+    ok(/새로 만들기$/.test(await p.textContent('#attRoll')) && / 마감본$/.test(await p.textContent('#month')) && await p.isDisabled('#attUndo'), '되돌리기 → 마감본 상태: ' + await p.textContent('#attRoll') + ' · ' + await p.textContent('#month'));
+    const nb = (await p.textContent('#attMonths')); ok((nb.match(/10월/g) || []).length <= 2, '마감한 달이 월별 줄에 두 번 안 나옴 ' + nb);
+    await p.click('#attWrap td[data-a="I25"]'); await p.waitForTimeout(200);
+    ok(await bq('I25') === '✔' && /마감 풀기/.test(await p.textContent('#banner')) && !(await p.locator('#attWrap input').count()), '마감한 서류는 안 고쳐짐');
+    ok(await p.locator('#attPaint').evaluate(b => getComputedStyle(b).pointerEvents) === 'none' && await p.locator('#attRoll').evaluate(b => getComputedStyle(b).pointerEvents) !== 'none', '마감하면 사진 · 색칠 · 합치기 단추도 꺼짐');
+    await p.screenshot({ path: '/tmp/subul_att_closed.png' });
+    await p.click('#attUnlock'); await p.click('#dlgA button:has-text("마감 풀기")'); await p.waitForTimeout(200);
+    ok(/월 마감$/.test(await p.textContent('#attRoll')) && await p.isHidden('#attUnlock'), '마감 풀기 → ' + await p.textContent('#attRoll'));
   }
   await p.click('#menu button[data-m="tvfr"]'); await p.waitForSelector('#attWrap table');
   ok((await p.textContent('#attMonths')).includes('(지금)') && await p.isVisible('#attRoll'), '냉장고 · TV: 월별 줄 · 월 마감 이월');
-  await p.click('#attRoll'); await p.waitForSelector('#dlg[open]');
-  ok((await p.textContent('#dlgB')).includes('냉장고 · TV 현황을 이 달 자료로') && !(await p.textContent('#dlgB')).includes('제목의 달'), '냉장고 · TV 이월 안내 (제목 달 없음)');
-  await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(300);
+  const tv0 = await p.textContent('#attRoll'); await p.click('#attRoll'); await p.click('#dlgA button:has-text("마감하기")'); await p.waitForFunction(() => /새로 만들기/.test(document.querySelector('#dlgT').textContent));
+  ok((await p.textContent('#dlgB')).includes('냉장고 · TV 현황 내용은 그대로') && !(await p.textContent('#dlgB')).includes('제목의 달'), '냉장고 · TV 이월 안내 (제목 달 없음)');
+  await p.click('#dlgA button:has-text("새로 만들기")'); await p.waitForTimeout(300);
+  ok(tv0 !== await p.textContent('#attRoll'), '제목에 달이 없어도 다음 달로: ' + tv0 + ' → ' + await p.textContent('#attRoll'));
   ok(await p.locator('#attMonths button[data-mi="0"]').count() === 1, '냉장고 · TV 월별 줄에 한 달 쌓임');
   console.log('7-6) 🛏 린넨 재고조사 — 11/28 조사값 · 회전량 · 충족/부족 · 이월하면 린넨실 · 캐쳐스 0');
   await p.click('#menu button[data-m="lnv"]'); await p.waitForSelector('#attWrap td[data-a="B7"]');
@@ -355,9 +393,9 @@ async function page(browser, opt = {}) {
     ok(wb.worksheets.map(w => w.name).join(',') === '데이터입력,회전량 현황' && /IF\(H11>=I11/.test(c.formula) && c.result === '충족' && /B7\/B3/.test(b.formula), '엑셀 받기: 두 시트 · 수식 그대로 (충족)');
   }
   await p.click('#attTabs button:has-text("데이터 입력")'); await p.waitForSelector('#attWrap td[data-a="B4"]');
-  await p.click('#attRoll'); await p.waitForSelector('#dlg[open]');
+  await p.click('#attRoll'); await p.click('#dlgA button:has-text("마감하기")'); await p.waitForFunction(() => /새로 만들기/.test(document.querySelector('#dlgT').textContent));
   ok((await p.textContent('#dlgB')).includes('린넨실 · 캐쳐스 숫자를 모두 0'), '이월 안내: 린넨실 · 캐쳐스 0');
-  await p.click('#dlgA button:has-text("이월하기")'); await p.waitForTimeout(400);
+  await p.click('#dlgA button:has-text("새로 만들기")'); await p.waitForTimeout(400);
   ok(await lq('B4') === '0' && await lq('L5') === '0' && await lq('T6') === '0' && await lq('N1') === '' && (await lq('A1')).includes('2026년 12월') && await lq('B3') === '466' && await lq('B7') === '466', '이월: 린넨실 · 캐쳐스 0 · 조사일 비움 · 12월 · 객실 세팅 그대로');
   { // 12/16 📅 이전 월: 이월 때 남긴 11월 자료를 보기만
     await p.waitForTimeout(1300);
