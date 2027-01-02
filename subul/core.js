@@ -118,11 +118,116 @@
     const FONT = { name: '맑은 고딕', size: 9, bold: true };
     const med = { style: 'medium', color: { argb: 'FF000000' } };
     const BORDER = { top: med, left: med, bottom: med, right: med };
+    // 1/2 부소장 「보내준 파일과 똑같은 형태」: 원본 인쇄본처럼 품목 줄은 보통 글씨 · 안쪽 가는 선 · 바깥 굵은 선
+    const BODY = { name: '맑은 고딕', size: 10 }, BOLD = { name: '맑은 고딕', size: 10, bold: true };
+    const thin = { style: 'thin', color: { argb: 'FF000000' } };
+    const bd = (c, o) => ({ top: o && o.top ? med : thin, bottom: o && o.bottom ? med : thin, left: c === 1 ? med : thin, right: c === 13 ? med : thin });
     const fillOf = h => h ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + h } } : undefined;
     const byKey = {};
     book.sheets.forEach(s => byKey[s.key] = s);
 
-    /* 검수 시트 */
+    /* 수불 시트 */
+    for (const sh of book.sheets) {
+      const ws = wb.addWorksheet(sh.name, { views: [{ zoomScale: 90 }], properties: { defaultRowHeight: 15 } });
+      ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
+        margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+      const widths = [11, 11, 26, 24, 10, 8, 12, 8, 12, 8, 12, 8, 12, 13, 13, 18, 9, 9, 9];
+      widths.forEach((w, i) => { const c = ws.getColumn(i + 1); c.width = w; if (sh.hidden.includes(COLS[i])) c.hidden = true; });
+      ws.getColumn(sh.memoCol === 'N' ? 14 : sh.memoCol === 'O' ? 15 : 16).width = sh.memoCol === 'N' ? 20 : 16;
+      ws.mergeCells('A1:M1');
+      const t = ws.getCell('A1'); t.value = sh.title; t.font = { name: '맑은 고딕', size: 14, bold: true }; t.alignment = { horizontal: 'center' };
+      const used = new Set();
+      const merge = (r1, c1, r2, c2) => {
+        const cells = []; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) cells.push(r + ':' + c);
+        if (cells.length < 2 || cells.some(x => used.has(x))) return false;
+        cells.forEach(x => used.add(x)); ws.mergeCells(r1, c1, r2, c2); return true;
+      };
+      const hfill = fillOf(sh.headerFill);
+      for (const sec of sh.sections) {
+        if (sec.title) { merge(sec._tr, 1, sec._tr, 13); const c = ws.getCell(sec._tr, 1); c.value = sec.title; c.font = { name: '맑은 고딕', size: 11, bold: true }; c.alignment = { horizontal: 'center' }; }
+        const r = sec._hr;
+        ['구분', '분류', '품목', sec.unit, '단가'].forEach((h, i) => { merge(r, i + 1, r + 1, i + 1); ws.getCell(r, i + 1).value = h; });
+        ['전월이월', '당월입고', '당월출고', sec.stock].forEach((h, k) => {
+          const c = 6 + 2 * k; merge(r, c, r, c + 1); ws.getCell(r, c).value = h;
+          ws.getCell(r + 1, c).value = '수량'; ws.getCell(r + 1, c + 1).value = '금액';
+        });
+        for (const rr of [r, r + 1]) for (let c = 1; c <= 13; c++) {
+          const x = ws.getCell(rr, c); x.fill = hfill; x.border = bd(c, { top: rr === r }); x.font = BOLD;
+          x.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
+        sec.rows.forEach((row, ri) => {
+          const rr = row._r;
+          for (let c = 1; c <= 13; c++) {
+            const x = ws.getCell(rr, c);
+            x.border = bd(c, { bottom: ri === sec.rows.length - 1 }); x.font = row.kind === 'item' ? BODY : BOLD;
+            x.alignment = { horizontal: c <= 4 ? 'center' : 'right', vertical: 'middle', wrapText: c === 4, shrinkToFit: c === 3 };
+            if (c >= 5) x.numFmt = NF;
+            const f = row.fills && row.fills[c - 1]; if (f) x.fill = fillOf(f);
+          }
+          if (row.kind === 'item') {
+            [[1, row.g], [2, row.b], [3, row.name], [4, row.unit]].forEach(([c, v]) => { if (v) ws.getCell(rr, c).value = v; });
+            ws.getCell(rr, 5).value = row.price;
+            [0, 1, 2, 4].forEach(k => { if (row.v[k] !== null && row.v[k] !== undefined) ws.getCell(rr, 6 + k).value = row.v[k]; });
+            const fx = {
+              3: row.cI ? `H${rr}*E${rr}` : null, 5: row.cK ? `J${rr}*E${rr}` : null, 6: row.cL ? `F${rr}+H${rr}-J${rr}` : null,
+              7: row.mM === 'flow' ? `G${rr}+I${rr}-K${rr}` : row.mM === 'qty' ? `L${rr}*E${rr}` : null,
+            };
+            for (const k of [3, 5, 6, 7]) {
+              const x = ws.getCell(rr, 6 + k);
+              if (fx[k]) x.value = { formula: fx[k], result: n(row.c[k]) };
+              else if (row.v[k] !== null && row.v[k] !== undefined) x.value = row.v[k];
+              if (row.hz && row.hz.includes(k)) x.numFmt = NF_HIDE0;
+            }
+          } else {
+            if (row.lv === 1) { merge(rr, 2, rr, 4); ws.getCell(rr, 2).value = row.label; ws.getCell(rr, 2).alignment = { horizontal: 'center', vertical: 'middle' }; }
+            else { merge(rr, 1, rr, 4); ws.getCell(rr, 1).value = row.label; ws.getCell(rr, 1).alignment = { horizontal: 'center', vertical: 'middle' }; }
+            const srcR = row._src.map(x => x._r);
+            const contiguous = srcR.length && srcR.every((x, i) => i === 0 || x === srcR[i - 1] + 1);
+            row.mode.forEach((m, k) => {
+              const x = ws.getCell(rr, 6 + k), L = COLS[5 + k];
+              if (m === 'calc') {
+                const f = (row.lv === 1 && contiguous) ? `SUM(${L}${srcR[0]}:${L}${srcR[srcR.length - 1]})` : srcR.map(s => L + s).join('+');
+                x.value = { formula: f, result: n(row.c[k]) };
+              } else if (m === 'val') x.value = row.v[k];
+            });
+          }
+          if (row.z0) row.z0.forEach(k => ws.getCell(rr, 6 + k).numFmt = NF0);
+          const memo = sh.memos[row.id];
+          if (memo) for (const col in memo) {
+            const x = ws.getCell(col + rr), mm = memo[col];
+            if (mm.v !== '' && mm.v !== null && mm.v !== undefined) x.value = mm.v;
+            x.font = BODY; x.numFmt = typeof mm.v === 'string' ? '@' : (mm.fmt || NF);
+            if (mm.fill) x.fill = fillOf(mm.fill);
+            if (typeof mm.v === 'string') x.alignment = { horizontal: 'left' };
+          }
+        });
+        // 세로 병합
+        for (const [i, j, c, txt] of sec.merges) {
+          const r1 = sec.rows[i]._r, r2 = sec.rows[j]._r;
+          for (let k = i; k <= j; k++) if (sec.rows[k].kind === 'item') ws.getCell(sec.rows[k]._r, c).value = null;
+          merge(r1, c, r2, c);
+          ws.getCell(r1, c).value = txt || null;
+        }
+        sec.notes.forEach((cells, k) => {
+          const rr = sec._notesR[k];
+          for (const ci in cells) { const x = ws.getCell(rr, +ci + 1); x.value = cells[ci]; x.border = bd(+ci + 1); x.font = BOLD; x.numFmt = NF; }
+        });
+      }
+      { let last = 1; ws.eachRow({ includeEmpty: false }, (row, rn) => { for (let c = 1; c <= 13; c++) if (row.getCell(c).value !== null && row.getCell(c).value !== undefined) { last = Math.max(last, rn); break; } });
+        ws.pageSetup.printArea = 'A$1:M$' + last; }   // ExcelJS 가 앞에 $ 만 붙임 → $A$1:$M$n (LibreOffice · 엑셀 둘 다)
+      if (sh.checkBlock) {
+        const tr = totalRow(sh)._r, s1 = byKey.s1, src = byKey[sh.checkSrc];
+        const a = { f: `'${s1.name}'!K${totalRow(s1)._r}`, v: n(totalRow(s1).c[5]) };
+        const b = { f: `'${src.name}'!K${totalRow(src)._r}`, v: n(totalRow(src).c[5]) };
+        ws.getCell('K' + (tr + 4)).value = { formula: a.f, result: a.v };
+        ws.getCell('K' + (tr + 5)).value = { formula: b.f, result: b.v };
+        ws.getCell('K' + (tr + 6)).value = { formula: `K${tr + 4}+K${tr + 5}`, result: a.v + b.v };
+        for (const d of [4, 5, 6]) { const x = ws.getCell('K' + (tr + d)); x.font = FONT; x.numFmt = NF; }
+      }
+    }
+
+    /* 검수 시트 — 1/2: 원본처럼 수불 시트가 앞, 검수는 맨 뒤 */
+    const addCheck = () => {
     const ck = wb.addWorksheet('검수');
     ck.columns = [{ width: 52 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 10 }];
     ck.getCell('A1').value = `수불서 검수 (${book.month} 마감)`; ck.getCell('A1').font = { name: '맑은 고딕', size: 14, bold: true };
@@ -164,102 +269,8 @@
       for (let c = 1; c <= 5; c++) { const x = ck.getCell(r, c); x.border = BORDER; x.font = { name: '맑은 고딕', size: 10, bold: true }; if (c >= 2 && c <= 4) x.numFmt = NF; }
     });
 
-    /* 수불 시트 */
-    for (const sh of book.sheets) {
-      const ws = wb.addWorksheet(sh.name, { views: [{ state: 'frozen', xSplit: 5, ySplit: 2, zoomScale: 90 }] });
-      ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-      const widths = [8, 10, 36, 24, 10, 9, 13, 9, 13, 9, 13, 9, 13, 13, 13, 18, 9, 9, 9];
-      widths.forEach((w, i) => { const c = ws.getColumn(i + 1); c.width = w; if (sh.hidden.includes(COLS[i])) c.hidden = true; });
-      ws.getColumn(sh.memoCol === 'N' ? 14 : sh.memoCol === 'O' ? 15 : 16).width = sh.memoCol === 'N' ? 20 : 16;
-      ws.mergeCells('A1:M1');
-      const t = ws.getCell('A1'); t.value = sh.title; t.font = { name: '맑은 고딕', size: 14, bold: true }; t.alignment = { horizontal: 'center' };
-      const used = new Set();
-      const merge = (r1, c1, r2, c2) => {
-        const cells = []; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) cells.push(r + ':' + c);
-        if (cells.length < 2 || cells.some(x => used.has(x))) return false;
-        cells.forEach(x => used.add(x)); ws.mergeCells(r1, c1, r2, c2); return true;
-      };
-      const hfill = fillOf(sh.headerFill);
-      for (const sec of sh.sections) {
-        if (sec.title) { const c = ws.getCell(sec._tr, 1); c.value = sec.title; c.font = { name: '맑은 고딕', size: 11, bold: true }; }
-        const r = sec._hr;
-        ['구분', '분류', '품목', sec.unit, '단가'].forEach((h, i) => { merge(r, i + 1, r + 1, i + 1); ws.getCell(r, i + 1).value = h; });
-        ['전월이월', '당월입고', '당월출고', sec.stock].forEach((h, k) => {
-          const c = 6 + 2 * k; merge(r, c, r, c + 1); ws.getCell(r, c).value = h;
-          ws.getCell(r + 1, c).value = '수량'; ws.getCell(r + 1, c + 1).value = '금액';
-        });
-        for (const rr of [r, r + 1]) for (let c = 1; c <= 13; c++) {
-          const x = ws.getCell(rr, c); x.fill = hfill; x.border = BORDER; x.font = FONT;
-          x.alignment = { horizontal: 'center', vertical: 'middle' };
-        }
-        sec.rows.forEach((row) => {
-          const rr = row._r;
-          for (let c = 1; c <= 13; c++) {
-            const x = ws.getCell(rr, c);
-            x.border = BORDER; x.font = FONT;
-            x.alignment = { horizontal: c <= 4 ? 'center' : 'right', vertical: 'middle', wrapText: c === 4, shrinkToFit: c === 3 };
-            if (c >= 5) x.numFmt = NF;
-            const f = row.fills && row.fills[c - 1]; if (f) x.fill = fillOf(f);
-          }
-          if (row.kind === 'item') {
-            [[1, row.g], [2, row.b], [3, row.name], [4, row.unit]].forEach(([c, v]) => { if (v) ws.getCell(rr, c).value = v; });
-            ws.getCell(rr, 5).value = row.price;
-            [0, 1, 2, 4].forEach(k => { if (row.v[k] !== null && row.v[k] !== undefined) ws.getCell(rr, 6 + k).value = row.v[k]; });
-            const fx = {
-              3: row.cI ? `H${rr}*E${rr}` : null, 5: row.cK ? `J${rr}*E${rr}` : null, 6: row.cL ? `F${rr}+H${rr}-J${rr}` : null,
-              7: row.mM === 'flow' ? `G${rr}+I${rr}-K${rr}` : row.mM === 'qty' ? `L${rr}*E${rr}` : null,
-            };
-            for (const k of [3, 5, 6, 7]) {
-              const x = ws.getCell(rr, 6 + k);
-              if (fx[k]) x.value = { formula: fx[k], result: n(row.c[k]) };
-              else if (row.v[k] !== null && row.v[k] !== undefined) x.value = row.v[k];
-              if (row.hz && row.hz.includes(k)) x.numFmt = NF_HIDE0;
-            }
-          } else {
-            if (row.lv === 1) { merge(rr, 2, rr, 4); ws.getCell(rr, 2).value = row.label; ws.getCell(rr, 2).alignment = { horizontal: 'center', vertical: 'middle' }; }
-            else { merge(rr, 1, rr, 4); ws.getCell(rr, 1).value = row.label; ws.getCell(rr, 1).alignment = { horizontal: 'center', vertical: 'middle' }; }
-            const srcR = row._src.map(x => x._r);
-            const contiguous = srcR.length && srcR.every((x, i) => i === 0 || x === srcR[i - 1] + 1);
-            row.mode.forEach((m, k) => {
-              const x = ws.getCell(rr, 6 + k), L = COLS[5 + k];
-              if (m === 'calc') {
-                const f = (row.lv === 1 && contiguous) ? `SUM(${L}${srcR[0]}:${L}${srcR[srcR.length - 1]})` : srcR.map(s => L + s).join('+');
-                x.value = { formula: f, result: n(row.c[k]) };
-              } else if (m === 'val') x.value = row.v[k];
-            });
-          }
-          if (row.z0) row.z0.forEach(k => ws.getCell(rr, 6 + k).numFmt = NF0);
-          const memo = sh.memos[row.id];
-          if (memo) for (const col in memo) {
-            const x = ws.getCell(col + rr), mm = memo[col];
-            if (mm.v !== '' && mm.v !== null && mm.v !== undefined) x.value = mm.v;
-            x.font = FONT; x.numFmt = typeof mm.v === 'string' ? '@' : (mm.fmt || NF);
-            if (mm.fill) x.fill = fillOf(mm.fill);
-            if (typeof mm.v === 'string') x.alignment = { horizontal: 'left' };
-          }
-        });
-        // 세로 병합
-        for (const [i, j, c, txt] of sec.merges) {
-          const r1 = sec.rows[i]._r, r2 = sec.rows[j]._r;
-          for (let k = i; k <= j; k++) if (sec.rows[k].kind === 'item') ws.getCell(sec.rows[k]._r, c).value = null;
-          merge(r1, c, r2, c);
-          ws.getCell(r1, c).value = txt || null;
-        }
-        sec.notes.forEach((cells, k) => {
-          const rr = sec._notesR[k];
-          for (const ci in cells) { const x = ws.getCell(rr, +ci + 1); x.value = cells[ci]; x.border = BORDER; x.font = FONT; x.numFmt = NF; }
-        });
-      }
-      if (sh.checkBlock) {
-        const tr = totalRow(sh)._r, s1 = byKey.s1, src = byKey[sh.checkSrc];
-        const a = { f: `'${s1.name}'!K${totalRow(s1)._r}`, v: n(totalRow(s1).c[5]) };
-        const b = { f: `'${src.name}'!K${totalRow(src)._r}`, v: n(totalRow(src).c[5]) };
-        ws.getCell('K' + (tr + 4)).value = { formula: a.f, result: a.v };
-        ws.getCell('K' + (tr + 5)).value = { formula: b.f, result: b.v };
-        ws.getCell('K' + (tr + 6)).value = { formula: `K${tr + 4}+K${tr + 5}`, result: a.v + b.v };
-        for (const d of [4, 5, 6]) { const x = ws.getCell('K' + (tr + d)); x.font = FONT; x.numFmt = NF; }
-      }
-    }
+    };
+    addCheck();
 
     /* 확인필요 */
     if (book.flags && book.flags.length) {
