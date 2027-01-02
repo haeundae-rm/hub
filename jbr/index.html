@@ -183,6 +183,8 @@ button.fl{flex-direction:column;gap:5px;border:0;background:none;padding:0;borde
 .c .mm span.loud{letter-spacing:-.5px}
 .c .mm span.imp{background:#FFE4E4;color:#C62828;font-weight:800;box-shadow:inset 0 0 0 1px #F3A5A5}   /* 12/5 소장님: 「*」 중요 메모 = 붉은 굵은 글씨 · 완료여도 안 흐려짐 (.loud) */
 .hrow .imptop{flex:none;border:1px solid #FF9C8A;background:#C62828;color:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:clamp(11px,.8vw,13px);font-weight:800;white-space:nowrap;cursor:pointer;margin-left:4px}.hrow .imptop[hidden]{display:none}.hrow .imptop.on,.hrow .imptop:hover{background:#fff;color:#C62828}.hrow .imptop.alld{background:none;color:#FFB4A8;border-color:#ffffff40;font-weight:600}
+/* 1/2 소장님: 「🛏 ✓」만으로는 뜻을 모름 → VC 칸처럼 두 줄 글자, 퇴실 전 빨강 · 모두 퇴실 초록 */
+.hrow .dutop{border:0;border-radius:9px;padding:1px 11px;font-size:12.5px;line-height:15px;text-align:center}.hrow .dutop small{display:block;font-size:10.5px;font-weight:600;line-height:13px}.hrow .dutop.on,.hrow .dutop:hover{background:#A31F1F;color:#fff}.hrow .dutop.alld{background:#E3F4E8;color:#1E7A45;font-weight:800}.hrow .dutop.alld.on,.hrow .dutop.alld:hover{background:#CDEBD6;color:#1E7A45}
 .hrow .dutop:not(.alld):not(.on){animation:dub 1.6s ease-in-out infinite}@keyframes dub{50%{box-shadow:0 0 0 4px #ff9c8a77}}@media (prefers-reduced-motion:reduce){.hrow .dutop{animation:none!important}}
 .askbox b,.askbox p{word-break:keep-all}
 .dpop{border-color:#C62828!important}.dpop th,.dpop td{text-align:left!important}.dpop th{padding-left:8px!important}.dpop .wh b{color:#C62828}.dpop td{vertical-align:middle}.dpop button.go{border:0;border-radius:8px;background:#C62828;color:#fff;font-weight:800;padding:7px 12px;white-space:nowrap}.dpop button.un{border:0;background:none;color:var(--mute);text-decoration:underline;white-space:nowrap}.dpop .rl{border:0;background:none;font-weight:800;text-decoration:underline;color:inherit;padding:0}
@@ -754,7 +756,7 @@ function impTop() { const el = $('#impTop'); if (!el) return; const d = tab === 
   el.title = '중요 메모 ' + L.length + '실' + (left ? ' · 아직 정비 전 ' + left + '실' : ' · 모두 완료') + ' — 누르면 목록'; }
 // 🛏 직원 투숙 방 (12/31 소장님 401호: 당직 방에 직원이 있는데 문을 엶): 당직 · 하우스유즈는 전산 없이 써서 하비스가 퇴실을 모름
 //   메모에 당직 · H/U · 하우스유즈가 있고 정비할 방이면 → 하비스 퇴실 · 완료 · 이월을 안 믿고, 사람이 「퇴실했어요」를 눌러야만 정비 가능 (meta/late_{날}.rooms.{호실}.duty → 메이드 휴대폰 「들어가지 마세요」, 누르면 그 방 메이드 휴대폰 알림)
-//   단추 자리(소장님과 정함): 머리줄 「직원 방 확인 n」 목록 + 늘 쓰던 「1」 + 확인 창. 방 칸 안에는 없음 (잘못 눌림)
+//   단추 자리(소장님과 정함): 머리줄 「직원 방 n실 퇴실 전」 목록 + 늘 쓰던 「1」 + 확인 창. 방 칸 안에는 없음 (잘못 눌림)
 //   ⚠ 판정 글자는 draftfill.js · cloud/functions/exitsrv.js · rm/app/app.js 와 같게
 const DUTY_RX = /당직|하우스\s*유즈|house\s*use|(^|[^A-Za-z])H\s*[\/.\\]?\s*U(?![A-Za-z])/i;
 const dutyOf = x => { const t = x ? (x.m1 || '') + '\n' + (x.m2 || '') : ''; return !DUTY_RX.test(t) ? '' : /당직/.test(t) ? '당직' : '하우스유즈'; };
@@ -789,7 +791,7 @@ function dutyPop() { const L = dutyList(), n = L.filter(o => !o.out).length;
     (L.length ? '<table><thead><tr><th>호실</th><th>구분</th><th>담당</th><th></th></tr></thead><tbody>' + L.map(o => '<tr><td class="num"><button class="rl" data-dutgo="' + o.r + '">' + o.r + '</button></td><td>' + o.k + '</td><td>' + esc(o.x.nm || '배정 없음') + '</td><td>' +
       (o.out ? '✓ ' + esc(o.l.outHm || '') + ' 퇴실 확인' + (o.x.done ? '' : ' <button class="un" data-dutun="' + o.r + '">되돌리기</button>') : '<button class="go" data-dutout="' + o.r + '">퇴실 확정</button>') + '</td></tr>').join('') + '</tbody></table>' : '<p class="hint">오늘은 직원 투숙 방이 없어요</p>') + '</div>'; }
 function dutyTop() { const el = $('#dutyTop'); if (!el) return; const L = dutyList(), n = L.filter(o => !o.out).length; el.hidden = !L.length; if (!L.length) { dutyOpen = false; return; }
-  el.textContent = n ? '🛏 직원 방 확인 ' + n : '🛏 ✓'; el.classList.toggle('alld', !n); el.classList.toggle('on', dutyOpen); el.title = n ? '당직, 하우스유즈 방 ' + n + '실의 퇴실 확인이 아직이에요. 누르면 목록' : '직원 투숙 방 모두 퇴실 확인됨. 누르면 목록'; }
+  el.innerHTML = '<small>직원 방</small>' + (n ? n + '실 퇴실 전' : '모두 퇴실'); el.classList.toggle('alld', !n); el.classList.toggle('on', dutyOpen); el.title = n ? '당직, 하우스유즈 방 ' + n + '실의 퇴실 확인이 아직이에요. 누르면 목록' : '직원 투숙 방 모두 퇴실 확인됨. 누르면 목록'; }
 // 💾 실제 저장 (11/27): 저장 켜진 날(live)은 고칠 때마다 바뀐 방만 저장소로 — jbr.js 가 window.JBR.sv 를 채움. 꺼진 날은 연습(저장 안 됨)
 const live = ds => !!(window.JBR && window.JBR.sv && window.JBR.sv.live(ds));
 const packX = x => x ? [x.st || '', x.nm || '', x.m1 || '', x.m2 || '', x.done ? 1 : 0, x.yl ? 1 : 0] : ['', '', '', '', 0, 0];
