@@ -128,7 +128,7 @@
 
     /* 수불 시트 */
     for (const sh of book.sheets) {
-      const ws = wb.addWorksheet(sh.name, { views: [{ zoomScale: 90 }], properties: { defaultRowHeight: 15 } });
+      const ws = wb.addWorksheet(sh.name, { views: [{ zoomScale: 90 }], properties: { defaultRowHeight: 13.5 } });
       ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
         margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
       const widths = [11, 11, 26, 24, 10, 8, 12, 8, 12, 8, 12, 8, 12, 13, 13, 18, 9, 9, 9];
