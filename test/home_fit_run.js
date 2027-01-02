@@ -97,5 +97,13 @@ function seed(many) {
       return { lanes: E.length, n: E.map(x => x.children.length - 1).join(), hit, out }; });
     ok(r.lanes === 2 && r.n === '8,4' && !r.hit && !r.out, w + ' ' + JSON.stringify(r)); await p.locator('.hb-pf').screenshot({ path: OUT + '/tags_' + w + '.png' }); await p.context().close();
   }
+  console.log('⑥ 마지막 방 시각 · 층별 남은 방 수가 늘 보임, 한 글자만 떨어지는 줄 없음 (2027-01-02)');
+  for (const w of [390, 1000, 1093, 1288, 1440]) {
+    p = await open(w, w === 390 ? 844 : 900, true, null, '13:04');
+    const r = await p.evaluate(() => { const A = [...document.querySelectorAll('.hb7-tw a')], wide = innerWidth >= 1000, n = x => { const m = /(\d+)\/(\d+)/.exec(x.querySelector('em').textContent); return m ? m[2] - m[1] : null; };
+      return { ls: (document.querySelector('.fl-s .ls') || {}).innerText, bad: A.filter(x => { const s = x.querySelector(wide ? 's' : 'em'), b = s.getBoundingClientRect(), v = n(x); return !b.width || s.scrollWidth > x.clientWidth + 1 || (wide && v !== null && s.textContent !== (v ? '' + v : '✓')); }).length, all: A.length,
+        tail: [...document.querySelectorAll('.hm-todo small')].filter(e => { const t = e.firstChild, g = document.createRange(); g.setStart(t, t.length - 2); g.setEnd(t, t.length); return g.getClientRects().length > 1; }).length }; });
+    ok(/마지막 방은 \d+:\d\d쯤/.test(r.ls) && r.all === 28 && !r.bad && !r.tail, w + ' ' + JSON.stringify(r)); await p.context().close();
+  }
   await b.close(); console.log('\n통과 ' + pass + ' · 실패 ' + fail); process.exit(fail ? 1 : 0);
 })();

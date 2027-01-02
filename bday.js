@@ -36,7 +36,7 @@ const DOW = '일월화수목금토';
 /** 첫 화면 한 줄 */
 export function html(L, esc) {
   if (!Array.isArray(L) || !L.length) return '';
-  return '<div class="card hm-bday"><b>🎂 이번 주 생일</b><span>' + L.map(x => {
+  return '<div class="card hm-bday"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5.5 20v-7.2A1.8 1.8 0 0 1 7.3 11h9.4a1.8 1.8 0 0 1 1.8 1.8V20M5.5 15.6c1.1 0 1.1 1 2.2 1s1.1-1 2.2-1 1.1 1 2.1 1 1.1-1 2.1-1 1.1 1 2.2 1 1.1-1 2.2-1M12 11V7.6M12 5.2c.9-.9.5-1.7 0-2.4-.5.7-.9 1.5 0 2.4Z"/></svg>이번 주 생일</b><span>' + L.map(x => {
     const d = new Date(x.day + 'T00:00:00Z');
     return esc(x.n) + ' ' + (x.dd === 0 ? '<i>오늘</i>' : (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '(' + DOW[d.getUTCDay()] + ')');
   }).join(' · ') + '</span>' + (L.some(x => x.dd === 0) ? '<small>오늘 생일인 분 휴대폰에는 아침 6시에 축하 공지가 떠요</small>' : '') + '</div>';
