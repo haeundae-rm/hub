@@ -148,6 +148,7 @@ table.sh tr.h2 th{top:calc(var(--topH,0px) + var(--dockH,0px) + 24px)}
 table.sh td.t{text-align:center}table.sh td.n{text-align:right;min-width:56px}
 table.sh td.e{cursor:text;box-shadow:inset 0 0 0 1px #8fb4dd}
 table.sh td.e:hover{box-shadow:inset 0 0 0 2px #0b4f8a}
+table.sh th.hs,table.sh td.hs{border:0;background:#fff;color:#64748B;font-size:12px;text-align:right;white-space:nowrap;padding-left:10px;cursor:pointer}table.sh td.hs.hot{color:#C62828;font-weight:800}table.sh td.hs:hover{text-decoration:underline}
 table.sh td.memo{border:0;border-left:2px solid #000;text-align:left;color:#0b3b66;min-width:110px;max-width:170px;white-space:normal}
 table.sh td.unit{white-space:normal;max-width:170px;font-size:11px}
 table.sh td.nm{white-space:normal;min-width:130px;max-width:210px}
@@ -719,15 +720,50 @@ $('#cardwrap').addEventListener('keydown', e => {
   if (all[i + 1] && !e.target.dataset.changed) all[i + 1].focus();
 });
 $('#cardwrap').addEventListener('input', e => { if (e.target.dataset.f) e.target.dataset.changed = '1'; });
+/* ---------- 📈 지난 달 기록 (1/2 부소장: 1~10월 마감본 PDF 를 읽어 넣음 · 달을 넘길 때마다 그 달 숫자가 자동으로 더해짐)
+   sh.hist[줄 id][YYYY-MM] = [전월이월, 당월입고, 당월출고, 당월재고, 단가] (수량). 평균은 그 시트에 출고가 하나라도 있던 달만 (2월처럼 출고를 안 넣은 달은 뺌) */
+const HS = {
+  on: sh => !!(sh.hist && Object.keys(sh.hist).length),
+  months(sh) {
+    if (sh._hm) return sh._hm; const out = {};
+    for (const id in sh.hist) for (const m in sh.hist[id]) { const x = sh.hist[id][m]; if (x && x[2]) out[m] = 1; }
+    return (sh._hm = Object.keys(out).sort());
+  },
+  stat(sh, id) {
+    const h = sh.hist && sh.hist[id]; if (!h) return null;
+    const ms = HS.months(sh).filter(m => h[m]); if (!ms.length) return null;
+    const outs = ms.map(m => +h[m][2] || 0), sum = outs.reduce((a, b) => a + b, 0);
+    return { avg: sum / ms.length, max: Math.max(...outs), n: ms.length, last: ms[ms.length - 1], lastOut: outs[outs.length - 1] };
+  },
+  cell(sh, row) {
+    if (row.kind !== 'item') return '<td class="hs"></td>';
+    const st = HS.stat(sh, row.id); if (!st) return '<td class="hs"></td>';
+    const cur = +((row.c || [])[4]) || 0, a = st.avg;
+    const hot = cur > 0 && cur >= a * 2 && cur - a >= 3 && cur > st.max;
+    const av = a >= 100 ? Math.round(a).toLocaleString() : a >= 10 ? Math.round(a) : Math.round(a * 10) / 10;
+    return `<td class="hs${hot ? ' hot' : ''}" data-hs="${row.id}" title="${st.n}개월 평균 ${av} · 가장 많이 ${st.max.toLocaleString()} — 눌러서 달별 기록${hot ? '\n⚠ 이번 달 출고 ' + cur.toLocaleString() + ' 이 평소보다 많아요' : ''}">${a ? av : '0'}${hot ? ' ⚠' : ''}</td>`;
+  },
+  show(sh, id) {
+    const f = S.findRow(sh, id); if (!f) return; const h = sh.hist[id] || {};
+    const sec = sh.sections.find(x => x.rows.includes(f.row)); const nm = sec ? S.itemName(sec, sec.rows.indexOf(f.row)) : f.row.name;
+    const ms = Object.keys(h).sort(), st = HS.stat(sh, id);
+    const q = v => (v === null || v === undefined || v === '' ? '' : (+v).toLocaleString());
+    const rows = ms.map(m => { const x = h[m]; const skip = !HS.months(sh).includes(m); return `<tr${skip ? ' class="muted"' : ''}><td>${+m.slice(0, 4) % 100}년 ${+m.slice(5)}월</td><td class="r">${q(x[0])}</td><td class="r">${q(x[1])}</td><td class="r"><b>${q(x[2])}</b></td><td class="r">${q(x[3])}</td><td class="r">${q(x[4])}</td></tr>`; }).join('');
+    const prices = [...new Set(ms.map(m => h[m][4]).filter(v => v))];
+    dialog('📈 ' + nm, `<div class="scroll" style="max-height:52vh"><table class="checks num"><tr><th>달</th><th class="r">전월이월</th><th class="r">입고</th><th class="r">출고</th><th class="r">재고</th><th class="r">단가</th></tr>${rows}</table></div>` +
+      `<p class="muted" style="margin-top:8px">${st ? `한 달 평균 출고 <b>${(Math.round(st.avg * 10) / 10).toLocaleString()}</b> (${st.n}개월, 출고를 안 넣은 달은 흐리게 · 평균에서 뺌)` : ''}${prices.length > 1 ? ` · 단가가 바뀐 적 있어요: ${prices.map(v => (+v).toLocaleString()).join(' → ')}` : ''}<br>1~10월은 마감본 PDF 를 읽어 넣은 값이라 조금 틀린 곳이 있을 수 있어요. 달을 넘길 때마다 그 달 숫자가 자동으로 더해져요.</p>`, [['닫기', 'pri']]);
+  },
+};
+$('#sheetwrap').addEventListener('click', e => { const td = e.target.closest('td[data-hs]'); if (td) HS.show(sheetOf(cur), +td.dataset.hs); });
 function renderTable() {
   const sh = sheetOf(cur); S.compute(book);
   const mode = document.querySelector('input[name=mode]:checked').value;
   const hdrFill = '#' + sh.headerFill;
   let h = `<table class="sh"><colgroup><col span="2"><col style="min-width:200px"><col><col></colgroup>`;
   sh.sections.forEach((sec, si) => {
-    if (sec.title) h += `<tr><td class="secT" colspan="14">${esc(sec.title)}</td></tr>`;
+    if (sec.title) h += `<tr><td class="secT" colspan="15">${esc(sec.title)}</td></tr>`;
     h += `<tr><th rowspan="2" style="background:${hdrFill}">구분</th><th rowspan="2" style="background:${hdrFill}">분류</th><th rowspan="2" style="background:${hdrFill}">품목</th><th rowspan="2" style="background:${hdrFill}">${esc(sec.unit)}</th><th rowspan="2" style="background:${hdrFill}">단가</th>` +
-      ['전월이월','당월입고','당월출고',sec.stock].map(t => `<th colspan="2" style="background:${hdrFill}">${esc(t)}</th>`).join('') + `<th rowspan="2" style="background:#fff;border:0;border-left:2px solid #000">메모</th></tr>` +
+      ['전월이월','당월입고','당월출고',sec.stock].map(t => `<th colspan="2" style="background:${hdrFill}">${esc(t)}</th>`).join('') + `<th rowspan="2" style="background:#fff;border:0;border-left:2px solid #000">메모</th>${HS.on(sh) ? '<th rowspan="2" class="hs" title="지난 마감 달들의 한 달 평균 출고 수량 — 눌러서 달별 기록">📈 월평균 출고</th>' : ''}</tr>` +
       `<tr class="h2">` + '수량,금액,수량,금액,수량,금액,수량,금액'.split(',').map(t => `<th style="background:${hdrFill}">${t}</th>`).join('') + `</tr>`;
     // 병합 계산
     const skip = new Set(), span = {};
@@ -762,10 +798,10 @@ function renderTable() {
         }
       }
       const memo = sh.memos[row.id]; const mt = memo ? Object.keys(memo).sort().map(c => typeof memo[c].v === 'number' ? fmt(memo[c].v) : memo[c].v).filter(x => x !== '' && x !== null).join(' ') : '';
-      h += `<td class="memo e" data-k="m">${esc(mt)}</td></tr>`;
+      h += `<td class="memo e" data-k="m">${esc(mt)}</td>${HS.on(sh) ? HS.cell(sh, row) : ''}</tr>`;
     });
     sec.notes.forEach(cells => { h += '<tr>' + Array.from({ length: 13 }, (_, c) => cells[c] !== undefined ? `<td class="n">${esc(typeof cells[c] === 'number' ? fmt(cells[c]) : cells[c])}</td>` : '<td class="gap"></td>').join('') + '</tr>'; });
-    h += `<tr><td class="gap" colspan="14"></td></tr>`;
+    h += `<tr><td class="gap" colspan="15"></td></tr>`;
   });
   const wrap = $('#sheetwrap'), sl = wrap.scrollLeft;
   wrap.innerHTML = h + '</table>'; fitSheet(); wrap.scrollLeft = sl;

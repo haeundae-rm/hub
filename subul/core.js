@@ -80,6 +80,15 @@
       // 지난달 출고 수량 보관 (재고조사 불러오기에서 '지난달보다 크게 다름' 표시용, 2026-12-11)
       sh.prevOut = {};
       for (const sec of sh.sections) for (const row of sec.rows) if (row.kind === 'item' && n(row.c[4])) sh.prevOut[row.id] = n(row.c[4]);
+      // 📈 달별 기록 (2027-01-02): 넘기기 전 달의 수량 [이월, 입고, 출고, 재고, 단가] 를 줄마다 쌓음 — 수불서 표 「월평균 출고」 · 평소보다 많이 나간 출고 ⚠
+      if (book.month) {
+        sh.hist = sh.hist || {};
+        for (const sec of sh.sections) for (const row of sec.rows) if (row.kind === 'item') {
+          const c = row.c || [], q = k => (c[k] === null || c[k] === undefined || c[k] === '' ? 0 : n(c[k]));
+          if (!(q(0) || q(2) || q(4) || q(6)) && !(sh.hist[row.id])) continue;
+          (sh.hist[row.id] = sh.hist[row.id] || {})[book.month] = [q(0), q(2), q(4), q(6), n(row.price)];
+        }
+      }
       for (const sec of sh.sections) {
         for (const row of sec.rows) {
           if (row.kind === 'sub') {
