@@ -74,3 +74,28 @@ html:root:root body.gm #main .left>.sum .tile .pg{background:rgba(255,255,255,.1
 html:root:root body.gm #main .left>.sum button.tile:is(:hover,.on){background:rgba(255,255,255,.1);box-shadow:none}
 html:root:root body.gm #main .left>.sum button.tile:focus-visible{outline:2px solid #DDB970;outline-offset:-2px}
 }
+/* 📱 휴대폰 위쪽 세 줄, 빈칸 없이 (1/2 소장님 「휴대폰 상단 테트리스」): ① 뒤로 · 결산 · 카톡 신고 · 더보기 · 자동 배정 ② 중요 · 퇴실 확인 · VC · 세 타입 ③ 날짜
+   줄마다 끝까지 늘려 채움. 화면 이름은 자리만 비우고 읽어 주기용으로 남김(아래 「객실 판」이 있어 어느 화면인지 앎) */
+@media screen and (max-width:760px){
+html:root:root .hrow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0 5px}
+html:root:root .hrow h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+html:root:root .hrow .tabs{display:contents}
+html:root:root .hrow :is(.hb,.tabs>button,.xp>.fs){min-height:34px;padding:2px 8px;font-size:13px;margin:0;justify-content:center;white-space:nowrap}
+html:root:root .hrow .hb{order:1;flex:1 1 auto}
+html:root:root .hrow .tabs>button,html:root:root .hrow .tabs>.xp{order:2;flex:1 1 auto}html:root:root .hrow .tabs>.xp>.fs{width:100%}
+html:root:root header .hrow .tabs>button.asgo.asgo{order:3;margin:0}
+html:root:root .hrow:after{content:"";order:4;flex:0 0 100%;height:5px}
+html:root:root .hrow #liveTag{order:5;flex:1 1 auto}
+html:root:root .hrow .imptop{order:5;flex:0 0 auto;margin:0;min-height:34px;padding:1px 8px;border-radius:10px;font-size:13px;line-height:15px}
+html:root:root .hrow .arrtop{order:6;flex:1 1 0;min-width:0;padding:0;border:0;justify-content:stretch}
+html:root:root .hrow:not(:has(.arrtop:not([hidden]))) .imptop{flex:1 1 auto}
+html:root:root .hrow:has(#impTop:not([hidden])):has(#dutyTop:not([hidden])) .imptop{flex:1 1 auto;min-height:30px}
+html:root:root .hrow:has(#impTop:not([hidden])):has(#dutyTop:not([hidden])) .arrtop{flex:1 0 100%;margin-top:5px}
+html:root:root .hrow .arrtop .ar{width:100%;gap:5px;align-items:stretch}
+html:root:root .hrow .arrtop .ai{flex:1 1 auto;justify-content:space-between;gap:4px;padding:1px 8px;min-height:34px;border-radius:10px}html:root:root .hrow .arrtop .ai.ok{justify-content:center}
+html:root:root .hrow .arrtop .vc{flex:0 0 auto;justify-content:center;padding:2px 7px;border-radius:10px}
+html:root:root .days{padding:5px 0 4px}
+html:root:root .days button{min-height:28px;min-width:38px}
+html:root:root .days button.mtog{position:sticky;left:0;z-index:1;background:#33486F}
+}
+@media screen and (max-width:375px){html:root:root .hrow :is(.hb,.tabs>button,.xp>.fs){padding:3px 6px;font-size:12.5px}html:root:root .hrow .arrtop .ai{padding:2px 6px}}
