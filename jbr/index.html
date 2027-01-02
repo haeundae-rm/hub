@@ -58,22 +58,24 @@ main{padding:10px max(2vw,12px) 40px}
 .tile small{color:var(--mute);font-size:12px}
 .tile.ok b::after{content:' ✓';color:var(--ok);font-size:14px}
 .tile.wt{font:inherit;text-align:left;cursor:pointer;background:#EEF6FC;border-color:#CFE3F3}.tile.wt b{color:#1D5E96}.tile.wt b i{font-style:normal;font-size:13px;margin-left:2px;color:#5b7f9f}.tile.wt:hover,.tile.wt.on{border-color:#4A86C5;box-shadow:0 0 0 2px #4A86C533}
-.arrb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#FFF8F0;border:1px solid #F2C9A0;border-radius:10px;padding:5px 10px;margin:-2px 0 10px;font-size:13px;color:#5b4a3a}
-.arrb>b{color:#8A4B0F;white-space:nowrap}.arrb .ach{display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:2px 10px;font-weight:800;white-space:nowrap;background:#FDE3E3;color:#B71C1C;border:1px solid #F3B5B5}
-.arrb .ach small{font-weight:600;color:#9a5a5a;font-size:11px}.arrb .ach.mid{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.arrb .ach.ok{background:#E3F4E8;color:#1E7A45;border-color:#B9E2C6}.arrb .rest{color:#1E7A45;font-weight:700;white-space:nowrap}
-.arrb .ab{margin-left:auto;border:1px solid #E0B98F;background:#fff;color:#8A4B0F;border-radius:8px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#8A4B0F;color:#fff}.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:safe center;justify-content:center;gap:1px;background:none;border:0;border-left:1px solid #ffffff2e;padding:0 4px 0 clamp(8px,.9vw,14px);color:#ffffffb3;font:inherit;line-height:1.15;white-space:nowrap;cursor:pointer}
-.hrow .arrtop[hidden]{display:none}.hrow .arrtop .al{font-size:10px;letter-spacing:.03em;color:#ffffff73}.hrow .arrtop .al i{font-style:normal;color:#ffffffb3}.hrow .arrtop .ar{display:flex;gap:clamp(8px,.9vw,14px);max-width:100%;overflow:hidden;font-size:clamp(11px,.82vw,13px)}
-.hrow .arrtop .ai{flex:none;color:#ffffffd9;font-weight:600;letter-spacing:.02em}.hrow .arrtop .ai b{margin-left:4px;color:#FF9C8A;font-weight:800}.hrow .arrtop .ai u{text-decoration:none;margin-left:4px;font-size:.85em;font-weight:500;color:#ffffff73}.hrow .arrtop .ai.ok{color:#8FD9A8}.hrow .arrtop .am{flex:none;color:#ffffff80}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#ffffffcc}
-.hrow .arrtop .al s{text-decoration:none}@media (max-width:1150px){.hrow .arrtop .al s{display:none}.hrow .arrtop{align-items:flex-start}}
-.arrb .apct{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px dashed #F2C9A0;padding-top:4px;margin-top:2px;font-size:12px;color:#7a6a5a}.arrb .apct b{font-weight:800;color:#3a2a1a}.arrb .apct .apl{color:#8A4B0F;font-weight:700}.arrb .apct .lo,.arrb .apct .lo b{color:#C0392B}
-.arrb .who{color:#9a8a7a;font-size:11px;white-space:nowrap}.arrb .who .cst{color:#8A4B0F}
-.arrb .ach.nav{font:inherit;font-weight:800;cursor:pointer}.arrb .ach.nav b{font-size:1.08em}.arrb .ach.nav:hover,.arrb .ach.nav.on{box-shadow:0 0 0 2px currentColor inset}.arrb .ach .more{color:#B71C1C;font-weight:800}
-.anav{background:#fff;border:1px solid #F2C9A0;border-radius:10px;padding:6px 10px;margin:-6px 0 10px;font-size:13px;color:#3a2a1a}.anav .anh{display:flex;align-items:baseline;gap:8px;border-bottom:1px dashed #F2C9A0;padding-bottom:4px;margin-bottom:4px}.anav .anh b{color:#8A4B0F}.anav .anh small{color:#9a8a7a}.anav .anh button{margin-left:auto;border:0;background:none;cursor:pointer;color:#8A4B0F;font:inherit}
+/* 1/2 소장님 시안 고름: 위 내비 = 많이 남은 3타입 크게(남은 실 + 정비율 %) · 아래 띠 = 타입별 정비율 막대그래프(점선 = 평균, 주황 = 평균보다 10%p 넘게 뒤처짐) */
+.arrb{background:#fff;border:1px solid #DDE4EE;border-radius:14px;padding:9px 14px 8px;margin:-2px 0 10px;font-size:13px;color:#475569;font-variant-numeric:tabular-nums}
+.achart{position:relative;display:flex;padding-left:64px}.achart .ax{position:absolute;left:0;font-size:12px;font-weight:600;color:#64748B;line-height:14px;white-space:nowrap}.achart .ax.av{color:#0F172A;font-weight:700}
+.acol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;border:0;background:none;padding:0;font:inherit;color:#475569;border-radius:8px}button.acol{cursor:pointer}button.acol:hover,.acol.on{background:#EFF5FC}.acol.on{box-shadow:0 0 0 2px #2F6BB5 inset}.acol:focus-visible{outline:2px solid #2F6BB5}
+.acol .pl{position:relative;display:block;height:80px;border-bottom:1px solid #B8C4D4}.acol .pl u{position:absolute;left:0;right:0;border-top:2px dashed #64748B;text-decoration:none}.acol .pl i{position:absolute;bottom:0;left:50%;width:min(42px,66%);transform:translateX(-50%);background:#2F6BB5;border-radius:5px 5px 0 0}.acol .pl em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;font-size:14px;font-weight:800;line-height:15px;color:#1D3A6E;background:#fffffff0;border-radius:4px;padding:0 3px}
+.acol.lo .pl i{background:#E0701A}.acol.lo .pl em{color:#B23B00}.acol.fin .pl i{background:#1E8E3E}.acol .nm{display:flex;justify-content:center;align-items:baseline;gap:5px;padding-top:3px;white-space:nowrap;font-size:13px;font-weight:700}.acol .nm b{font-size:19px;line-height:22px;font-weight:800;color:#0F172A}.acol .nm b.z{font-size:13px;color:#1E8E3E}.acol .nm b.q{font-size:13px;color:#94A3B8}.acol .more{font-size:11.5px;font-weight:800;line-height:14px;color:#B71C1C;text-align:center;white-space:nowrap}
+.arrb .aft{display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px;margin-top:5px;font-size:12px;color:#64748B}.arrb .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.arrb .lg::before{content:'';width:12px;height:9px;border-radius:3px;background:#E0701A}.arrb .who b{font-weight:700;color:#475569}.arrb .allok{color:#1E7A45;font-weight:800}
+.arrb .ab{margin-left:auto;border:1px solid #CBD5E1;background:#fff;color:#1D3A6E;border-radius:8px;padding:3px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}.arrb .ab:hover,.arrb .ab.on{background:#1D3A6E;color:#fff}
+.hrow .arrtop{flex:1 1 0;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:none;border:0;border-left:1px solid #E2E8F0;padding:0 4px 0 clamp(8px,.9vw,14px);color:#0F172A;font:inherit;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.hrow .arrtop[hidden]{display:none}.hrow .arrtop .ar{display:flex;align-items:center;gap:clamp(6px,.75vw,12px);max-width:100%;overflow:hidden}
+.hrow .arrtop .vc{flex:none;display:flex;flex-direction:column;align-items:center;border-radius:9px;padding:1px 11px;background:#F1F5F9;color:#334155;font-size:11px;font-weight:600;line-height:12px}.hrow .arrtop .vc b{font-size:18px;line-height:19px;font-weight:800}.hrow .arrtop .vc.l0{background:#E3F4E8;color:#1E7A45}.hrow .arrtop .vc.l1{background:#FDF0D0;color:#7A4E00}.hrow .arrtop .vc.l2{background:#C62828;color:#fff}
+.hrow .arrtop .ai{flex:none;display:flex;align-items:center;gap:9px;border-radius:9px;background:#EFF3F8;padding:1px 11px;text-align:left}.hrow .arrtop .ai>span{display:flex;flex-direction:column;font-size:14px;font-weight:700;line-height:16px}.hrow .arrtop .ai small{font-size:11.5px;font-weight:600;line-height:15px;color:#64748B}.hrow .arrtop .ai small s{text-decoration:none}.hrow .arrtop .ai small u{text-decoration:none;font-weight:800;color:#334155}.hrow .arrtop .ai small.lo u{color:#B23B00}.hrow .arrtop .ai>b{font-size:23px;line-height:27px;font-weight:800}.hrow .arrtop .ai>b i{font-style:normal;font-size:12px;font-weight:600;margin-left:2px}
+.hrow .arrtop .ai.one{background:#1D3A6E;color:#fff}.hrow .arrtop .ai.one small,.hrow .arrtop .ai.one small u{color:#DCE8F8}.hrow .arrtop .ai.one small.lo u{color:#FFC48A}.hrow .arrtop .ai.ok{background:#E3F4E8;color:#1E7A45;font-weight:800;font-size:14px;line-height:27px}.hrow .arrtop:hover .ai:not(.one){background:#E2EAF4}
+.hrow .arrtop .am{flex:none;text-align:left;font-size:11.5px;font-weight:600;line-height:15px;color:#64748B}.hrow .arrtop .am b{display:block;font-size:13.5px;line-height:16px;color:#334155}
+@media (max-width:1150px){.acol .nm{gap:3px;font-size:12px}.acol .nm b{font-size:16px}.acol .more{font-size:10.5px;letter-spacing:-.03em}.hrow .arrtop .ai{gap:7px;padding:1px 8px}.hrow .arrtop .ai>b{font-size:20px}.hrow .arrtop .vc{padding:1px 9px}}
+.anav{background:#fff;border:1px solid #DDE4EE;border-radius:10px;padding:6px 10px;margin:-6px 0 10px;font-size:13px;color:#3a2a1a}.anav .anh{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #E2E8F0;padding-bottom:4px;margin-bottom:4px}.anav .anh b{color:#1D3A6E}.anav .anh small{color:#9a8a7a}.anav .anh button{margin-left:auto;border:0;background:none;cursor:pointer;color:#8A4B0F;font:inherit}
 .anav .anr{display:flex;gap:10px;align-items:baseline;padding:2px 0}.anav .anr b{min-width:4.5em}.anav .ann{color:#A65A00;font-weight:700;min-width:2.5em}.anav .anl{color:#5b4a3a;letter-spacing:.02em}.anav .anr.none b,.anav .anr.none .ann{color:#B71C1C}
-.hrow .arrtop .ai.lt b{color:#FFD27A}
-.vc{flex:none;display:inline-flex;align-items:baseline;gap:4px;border-radius:999px;padding:1px 9px;font-weight:700;white-space:nowrap;background:#E3F4E8;color:#1E7A45;border:1px solid #B9E2C6}.vc b{font-weight:800}.vc.l1{background:#FFF0D6;color:#A65A00;border-color:#F5CF95}.vc.l2{background:#C62828;color:#fff;border-color:#C62828}.vc.ln{background:#F1F5F9;color:#334155;border-color:#CBD5E1}
-.hrow .arrtop .vc{background:#ffffff1f;color:#8FD9A8;border-color:#ffffff33;padding:0 8px}.hrow .arrtop .vc.l1{background:#FFB74D33;color:#FFD27A;border-color:#FFB74D88}.hrow .arrtop .vc.l2{background:#E53935;color:#fff;border-color:#E53935}
-.arrb.empty{background:#fff;border-style:dashed}.arrb.empty .ab{margin-left:0}
+.arrb.empty{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-style:dashed}.arrb.empty .ab{margin-left:0}
 .apop{border-color:#F2C9A0;max-width:620px}.apop .ap1{display:flex;gap:6px;margin:2px 0 8px}.apop .ap1 input{flex:1;font:inherit;padding:6px 8px;border:1px solid #ccd;border-radius:8px;min-width:0}
 .wpop.apop{max-width:440px}.apop .ahd{display:flex;gap:6px;padding:0 9px 3px;font-size:11px;color:#8a93a0;font-weight:700}.apop .ahd span:first-child{min-width:44px}.apop .ahd span:nth-child(2){flex:1}.apop .ahd span.n{width:56px;text-align:right}
 .apop .ag{display:flex;flex-direction:column;border:1px solid #E6D6C4;border-radius:8px;overflow:hidden}.apop label,.apop .asum{display:flex;align-items:center;gap:6px;border-bottom:1px solid #F1E7DB;padding:2px 8px;background:#FFFCF8}.apop label:nth-child(even){background:#FBF5EE}.apop label:focus-within{background:#FFF0D6}
@@ -577,10 +579,6 @@ header .tag{background:#EEF2F7;color:#334155}
 .days button.mtog{color:#1D3A6E;background:#fff;box-shadow:inset 0 0 0 1px #D5DDE8}.days button.mtog:hover,.days button.mtog.on{background:#F2F5FA;box-shadow:inset 0 0 0 1px #B9C8E0}
 .days button.mon{color:#334155;background:#F1F4F8}.days button.mon.on{background:#1D3A6E;color:#fff}.days button.mon:hover:not(.on){background:#E6ECF3}
 .days .mhint{color:#64748B}
-.hrow .arrtop{border-left-color:#E2E8F0}
-.hrow .arrtop .al{color:#64748B}.hrow .arrtop .al i{color:#475569}.hrow .arrtop:hover .al,.hrow .arrtop.on .al{color:#334155}
-.hrow .arrtop .ai{color:#334155}.hrow .arrtop .ai b{color:#C62828}.hrow .arrtop .ai u{color:#94A3B8}.hrow .arrtop .ai.ok{color:#1E8E3E}.hrow .arrtop .ai.lt b{color:#B7791F}.hrow .arrtop .am{color:#94A3B8}
-.hrow .arrtop .vc{background:#E8F5EC;color:#1E8E3E;border-color:#BFE3CC}.hrow .arrtop .vc.l1{background:#FDF3DC;color:#8A5A00;border-color:#F2D49B}.hrow .arrtop .vc.ln{background:#F1F5F9;color:#334155;border-color:#CBD5E1}
 .tile{border-color:rgba(226,232,240,.95);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px rgba(15,23,42,.05)}
 .tile b{font-weight:700;letter-spacing:-.02em}
 .tile small{color:#64748B;font-weight:600}
@@ -594,7 +592,7 @@ header .tag{background:#EEF2F7;color:#334155}
 /* 1/1 소장님: 「먼저 정비」 내비가 오른쪽에서 잘림 → 겹치는 단추를 덜고(지금 보는 탭 숨김 · 화면 확대는 더보기 안 · 평소 「앱 저장」 글자 숨김) 그 자리를 내비에. 칩은 arrFit 이 들어가는 만큼만 */
 #tabs button[data-t].on{display:none}.hrow #liveTag[hidden]{display:none}
 @media (min-width:761px){.hrow .arrtop{min-width:clamp(230px,24vw,420px)}}
-@media (max-width:760px){.hrow .arrtop{order:9;flex:1 0 100%;border-left:0;padding:0 2px}}   /* 휴대폰: 내비가 한 줄을 다 씀 */
+@media (max-width:760px){.hrow .arrtop{order:9;flex:1 0 100%;border-left:0;padding:0 2px}.hrow .arrtop .ai small s{display:none}.achart{padding-left:0;flex-wrap:wrap;row-gap:6px}.achart .ax{display:none}.acol{flex:0 0 14.28%}.acol .nm{flex-direction:column;align-items:center;gap:0}.acol .nm b{font-size:17px}.acol .more{white-space:normal;line-height:12px}}   /* 휴대폰: 내비가 한 줄을 다 씀, 막대그래프는 7타입씩 줄 바꿈 */
 /* 📱 휴대폰 보기 (12/27) — 760px 아래에서만 */
 .mtop,.mfl,.mclr{display:none}
 @media screen and (max-width:760px){
@@ -1551,13 +1549,17 @@ setInterval(() => { if (window.JBR && window.JBR.hb && window.JBR.hb()) arrTop()
 const vcPm = () => new Date(Date.now() + 9 * 36e5).getUTCHours() >= 12;
 function vcNow() { if (day !== TODAY || !(window.JBR && window.JBR.hb)) return null; const h = window.JBR.hb();
   if (!h || h.vc == null || h.ok === false || !(Date.now() - (+h.at || 0) < 3 * 60e3)) return null; const v = +h.vc; return { v, lv: !vcPm() ? null : v <= VC_DANGER ? 2 : v <= VC_WARN ? 1 : 0, at: +h.at }; }   // lv null = 오전 (진단 없이 숫자만)
-const vcTag = V => '<span class="vc ' + (V.lv == null ? 'ln' : 'l' + V.lv) + '" title="지금 전체 공실(VC) — 인디게이터 흰색 칸 수, ' + hmOf(V.at) + ' 판독 PC · ' + VC_WARN + ' 이하 보통 · ' + VC_DANGER + ' 이하 부족 (12시부터)">VC <b>' + V.v + '</b>' + (V.lv == null ? '' : ' ' + VC_WORD[V.lv]) + '</span>';
-function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { arrDraw = null; if (V) { el.innerHTML = '<span class="al"><s>실시간 </s>공실 · 인디게이터</span><span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }
-  const bad = C.L.filter(y => C.cs ? y.need > 0 : y.short > 0), at = C.A.at ? hmOf(C.A.at) : '';
-  const chips = (n, pct) => !bad.length ? '<span class="ai ok">' + (C.cs ? '모든 타입 준비 끝' : '모두 여유') + '</span>' : (C.cs ? '<span class="am">먼저</span>' : '') + bad.slice(0, n).map(y => '<span class="ai' + (C.cs && !y.short ? ' lt' : '') + '">' + y.t + '<b>' + (C.cs ? y.need : '−' + y.short) + '</b>' + (pct && y.pct != null ? '<u>' + y.pct + '%</u>' : '') + '</span>').join('') + (bad.length > n ? '<span class="am">+' + (bad.length - n) + '</span>' : '');
-  el.innerHTML = '<span class="al"><s>도착 대비 · </s>' + (at ? at + (C.A.auto ? ' 하비스' + (C.A.old ? ' (오래됨)' : '') : C.cs ? ' 전산' : '') : '') + (C.pct != null ? ' · 정비율 <i>' + C.pct + '%</i>' : '') + '</span><span class="ar"></span>';
-  arrDraw = (n, pct) => { const q = el.querySelector('.ar'); if (q) q.innerHTML = (V ? vcTag(V) : '') + chips(n, pct); }; arrMax = bad.length; arrFit();
-  el.title = C.cs ? (bad.length ? '먼저 정비할 순서: ' + bad.map(y => y.t + ' ' + y.need + '실' + (y.short ? ' (배정 ' + y.short + '실 모자람)' : '')).join(' → ') + ' — 누르면 공유용 이미지' : '모든 타입 도착 수만큼 준비 끝 — 누르면 공유용 이미지') : bad.length ? bad.map(y => y.t + ' 부족 ' + y.short + (y.pct != null ? ' (정비 ' + y.pct + '%)' : '')).join(' · ') + ' — 누르면 공유용 이미지' : '모든 타입 여유 — 누르면 공유용 이미지';
+const vcTag = V => '<span class="vc ' + (V.lv == null ? 'ln' : 'l' + V.lv) + '" title="지금 전체 공실(VC), 인디게이터 흰색 칸 수, ' + hmOf(V.at) + ' 판독 PC. ' + VC_WARN + ' 이하 보통, ' + VC_DANGER + ' 이하 부족 (12시부터)">' + (V.lv == null ? '지금 VC' : 'VC ' + VC_WORD[V.lv]) + '<b>' + V.v + '</b></span>';
+// 1/2 소장님: 타입별 정비율은 고르게 정비하는지 보려는 것 — 평균(전체 정비율)보다 10%p 넘게 뒤처지면 주황 (위 내비 · 아래 막대그래프 같은 기준)
+const arrLo = (y, C) => y.pct != null && C.pct != null && y.pct < C.pct - 10;
+const arrWhen = C => (C.A.at ? hmOf(C.A.at) + ' ' : '') + (C.A.auto ? '하비스 자동' + (C.A.old ? ' (오래됨)' : '') : C.cs ? '전산 기준' : '입력');
+function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { arrDraw = null; if (V) { el.innerHTML = '<span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }
+  const nd = y => C.cs ? y.need : y.short, bad = C.L.filter(y => nd(y) > 0);
+  const chips = (n, rest) => !bad.length ? '<span class="ai ok">' + (C.cs ? '모든 타입 준비 끝' : '모두 여유') + '</span>' : bad.slice(0, n).map((y, i) => '<span class="ai' + (i ? '' : ' one') + '"><span>' + y.t + (y.pct != null ? '<small' + (arrLo(y, C) ? ' class="lo"' : '') + '><s>정비율 </s><u>' + y.pct + '%</u></small>' : '') + '</span><b>' + nd(y) + '<i>실</i></b></span>').join('') +
+    (rest && bad.length > n ? '<span class="am">그 외 ' + (bad.length - n) + '타입<b>' + bad.slice(n).reduce((a, y) => a + nd(y), 0) + '실</b></span>' : '');
+  el.innerHTML = '<span class="ar"></span>';
+  arrDraw = (n, rest) => { const q = el.querySelector('.ar'); if (q) q.innerHTML = (V ? vcTag(V) : '') + chips(n, rest) + (C.A.auto && C.A.old ? '<span class="am">하비스<b>오래됨</b></span>' : ''); }; arrMax = Math.min(3, bad.length); arrFit();
+  el.title = arrWhen(C) + (C.pct != null ? ', 정비율 ' + C.pct + '%' : '') + '. ' + (bad.length ? (C.cs ? '먼저 정비할 순서: ' : '부족: ') + bad.map(y => y.t + ' ' + nd(y) + '실' + (C.cs && y.short ? ' (배정 ' + y.short + '실 모자람)' : '')).join(' → ') : C.cs ? '모든 타입 도착 수만큼 준비 끝' : '모든 타입 여유') + '. 누르면 공유용 이미지';
   el.classList.toggle('on', arrShow); }
 // 🖼 1/1 소장님: 내비를 누르면 원청 공유용 네모난 이미지 (arrshot.js). 도착 예정을 안 넣은 날은 예전처럼 띠 열고 닫기(= 도착 예정 넣기)
 function arrShot() { const C = arrCalc(day); if (!C || !C.L.length || !window.ARRSHOT) return false; const nd = y => C.cs ? y.need : y.short;
@@ -1565,23 +1567,27 @@ function arrShot() { const C = arrCalc(day); if (!C || !C.L.length || !window.AR
     dn: Object.values(C.T).reduce((a, y) => a + y.dn, 0), ag: Object.values(C.T).reduce((a, y) => a + y.ag, 0),
     rows: C.L.map(y => ({ t: y.t, want: y.want, ok: y.ok, need: nd(y), pct: y.pct })), more: arrShow ? '아래 띠 숨기기' : '자세히 보기',
     onMore: () => { arrShow = !arrShow; localStorage.setItem('jbr_arrOn', arrShow ? '1' : ''); if (!arrShow) { arrOpen = false; arrDraft = null; } draw(); } }); return true; }
-// 1/1 소장님: 칩이 반쯤 잘리지 않게 — 들어가는 만큼만, 나머지는 「+n」. 자리 모자라면 % 를 먼저 빼고(3타입까지), 그래도 모자라면 타입 수를 줄임
+// 1/1 소장님: 칩이 반쯤 잘리지 않게 — 많이 남은 3타입까지, 자리 모자라면 「그 외 n타입」을 먼저 빼고 그래도 모자라면 타입 수를 줄임
 let arrDraw = null, arrMax = 0;
 function arrFit() { const el = $('#arrTop'), q = el && el.querySelector('.ar'); if (!q || !arrDraw || el.hidden) return;
-  const fits = (n, pct) => { arrDraw(n, pct); return q.scrollWidth <= q.clientWidth + 1; }, m = arrMax;
-  for (let n = m; n > 3; n--) if (fits(n, true)) return;
-  if (fits(Math.min(3, m), true)) return;
-  for (let n = Math.min(3, m); n > 0; n--) if (fits(n, false)) return; }
+  if (!arrMax) { arrDraw(0, false); return; }
+  for (let n = arrMax; n > 0; n--) for (const rest of [true, false]) { arrDraw(n, rest); if (q.scrollWidth <= q.clientWidth + 1) return; } }
 if (window.ResizeObserver) { let w = 0; const o = $('#arrTop'); if (o) new ResizeObserver(() => { const c = o.clientWidth; if (c && c !== w) { w = c; arrFit(); } }).observe(o); }   // 창 크기 · 옆 단추가 바뀌면 다시 맞춤
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(arrFit);
-// 타입별 정비율 한 줄 (전산 순서) — 전체보다 10%p 넘게 뒤처진 타입만 붉게
-function arrPctLine(C) { const L = atypes().map(t => C.T[t]).filter(y => y && y.ag); if (!L.length) return '';
-  return '<div class="apct"><span class="apl" title="그 타입에 배정된 방 중 정비 완료 (위 「진행률」과 같은 셈)">정비율 <b>' + C.pct + '%</b></span>' + L.map(y => '<span' + (y.pct < C.pct - 10 ? ' class="lo"' : '') + ' title="' + y.t + ' 배정 ' + y.ag + '실 중 완료 ' + y.dn + '실">' + y.t + ' <b>' + y.pct + '%</b></span>').join('') + '</div>'; }
+// 1/2 소장님: 타입별 정비율 막대그래프 — 막대 높이 = 정비율(그 타입 배정된 방 중 완료), 점선 = 전체 평균, 아래 큰 숫자 = 더 끝내야 할 방. 많이 남은 타입부터
+//   도착 예정이 0인 타입도 배정된 방이 있으면 맨 뒤에 (고르게 정비하는지 보려고). 누르면 안 끝난 방 · 담당
+function arrChart(C) { const H = 62, P0 = C.pct, nd = y => C.cs ? y.need : y.short, L = C.L.concat(atypes().map(t => C.T[t]).filter(y => y && !y.want && y.ag)), av = P0 == null ? null : Math.round(P0 / 100 * H);
+  const tip = y => y.t + ' 도착 예정 ' + y.want + ', ' + (C.cs ? '지금 준비된 방 ' + y.ok + ' (넣을 때 공실 ' + y.vac0 + (y.lag ? ' + 전산에 늦게 오른 완료 ' + y.lag : '') + ' + 그 뒤 완료 ' + y.nd + ')' : '바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + '), 아직 정비할 방 ' + y.todo) +
+    (y.want ? ' → ' + nd(y) + '실 ' + (C.cs ? '더 끝내야 함' : '부족') : '') + '. 배정 ' + y.ag + '실 중 완료 ' + y.dn + '실' + (y.pct != null ? ' (정비율 ' + y.pct + '%)' : '') + (C.cs && y.short ? '. 배정을 다 끝내도 ' + y.short + '실 모자람 (더 배정 필요)' : '') + (C.cs ? '. 누르면 안 끝난 방과 담당' : '');
+  return '<div class="achart">' + (P0 == null ? '' : (P0 <= 70 ? '<span class="ax" style="top:0">정비율</span>' : '') + '<span class="ax av" style="top:' + (80 - av - 8) + 'px">평균 ' + P0 + '%</span>') + '<span class="ax" style="top:88px">' + (C.cs ? '남은 방' : '부족') + '</span>' +
+    L.map(y => { const h = y.pct == null ? 0 : Math.max(y.pct ? 2 : 1, Math.round(y.pct / 100 * H)), n = nd(y), g = C.cs ? 'button' : 'span';
+      return '<' + g + ' class="acol' + (arrLo(y, C) ? ' lo' : y.pct === 100 ? ' fin' : '') + (C.cs && arrNav === y.t ? ' on' : '') + '" data-ty="' + y.t + '"' + (C.cs ? ' data-arrnav="' + y.t + '"' : '') + ' title="' + tip(y) + '"><span class="pl">' + (av == null ? '' : '<u style="bottom:' + (av - 1) + 'px"></u>') +
+        (y.pct == null ? '<em style="bottom:3px" title="배정된 방 없음">-</em>' : '<i style="height:' + h + 'px"></i><em style="bottom:' + (h + 2) + 'px">' + y.pct + '%</em>') + '</span><span class="nm">' + y.t + ' <b' + (!y.want ? ' class="q">-' : n ? '>' + n : ' class="z">끝') + '</b></span>' + (C.cs && y.short ? '<span class="more">+더 배정 ' + y.short + '</span>' : '') + '</' + g + '>'; }).join('') + '</div>'; }
 // 정비 내비 타입 누름 → 그 타입 안 끝난 방(1 · 3 · 4, 🚧 기간 작업 뺌)을 담당 메이드별로 · 배정 없는 방은 따로
 function arrNavPop(t) { const d = dayData(day), bk = (window.JBR && window.JBR.blockOn) ? window.JBR.blockOn(day) : {}, G = {}, no = []; if (!d) return '';
   d.rooms.forEach((x, i) => { const r = P.rooms[i]; if (!x || bk[r] || tcode(r) !== t || !/^[134]$/.test(x.st) || x.done) return; if (x.nm) (G[x.nm] = G[x.nm] || []).push(r); else no.push(r); });
   const ks = Object.keys(G).sort((a, b) => G[b].length - G[a].length || a.localeCompare(b, 'ko'));
-  return '<div class="anav"><div class="anh"><b>' + t + ' 안 끝난 방</b><small>담당 메이드별 · 많은 분부터</small><button data-arrnav="' + t + '" aria-label="닫기">✕</button></div>' +
+  return '<div class="anav"><div class="anh"><b>' + t + ' 안 끝난 방</b><small>담당 메이드별, 많은 분부터</small><button data-arrnav="' + t + '" aria-label="닫기">✕</button></div>' +
     (ks.length || no.length ? ks.map(n => '<div class="anr"><b>' + esc(n) + '</b><span class="ann">' + G[n].length + '실</span><span class="anl">' + G[n].join(' ') + '</span></div>').join('') + (no.length ? '<div class="anr none"><b>배정 없음</b><span class="ann">' + no.length + '실</span><span class="anl">' + no.join(' ') + '</span></div>' : '') : '<div class="anr">안 끝난 방이 없어요</div>') + '</div>'; }
 function arrBar() {
   if (arrOpen && arrDay !== day) { arrOpen = false; arrDraft = null; }
@@ -1590,15 +1596,10 @@ function arrBar() {
   let h = '';
   if (!C) { if (day >= TODAY && canEdit) h = '<div class="arrb empty"><button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">🛬 도착 예정 넣기</button><span>타입별 도착 예정 수를 넣으면 어느 타입 정비가 몇 실 부족한지 여기 보여 드려요</span></div>'; }
   else {
-    const bad = C.L.filter(y => C.cs ? y.need > 0 : y.short > 0), good = C.L.filter(y => C.cs ? !y.need : !y.short), NUM = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭';
-    const chip = (y, n) => C.cs
-      ? '<button class="ach nav' + (y.short ? '' : ' mid') + (arrNav === y.t ? ' on' : '') + '" data-arrnav="' + y.t + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 지금 준비된 방 ' + y.ok + ' (넣을 때 공실 ' + y.vac0 + (y.lag ? ' + 전산에 늦게 오른 완료 ' + y.lag : '') + ' + 그 뒤 완료 ' + y.nd + ') → ' + y.need + '실 더 끝내야 함 · 배정된 방 중 남은 ' + y.left + '실' + (y.short ? ' → 배정을 다 끝내도 ' + y.short + '실 모자람 (더 배정 필요)' : '') + ' — 누르면 안 끝난 방 · 담당">' + (NUM[n] || (n + 1) + '.') + ' ' + y.t + ' <b>' + y.need + '</b>실 <small>배정 남음 ' + y.left + '</small>' + (y.short ? ' <small class="more">+더 배정 ' + y.short + '</small>' : '') + '</button>'
-      : '<span class="ach' + (y.short <= 3 ? ' mid' : '') + '" title="' + y.t + ' 도착 예정 ' + y.want + ' · 바로 팔 수 있는 방 ' + y.ok + ' (공실 ' + y.vac + ' + 정비 완료 ' + y.fin + ') · 아직 정비할 방 ' + y.todo + '">' + y.t + ' 부족 ' + y.short + (y.short > y.todo ? ' <small>정비할 방 ' + y.todo + '실뿐</small>' : '') + '</span>';
-    const V = vcNow();
-    h = '<div class="arrb">' + (V ? vcTag(V) : '') + (C.cs ? '<b title="도착 예정 대비 — 더 끝내야 할 방이 많은 타입부터. 빨강 = 배정만으로 모자라 메이드를 더 붙여야 함">🧭 먼저 정비</b>' + (bad.length ? bad.map(chip).join('') + (good.length ? '<span class="rest">· 준비 끝 ' + good.map(y => y.t).join(' · ') + '</span>' : '') : '<span class="ach ok">✓ 모든 타입 준비 끝</span>')
-      : '<b>🛬 도착 대비</b>' + (bad.length ? bad.map(y => chip(y)).join('') + (good.length ? '<span class="rest">· 나머지 ' + good.map(y => y.t).join(' · ') + ' 여유</span>' : '') : '<span class="ach ok">✓ 모든 타입 여유</span>')) +
-      '<span class="who">' + (C.cs ? '<b class="cst"' + (C.A.old ? ' title="하비스 정비현황을 15분 넘게 못 읽음 — 감시 PC 확인"' : '') + '>' + (C.A.at ? hmOf(C.A.at) + ' ' : '') + (C.A.auto ? '하비스 자동' + (C.A.old ? ' (오래됨)' : '') : '전산 기준') + '</b> 도착 ' + C.want + ' · 공실 ' + C.vac0 + (C.lag ? ' <span title="넣을 때 앱은 정비 끝인데 전산은 아직 공실로 안 센 방 — 그 뒤 전산 공실에 오르므로 더함">(+늦게 오른 완료 ' + C.lag + ')</span>' : '') + ' + 배정 ' + C.asg + ' · 완료 <b>' + C.asgD + '/' + C.asg + '</b>' + (C.A.by && !C.A.auto ? ' · ' + esc(C.A.by) : '')
-        : '도착 ' + C.want + ' · 준비 ' + C.ok + (C.A.at ? ' · ' + (C.A.by ? esc(C.A.by) + ' ' : '') + hmOf(C.A.at) + ' 입력' : '')) + '</span>' + (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">✏ 도착 예정</button>' : '') + arrPctLine(C) + '</div>' + (C.cs && arrNav ? arrNavPop(arrNav) : '');
+    const none = !C.L.some(y => C.cs ? y.need : y.short);
+    h = '<div class="arrb">' + arrChart(C) + '<div class="aft">' + (none ? '<span class="allok">✓ 모든 타입 ' + (C.cs ? '준비 끝' : '여유') + '</span>' : '') + (C.L.some(y => arrLo(y, C)) ? '<span class="lg">평균보다 10%p 넘게 뒤처짐</span>' : '') +
+      '<span class="who"' + (C.A.old ? ' title="하비스 정비현황을 15분 넘게 못 읽음, 감시 PC 확인"' : '') + '><b>' + arrWhen(C) + '</b>, 도착 예정 ' + C.want + '실' + (C.cs ? ', 공실 ' + C.vac0 + (C.lag ? ' (+늦게 오른 완료 ' + C.lag + ')' : '') + ', 배정 ' + C.asg + '실 중 완료 ' + C.asgD : ', 준비 ' + C.ok + '실') + '</span>' +
+      (canEdit ? '<button class="ab' + (arrOpen ? ' on' : '') + '" data-arr="1">도착 예정 넣기</button>' : '') + '</div></div>' + (C.cs && arrNav ? arrNavPop(arrNav) : '');
   }
   if (arrOpen && canEdit) {
     const D = arrDraft || {}, C2 = C || { L: [] }, cnt = {}; P.rooms.forEach(r => { const t = tcode(r); cnt[t] = (cnt[t] || 0) + 1; });
