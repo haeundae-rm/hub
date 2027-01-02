@@ -6,7 +6,8 @@
 // 1/2 소장님 고름: 봄 벚꽃잎(3/20~4/15 낮) · 바다 윤슬(4/16~8/31 맑은 낮) · 가을 노을빛(9~11월 맑은 날 해 지기 2시간 전부터). 비와 눈이 늘 먼저
 import { makeSeason } from './seasonfx.js?v=1';
 import { makeSnow } from './snowfx.js?v=2';
-const SEASON = { petal: makeSeason, glint: makeSeason, sunset: makeSeason, snow: makeSnow };
+import { makeSunset } from './sunsetfx.js?v=1';
+const SEASON = { petal: makeSeason, glint: makeSeason, sunset: (...a) => makeSunset(...a) || makeSeason(...a), snow: makeSnow };
 export function fxMode(j, now = Date.now()) {
   const c = j && j.current; if (!c) return '';
   const w = +c.weather_code, day = c.is_day !== 0;
