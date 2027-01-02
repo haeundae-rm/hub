@@ -94,8 +94,9 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
   const EXP = TT.map((t, i) => ({ t, s: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t] - (ASG[t] || 0)), need: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t]), w: ROW[i][0] })).filter(y => y.need > 0 && y.w > 0);
   // 1/2 소장님: 먼저 할 순서 = 정비율 낮은 순 (같으면 많이 남은 순)
   const PCT = t => { const L = ROOMS.filter(x => tyOf(x) === t && r[x][1]); return L.length ? Math.round(L.filter(x => r[x][4]).length / L.length * 100) : 0; };
-  const SM = y => Math.max(ROOMS.filter(x => tyOf(x) === y.t && r[x][1]).length, y.need) < 5;   // 작은 타입은 뒤로
-  EXP.sort((a, b) => SM(a) - SM(b) || PCT(a.t) - PCT(b.t) || b.need - a.need || b.s - a.s || b.w - a.w);
+  const BIG = ['FAQ', 'FOR', 'HTL'], LOW = (a, b) => PCT(a.t) - PCT(b.t) || b.need - a.need;   // 1/2 소장님: 큰 셋은 늘 앞자리, 그 외는 정비율 낮은 순
+  const ONE = EXP.filter(y => BIG.includes(y.t)).sort(LOW)[0].t, TWO = EXP.filter(y => !BIG.includes(y.t)).sort(LOW)[0].t;
+  EXP.sort((a, b) => (BIG.includes(a.t) ? BIG.indexOf(a.t) : 9) - (BIG.includes(b.t) ? BIG.indexOf(b.t) : 9) || PCT(a.t) - PCT(b.t) || b.need - a.need || b.s - a.s || b.w - a.w);
   console.log('  기대 먼저 정비: ' + EXP.map(y => y.t + ' ' + y.need + (y.s ? '(+더 배정 ' + y.s + ')' : '')).join(' · ') + ' (배정 ' + JSON.stringify(ASG) + ' · 늦게 오른 완료 ' + JSON.stringify(LAG) + ')');
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
     const h0 = (await p.locator('.hrow').boundingBox()).height;
@@ -115,8 +116,8 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const bar = await p.locator('.arrb').innerText(), chips = (await p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).filter(x => !/(끝|-)$/.test(x));
     ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 예정 530실, 공실 89 \(\+늦게 오른 완료 \d+\), 배정 \d+실 중 완료 0/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 + 배정 n · 완료 0/n」');
     ok(await p.evaluate(() => [...document.querySelectorAll('.acol')].every(c => { const w = c.getBoundingClientRect(); return [...c.querySelectorAll('.nm b,.more')].every(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right <= w.right + 1; }); })), W + 'px 세 자리 수여도 타입 글자 안 겹침');
-    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 5실 이상 타입 먼저, 정비율 낮은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
-    ok(/배정을 다 끝내도/.test(await p.locator('.arrb .acol').nth(0).getAttribute('title')), '칩에 갖다 대면 「… 배정을 다 끝내도 n실 모자람」');
+    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '그래프 = FAQ, FOR, HTL 먼저, 그 외는 정비율 낮은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
+    ok(/배정을 다 끝내도/.test(await p.locator('.arrb .acol[data-ty=HTL]').getAttribute('title')), '칩에 갖다 대면 「… 배정을 다 끝내도 n실 모자람」');
     { await p.locator('.arrb button.acol').first().click(); await sleep(250); const nv = await p.locator('.anav').innerText();
       ok(new RegExp(EXP[0].t + ' 안 끝난 방').test(nv) && /\d+실/.test(nv), '타입 누르면 안 끝난 방 · 담당 메이드별 목록: ' + nv.replace(/\s+/g, ' ').slice(0, 120));
       const nb = await p.locator('.anav').boundingBox(); ok(nb.x + nb.width <= W + 1, W + 'px 목록이 화면 안');
@@ -125,15 +126,15 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     // 머리줄 요약 (띠 닫아도)
     await p.click('.cards .arb'); await sleep(200);
     const top = await p.locator('#arrTop').innerText();
-    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*정비율 \\d+%\\s*' + y.need).test(top)) && new RegExp('그 외 ' + (EXP.length - 3) + '타입\\s*' + EXP.slice(3).reduce((a, y) => a + y.need, 0) + '실').test(top), '띠 닫아도 머리줄에 부족 큰 타입(3 + 들어가는 만큼): ' + top.replace(/\s+/g, ' '));
+    ok(await p.locator('.arrb').count() === 0 && await p.locator('#arrTop').isVisible() && EXP.slice(0, 3).every(y => new RegExp(y.t + '\\s*정비율 \\d+%\\s*' + y.need).test(top)) && await p.locator('#arrTop .ai').count() === 3 && !/그 외/.test(top), '띠 닫아도 머리줄에 FAQ, FOR, HTL 만: ' + top.replace(/\s+/g, ' '));
     ok(await p.evaluate(() => { const q = document.querySelector('#arrTop .ar'); return q.scrollWidth <= q.clientWidth + 1 && !document.querySelector('#tabs [data-t].on').offsetWidth && !document.querySelector('#liveTag').offsetWidth; }), W + 'px 내비 칩 안 잘림 · 보는 탭 · 평소 저장 글자 숨김');
     const hb = await p.locator('.hrow').boundingBox(), tb = await p.locator('#arrTop').boundingBox(), fb = await p.locator('#kkBtn').boundingBox(), ab = await p.locator('.tabs').boundingBox();
     ok(hb.x + hb.width <= W + 1 && tb.x + tb.width <= W + 1 && (tb.y > fb.y + 5 || tb.x + tb.width <= ab.x + 1) && Math.abs(hb.height - h0) < 4, W + 'px 머리줄 안 넘침 · 줄 수 그대로 (' + Math.round(h0) + '→' + Math.round(hb.height) + ') (요약 ' + Math.round(tb.x) + '~' + Math.round(tb.x + tb.width) + ' · 줄 높이 ' + Math.round(hb.height) + ')');
     await p.screenshot({ path: OUT + '/10_머리줄요약_' + W + 'px.png', clip: { x: 0, y: 0, width: W, height: Math.min(200, hb.y + hb.height + 60) } });
     ok(/전산 기준, 정비율 \d+%/.test(await p.locator('#arrTop').getAttribute('title')), '갖다 대면 시각과 전체 정비율');
     await p.click('#arrTop'); await p.click('#arrShare [data-as=more]'); await sleep(200); ok(await p.locator('.arrb').count() === 1, '머리줄 요약 누르면 공유 이미지 창 → 「자세히 보기」 = 띠가 열림');
-    if (W === 1440) { const pl = await p.locator('.achart').innerText(), G = await p.evaluate(() => { const av = +document.querySelector('.achart .av').textContent.replace(/\D/g, ''); return [...document.querySelectorAll('.acol')].map(x => { const e = x.querySelector('em').textContent, v = parseInt(e); return isNaN(v) || (x.classList.contains('lo') === (v < av - 10) && Math.abs(x.querySelector('i').offsetHeight - Math.max(v ? 2 : 1, v * .62)) < 1.1); }); }), low = await p.evaluate(() => ({ h: document.querySelector('.acol .pl').offsetHeight, mx: Math.max(...[...document.querySelectorAll('.acol em')].map(e => parseInt(e.textContent) || 0)), one: [...document.querySelectorAll('.acol.one')].map(x => x.dataset.ty).join(), top: document.querySelector('#arrTop .ai.one').innerText }));
-      ok(Math.abs(low.h - (Math.round(low.mx * .62) + 17)) <= 1, '그래프 칸 높이 = 가장 높은 막대만큼 (' + low.mx + '% → ' + low.h + 'px)'); ok(low.one === EXP[0].t && low.top.startsWith(EXP[0].t), '파란 강조 = 정비율 가장 낮은 타입 하나, 위아래 같음: ' + low.one);
+    if (W === 1440) { const pl = await p.locator('.achart').innerText(), G = await p.evaluate(() => { const av = +document.querySelector('.achart .av').textContent.replace(/\D/g, ''); return [...document.querySelectorAll('.acol')].map(x => { const e = x.querySelector('em').textContent, v = parseInt(e); return isNaN(v) || (x.classList.contains('lo') === (v < av - 10) && Math.abs(x.querySelector('i').offsetHeight - Math.max(v ? 2 : 1, v * .62)) < 1.1); }); }), low = await p.evaluate(() => ({ h: document.querySelector('.acol .pl').offsetHeight, mx: Math.max(...[...document.querySelectorAll('.acol em')].map(e => parseInt(e.textContent) || 0)), one: [...document.querySelectorAll('.acol.one')].map(x => x.dataset.ty).join(), two: [...document.querySelectorAll('.acol.etc1')].map(x => x.dataset.ty).join(), top: document.querySelector('#arrTop .ai.one').innerText }));
+      ok(Math.abs(low.h - (Math.round(low.mx * .62) + 17)) <= 1, '그래프 칸 높이 = 가장 높은 막대만큼 (' + low.mx + '% → ' + low.h + 'px)'); ok(low.one === ONE && low.top.startsWith(ONE) && low.two === TWO, '강조 = 큰 셋 중 정비율 가장 낮은 하나(위아래 같음) + 그 외 하나: ' + low.one + ', ' + low.two);
       ok(G.length > 10 && G.every(Boolean), '막대 높이 = 정비율, 평균보다 10%p 넘게 뒤처진 타입만 주황: ' + pl.replace(/\s+/g, ' '));
       await p.screenshot({ path: OUT + '/11_정비율_띠.png', clip: { x: 0, y: 0, width: 1440, height: 360 } }); }
     ok(!/RY 부족/.test(bar), 'RY2 가 RY 로 잘못 읽히지 않음');
