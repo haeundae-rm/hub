@@ -1,0 +1,76 @@
+/* 정비보고서 위쪽 「남색 한 판」 — 허브 첫 화면(ui/home.css) · 세부 화면(ui/night.css)과 같은 결 (2027-01-02 소장님: 시안 「숫자까지 남색 한 판」 고름)
+   jbr/index.html <head> 맨 끝. 모양만 — 객실 판의 상태 색 · 칸 크기, 단추 자리 · 동작은 그대로
+   ⚠ 전부 @media screen + 머리띠(header) · #main 안에서만: 인쇄 · PDF(#pv), 주간회의 보고(#wk), 유니에스(#un)는 나가는 문서라 안 건드림 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@media screen{
+html:root:root body>header,html:root:root #main{--line:#E4E7EC;--mute:#6B7688;--bg:#F6F7F9;letter-spacing:-.01em}
+html:root:root :is(body>header,#main),html:root:root :is(body>header,#main) :is(button,input,select,textarea,b,small,span,i,u,em,.no,.nm,.fl,.num,h1,h2,h3){font-family:"Pretendard Variable",Pretendard,Inter,"Noto Sans KR",sans-serif}
+html:root:root body:not(.wk-on):not(.unies-on){background:#F6F7F9}
+/* 남색 띠 */
+html:root:root body>header{background:radial-gradient(900px 300px at 78% -10%,#2A4674 0,transparent 70%),linear-gradient(180deg,#0A1830,#132A4C);color:#fff;border-bottom-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:root:root header h1{color:#fff;font-weight:600;letter-spacing:-.03em}
+html:root:root header .tag{background:rgba(255,255,255,.1);color:rgba(255,255,255,.8)}
+html:root:root :is(.hrow .hb,.hrow .tabs>button,.hrow .tabs .xp>.fs){background:rgba(255,255,255,.1);border-color:transparent;color:#fff;font-weight:500;box-shadow:none}
+html:root:root :is(.hrow .hb,.hrow .tabs>button,.hrow .tabs .xp>.fs):hover{background:rgba(255,255,255,.18)}
+html:root:root .hrow .tabs button.asgo{background:#fff;color:#10233F;font-weight:600}
+html:root:root .hrow :is(.imptop){font-weight:600;border-radius:10px}
+html:root:root .hrow .arrtop{border-color:rgba(255,255,255,.15)}
+html:root:root .hrow .arrtop .ai{background:rgba(255,255,255,.1);color:#fff}html:root:root .hrow .arrtop .ai *{color:inherit}html:root:root .hrow .arrtop .ai small{opacity:.75}
+html:root:root .hrow .arrtop .ai.one{background:#DDB970;color:#10233F}
+html:root:root .days button{background:transparent;color:rgba(255,255,255,.8);font-weight:500;border-color:transparent}
+html:root:root .days button.fut{color:rgba(255,255,255,.42)}
+html:root:root .days button:hover:not(.on){background:rgba(255,255,255,.12)}
+html:root:root .days button.on{background:#fff;color:#10233F;font-weight:700}
+html:root:root .days button.mtog{background:rgba(255,255,255,.1);box-shadow:none;color:#fff;font-weight:600}
+html:root:root .days button.jnewb{background:#DDB970;color:#10233F;font-weight:600;box-shadow:none;border-color:transparent}
+html:root:root .days button.today{box-shadow:inset 0 0 0 2px #DDB970}
+html:root:root .hrow .arrtop .ai:not(.one) small.lo u{color:#FFC48A}html:root:root .hrow .arrtop .ai.one small.lo u{color:#8A2E00}html:root:root .hrow .arrtop .ai.ok{background:#E3F4E8;color:#1E7F4D}
+html:root:root .hrow .arrtop .am,html:root:root .hrow .arrtop .am b{color:rgba(255,255,255,.75)}
+html:root:root body.asgdock .days button[data-d]{letter-spacing:-.08em}
+/* 숫자 칸, 명찰 */
+html:root:root .sum .tile{border-color:#E4E7EC;border-radius:14px;box-shadow:none;background:#fff}
+html:root:root .sum .tile b{font-weight:600;letter-spacing:-.03em}html:root:root .sum .tile small{font-weight:500;color:#6B7688}
+html:root:root #main .tile .pg{height:3px;background:#E9ECF1}html:root:root #main .tile .pg i{background:#1D3A6E}
+html:root:root #main .cards .card{box-shadow:none;border-color:#E4E7EC;border-radius:12px}
+html:root:root #main .card .u{font-weight:600}html:root:root #main .card .hd{font-weight:600}
+html:root:root #main .kpb,html:root:root #main .dsum{background:#fff;border:1px solid #E4E7EC;color:#233047;font-weight:600;border-radius:12px}html:root:root #main .kpb small{color:#6B7688;font-weight:500}
+html:root:root #main .ordsw{box-shadow:none}
+/* 고치는 줄 */
+html:root:root #main .ebar{background:rgba(246,247,249,.95)}
+html:root:root #main .btns button{border-radius:10px;font-weight:500}
+html:root:root #main .ebar input{box-shadow:none;border-radius:10px}
+html:root:root #main .btns button.on:is(.b1,.b2,.b3,.b4,.b5,.b7){color:#10233F!important;font-weight:700;border-color:#10233F!important;box-shadow:inset 0 0 0 1px #10233F}   /* 고른 상태: 흰 글자라 안 읽히던 것 */
+html:root:root #main .pri:is([data-xlc],[data-xla],[data-xl]){background:#fff;border:1px solid #E4E7EC;border-radius:10px;color:#1D3A6E;font-weight:600;padding:6px 12px}
+html:root:root #main .plate{border-radius:10px;border-top-color:#E4E7EC;border-right-color:#E4E7EC;border-bottom-color:#E4E7EC}html:root:root #main .plate b{font-weight:600}
+/* 객실 판: 칸 색은 그대로 */
+html:root:root #main .gridbox{border-color:#E4E7EC;border-radius:16px;box-shadow:none}
+html:root:root #main .c .nm{font-weight:600}html:root:root #main .c .no{font-weight:500;color:#4C586B}html:root:root #main .fl{font-weight:600}
+}
+@media screen{html:root:root header .hrow .tabs>button.asgo.asgo{background:#fff!important;color:#10233F;font-weight:600}
+html:root:root .days button.fut{opacity:1;color:rgba(255,255,255,.6)}
+html:root:root body>header{border-bottom:0;padding-bottom:3px}html:root:root header .hrow .tabs>button.asgo.asgo{background:#fff;color:#10233F;border-color:#fff;font-weight:600;box-shadow:none}
+html:root:root header .hrow .tabs>button.asgo.asgo:hover{background:#E9EEF6}
+html:root:root .hrow .tabs>button.on{background:rgba(255,255,255,.22);font-weight:600}
+html:root:root .hrow .tabs>.kkb.ask{background:#DDB970;color:#10233F}
+html:root:root .days button.fut{opacity:1;color:rgba(255,255,255,.6)}html:root:root .days button.fut.on{color:#10233F}
+html:root:root .days .mhint{color:rgba(255,255,255,.66)}html:root:root .days button.mon{background:rgba(255,255,255,.1);color:#fff}html:root:root .days button.mon.on{background:#fff;color:#10233F}
+html:root:root body>header{border-bottom:0;padding-bottom:3px}
+html:root:root body>header :focus-visible{outline:2px solid #DDB970;outline-offset:2px}
+}
+/* 숫자 9칸 = 남색 판 (객실 현황만. 결산 표의 칸은 흰 칸) */
+@media screen and (min-width:761px){
+html:root:root body.gm>header{background:linear-gradient(180deg,#0A1830,#10244A)}
+html:root:root body.gm #main{overflow-x:clip;padding-left:0;padding-right:0;padding-top:0}   /* 객실 현황은 .left 가 안에서 스크롤 → 옆 여백을 .left 안으로 옮겨야 남색 판이 화면 끝까지 감 */
+html:root:root body.gm #main .left{padding-left:max(2vw,12px);padding-right:max(2vw,12px)}
+html:root:root body.gm #main .wrap:not(.one)>.side{padding-right:max(2vw,12px);padding-top:10px}
+html:root:root body.gm #main .left>.sum{position:relative;isolation:isolate;padding:6px 0 10px;gap:0}
+html:root:root body.gm #main .left>.mtop+:not(.sum){margin-top:10px}
+html:root:root body.gm #main .left>.sum:before{content:"";position:absolute;z-index:-1;inset:0 calc(-1*max(2vw,12px));background:linear-gradient(180deg,#10244A,#1A3766)}
+html:root:root body.gm #main .left>.sum .tile{background:transparent;border:0;border-radius:0;border-left:1px solid rgba(255,255,255,.14);padding-left:14px}
+html:root:root body.gm #main .left>.sum .tile:first-child{border-left:0;padding-left:2px}
+html:root:root body.gm #main .left>.sum .tile :is(b,b i){color:#fff}html:root:root body.gm #main .left>.sum .tile small{color:rgba(255,255,255,.72)}
+html:root:root body.gm #main .left>.sum .tile.ok b::after{color:rgba(255,255,255,.45)}
+html:root:root body.gm #main .left>.sum .tile .pg{background:rgba(255,255,255,.18);left:14px}html:root:root body.gm #main .left>.sum .tile .pg i{background:#DDB970}
+html:root:root body.gm #main .left>.sum button.tile:is(:hover,.on){background:rgba(255,255,255,.1);box-shadow:none}
+html:root:root body.gm #main .left>.sum button.tile:focus-visible{outline:2px solid #DDB970;outline-offset:-2px}
+}
