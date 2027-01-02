@@ -1554,7 +1554,9 @@ const vcTag = V => '<span class="vc ' + (V.lv == null ? 'ln' : 'l' + V.lv) + '" 
 // 1/2 소장님: 타입별 정비율은 고르게 정비하는지 보려는 것 — 평균(전체 정비율)보다 10%p 넘게 뒤처지면 주황 (위 내비 · 아래 막대그래프 같은 기준)
 // 1/2 소장님: 먼저 할 순서 = 수량이 아니라 정비율 낮은 순 (같으면 많이 남은 순, 배정이 아예 없으면 0%로 봄). 도착 수만큼 준비가 끝난 타입은 뒤로
 const arrNeed = (y, C) => C.cs ? y.need : y.short;
-const arrOrd = C => C.L.slice().sort((a, b) => !arrNeed(a, C) - !arrNeed(b, C) || (a.pct || 0) - (b.pct || 0) || arrNeed(b, C) - arrNeed(a, C));
+//   배정 1~4실뿐인 작은 타입은 0%나 100%로 크게 뛰므로 5실 이상 타입 다음에 (소장님 고름). 배정이 모자란 타입은 남은 수로도 크기를 봄
+const arrSmall = (y, C) => Math.max(y.ag, arrNeed(y, C)) < 5;
+const arrOrd = C => C.L.slice().sort((a, b) => !arrNeed(a, C) - !arrNeed(b, C) || arrSmall(a, C) - arrSmall(b, C) || (a.pct || 0) - (b.pct || 0) || arrNeed(b, C) - arrNeed(a, C));
 const arrLo = (y, C) => y.pct != null && C.pct != null && y.pct < C.pct - 10;
 const arrWhen = C => (C.A.at ? hmOf(C.A.at) + ' ' : '') + (C.A.auto ? '하비스 자동' + (C.A.old ? ' (오래됨)' : '') : C.cs ? '전산 기준' : '입력');
 function arrTop() { const el = $('#arrTop'); if (!el) return; const C = arrCalc(day), V = vcNow(); el.hidden = !C && !V; if (!C) { arrDraw = null; if (V) { el.innerHTML = '<span class="ar">' + vcTag(V) + '</span>'; el.title = '지금 전체 공실 ' + V.v + '실'; } return; }

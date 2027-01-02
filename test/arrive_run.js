@@ -94,7 +94,8 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
   const EXP = TT.map((t, i) => ({ t, s: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t] - (ASG[t] || 0)), need: Math.max(0, ROW[i][0] - ROW[i][1] - LAG[t]), w: ROW[i][0] })).filter(y => y.need > 0 && y.w > 0);
   // 1/2 소장님: 먼저 할 순서 = 정비율 낮은 순 (같으면 많이 남은 순)
   const PCT = t => { const L = ROOMS.filter(x => tyOf(x) === t && r[x][1]); return L.length ? Math.round(L.filter(x => r[x][4]).length / L.length * 100) : 0; };
-  EXP.sort((a, b) => PCT(a.t) - PCT(b.t) || b.need - a.need || b.s - a.s || b.w - a.w);
+  const SM = y => Math.max(ROOMS.filter(x => tyOf(x) === y.t && r[x][1]).length, y.need) < 5;   // 작은 타입은 뒤로
+  EXP.sort((a, b) => SM(a) - SM(b) || PCT(a.t) - PCT(b.t) || b.need - a.need || b.s - a.s || b.w - a.w);
   console.log('  기대 먼저 정비: ' + EXP.map(y => y.t + ' ' + y.need + (y.s ? '(+더 배정 ' + y.s + ')' : '')).join(' · ') + ' (배정 ' + JSON.stringify(ASG) + ' · 늦게 오른 완료 ' + JSON.stringify(LAG) + ')');
   for (const W of [1000, 1093, 1288, 1440]) { const { ctx, p } = await open(W);
     const h0 = (await p.locator('.hrow').boundingBox()).height;
@@ -114,7 +115,7 @@ const SEED = { ['jbr/' + TODAY]: { date: TODAY, src: 'app', rooms: ROOMS, r, xl:
     const bar = await p.locator('.arrb').innerText(), chips = (await p.$$eval('.arrb .acol', L => L.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).filter(x => !/(끝|-)$/.test(x));
     ok(await p.locator('.apop').count() === 0 && /전산 기준/.test(bar) && /도착 예정 530실, 공실 89 \(\+늦게 오른 완료 \d+\), 배정 \d+실 중 완료 0/.test(bar), '마지막 칸 Enter = 저장 → 띠 「09:xx 전산 기준 도착 330 · 공실 89 + 배정 n · 완료 0/n」');
     ok(await p.evaluate(() => [...document.querySelectorAll('.acol')].every(c => { const w = c.getBoundingClientRect(); return [...c.querySelectorAll('.nm b,.more')].every(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right <= w.right + 1; }); })), W + 'px 세 자리 수여도 타입 글자 안 겹침');
-    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 정비율 낮은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
+    ok(chips.length === EXP.length && EXP.every((y, i) => new RegExp('(^|[%-] )' + y.t + ' ' + y.need + '( |$)').test(chips[i]) && (y.s ? new RegExp('더 배정 ' + y.s).test(chips[i]) : !/더 배정/.test(chips[i]))), '정비 내비 = 5실 이상 타입 먼저, 정비율 낮은 순 · 배정으로 모자라면 「+더 배정 n」: ' + chips.map(c => c.replace(/\s+/g, ' ')).join(' | '));
     ok(/배정을 다 끝내도/.test(await p.locator('.arrb .acol').nth(0).getAttribute('title')), '칩에 갖다 대면 「… 배정을 다 끝내도 n실 모자람」');
     { await p.locator('.arrb button.acol').first().click(); await sleep(250); const nv = await p.locator('.anav').innerText();
       ok(new RegExp(EXP[0].t + ' 안 끝난 방').test(nv) && /\d+실/.test(nv), '타입 누르면 안 끝난 방 · 담당 메이드별 목록: ' + nv.replace(/\s+/g, ' ').slice(0, 120));
