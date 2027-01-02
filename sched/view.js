@@ -39,7 +39,7 @@ async function open() {
   try { if (cfg && cfg.lastConf && cfg.lastConf.at) localStorage.setItem('hksv_seen', String(cfg.lastConf.at)); } catch (e) {}   // 허브 NEW 표시 끄기
   draw();
 }
-function go(dm) { let y = Y, m = M + dm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } location.hash = ymKey(y, m); }
+function go(dm) { let y = Y, m = M + dm; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } Back.swap('#' + ymKey(y, m)); }
 window.addEventListener('hashchange', () => { if (role) open(); });
 
 // ---------- 화면

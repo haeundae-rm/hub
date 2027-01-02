@@ -33,6 +33,7 @@ button,input,select{font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../ui/wide3.css?v=1">
+<script src="../ui/back.js?v=1"></script>
 </head>
 <body class="w3 w-subul">
 
@@ -49,7 +50,7 @@ button,input,select{font:inherit}
 body.subhist #undo,body.subhist #roll{opacity:.35;pointer-events:none}
 body.docmode #place,body.docmode .bar,body.docmode #tabs,body.docmode #attDocs{display:none!important}   /* 12/16: 하우스키퍼도 서류 버튼 · 사진 · 색칠 · 합치기 · 이월 도구는 같게 */
 </style>
-<header class="top"><a class="back" href="../" aria-label="허브로" data-w="처음으로">‹</a><button class="back up" id="upBtn" type="button" aria-label="한 단계 뒤로" data-w="뒤로">‹</button><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
+<header class="top"><a class="back bkp" href="../#stock" aria-label="뒤로" data-w="뒤로">‹ 뒤로</a><h1>객실/사우나 수불서<small>객실 통합 관리</small></h1><button id="logout" hidden>로그아웃</button></header>
 <div class="banner" id="banner"></div>
 
 <style>
@@ -1902,12 +1903,8 @@ function cbHtml(rows, loading) {
 }
 $('#closeBoard').addEventListener('click', e => { const b = e.target.closest('[data-cb]'); if (!b) return; const k = b.dataset.cb; if (k === 'subul') { pickPlace('room'); go('subul'); } else go(k); $('#closeBoard').hidden = true; });
 /* ‹ 뒤로 (1/1 부소장): 한 단계 위로 — 서류 → 객실/사우나 메뉴 → 첫 화면(객실 · 사우나 고르기) → 허브 */
-$('#upBtn').addEventListener('click', () => {
-  if (document.body.classList.contains('docmode')) { location.href = $('.top a.back').href; return; }
-  if (place && area !== 'home') { go('home'); return; }
-  if (place) { goPlace(null); return; }
-  location.href = '../';
-});
+// 1/2 소장님 「전부 한 칸만」: 단추 하나로 (ui/back.js). 휴대폰 뒤로도 같은 순서
+Back.view(() => (document.body.classList.contains('docmode') || !started || !place ? 0 : area === 'home' ? 1 : 2), () => { if (area !== 'home') go('home'); else goPlace(null); });
 function goPlace(k) {
   if (!k) { pickPlace(null); closeBoard(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
   pickPlace(k); go('home');
@@ -1952,7 +1949,7 @@ function docSwitch(k) {
 function startDoc() {
   if (started) return; started = true;
   document.body.classList.add('docmode');
-  $('#logout').hidden = true; $('.top a.back').href = '../#hk'; $('.top a.back').setAttribute('aria-label', '하우스키퍼 화면으로'); $('.top a.back').dataset.w = '하우스키퍼';   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
+  $('#logout').hidden = true; $('.top a.back').href = '../#hk';   // 12/14: 재고조사 → 허브 하우스키퍼 화면 '매일 기록'으로 옮김
   $('.ttl p').textContent = '여기서 적은 내용은 객실/사우나 수불서에 바로 같이 들어가요';
   const d = new Date(); $('#month').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
   $('#roomBox').hidden = false;

@@ -625,10 +625,11 @@ header .tag{background:#EEF2F7;color:#334155}
   .toast{bottom:auto;top:12px;z-index:90}
 }
 </style>
+<script src="../ui/back.js?v=1"></script>
 </head>
 <body>
 <header>
-  <div class="hrow"><a class="tag hb" id="hubBtn" href="../" aria-label="처음으로"><i>‹</i>처음으로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="imptop dutop" id="dutyTop" data-dutl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
+  <div class="hrow"><a class="tag hb" id="hubBtn" data-back="1" href="../" aria-label="뒤로"><i>‹</i>뒤로</a><h1>정비보고서</h1><span class="tag" id="liveTag">불러오는 중</span><button class="imptop" id="impTop" data-impl="1" hidden></button><button class="imptop dutop" id="dutyTop" data-dutl="1" hidden></button><button class="arrtop" id="arrTop" data-arrtog="1" hidden></button>
     <div class="tabs" id="tabs"><button data-t="grid" class="on">객실 현황</button><button data-t="close">결산</button><button class="kkb" id="kkBtn">카톡 신고</button><span class="xp"><button class="fs" data-exp="1" aria-expanded="false" aria-controls="xmenu" title="화면 확대, 인쇄, PDF, 엑셀">더보기 ▾</button><span class="xmenu" id="xmenu" hidden><button class="fs" id="fsBtn" data-fs="1">⛶ 화면 확대</button><button class="fs" data-prt="1" title="A4 가로 인쇄">🖨 인쇄</button><button class="fs" data-pdf="1" title="A4 가로 PDF 파일로 바로 저장">⬇ PDF 저장</button><button class="fs" data-xld="1" title="이 날 정비보고서 엑셀 (격자 · 목록 · 출근 카드)">⬇ 엑셀 (이 날)</button><button class="fs" data-xlm="1" title="이 달 결산 4종 + 날마다 정비보고서 한 파일">⬇ 월 전체 엑셀</button></span></span><button data-asgo="asg" class="asgo" title="출근자 불러오기 · 차이 정리 · 자동 배정 · 확정 (이 창 안에서)">🧩 자동 배정</button></div></div>
   <div class="days" id="days"></div>
 </header>

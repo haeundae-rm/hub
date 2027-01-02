@@ -195,12 +195,13 @@ body{font-variant-numeric:tabular-nums}
 <style id="lfcss"></style>
 <link rel="stylesheet" href="../ui/wide3.css?v=1">
 <script src="../ui/wide.js?v=2"></script>
+<script src="../ui/back.js?v=1"></script>
 </head>
 <body class="w3 w-leave">
 <header class="top" id="top" hidden>
-  <div class="top-row"><h1>연차 관리<small id="gsub">룸메이드 · 한화리조트 해운대</small></h1>
+  <div class="top-row"><a class="back bkp" href="../" aria-label="뒤로" data-w="뒤로">‹ 뒤로</a><h1>연차 관리<small id="gsub">룸메이드 · 한화리조트 해운대</small></h1>
     <span class="seg grpsw" id="grpsw"><button data-grp="" aria-pressed="true">룸메이드</button><button data-grp="hk" aria-pressed="false">하우스·미화·사우나</button></span>
-    <label class="asof">기준일 <input type="date" id="asof"></label><a class="back" href="../" data-w="처음으로">← 허브</a></div>
+    <label class="asof">기준일 <input type="date" id="asof"></label></div>
   <nav class="tabs" id="tabs">
     <button data-tab="sum" aria-pressed="true">현황</button><button data-tab="apps">신청서</button><button data-tab="month">월 사용 입력</button><button data-tab="people">명단</button><button data-tab="print">대장 출력</button><button data-tab="dev">휴대폰 승인</button><button data-tab="imp">옮기기</button>
   </nav>
@@ -250,7 +251,7 @@ function gate(err){
   $('#main').innerHTML = '<div class="card login"><h2 style="margin:0">연차 관리 · 관리자 로그인</h2><p class="muted" style="margin:0">허브와 같은 계정이에요. 허브에서 로그인했으면 이 화면은 안 나와요.</p>'+
     '<div class="seg" id="who"><button data-who="0" aria-pressed="true">소장</button><button data-who="1" aria-pressed="false">부소장</button></div>'+
     '<input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호"><p class="err">'+esc(err || '')+'</p><button class="btn pri" id="go">들어가기</button>'+
-    '<a class="muted" href="../">← 허브로</a></div>';
+    '<a class="muted" href="../" data-back="1">‹ 뒤로</a></div>';
   var w = 0, f = $('#pw'); f.focus();
   document.querySelectorAll('#who button').forEach(function(b){ b.onclick = function(){ w = Number(b.getAttribute('data-who')); document.querySelectorAll('#who button').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }; });
   var go = function(){ var v = f.value; if (!v) return; $('#go').disabled = true; window.LV.signIn(w, v).catch(function(e){ gate('로그인하지 못했어요. 비밀번호를 확인해 주세요.'); }); };
@@ -384,13 +385,13 @@ function decHtml(){
 }
 function openForms(ids, title){
   if (!ids.length) return;
-  $('#pv').innerHTML = '<div class="pv-bar"><b>'+esc(title)+'</b><button class="btn" id="pvx">닫기</button></div><div class="pv"><div class="muted" style="color:#fff">신청서 불러오는 중…</div></div>';
+  $('#pv').innerHTML = '<div class="pv-bar"><button class="btn" id="pvx">‹ 뒤로</button><b>'+esc(title)+'</b></div><div class="pv"><div class="muted" style="color:#fff">신청서 불러오는 중…</div></div>';
   run('leaveFormPages', [tok, ids], function(r){
     $('#lfcss').textContent = r.css;
     $('#pagecss').textContent = '@page{size:A4 portrait;margin:0}';
     var html = r.pages.join('');
     $('#print').innerHTML = html;
-    $('#pv').innerHTML = '<div class="pv-bar"><b>'+esc(title)+' · '+r.pages.length+'장</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button><button class="btn" id="pvx">닫기</button></div><div class="pv">'+html+'</div>';
+    $('#pv').innerHTML = '<div class="pv-bar"><button class="btn" id="pvx">‹ 뒤로</button><b>'+esc(title)+' · '+r.pages.length+'장</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button></div><div class="pv">'+html+'</div>';
   }, function(m){ $('#pv').innerHTML = ''; toast(m); });
 }
 
@@ -456,7 +457,7 @@ function keepView(id){
   var r = (LK || []).filter(function(x){ return x.id === id; })[0]; if (!r) return;
   $('#pagecss').textContent = '@page{size:A4 landscape;margin:10mm 8mm}';
   $('#print').innerHTML = r.html;
-  $('#pv').innerHTML = '<div class="pv-bar"><b>☁ 확정본 · '+Number(r.ym.slice(0, 4))+'년 '+Number(r.ym.slice(5))+'월 · 확정 '+esc(String(r.done || '').slice(5, 16).replace('T', ' ').replace('-', '/'))+' '+esc(r.by || '')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button><button class="btn" id="pvx">닫기</button></div><div class="pv">'+r.html+'</div>';
+  $('#pv').innerHTML = '<div class="pv-bar"><button class="btn" id="pvx">‹ 뒤로</button><b>☁ 확정본 · '+Number(r.ym.slice(0, 4))+'년 '+Number(r.ym.slice(5))+'월 · 확정 '+esc(String(r.done || '').slice(5, 16).replace('T', ' ').replace('-', '/'))+' '+esc(r.by || '')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button></div><div class="pv">'+r.html+'</div>';
 }
 function approvedIn(m){ return D.apps.filter(function(a){ return a.status === '승인' && (a.start.slice(0, 7) === m || a.end.slice(0, 7) === m); }).sort(function(a, b){ return a.start < b.start ? -1 : a.start > b.start ? 1 : a.name < b.name ? -1 : 1; }).map(function(a){ return a.id; }); }
 function prevYm(m){ var a = m.split('-').map(Number); a[1]--; if (!a[1]) { a[1] = 12; a[0]--; } return a[0] + '-' + ('0' + a[1]).slice(-2); }
@@ -466,7 +467,7 @@ function preview(kind, arg){
   var html = kind === 'ledger' ? ledgerHtml(Number(arg)) : noticeHtml(arg);
   $('#pagecss').textContent = '@page{size:A4 '+(kind === 'ledger' ? 'landscape' : 'portrait')+';margin:'+(kind === 'ledger' ? '10mm 8mm' : '14mm 12mm')+'}';
   $('#print').innerHTML = html;
-  $('#pv').innerHTML = '<div class="pv-bar"><b>'+(kind === 'ledger' ? arg + '년 연차관리대장' : '월별 잔여 연차 안내')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button>'+(kind === 'ledger' ? '<button class="btn" id="lxls" data-y="'+esc(arg)+'">⬇ 엑셀</button><button class="btn" id="lkeep" data-y="'+esc(arg)+'">✅ 이 대장 확정 (앱에 보관)</button>' : '')+'<button class="btn" id="pvx">닫기</button></div><div class="pv">'+html+'</div>';
+  $('#pv').innerHTML = '<div class="pv-bar"><button class="btn" id="pvx">‹ 뒤로</button><b>'+(kind === 'ledger' ? arg + '년 연차관리대장' : '월별 잔여 연차 안내')+'</b><button class="btn pri" id="doprint">인쇄 / PDF 저장</button>'+(kind === 'ledger' ? '<button class="btn" id="lxls" data-y="'+esc(arg)+'">⬇ 엑셀</button><button class="btn" id="lkeep" data-y="'+esc(arg)+'">✅ 이 대장 확정 (앱에 보관)</button>' : '')+'</div><div class="pv">'+html+'</div>';
 }
 function ledgerRows(y){ return byPart(D.people.filter(function(p){ return inG(p) && p.target && p.hire && p.hire.slice(0, 4) <= String(y) && (!p.quit || p.quit.slice(0, 4) >= String(y)); })); }
 function ledgerHtml(y){

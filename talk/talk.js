@@ -116,6 +116,7 @@ function loginHtml() {
 const due = () => list.filter(r => isDay(r.next) && !r.done && !list.some(x => x.name === r.name && x.day > r.day)).sort((a, b) => a.next.localeCompare(b.next));
 const ddt = d => { const n = gap(d); return n === 0 ? '오늘' : n > 0 ? n + '일 뒤' : -n + '일 지남'; };
 const go = h => { if (location.hash === h || (h === '#' && !location.hash)) draw(); else location.hash = h; };
+const done = h => { if (location.hash === h) draw(); else Back.to(h); };   // 저장 · 지우기 뒤: 쓰던 화면을 기록에 안 남김 (뒤로 = 목록)
 const recH = r => '#r/' + encodeURIComponent(r.id), perH = n => '#p/' + encodeURIComponent(n);
 function rowsHtml() {
   const f = list.filter(r => (!kf || r.kind === kf) && (!q || [r.name, r.part, r.kind, r.no].concat(TEXTS.map(k => r[k])).join(' ').includes(q))).sort((a, b) => (b.day + b.t1).localeCompare(a.day + a.t1));
@@ -193,7 +194,7 @@ function draw(keep) {
   $('#who').textContent = role ? '소장, 부소장만 볼 수 있음' : '';
   $('#add').hidden = !role || !unlocked || !list || r.v === 'new';
   $('#ttl').textContent = r.v === 'new' ? (F && F.id ? '면담 기록 고치기' : '새 면담 기록') : '면담 기록';
-  $('#backt').textContent = r.v ? '면담 목록' : '인사'; $('#back').href = r.v ? '#' : '../#people';
+  $('#back').href = r.v ? '#' : '../#people';
   if (user === null) return;
   if (!role) { m.innerHTML = loginHtml(); $('#print').innerHTML = ''; return; }
   if (!unlocked) { m.innerHTML = '<div class="card login"><h2>비밀번호가 필요해요</h2><p class="note" style="margin-bottom:12px">인사 화면과 같은 4자리예요.</p><button class="big" data-pin="1">비밀번호 넣고 보기</button></div>'; return; }
@@ -228,7 +229,7 @@ async function save() {
     let id = F.id;
     if (id) await wait(S.merge('talks/' + id, d));
     else { await loadList(); const a = S.add('talks', Object.assign(d, { no: nextNo(F.day), by: role.label, uid: user.uid, msig: F.msig, st: 'wait', at: S.SERVER_TIME })); id = a.id; await wait(a.done); }
-    draft.del(); F = null; busy = false; await loadList(); signNext = id; go('#r/' + id);
+    draft.del(); F = null; busy = false; await loadList(); signNext = id; done('#r/' + id);
   } catch (e) { busy = false; const b = $('#save'); if (b) { b.disabled = false; b.textContent = '저장하고 서명 받기'; } toast('저장하지 못했어요. 쓴 글은 그대로 있어요. ' + errOf(e), true); }
 }
 async function patch(r, d, okMsg) { try { await wait(S.merge('talks/' + r.id, d)); await loadList(); draw(true); if (okMsg) toast(okMsg); return true; } catch (e) { toast('저장하지 못했어요. ' + errOf(e), true); return false; } }
@@ -290,7 +291,7 @@ document.addEventListener('click', async e => {
   else if (d.kf != null) { kf = d.kf; draw(true); }
   else if (d.kind) { F.kind = d.kind; draft.set(); draw(true); }
   else if (d.peek) { peek = !peek; $('#live').classList.toggle('on', peek); fit(); if (peek) $('#live').scrollIntoView(); }
-  else if (d.clear) { if (F.id) { const id = F.id; F = null; draft.del(); go('#r/' + id); } else if (await ask('쓰던 글을 모두 비울까요?', { ok: '비우기', danger: true })) { F = blank(); draft.del(); draw(); } }
+  else if (d.clear) { if (F.id) { const id = F.id; F = null; draft.del(); done('#r/' + id); } else if (await ask('쓰던 글을 모두 비울까요?', { ok: '비우기', danger: true })) { F = blank(); draft.del(); draw(); } }
   else if (t.id === 'add' || d.newfor) { const old = draft.get(); if (old && !old.id && !d.newfor) { F = old; toast('쓰던 글을 이어서 열었어요.'); } else if (old && d.newfor && !await ask('쓰던 면담 기록이 있어요. 비우고 새로 쓸까요?', { ok: '새로 쓰기', danger: true })) F = old; else { F = blank(d.newfor); draft.del(); } go('#new'); }
   else if (!r && d.print) print();
   else if (!r) return;
@@ -300,7 +301,7 @@ document.addEventListener('click', async e => {
   else if (d.fix) fixOpen(r);
   else if (d.memo) textOpen('관리자 메모', '종이와 서명 화면에는 안 나와요.', '메모', r.memo, 1000, t2 => patch(r, { memo: t2 }));
   else if (d.done) patch(r, { done: true }, '챙길 일에서 뺐어요.');
-  else if (d.del) { if (await ask('이 면담 기록을 지울까요?\n서명 전이라 지울 수 있어요. 되돌릴 수 없어요.', { ok: '지우기', danger: true })) { try { await wait(S.del('talks/' + r.id)); await loadList(); go('#'); toast('지웠어요.'); } catch (x) { toast('지우지 못했어요. ' + errOf(x), true); } } }
+  else if (d.del) { if (await ask('이 면담 기록을 지울까요?\n서명 전이라 지울 수 있어요. 되돌릴 수 없어요.', { ok: '지우기', danger: true })) { try { await wait(S.del('talks/' + r.id)); await loadList(); done('#'); toast('지웠어요.'); } catch (x) { toast('지우지 못했어요. ' + errOf(x), true); } } }
 });
 document.addEventListener('input', e => {
   const t = e.target;

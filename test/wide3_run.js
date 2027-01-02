@@ -13,7 +13,7 @@ function seed() {
   return s;
 }
 // [주소, 이름, 뒤로 단추 글자(허브 안쪽 화면은 '')]
-const PAGES = [['#people', '인사', ''], ['#close/notes', '결산 특이사항', ''], ['#close/sup', '정비보조 근태', ''], ['#close/hand', '사우나 · 미화 근태', ''], ['leave/', '연차', '처음으로'], ['talk/', '면담', null], ['forms/', '문서 양식', '현장 관리'], ['insp/', '인스펙션', '처음으로'], ['misched/cashier.html', '캐셔 휴무', '미화/사우나'], ['floors/', '층별 담당표', '처음으로'], ['subul/', '수불서', '처음으로']];
+const PAGES = [['#people', '인사', ''], ['#close/notes', '결산 특이사항', ''], ['#close/sup', '정비보조 근태', ''], ['#close/hand', '사우나 · 미화 근태', ''], ['leave/', '연차', '뒤로'], ['talk/', '면담', null], ['forms/', '문서 양식', '뒤로'], ['insp/', '인스펙션', '뒤로'], ['misched/cashier.html', '캐셔 휴무', '뒤로'], ['floors/', '층별 담당표', '뒤로'], ['subul/', '수불서', '뒤로']];
 const FULL = ['#people', '#close/notes', '#close/hand', 'leave/', 'talk/', 'misched/cashier.html'], ONE = ['#people', '#close/notes', '#close/hand', 'leave/', 'talk/'];
 (async () => {
   const b = await chromium.launch(), errs = [];

@@ -956,10 +956,12 @@ document.addEventListener('change', e => { if (!A || A.view !== 'blocks' || !e.t
 document.addEventListener('pointerup', () => { if (!bkDrag || !A) return; const m = bkDrag.moved; bkDrag = null; if (m) { A.bk.skipClick = true; draw(); } });
 
 // ---------- 그리기
+// ‹ 뒤로 = 한 칸 (1/2 소장님): 안쪽 화면이면 자동 배정으로, 자동 배정이면 닫기
+const UPV = { '': 'close', cfg: 'cfx', carry: 'cqdone', carryg: 'cgesc', blocks: 'close' };
 function draw() {
   const box = document.getElementById('asp'); if (!box || !A) return;
   const esc = H.esc, y = box.scrollTop;
-  let h = '<div class="vp-in"><div class="vp-head"><h2>🧩 자동 배정 <small style="font-size:13px;color:var(--muted);font-weight:600">' + (A.view === 'cfg' ? '담당표·정량' : A.view === 'blocks' ? '🚧 기간 작업' : '시험 · 대조') + '</small></h2><button class="vp-x" data-as="' + (A.view === 'cfg' ? 'cfx' : 'close') + '" aria-label="닫기">✕</button></div>';
+  let h = '<div class="vp-in"><div class="vp-head"><button class="vp-x" data-as="' + UPV[A.view || ''] + '">‹ 뒤로</button><h2>🧩 자동 배정 <small style="font-size:13px;color:var(--muted);font-weight:600">' + (A.view === 'cfg' ? '담당표·정량' : A.view === 'blocks' ? '🚧 기간 작업' : '시험 · 대조') + '</small></h2></div>'; box.dataset.depth = A.view === 'carryg' ? 3 : A.view && !(A.view === 'blocks' && A.back === 'close') ? 2 : 1;
   if (A.view === 'cfg') { box.innerHTML = h + cfgHtml() + '</div>'; box.scrollTop = y; return; }
   if (A.view === 'carry') { box.innerHTML = h + carryHtml() + '</div>'; box.scrollTop = y; return; }
   if (A.view === 'carryg') { box.innerHTML = h + carrygHtml() + '</div>'; box.scrollTop = y; return; }

@@ -41,7 +41,7 @@ function snapLine(s) {
 function draw() {
   const box = document.getElementById('anp'); if (!box || !N) return;
   const esc = N.H.esc, y = box.scrollTop;
-  let h = '<div class="vp-in"><div class="vp-head"><h2>📝 배정 의견</h2><button class="vp-x" data-an="close" aria-label="닫기">✕</button></div>';
+  let h = '<div class="vp-in"><div class="vp-head"><button class="vp-x" data-an="close">‹ 뒤로</button><h2>📝 배정 의견</h2></div>';
   h += '<div class="card"><h2>' + (N.re ? '이어서 답하기' : '의견 적기') + ' <small>' + esc(N.H.md(N.d)) + ' 배정</small></h2>' +
     '<p class="note" style="margin:0 0 8px">자동 배정이 사람 생각과 다른 점을 편하게 적어 주세요. 매일 오전 10시에 읽고 건마다 답을 달아요. 고칠 것은 시험해 본 뒤 소장님 승인을 받고 바꿔요.</p>' +
     (N.re ? '<p class="okbox">「' + esc(((N.list || []).find(x => x.id === N.re) || {}).text || '').slice(0, 60) + '」에 이어서 적어요 <button class="ref" data-an="nore">취소</button></p>' : '') +

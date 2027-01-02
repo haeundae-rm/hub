@@ -443,7 +443,7 @@ function redrawIn(el) {
 }
 function bar() {
   const isNext = F === nextFri(TODAY);
-  return '<div class="wk-bar"><a class="wb" href="../">‹ 처음으로</a><b class="wk-tt">주간회의 보고</b>' +
+  return '<div class="wk-bar"><a class="wb" data-back="1" href="../#field">‹ 뒤로</a><b class="wk-tt">주간회의 보고</b>' +
     '<div class="wk-nav"><button class="ds-nav wb" data-w="prev" aria-label="지난주">‹</button><span><b>' + mdw(F) + '</b> 보고 <small>' + md(addD(F, -7)) + '~' + md(addD(F, -1)) + '</small></span><button class="ds-nav wb" data-w="next" aria-label="다음 주"' + (isNext ? ' disabled' : '') + '>›</button>' + (isNext ? '' : '<button class="wb" data-w="now">이번 주</button>') + '</div>' +
     '<span class="sp"></span><small id="wkSave" class="wk-sv"></small>' +
     '<div class="wk-tabs"><button class="wb' + (tab === 'prep' ? ' on' : '') + '" data-w="tab" data-t="prep">준비</button><button class="wb' + (tab === 'view' ? ' on' : '') + '" data-w="tab" data-t="view">보고서 보기</button></div>' +
@@ -904,6 +904,7 @@ body.wk-on{overflow:hidden;margin:0}body.wk-on header,body.wk-on #main{display:n
 .wk-bar .sp{flex:1}.wk-tt{font-size:17px;margin-right:4px}
 .wk-nav{display:flex;align-items:center;gap:6px}.wk-nav span{min-width:150px;text-align:center}.wk-nav small{opacity:.75;margin-left:4px}
 .wb{border:1px solid #ffffff55;background:#ffffff1a;color:#fff;border-radius:10px;padding:7px 12px;font:700 14px inherit;font-family:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+.wb[data-back]{border:1px solid #D5DDE8;border-radius:99px;background:#fff;color:#1D3A6E;padding:8px 15px 9px 11px;line-height:1}
 .wb:disabled{opacity:.35;cursor:default}.wb.pri{background:#C8A96A;border-color:#C8A96A;color:#10233F}.wb.on{background:#fff;color:#10233F}
 .wk-tabs{display:flex;gap:4px}.wk-sv{opacity:.8;min-width:90px;text-align:right}
 .wk-msg{margin:10px auto 0;max-width:1240px;padding:10px 14px;border-radius:10px;background:#FDE2E2;color:#8B1C1C;font-weight:700}

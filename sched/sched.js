@@ -413,7 +413,7 @@ function fillYM(){
 function resetMonth(){ S.state = '작성중'; S.notes = {}; S.tags = {}; S.autoOff = {}; S.mgr = {}; S.forced = {}; S.locks = {}; S.grid = null; S.extra = []; S.leaveMode = 'inO'; S.holidays = ((HOL[S.year]||{})[S.month]||[]).slice(); }
 $('yy').onchange = () => goMonth(+$('yy').value, S.month);
 $('mm').onchange = () => goMonth(S.year, +$('mm').value);
-async function goMonth(y, m){ await saveNow(); location.hash = ymKey(y, m); }
+async function goMonth(y, m){ await saveNow(); Back.swap('#' + ymKey(y, m)); }
 window.addEventListener('hashchange', () => { if (role) open(); });
 async function open(){
   const h = /^#(\d{4})-(\d{2})$/.exec(location.hash);
@@ -439,11 +439,11 @@ $('next').onclick = async () => {
   const nc = S.staff.map((s,p) => HKSolver.nextCarry(Array.from({length:N}, (_,d) => cellCode(p,d))));
   recordHist();
   S.state = '확정'; confPending = ymKey(S.year, S.month);
-  if (keep) { await saveNow(); if (saveErr) return; if (latestKey < nk) await DB.merge('hksched/cfg', { cur:nk }).catch(() => {}); location.hash = nk; toast('확정했어요 — 넣어 둔 ' + nm + '월은 그대로 두고, 전월 마감과 누적만 새로 맞췄어요'); return; }
+  if (keep) { await saveNow(); if (saveErr) return; if (latestKey < nk) await DB.merge('hksched/cfg', { cur:nk }).catch(() => {}); Back.swap('#' + nk); toast('확정했어요 — 넣어 둔 ' + nm + '월은 그대로 두고, 전월 마감과 누적만 새로 맞췄어요'); return; }
   latestKey = confPending; await saveNow(); if (saveErr) return;
   latestKey = ymKey(ny, nm); S.year = ny; S.month = nm; resetMonth(); S.staff.forEach((s,p) => { delete s.offO; s.carry = nc[p]; });   // 이월은 이번 달을 저장한 뒤에 (먼저 바꾸면 이번 달 표의 「전월」 글자가 틀어졌음)
   S.state = '작성중'; await saveNow();
-  location.hash = ymKey(ny, nm); toast('확정했어요 — 이월값과 누적 현황을 기록하고 다음 달로 넘어왔어요');
+  Back.swap('#' + ymKey(ny, nm)); toast('확정했어요 — 이월값과 누적 현황을 기록하고 다음 달로 넘어왔어요');
 };
 
 // ---- 설정

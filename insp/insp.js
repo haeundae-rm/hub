@@ -151,7 +151,7 @@ function draw() {
 function backBtn() {
   const b = $('#back'); if (!b) return;
   const inner = acct && V.view !== 'home', toHub = !inner && (!acct || acct.admin);
-  b.hidden = !inner && !toHub; $('#backt').textContent = inner ? '목록' : '허브'; b.dataset.w = inner ? '목록' : '처음으로';
+  b.hidden = !inner && !toHub;
 }
 function go(v) { V.view = v; V.keep = false; draw(); }
 
@@ -603,11 +603,9 @@ S.onUser(async u => {
   if (open.length === 1 && Date.now() - (open[0].at || 0) < 10 * 60000 && V.view === 'home') return openDraft(open[0].id).then(() => { loadList(); upload(); });
   draw(); loadList(); upload(); loadPlans(ymd());
 });
-$('#back') && $('#back').addEventListener('click', async () => {
-  if (acct && V.view !== 'home') { if (V.view === 'draft') await saveDraft(); V.cur = null; await loadDrafts(); go('home'); return; }
-  if (V.view === 'draft') await saveDraft();
-  location.href = '../#quality';
-});
+// 1/2 소장님 「전부 한 칸만」: 점검 화면 → 목록 → 허브. 휴대폰 뒤로도 같음 (ui/back.js)
+Back.view(() => (acct && V.view !== 'home' ? 1 : 0), async () => { if (V.view === 'draft') await saveDraft(); V.cur = null; await loadDrafts(); go('home'); });
+$('#back') && $('#back').addEventListener('click', () => Back.up('../#quality'));
 $('#out') && $('#out').addEventListener('click', async () => { if ((await UI.ask('로그아웃할까요?'))) S.signOut(); });
 checkVer();
 draw();

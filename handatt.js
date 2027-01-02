@@ -634,7 +634,7 @@ export function setupHand(c) {
     const sc = el && el.querySelector('.ha-body') ? el.querySelector('.ha-body').scrollTop : 0, tw = el && el.querySelector('.ha-wrap'), tsl = tw ? tw.scrollLeft : 0, tst = tw ? tw.scrollTop : 0;
     if (!el) { el = document.createElement('div'); el.id = 'hap'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
     const K = KINDS[P.kind];
-    el.innerHTML = '<div class="ha-bar"><b>' + K.ic + ' ' + esc(K.t) + ' · ' + ymWord(P.ym) + '</b><span class="sp"></span>' + (!P.ro && (P.D.photos.length || P.D.rows.length) ? '<button data-ha="wipe" title="이 달 사진 · 표 지우기">🗑 초기화</button>' : '') + '<button data-ha="x">✕ 닫기</button></div><div class="ha-body">' + body() + '</div>';
+    el.innerHTML = '<div class="ha-bar"><button data-ha="x">‹ 뒤로</button><b>' + K.ic + ' ' + esc(K.t) + ' · ' + ymWord(P.ym) + '</b><span class="sp"></span>' + (!P.ro && (P.D.photos.length || P.D.rows.length) ? '<button data-ha="wipe" title="이 달 사진 · 표 지우기">🗑 초기화</button>' : '') + '</div><div class="ha-body">' + body() + '</div>';
     const b = el.querySelector('.ha-body'); if (b) b.scrollTop = sc;
     const w2 = el.querySelector('.ha-wrap'); if (w2) { w2.scrollLeft = tsl; w2.scrollTop = tst; }
   }
