@@ -4,7 +4,7 @@
 //   쓰는 법: import { mountWeather } from '…/weather.js'; mountWeather(요소);
 const URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=35.1587&longitude=129.1604'
   + '&current=temperature_2m,weather_code,is_day'
-  + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+  + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset'
   + '&timezone=Asia%2FSeoul&forecast_days=1';
 const KEY = 'wx1', TTL = 30 * 60e3;
 
