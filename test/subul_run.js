@@ -215,7 +215,7 @@ async function attNext(p, opened) {
   ok(await p.locator('#place.big').count() === 1 && await p.locator('#roomBox').isHidden(), '처음엔 객실 · 사우나 큰 버튼만');
   await p.waitForFunction(() => !/불러오는 중/.test(document.querySelector('#closeBoard').textContent), null, { timeout: 20000 });
   { const cb = await p.textContent('#closeBoard');
-    ok(await p.locator('#closeBoard').isVisible() && await p.locator('#closeBoard [data-cb]').count() === 10 && /✗생수 입출고 현황2026년 → 새해 새로 만들기 필요/.test(cb) && /객실\/사우나 수불서/.test(cb), '✅ 월 마감 현황판: 수불서 + 서류 9개 · 생수 2026년 ✗ ' + cb.slice(0, 160)); }
+    ok(await p.locator('#closeBoard').isVisible() && await p.locator('#closeBoard [data-cb]').count() === 10 && /✗생수 입출고 현황2026년 → 12월 마감 필요/.test(cb) && /객실\/사우나 수불서/.test(cb), '✅ 월 마감 현황판: 수불서 + 서류 9개 · 생수 2026년 ✗ ' + cb.slice(0, 160)); }
   ok(!/2027년 1월 → 월 마감 필요|27년 1월 → 월 마감 필요/.test(await p.textContent('#closeBoard')), '두 자리 해(27년 1월)도 이번 달로 맞게 봄');
   await p.click('#pRoom');
   ok(await p.locator('#menu.big button[data-m]').count() === 8 && await p.locator('#tabs').isHidden(), '객실 → 수불서 · 어메니티 · 구매신청서 · 생수 · 냉장고TV · 폐기 체크리스트 · 고객 대여물품 · 린넨 재고조사');
@@ -224,6 +224,16 @@ async function attNext(p, opened) {
   ok((await p.evaluate(() => document.querySelector('#roll').classList.contains('due'))) === true, '수불서: 작성 중인데 달이 바뀌었을 때만 ‘N월이 됐어요 · 마감 이월’ 안내 ' + await p.evaluate(() => document.querySelector('#histChips').textContent.slice(0, 80)));
   { // 🗓 새해로 넘기기 (2027-01-01)
     const wc = a => p.locator(`#attWrap td[data-a="${a}"]`).innerText();
+    { // 1/2 한 해짜리 서류도 달마다 마감
+      const lockd = async () => { await p.click('#attWrap td[data-a="C5"]'); await p.waitForTimeout(150); const n = await p.locator('#attWrap input').count(); await p.keyboard.press('Escape'); return !n; };
+      await p.click('#attTabs button:has-text("11월")'); ok(await p.textContent('#attRoll') === '11월 마감' && !(await p.locator('#attRoll.due').count()), '생수: 보는 달 마감 단추 ' + await p.textContent('#attRoll'));
+      await p.click('#attTabs button:has-text("총괄")').catch(() => {}); await p.click('#attTabs button >> nth=0'); ok(await p.textContent('#attRoll') === '12월 마감' && await p.locator('#attRoll.due').count() === 1, '총괄에서는 가장 가까운 지난달 (주황)');
+      ok(await (async () => { await p.click('#attTabs button:has-text("12월")'); return !(await lockd()); })(), '마감 전엔 고칠 수 있음');
+      await p.click('#attRoll'); await p.click('#dlgA button:has-text("마감하기")'); await p.waitForFunction(() => /새로 만들기/.test(document.querySelector('#dlgT').textContent)); await p.click('#dlgA button:has-text("취소")');
+      ok(await lockd() && await p.isHidden('#attRoll') && await p.isVisible('#attUnlock') && (await p.textContent('#month')) === '2026년 12월 마감본' && /12월 ✓/.test(await p.textContent('#attTabs')), '12월 마감 → 잠김 · 탭에 ✓ · ' + await p.textContent('#month'));
+      await p.click('#attTabs button:has-text("11월")'); ok(!(await lockd()) && await p.isVisible('#attRoll'), '11월은 그대로 고칠 수 있음');
+      await p.click('#attTabs button:has-text("12월")'); await p.click('#attUnlock'); await p.click('#dlgA button:has-text("마감 풀기")'); ok(!(await lockd()), '마감 풀기');
+      await p.click('#attRoll'); await p.click('#dlgA button:has-text("마감하기")'); await p.waitForFunction(() => /새로 만들기/.test(document.querySelector('#dlgT').textContent)); await p.click('#dlgA button:has-text("취소")'); }
     ok(await p.locator('#attYear.due').isVisible() && /2026년 \(지금\)/.test(await p.textContent('#attMonths')), '생수 2026년 서류 → ‘2027년 새로 만들기’ 단추 ' + await p.textContent('#attMonths'));
     await p.click('#attTabs button:has-text("12월")'); const d12 = await wc('D35');
     await p.click('#attYear'); await p.waitForSelector('#dlg[open]');
